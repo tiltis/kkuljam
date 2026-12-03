@@ -145,7 +145,7 @@ details .ev{margin-top:10px}
       <canvas id="porchScene" width="192" height="112" aria-hidden="true"></canvas>
       <span class="porch-sign">마을 둘러보기 <span aria-hidden="true">›</span></span>
     </button>
-    <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="porchSit" type="button">옆에 앉기</button><button id="open-3d-village" type="button">물가 찻집 가 보기</button></div></div>
+    <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="porchSit" type="button">옆에 앉기</button><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
     <button id="porchRest" type="button" hidden>오늘은 이만 쉴게</button>
   </main>
   <div id="nightShortcut">
@@ -1025,7 +1025,7 @@ function emotions(){
 }
 
 /* ================= overlays ================= */
-var opened=null,opener=null;
+var opened=null,opener=null,resume3d=false;
 var homeRegions=['homeHeader','villagePorch','villageShelf','oldRoom','nightShortcut','dmArrival','talk','support'];
 function openOv(id){if(!opened)opener=document.activeElement;closeOv(true);opened=document.getElementById(id);opened.classList.add('on');opened.setAttribute('tabindex','-1');
   document.documentElement.classList.add('room-modal-open');
@@ -1041,7 +1041,8 @@ function closeOv(silent){
     KkulMotion.stop(document.getElementById('sleepArt'));
     KkulSleep.clear();
   }
-  opened.classList.remove('on');opened=null;
+  var closedId=opened.id;opened.classList.remove('on');opened=null;
+  if(!silent&&resume3d&&closedId!=='threeVillageOv'){resume3d=false;setTimeout(function(){if(!opened)Kkul3Village.open({at:'last'})},0);return}
   if(!silent)schedulePorchMotion();
   if(!silent)document.documentElement.classList.remove('room-modal-open');
   homeRegions.forEach(function(x){document.getElementById(x).removeAttribute('inert')});
@@ -1321,7 +1322,12 @@ function showShelf(tab){
   openOv('memoryOv');
   shelfNav=KkulKeepsakes.open(document.getElementById('memoryPanel'),tab,function(){closeOv()});
 }
-document.getElementById('worldEntry').onclick=function(){KkulVillage.show(porchPlace,porchPal)};
+/* The village is entered in 3D. Places that have not moved yet are still on the island. */
+function openVillage3d(at){
+  if(Kkul3Village.supported()){Kkul3Village.open(at?{at:at}:undefined);return true}
+  return false
+}
+document.getElementById('worldEntry').onclick=function(){if(!openVillage3d(porchPlace==='home'?'home':'last'))KkulVillage.show(porchPlace,porchPal)};
 document.getElementById('porchRest').onclick=function(){KkulVillage.rest()};
 document.getElementById('porchSit').onclick=function(){KkulVillage.show(porchPlace,porchPal,'sit')};
 document.getElementById('openAlbum').onclick=function(){showShelf('album')};
@@ -1474,8 +1480,13 @@ function leaveBrook(){
   }
   brookFromVillage=false;closeOv();
 }
-Kkul3Village.mount({open:function(){brookFromVillage=brookOpenedFrom||!!(opened&&opened.id==='villageOv');openOv('threeVillageOv')},close:leaveBrook,rest:()=>KkulVillage.rest()});
-if(!Kkul3Village.supported()){var brookLink=document.getElementById('open-3d-village');if(brookLink)brookLink.hidden=true}
+Kkul3Village.mount({open:function(){brookFromVillage=brookOpenedFrom||!!(opened&&opened.id==='villageOv');resume3d=false;openOv('threeVillageOv')},close:leaveBrook,rest:()=>KkulVillage.rest(),
+  toIsland:function(to){brookFromVillage=false;var ok=false;try{ok=KkulVillage.arriveAt(to&&to.place,to&&to.x,to&&to.y)!==false}catch(e){}if(!ok)closeOv()},
+  openMail:function(){resume3d=true;KkulFriends.open()},
+  openWardrobe:function(){resume3d=true;KkulAvatar.open(changedPlayer)},
+  openBoard:function(){resume3d=true;KkulBoard.open()},
+  home:function(){return KkulVillage.homeLook()},setHome:function(change){return KkulVillage.setHome(change)}});
+document.getElementById('openIsland').onclick=function(){KkulVillage.show(porchPlace,porchPal)};
 function changedPlayer(){drawMyResident();refreshPorch();refreshScene(false);}
 document.getElementById('myResident').onclick=function(){KkulAvatar.open(changedPlayer)};
 window.addEventListener('kkul-avatar-change',changedPlayer);

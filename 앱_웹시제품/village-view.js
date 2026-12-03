@@ -148,7 +148,31 @@
     if(target?.closest('details:not([open])')) target.closest('details').open=true;
     (target || overlay.querySelector('h2'))?.focus({preventScroll:true});
   }
-  function companion(){return trail?.id||'';}
+  // Who walks with the player is one fact for both the island and the 3D village.
+  const partyKey='kkuljam.party.v1';
+  let partySeen=null;
+  function readParty(){
+    try{const p=JSON.parse(localStorage.getItem(partyKey));return p&&pronouns.has(p.id)&&Date.now()-(Number(p.at)||0)<10*60000?p.id:'';}catch(_){return '';}
+  }
+  function writeParty(id){
+    try{if(id)localStorage.setItem(partyKey,JSON.stringify({id,at:Date.now()}));else localStorage.removeItem(partyKey);}catch(_){}
+  }
+  function companion(){return active?trail?.id||'':readParty();}
+  function setCompanion(id){
+    const next=typeof id==='string'&&pronouns.has(id)?id:'';
+    writeParty(next);partySeen=active?trail?.id||'':null;
+    return next;
+  }
+  // Coming back from the 3D village with someone: they arrive beside the player instead of being left behind.
+  function adoptCompanion(){
+    const id=readParty();
+    if(!id||trail||!active||page!=='scene'||world.quiet||joint)return false;
+    const foot=KkulWorld.walkRoute(place,position,{x:position.x+(position.x>95?-22:22),y:position.y},room.placement).at(-1)||position;
+    parted=null;window.KkulSocial?.hold(id,place,foot);
+    trail=KkulJourney.makeTrail(id,place,foot,position,room.placement);
+    world=getWorld();action='walk';residentId=id;
+    return true;
+  }
   function walkingFigure(){
     const joining=trail&&joint?.people.find(p=>p.id===trail.id);
     if(joining)return {...joining,...KkulJourney.global(joint.place,joining.x,joining.y)};
@@ -202,6 +226,8 @@
     };
     if(options.live){
       if(!joint)trail?.advance(23,reduced.matches);
+      const walkingWith=trail?.id||'';
+      if(walkingWith!==partySeen){if(partySeen!==null||walkingWith)writeParty(walkingWith);partySeen=walkingWith;}
       options.escort=walkingFigure();
       if(trail&&!joint&&window.KkulSocial){
         const feet=options.escort,local=KkulJourney.outdoor(place)?KkulJourney.locate(feet.x,feet.y):{...feet,place};
@@ -286,6 +312,7 @@
   function worldY(){return KkulJourney.global(place,position.x,position.y).y;}
   function settleAt(x,y){
     const band=window.KkulJourney?.outdoor(place)?KkulJourney.locate(x,y):{place,x,y};
+    if(band.place!==place&&band.place==='square'&&enterVillage3d(place))return;
     position={x:band.x,y:band.y};
     trail?.append(x,y);
     if(band.place!==place){
@@ -304,6 +331,7 @@
     messageAfterWalk=onArrive;
     function arrive(){
       settleAt(goal.x,goal.y);
+      if(!active)return;
       const callback=messageAfterWalk;
       stopWalking();frame=0;paintWalk();
       if(callback)callback();
@@ -329,6 +357,7 @@
         else facing=dy<0?'up':'down';
         const distance=Math.min(budget,dist);
         settleAt(worldFeet()+dx*distance/dist,worldY()+dy*distance/dist);
+        if(!active)return; // stepped into the 3D village
         budget-=distance;walkedPixels+=distance;
         if(distance===dist)index++;
       }
@@ -1260,6 +1289,18 @@
   // be reopened exactly there when the 3D scene closes.
   let brookFrom=null;
   // The way back from the tea house is the foot of the shore sign, wherever the walk to it began.
+  // The square, the lane, the tea house and my home are walked in 3D. Stepping from a neighbouring area into the
+  // square continues there, on the matching side. The pixel square stays reachable from the map for comparison.
+  const squareSides={hill:'north',garden:'east',meadow:'south',cafe:'west'};
+  function enterVillage3d(from){
+    const side=squareSides[from],scene=window.Kkul3Village;
+    if(!side||cfg?.handoff3d===false||typeof scene?.open!=='function'||scene.supported?.()!==true)return false;
+    brookFrom={place:from,x:Math.round(position.x),y:Math.round(position.y)};
+    try{sessionStorage.setItem('kkuljam.village.brook.v1',JSON.stringify(brookFrom));}catch(_){}
+    stopWalking();
+    scene.open({exit:side,from:brookFrom});
+    return true;
+  }
   function standAtBrookSign(){
     const door=window.KkulWorld?.portal?.('brook');
     if(!door||place!=='shore')return;
@@ -1294,6 +1335,50 @@
     }
     brookFrom=null;try{sessionStorage.removeItem('kkuljam.village.brook.v1');}catch(_){}
     return true;
+  }
+  // Arrive on the island from a 3D path end, at the matching spot, with whoever was walking along.
+  function arriveAt(target,x,y){
+    if(!cfg)return false;
+    const dest=typeof target==='string'&&places.includes(target)?target:'shore';
+    show(dest);
+    if(Number.isFinite(x)&&Number.isFinite(y)&&KkulJourney.outdoor(dest)){
+      const open=KkulWorld.walkRoute(dest,{x,y},{x,y}).at(-1)||KkulWorld.walkPoint(dest,x,y);
+      position={x:open.x,y:open.y};facing='front';
+      KkulJourney.reset(dest,position.x,position.y);
+    }
+    adoptCompanion();
+    renderScene();
+    return true;
+  }
+  // One pocket for both worlds. A thing found in the 3D village counts once a day, like on the island.
+  function collect(item,opts={}){
+    if(!cfg||typeof item!=='string'||!item)return {ok:false,already:false};
+    if(!active||!world)world=getWorld();
+    const where=typeof opts.place==='string'&&opts.place?opts.place:'square';
+    // Saved pickup ids are lowercase words joined by dashes; anything else would be dropped when the save is read back.
+    const tidy=v=>String(v).toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-+|-+$/g,'');
+    const source='find-'+(tidy(opts.source||'')||tidy(item)+'-at-'+tidy(where));
+    const ok=collectOnce(source,item);
+    if(ok&&typeof opts.resident==='string'&&pronouns.has(opts.resident)&&window.KkulKeepsakes){
+      const label=window.KkulVillageCraft?.labels?.[item]||'물건';
+      try{window.KkulKeepsakes.add({kind:'moment',resident:opts.resident,from:'together',place:where,action:'pick',
+        title:'주운 '+label,text:'함께 주운 물건이에요.',source:['pick',world.dayKey,opts.resident,where,source].join('/')});}catch(_){}
+    }
+    return {ok,already:!ok};
+  }
+  function pocket(){return [...(readRoom().bag||[])];}
+  // What my room looks like, for the 3D home: the same quilt, lamp and fabric choices.
+  function homeLook(){
+    const r=readRoom(),plan=window.KkulWorld.furniturePlan(r.placement,r.furniture)||{};
+    return {quilt:r.quilt||'sage',lamp:r.lamp==='off'?'off':'on',glow:r.lamp==='off'?(r.lastLamp||'honey'):r.lamp||'honey',pajamas:!!r.pajamas,
+      tones:{chair:plan.chair?.tone||'sage',rug:plan.rug?.tone||'sage',light:plan.light?.tone||'sage'}};
+  }
+  function setHome(change={}){
+    if(change.lamp!=='on'&&change.lamp!=='off')return homeLook();
+    room=readRoom();
+    if(change.lamp==='off'&&room.lamp!=='off'){room.lastLamp=room.lamp;room.lamp='off';saveRoom();}
+    else if(change.lamp==='on'&&room.lamp==='off'){room.lamp=room.lastLamp||'honey';saveRoom();}
+    return homeLook();
   }
   function travel(destination, preferred, via) {
     // The tea house is the 3D scene: stand at the shore sign first, then go in.
@@ -1813,7 +1898,7 @@
     paint(0);
     return paint;
   }
-  window.KkulVillage={proposal,returnFromBrook,atmosphere:()=>active&&world?atmosphereWords(world):'',mount,show,rest,back,leave,refresh,reset,preview,receiveCookie,joinWalk,joinActivity,companion,endWalk,visitContext,
+  window.KkulVillage={proposal,returnFromBrook,arriveAt,setCompanion,collect,pocket,homeLook,setHome,atmosphere:()=>active&&world?atmosphereWords(world):'',mount,show,rest,back,leave,refresh,reset,preview,receiveCookie,joinWalk,joinActivity,companion,endWalk,visitContext,
     joint:()=>joint?{id:joint.id,kind:joint.kind,place:joint.place,phase:joint.phase,committed:joint.committed,
       peer:joint.peer?{x:joint.peer.x,y:joint.peer.y,facing:joint.peer.facing}:null,
       participants:joint.people.slice(1).map(p=>p.id)}:null,
