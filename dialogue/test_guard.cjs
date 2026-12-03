@@ -351,7 +351,7 @@ async function checkFreeTalk() {
   assert.equal(why('sori',scene('소리','나 아침부터 머리가 좀 아파'),'차 한 잔은 도움이 될 거야.',true),'health');
   assert.equal(why('podo',scene('포도','나도 책 읽다 맨날 접어놓는데'),'접어놓는 건 책이 싫어서가 아니라, 다음에 다시 읽을 때 그 페이지를 기억하기 좋게 하기 때문이야. 그건 책에 대한 존중이니까.'),'shape');
   assert.equal(why('bami',scene('밤이','세탁소에 패딩 맡겼어'),'패딩 맡기셨구나.'),'char:polite');
-  const again=scene('토리','주말에 카페나 갈까 싶기도 하고',{history:[{speaker:'토리',text:'그건 구멍 뚫린 양말 같은 하루네.'}]});
+  const again=scene('토리','주말에 카페나 갈까 싶기도 하고',{history:[{speaker:'토리',text:'그건 구멍 뚫린 양말 같은 하루네.'},{speaker:'토리',text:'회의도 구멍 뚫린 양말이네.'}]});
   assert.equal(why('tori',again,'카페도 구멍 뚫린 양말이 될 거야 ㅋㅋ'),'repeat');
   const twice=scene('토리','보드게임 또 졌어',{history:[{speaker:'토리',text:'다음엔 내가 대신 걸어주면 되겠지.'}]});
   assert.equal(why('tori',twice,'그럼 다음엔 내가 대신 걸어주면 되겠지.'),'repeat');
@@ -365,6 +365,16 @@ async function checkFreeTalk() {
   assert.equal(why('sori',scene('소리','나도 좀 느긋해지고 싶어',{world:{place:'물가 찻집 안',activity:'조리대에서 박하차를 우려'}}),'그럼 차 한 잔 천천히 마시자.'),'invite');
   assert.equal(why('nabi',scene('나비','오늘 쿠키 구웠어?',{world:{place:'느티나무 광장',activity:'울퉁불퉁한 쿠키를 식혀'}}),'응, 광장에서 식히고 있어. 비뚤어진 건 다 내 몫이야.'),'');
   assert.equal(why('tori',scene('토리','우산 집에 두고 왔어'),'아, 그럼 우산은 집에 있네.'),'');
+  // the resident's own thing is not a detour when the player is on it now, asks about it, or it is what the resident is doing
+  const hat={world:{place:'꽃밭',activity:'모자챙을 잡고 화단 옆 길을 걸어'},history:[{speaker:'토리',text:'모자가 바람에 날아갈 뻔했어.'}]};
+  assert.equal(why('tori',scene('토리','모자 멋지다',hat),'그건 그냥 도토리 껍질로 만든 거야.'),'');
+  assert.equal(why('tori',scene('토리','새로 산 거야?',hat),'아니, 도토리 껍질로 뭉쳐서 만든 거야.'),'');
+  const oven={world:{place:'느티나무 광장',activity:'울퉁불퉁한 쿠키를 식혀'},history:[{speaker:'나비',text:'쿠키가 아직 뜨거워.'}]};
+  assert.equal(why('nabi',scene('나비','좋은 냄새 난다',oven),'그냥 쿠키 냄새야.'),'');
+  assert.equal(why('nabi',scene('나비','뭐 굽는 거야?',oven),'우유 쿠키야.'),'');
+  assert.equal(why('nabi',scene('나비','요즘 자꾸 새벽에 깨',oven),'새벽에 깨면 쿠키 반죽이 더 잘 부풀어.',true),'char:hobby','a heavy line keeps props out');
+  const once=scene('도리','반 치수 크게 시켰나 봐',{world:{place:'느티나무 광장',activity:'난간에서 파란 천을 말려'},history:[{speaker:'도리',text:'발이랑 신발 사이가 좀 남겠네.'}]});
+  assert.equal(why('dori',once,'그럼 발이랑 신발 사이가 좀 헐렁하겠다.'),'','a phrase used once before is ordinary talk on the subject');
   // 4. a proposal said in other words is put to the model as a one-letter question
   reply={bubbles:[],intent:'S'};
   assert.equal(await d.intent('field/tori','tori','여기 앉아서 좀 쉴까?'),'sit');

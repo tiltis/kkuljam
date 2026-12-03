@@ -331,7 +331,7 @@
   const anyHobby=/도토리|모자|쿠키|과자|반죽|종이배|조약돌|바다유리|찻잔|책갈피|화분|코코아|목도리|방석|담요|구름/g;
   // Props the player did not bring up. Under strain every prop is dropped; otherwise
   // a resident may mention a hobby only now and then.
-  function hobbyHit(id,line,userWords,own,strained){
+  function hobbyHit(id,line,userWords,own,strained,now){
     const user=squash(userWords);
     const mine=hobbyOf[id],found=[...(String(line).match(anyHobby)||[]),...(mine?String(line).match(new RegExp(mine.source,'g'))||[]:[])];
     const fresh=found.filter(word=>!user.includes(word));
@@ -340,6 +340,8 @@
     // Outside distress a resident may bring up a hobby only when what the player said
     // gives a reason for it, and not twice in a row.
     if(!(mine&&fresh.some(word=>mine.test(word))))return false;
+    // The player is on that subject in the line being answered ("모자 멋지다"): staying on it is not a detour.
+    if(now&&cueOf[id]?.test(squash(now)))return false;
     return !cueOf[id]?.test(user)||(own||[]).slice(-4).some(text=>mine.test(String(text)));
   }
   // A rule engine answer to someone in distress must not be a hobby joke either.
@@ -365,6 +367,8 @@
   const relaxed=code=>!!relaxCodes&&relaxCodes.has(code);
   function aboutResident(words,name){
     const t=String(words||''),stem=String(name||'').replace(/이$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    // A question with no "나/내" in it is put to the resident ("뭐 굽는 거야?", "새로 산 거야?"); Korean drops the pronoun.
+    if(/[?？]\s*$/.test(t.trim())&&!/(?:^|[\s,])(?:나|난|내|내가|나는|나도|우리)(?=[\s,]|$)/.test(t))return true;
     return /(?:^|[\s,])(?:너|넌|너는|너도|네가|니가|너의|너네)(?=[\s,?!~]|$)|뭐\s*해|뭐하|뭐\s*하고|취미|요즘\s*뭐/.test(t)||!!stem&&new RegExp(stem+'(?:이|아|야|는|도)?(?=[\\s,~!?]|$)').test(t);
   }
   // Which side of a correction is right: "돈까스 아니고 제육이었다" -> {wrong:'돈까스',right:'제육'}. The 9B model swapped them twice.
@@ -412,7 +416,8 @@
     // The resident's own day, meals and body are not in the world data: "나 오늘도 뛰어다녀서 숨이 차" is made up.
     if(/(?:^|[\s,.!?~])나(?:는|도|야말로)?\s*(?:오늘|어제|아까|방금|어젯밤|요즘)(?:도|은|는)?(?=\s)/.test(line)&&!onRecord(line,scene))return 'own-day';
     // Asked about the resident ("너 요즘 뭐 재밌는 거 없어?"), their own interests are the answer, not a detour.
-    if(!relaxed('char:hobby')&&!(aboutResident(scene.player,name)&&!strained)&&hobbyHit(id,line,scene.player+' '+userRows.slice(-3).join(' '),own,strained))return 'hobby';
+    // What the resident is doing right now is on record, so naming it is not dragging a hobby in (never for a heavy line).
+    if(!relaxed('char:hobby')&&!(aboutResident(scene.player,name)&&!strained)&&hobbyHit(id,line,scene.player+' '+userRows.slice(-3).join(' ')+(strained?'':' '+String(scene.world?.activity||'')),own,strained,strained?'':scene.player))return 'hobby';
     return '';
   }
   // The voice line stays exactly as it was. Measured on the running gateway (24 calls each, interleaved),
@@ -976,7 +981,7 @@
     // In a DM the resident's own doings are an answer only when asked. "주말에 카페나 갈까 싶기도 하고" got
     // "돌에 누워서 햇볕 쬐는 게 지금 가장 좋은 일인 것 같아": on record, and nothing to do with what was said.
     // A question with no "나/내" in it is put to the resident ("오늘 쿠키 구웠어?"); Korean drops the pronoun.
-    const askedThem=aboutResident(heardNow,scene.resident)||/어디/.test(heardNow)||/[?？]\s*$/.test(heardNow.trim())&&!/(?:^|[\s,])(?:나|난|내|내가|나는|나도|우리)(?=[\s,]|$)/.test(heardNow);
+    const askedThem=aboutResident(heardNow,scene.resident)||/어디/.test(heardNow);
     if(scene.v===1&&scene.channel==='개인 DM'&&!relaxed('char:hobby')&&!askedThem){
       const stem=t=>(String(t).match(/[가-힣]{2,}/g)||[]).map(x=>x.slice(0,2));
       const said=stem(heardLately);
@@ -1003,7 +1008,8 @@
       const mine=normalized(line),heardFlat=normalized(heardLately),w=scene.world||{},onFile=normalized([w.place,w.activity,...(w.earlier||[])].filter(Boolean).join(' '));
       for(let i=0;i+6<=mine.length;i++){
         const run=mine.slice(i,i+6);
-        if(!heardFlat.includes(run)&&!onFile.includes(run)&&past.some(b=>b.includes(run)))return drop('repeat',line);
+        // once more is ordinary talk on the same subject ("발이랑 신발 사이"); from the third use it is a habit ("비뚤어진 쿠키")
+        if(!heardFlat.includes(run)&&!onFile.includes(run)&&past.filter(b=>b.includes(run)).length>=2)return drop('repeat',line);
       }
     }
     for(const line of result){
