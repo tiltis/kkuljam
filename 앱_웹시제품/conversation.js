@@ -1218,6 +1218,25 @@
     }
     if(!turn.question && /옆에\s*있어\s*(?:줘|주라|줄래)|곁에\s*있어|같이\s*있어\s*(?:줘|주라)/.test(t))
       return say(fresh(talk.solemn[id]||v.comfort,state,seed),'emotion');
+    // Sleep is what this village is about: a line about a bad night is received as that, with no advice and no quiz.
+    // Dosing and risk questions never reach here (the safety stage answers them first).
+    if(!turn.question&&!state.turns.slice(-3,-1).some(r=>r.serious)){
+      const night=/악몽|가위\s*눌|무서운\s*꿈|나쁜\s*꿈/.test(t)?'dream':
+        /일찍\s*(?:자|누|잠)|(?:자|누워|잠들어)\s*보려고|일찍\s*들어가/.test(t)?'early':
+        /잠(?:이|은|도)?\s*안\s*(?:와|오|온)|잠들(?:기|지)\s*(?:가\s*)?(?:힘들|어렵|못)|누우면.{0,14}(?:생각|말똥|뒤척)|눈이?\s*말똥|뒤척/.test(t)?'awake':
+        /(?:잠|잠을|밤에|요즘)\s*(?:잘\s*)?못\s*(?:자|잤|잔)|(?:한|두|세|네|다섯|[1-5])\s*시간(?:밖에|도)?\s*(?:못\s*)?(?:잤|잔|자)|잠을?\s*설쳤|밤을?\s*(?:샜|새웠)|한숨도\s*못/.test(t)?'short':
+        /잠.{0,10}걱정|못\s*잘까\s*봐|밤이\s*(?:무섭|싫|길)/.test(t)?'worry':'';
+      if(night){
+        const pool={
+          dream:['꿈이 사나웠구나.','그런 꿈 꾸고 나면 방이 좀 낯설지.','아직 꿈이 덜 가셨겠다.'],
+          early:['응. 일찍 눕는 날도 있어야지.','그래. 오늘은 일찍 닫는 날이네.','응, 그러자. 나도 조용히 있을게.'],
+          awake:['누워도 잠이 안 오는 밤이 있지.','생각이 많은 밤이구나.','잠이 안 오는 밤은 유난히 길지.'],
+          short:['잠을 못 잔 날은 하루가 길지.','못 잔 밤이 이어졌구나.','그렇게 못 자면 몸이 먼저 알지.'],
+          worry:['잠이 마음대로 안 되면 걱정되지.','요즘 밤이 편하지 않구나.','밤마다 그러면 지치지.']
+        }[night];
+        return {...say(fresh(pool,state,seed),'emotion'),grounded:true};
+      }
+    }
     if(turn.feel && heavyFeelings.has(turn.feel) && state.turns.slice(-5,-1).some(r=>r.serious))
       return say(fresh(talk.solemn[id]||v.comfort,state,seed),'emotion');
     if(turn.feel){
