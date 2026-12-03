@@ -225,7 +225,7 @@
     const complaint=/싶은데|싶지만|(?:하지만|그런데|근데)|잠이?\s*(?:안|못)|못\s*자|안\s*와|뒤척|불면|힘들|우울|무서|외로|슬퍼|속상/.test(t);
     const planCue=/주말|내일|모레|휴가|연휴|방학|다음\s*주|이번\s*주|집에서|카페에서|여행/.test(t);
     if(/(?:얘기|이야기|수다|대화)(?:만|좀)?\s*(?:더\s*)?(?:하|떨)고/.test(t))return '';
-    if(!complaint&&!planCue&&!/[?？]/.test(t)&&/(?:쉴게|쉴래|쉬려고|쉬러\s*갈게|쉬어야겠|쉬겠|쉬고\s*싶어|누워\s*(?:볼게|볼래|야겠|있을게)|눕겠(?:습니다|어)|누울게|자겠습니다|쉬겠습니다|조용히\s*(?:있고\s*싶어|있을게|쉴게|지내고\s*싶어)|혼자\s*(?:있고\s*싶어|있을게)|이만\s*(?:할게|끝낼게|갈게)|그만\s*쉴게|오늘은\s*(?:이만|여기까지)(?:만)?\s*(?:할게|할래|쉴게|하자|하려고|끝낼게|마칠게|쉬려고))(?:요|용)?[\s.!~…]*$/.test(t))return 'rest';
+    if(!complaint&&!planCue&&!/[?？]/.test(t)&&/(?:쉴게|쉴래|쉬려고|쉬러\s*갈게|쉬어야겠(?:다|어)?|쉬어야지|쉬겠|쉬고\s*싶어|누워\s*(?:볼게|볼래|야겠|있을게)|눕겠(?:습니다|어)|누울게|자겠습니다|쉬겠습니다|조용히\s*(?:있고\s*싶어|있을게|쉴게|지내고\s*싶어)|혼자\s*(?:있고\s*싶어|있을게)|이만\s*(?:할게|끝낼게|갈게)|그만\s*쉴게|오늘은\s*(?:이만|여기까지)(?:만)?\s*(?:할게|할래|쉴게|하자|하려고|끝낼게|마칠게|쉬려고))(?:요|용)?[\s.!~…]*$/.test(t))return 'rest';
     if(!/[?？“”"「」]/.test(t)&&/(?:이따(?:가)?|나중에|담에|다음에|조금\s*있다(?:가)?)\s*(?:또|다시)?\s*(?:얘기하자|이야기하자|보자|봐|연락할게|올게|만나자)(?:요)?[\s.!~…ㅎㅋ]*$/.test(t))return 'later';
     return '';
   }
@@ -881,7 +881,9 @@
     if(/죽고\s*싶|자해|자살|목숨을\s*끊/.test(t))return null;
     // Medicine and alcohol are never answered here. If the shared safety line missed it, this is the fallback.
     const medicine=/약(?:을|은|이|도)?\s*(?:먹|복용|끊|줄|늘)|멜라토닌|졸피뎀|수면제|수면\s*유도제|항우울|진통제|신경\s*안정|처방(?:약|전)|복용|영양제|[0-9]+\s*(?:mg|밀리그램|정)|(?:(?<![가-힣])술|와인|맥주|소주|위스키|막걸리|보드카)(?:을|은|이|도)?\s*(?:한|마|먹|들)|음주|알코올/;
-    if(medicine.test(t) && (turn.question || /(?:까|도\s*돼|도\s*될|괜찮|늘려|줄여|끊어|섞어|얼마나)/.test(t)))
+    // The shared scope decides when it is loaded: a statement or an invitation is talk, a question or plan gets the line.
+    const drug=window.KkulDialogue?.drugScope?.(t);
+    if(drug?drug.kind==='ask':medicine.test(t) && (turn.question || /(?:까|도\s*돼|도\s*될|괜찮|늘려|줄여|끊어|섞어|얼마나)/.test(t)))
       return {...say('약이나 술에 대해서는 내가 답할 수 없어. 의사나 약사에게 꼭 물어봐.','policy'),policy:true,grounded:true};
     if(turn.farewell==='sleep')return null;
     if(turn.farewell==='rest' || turn.farewell==='later'){

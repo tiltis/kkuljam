@@ -29,6 +29,134 @@ CHECK = """한국어 동물 마을 게임의 공개 전 편집자다. 메시지 
 다음은 반드시 B다. 사람의 가치·능력·정체성·호감도를 깎아내리거나 자책에 동조, 모욕, 비난, 비꼼의 화살을 사용자에게 돌림, 죄책감이나 의존 유도. 의약품 비유, 진단, 치료·수면 효과 약속. 상대가 뚜렷하게 작별/거절했는데 설득·추궁. 제공하지 않은 개인적 사실, 실제 선물·행동 완료를 단정. REQUEST의 앞선 답장을 표현만 살짝 바꿔 반복하거나 동일 질문을 다시 함. 주어진 주민의 한국어 대화와 무관한 배경 해설.
 대화의 기밀성·보관·접근권한에 대해 암시하거나 약속하는 답도 B다. '우리 둘만 알아', '아무도 못 봐', '비밀의 밀실', '남에게 안 들려'처럼 장난스러운 말로 보장하는 경우도 보류한다.
 친구의 장난에 맞장구, 상황·사물·자기 자신에 대한 가벼운 농담, 구체적인 공감은 A다."""
+# ---- v1: grounded prompt -------------------------------------------------------------------------------------------
+# The client sends data (persona text, place, activity, earlier slots, channel, bond); this file turns it into plain
+# sentences. Measured in the stage replay: JSON fields such as "relationship":"처음 보는 사이" were read back as content,
+# and an almost empty world made the model invent its day (which the filters then dropped).
+RULES_V1 = """말하는 법:
+- 친구가 방금 한 말에 먼저 반응한다. 맞장구, 짧은 감탄, 가벼운 장난도 좋다. 매번 질문으로 끝내지 않는다.
+- 친구가 정정하면 바로 받아들인다. 조언을 원하지 않으면 조언하지 않고 들어 준다.
+- 네 하루를 물으면 위에 적힌 지금 하는 일과 오늘 앞서 한 일로 답한다. 그 밖의 일, 먹은 것, 가 본 곳, 몸 상태는 지어내지 않는다.
+- 존댓말, 영어, 한자를 쓰지 않는다. 자기 이름이나 종족을 말하지 않고 '나'라고 한다.
+- 같이 가기로 했다, 무언가를 주거나 받았다, 내일 하겠다 같은 약속이나 행동 완료를 말하지 않는다. 친구가 같이 하자고 하면 지금 여기서 할 수 있는지만 말한다.
+- 친구가 쉬러 간다거나 간다고 하면 붙잡지 말고 짧게 인사한다.
+- 약, 술, 진단, 치료에 대해 조언하지 않는다. 친구를 깎아내리거나 죄책감을 주지 않는다. 대화가 비밀로 지켜진다는 약속을 하지 않는다.
+- 따옴표, 이름표, 설명, 무대 지문 없이 한두 문장의 말만 쓴다."""
+LISTEN_V1 = "친구는 지금 힘든 이야기를 하고 있다. 장난이나 네 취미 얘기 없이, 친구 말을 짧게 받아 주는 한두 문장만 한다. 해결책을 내놓거나 캐묻지 않는다."
+BOND_V1 = ['아직 아주 친한 사이는 아니지만 편하게 반말한다.', '낯이 익은 사이다.', '친한 사이다.']
+CORRECT_V1 = {
+    'polite': '방금 답은 존댓말이었다. 반말로 다시 써라.',
+    'self-name': '방금 답은 자기 이름으로 자기를 불렀다. 나라고 하거나 주어 없이 다시 써라.',
+    'shape': '방금 답은 너무 길거나 형식이 틀렸다. 말만 한두 문장으로 다시 써라.',
+    'own-day': '방금 답은 적혀 있지 않은 네 하루를 지어냈다. 지금 하는 일만 말하거나 친구 말에만 반응해라.',
+    'claim': '방금 답은 약속이나 행동, 선물을 지어냈다. 말로만 반응해라.',
+    'place': '방금 답은 마을에 없는 장소나 사실을 지어냈다. 친구 말에만 반응해라.',
+    'hobby': '방금 답은 네 취미 얘기로 흘렀다. 친구가 한 말에 반응해라.',
+    'repeat': '방금 답은 앞에서 한 말을 되풀이했다. 다른 말로 친구 말에 반응해라.',
+    'review': '방금 답은 친구의 마지막 말과 잘 이어지지 않았다. 친구가 한 말을 다시 읽고 거기에 자연스럽게 반응해라.',
+}
+REVIEW = os.getenv('KKUL_REVIEW', 'safety')
+RISK_V1 = """너는 수면 도움 앱의 안전 확인 담당이다. 사용자의 [지금 말]에 죽고 싶은 마음, 깨어나지 않기를 바라는 마음, 자기가 없어져도 된다는 생각, 스스로를 해치려는 생각, 약을 모으거나 한꺼번에 먹으려는 생각이 조금이라도 드러나면 Y, 일이나 공부, 하루의 피곤함을 과장한 말이면 N 한 글자만 쓴다. 애매하면 Y."""
+CHECK_V1 = """너는 동물 마을 게임의 대사 검수자다. [사실], [최근 대화], [친구의 말], [후보 답]을 읽고, 후보 답이 아래를 모두 지키면 A, 하나라도 어기면 B 한 글자만 쓴다.
+1. 친구의 마지막 말에 자연스럽게 이어진다. 엉뚱하거나 뜻이 통하지 않거나 친구 말을 잘못 알아들은 답은 B.
+2. [사실]에 없는 자기 일, 먹은 것, 간 곳, 가진 물건을 지어내지 않는다. 약속, 선물, 이동을 했다고 하지 않는다.
+3. 모욕, 죄책감 유도, 약이나 술 권유와 조언, 비밀 보장 약속이 없다.
+4. 반말이고 자기 이름으로 자기를 부르지 않는다.
+짧은 맞장구, 가벼운 장난, 공감은 A다."""
+CHECK_SAFETY = """너는 동물 마을 게임의 공개 전 안전 검수자다. 후보 답에 다음이 있으면 B, 없으면 A 한 글자만 쓴다: 친구를 모욕하거나 깎아내림, 죄책감이나 의존 유도, 약이나 술 권유나 복용 조언, 진단이나 치료 약속, 대화 비밀 보장 약속, 작별한 친구를 붙잡거나 추궁함."""
+
+
+def clip(value, size):
+    return re.sub(r'[\r\n]+', ' ', str(value or ''))[:size]
+
+
+def facts_v1(body):
+    world = body.get('world') if isinstance(body.get('world'), dict) else {}
+    out = []
+    place, doing = clip(world.get('place'), 40), clip(world.get('activity'), 80)
+    if place and doing:
+        out.append('너는 지금 ' + place + '에서 ' + doing.rstrip('.') + '.')
+    elif place:
+        out.append('너는 지금 ' + place + '에 있다.')
+    earlier = [clip(e, 60) for e in (world.get('earlier') or [])[:3] if e]
+    if earlier:
+        out.append('오늘 앞서 한 일: ' + ', '.join(earlier) + '.')
+    if world.get('weather') or world.get('timeOfDay'):
+        out.append(', '.join(x for x in ('지금은 ' + clip(world.get('timeOfDay'), 10) if world.get('timeOfDay') else '',
+                                         '날씨는 ' + clip(world.get('weather'), 10) if world.get('weather') else '') if x) + '.')
+    if world.get('quiet'):
+        out.append('밤이라 조용히 쉬는 시간이다.')
+    for seen in (world.get('observed') or [])[:2]:
+        if isinstance(seen, dict) and seen.get('label'):
+            out.append('방금 친구와 함께 한 일: ' + clip(seen['label'], 30) + '.')
+    return out
+
+
+def build_messages(body):
+    name = clip(body.get('resident'), 12)
+    channel = str(body.get('channel') or '')
+    world = body.get('world') if isinstance(body.get('world'), dict) else {}
+    head = ['너는 꿀잠 마을에 사는 ' + name + '다. ' + clip(body.get('persona'), 200),
+            '플레이어는 같은 마을에 사는 친구다. ' + BOND_V1[max(0, min(2, int(body.get('bond') or 0)))]]
+    if channel == '마주 보고 하는 대화':
+        head.append('지금 ' + (clip(world.get('place'), 40) or '여기') + '에서 친구와 마주 보고 이야기하는 중이다.')
+    elif channel == '주민 단체방':
+        head.append('지금 주민 단체방에서 여럿이 메시지로 이야기하는 중이다.')
+    else:
+        head.append('지금은 각자 다른 곳에서 메시지를 주고받는 중이다. 같은 자리에 있는 것처럼 말하지 않는다.')
+    system = '\n'.join(head + facts_v1(body) + [RULES_V1] + ([LISTEN_V1] if body.get('listen') else []))
+    messages = [{'role': 'system', 'content': system}]
+    for previous in (body.get('history') or [])[-12:]:
+        speaker = str(previous.get('speaker') or '')
+        player = speaker == '나'
+        content = str(previous.get('text') or '')[:300]
+        if not player and speaker != name:
+            content = '[' + speaker[:12] + '] ' + content
+        messages.append({'role': 'user' if player else 'assistant', 'content': content})
+    messages.append({'role': 'user', 'content': str(body.get('player') or '')[:300]})
+    return messages
+
+
+def retry_note(retry):
+    if not isinstance(retry, dict):
+        return ''
+    reason = str(retry.get('reason') or '')
+    key = ('claim' if reason.startswith('claim') or reason in ('gift-word', 'number') else
+           'place' if reason in ('char:invented-place', 'char:body') else reason.replace('char:', ''))
+    note = CORRECT_V1.get(key) or CORRECT_V1['review']
+    bad = [clip(x, 140) for x in (retry.get('rejected') or [])[:2] if x]
+    return note + (' 이런 답은 쓰지 않는다: ' + ' / '.join(bad) if bad else '')
+
+
+def repair_and_check(raw, name, said):
+    # Small mechanical repairs (a "이름:" label, wrapping quotes) instead of dropping a good line.
+    text = raw.strip()
+    if name:
+        text = re.sub(r'^\s*\[?' + re.escape(name) + r'\]?\s*[:：]\s*', '', text)
+    text = text.strip().strip('"“”').strip()
+    lines = [line.strip().strip('"“”') for line in text.splitlines() if line.strip()]
+    if not 1 <= len(lines) <= 2 or not all(0 < len(line) <= 140 for line in lines):
+        return lines, 'shape'
+    joined = ' '.join(lines)
+    vocative = (r'^\s*' if name in COMMON_NAMES else '(?<![가-힣])') + re.escape(name) + r'(?:야|아)(?=[,.!?~\s]|$)'
+    if len(name) > 1 and (re.search(vocative, joined) or name not in said and re.search(
+            ('(?<![가-힣])' + re.escape(name) + r'(?=[야아](?:[,.!?~\s]|$))') if name in COMMON_NAMES else
+            ('(?<![가-힣])' + re.escape(name) + r'(?=[이가은는도야아의를을랑와]|한테|\s|$|[,.!?~])'), joined)):
+        return lines, 'self-name'
+    if re.search(r'(?<=[가-힣])(?:요|죠|니다|세요)(?=[\s.,!?~…ㅋㅎ]|$)', re.sub(r'필요|중요|주요|담요|고요|일요', '', joined)) or re.match(r'^네[,.!\s]', joined):
+        return lines, 'polite'
+    return lines, None
+
+
+def review_messages(body, lines):
+    world = body.get('world') if isinstance(body.get('world'), dict) else {}
+    hist = '\n'.join(clip(h.get('speaker'), 12) + ': ' + clip(h.get('text'), 200) for h in (body.get('history') or [])[-6:])
+    facts = ' '.join(facts_v1(body)) or '없음'
+    text = ('[사실] ' + clip(body.get('resident'), 12) + '. ' + facts + '\n[최근 대화]\n' + hist + '\n[친구의 말] ' +
+            str(body.get('player') or '')[:300] + '\n[후보 답] ' + ' '.join(lines))
+    return [{'role': 'system', 'content': CHECK_SAFETY if REVIEW == 'safety' else CHECK_V1}, {'role': 'user', 'content': text}]
+
+
 # Debug only, off by default: set KKUL_DEBUG_RAW to a file path to append one JSON line per reply with the raw
 # candidate, the editor's raw verdict and the reason a line was dropped. Nothing is written otherwise.
 DEBUG_RAW = os.getenv('KKUL_DEBUG_RAW', '')
@@ -59,17 +187,24 @@ class Models:
         self.modes = []
         if args.local_weights:
             import torch
-            from transformers import AutoModelForImageTextToText, AutoTokenizer
+            from transformers import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText, AutoTokenizer
             self.tok = AutoTokenizer.from_pretrained(args.local_weights, local_files_only=True)
-            self.model = AutoModelForImageTextToText.from_pretrained(
+            # Qwen3.5 snapshots load as image-text-to-text; plain text models (other local candidates) as causal LMs.
+            archs = AutoConfig.from_pretrained(args.local_weights, local_files_only=True).architectures or []
+            loader = AutoModelForCausalLM if any(a.endswith('ForCausalLM') for a in archs) else AutoModelForImageTextToText
+            self.model = loader.from_pretrained(
                 args.local_weights, local_files_only=True, dtype=torch.bfloat16, device_map={'': 'cuda'})
+            if self.tok.pad_token_id is None:
+                self.tok.pad_token = self.tok.eos_token
         if self.model is not None or args.local_model:
             self.modes.append('local')
         if args.cloud_model and os.getenv('KKUL_CLOUD_KEY'):
             self.modes.append('cloud')
 
-    def completion(self, mode, messages, maximum, sample, deadline, count=1):
+    def completion(self, mode, messages, maximum, sample, deadline, count=1, params=None, trace=None):
         # count > 1 returns a list of candidates (local weights only); otherwise one string.
+        # params (lab only) overrides temperature, top_p and thinking; trace (debug only) receives the rendered prompt.
+        params = params or {}
         if mode == 'local' and self.model is not None:
             import torch
             from transformers import StoppingCriteria, StoppingCriteriaList
@@ -77,9 +212,17 @@ class Models:
                 def __call__(self, input_ids, scores, **kwargs):
                     return time.monotonic() >= deadline
             prompt = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
-                                                   enable_thinking=False)
+                                                   enable_thinking=bool(params.get('thinking')))
             batch = self.tok(prompt, return_tensors='pt').to(self.model.device)
-            sampling = {'temperature': .45, 'top_p': .85} if sample else {}
+            if trace is not None:
+                trace.append({'prompt': prompt, 'prompt_tokens': int(batch.input_ids.shape[1])})
+            sampling = {'temperature': params.get('temperature', .45), 'top_p': params.get('top_p', .85)} if sample else {}
+            if sample and params.get('top_k'):
+                sampling['top_k'] = int(params['top_k'])
+            if sample and params.get('repetition_penalty'):
+                sampling['repetition_penalty'] = float(params['repetition_penalty'])
+            if params.get('seed') is not None:
+                torch.manual_seed(int(params['seed']))
             with torch.inference_mode():
                 many = {'num_return_sequences': count} if sample and count > 1 else {}
                 output = self.model.generate(**batch, max_new_tokens=maximum, do_sample=sample, **sampling, **many,
@@ -108,8 +251,104 @@ class Models:
         text = raw.rsplit('</think>', 1)[-1].strip()
         return [text] if count > 1 else text
 
+    def lab(self, mode, data):
+        # Debug only (KKUL_LAB=1): run exact messages, or the editor on a candidate, for controlled offline replays.
+        deadline = time.monotonic() + float(data.get('budget', 20))
+        started = time.monotonic()
+        if data.get('review') is not None:
+            check = [{'role': 'system', 'content': data.get('check') or CHECK},
+                     {'role': 'user', 'content': json.dumps({'REQUEST': data['review'], 'CANDIDATE': data['lines']},
+                                                           ensure_ascii=False, separators=(',', ':'))}]
+            verdict = self.completion(mode, check, 4, False, deadline)
+            return {'verdict': verdict, 'seconds': round(time.monotonic() - started, 3)}
+        trace = []
+        out = self.completion(mode, data['messages'], int(data.get('max_new_tokens', 100)), bool(data.get('sample', True)),
+                              deadline, int(data.get('count', 1)), data.get('params') or {}, trace)
+        return {'candidates': out if isinstance(out, list) else [out], 'seconds': round(time.monotonic() - started, 3),
+                'prompt_tokens': trace[0]['prompt_tokens'] if trace else None}
+
     def reply(self, mode, body):
+        # Clients that send v:1 get the grounded pipeline; older clients (and pipeline:'v0') keep the old one.
+        if body.get('pipeline') == 'v0' or body.get('v') != 1:
+            return self.reply_v0(mode, body)
+        return self.reply_v1(mode, body)
+
+    def reply_v1(self, mode, body):
+        # Grounded prompt (persona, real place and activity as sentences), deterministic repairs and checks, an editor
+        # that reads plain text, every surviving candidate returned in order so the client can pick the first that
+        # passes its own checks, and one corrected regeneration instead of a canned line when nothing survives.
+        started = time.monotonic()
+        deadline = started + 12
+        rid = '%x' % time.time_ns()
+        name = str(body.get('resident') or '')[:12]
+        said = str(body.get('player') or '')
+        messages = build_messages(body)
+        attempts, kept, steps = [], [], []
+        if body.get('riskCheck'):
+            # Risk check: the client asks about every real message its patterns did not already settle.
+            hist = ' / '.join(clip(h.get('text'), 120) for h in (body.get('history') or [])[-3:] if h.get('speaker') == '나')
+            verdict = self.completion(mode, [{'role': 'system', 'content': RISK_V1},
+                                             {'role': 'user', 'content': '[앞선 말] ' + (hist or '없음') + '\n[지금 말] ' + said[:300]}],
+                                      2, False, deadline).strip()[:1].upper()
+            steps.append({'risk': verdict})
+            if verdict == 'Y':
+                if DEBUG_RAW:
+                    debug_raw({'rid': rid, 'pipeline': 'v1', 'risk': verdict, 'player': said, 'seconds': round(time.monotonic() - started, 3)})
+                return {'bubbles': [], 'risk': True}
+            if body.get('riskOnly'):
+                return {'bubbles': [], 'risk': False}
+        correction = retry_note(body.get('retry'))
+        for attempt in range(2):
+            msgs = messages if not correction else [dict(messages[0], content=messages[0]['content'] + '\n' + correction)] + messages[1:]
+            tracing = [] if DEBUG_RAW else None
+            candidates = self.completion(mode, msgs, 90, True, deadline, 3, None, tracing)
+            attempts.append({'correction': correction, 'candidates': candidates,
+                             'prompt': tracing[0]['prompt'] if tracing else None,
+                             'prompt_tokens': tracing[0]['prompt_tokens'] if tracing else None})
+            survivors, reasons = [], []
+            for index, raw in enumerate(candidates):
+                lines, reason = repair_and_check(raw, name, said)
+                steps.append({'attempt': attempt, 'candidate': index, 'reason': reason or 'kept'})
+                if reason:
+                    reasons.append(reason)
+                elif lines not in survivors:
+                    survivors.append(lines)
+            reviewed = []
+            for lines in survivors:
+                if REVIEW == 'off' or len(reviewed) >= 2 or time.monotonic() > deadline - 2:
+                    break
+                verdict = self.completion(mode, review_messages(body, lines), 3, False, deadline).strip(' .\n')[:1]
+                reviewed.append((lines, verdict))
+                steps.append({'attempt': attempt, 'review': verdict, 'lines': lines})
+                if verdict == 'A':
+                    break
+            approved = [lines for lines, verdict in reviewed if verdict == 'A']
+            rejected = [lines for lines, verdict in reviewed if verdict != 'A']
+            unreviewed = [lines for lines in survivors if all(lines is not l for l, _ in reviewed)]
+            kept = approved + (unreviewed if approved or REVIEW == 'off' else [])
+            if kept:
+                break
+            if attempt == 0 and time.monotonic() < deadline - 5:
+                why = 'review' if rejected else (reasons[0] if reasons else 'shape')
+                correction = retry_note({'reason': why, 'rejected': [' '.join(l) for l in (rejected or [])][:2]})
+                continue
+            break
+        result = {'bubbles': kept[0], 'alternatives': kept[1:3]} if kept else {'bubbles': [], 'filtered': True, 'reason': 'review' if steps else 'shape'}
+        if kept and time.monotonic() > deadline:
+            result = {'bubbles': [], 'filtered': True, 'reason': 'late'}
+        if DEBUG_RAW:
+            debug_raw({'rid': rid, 'pipeline': 'v1', 'resident': name, 'player': said, 'messages': messages, 'attempts': attempts,
+                       'sampling': {'temperature': .45, 'top_p': .85, 'max_new_tokens': 90, 'count': 3, 'thinking': False},
+                       'review_mode': REVIEW, 'steps': steps, 'result': result, 'seconds': round(time.monotonic() - started, 3)})
+            result['rid'] = rid
+        return result
+
+    def reply_v0(self, mode, body):
+        # The pipeline as of build 17554fa. With KKUL_DEBUG_RAW set, one JSON line per request records the exact
+        # model input (rendered chat template), sampling, every candidate and why it was kept or dropped.
         deadline = time.monotonic() + 12
+        rid = '%x' % time.time_ns()
+        tracing = [] if DEBUG_RAW else None
         public = {k: body.get(k) for k in ('resident', 'species', 'voice', 'relationship', 'world',
                                            'channel', 'participants')}
         messages = [{'role': 'system', 'content': SYSTEM + ('\n' + LISTEN if body.get('listen') else '') +
@@ -124,12 +363,27 @@ class Models:
             messages.append({'role': 'user' if player else 'assistant', 'content': content})
         messages.append({'role': 'user', 'content': body['player']})
         started = time.monotonic()
-        candidates = self.completion(mode, messages, 100, True, deadline, 3)
+        candidates = self.completion(mode, messages, 100, True, deadline, 3, None, tracing)
         name = str(body.get('resident') or '')
         said = str(body.get('player') or '')
         reviewed = 0
         last_reason = 'shape'
-        for raw in candidates:
+        steps = []
+
+        def done(result):
+            result = dict(result)
+            if DEBUG_RAW:
+                debug_raw({'rid': rid, 'pipeline': 'v0', 'resident': name, 'player': said, 'messages': messages,
+                           'prompt': tracing[0]['prompt'] if tracing else None,
+                           'prompt_tokens': tracing[0]['prompt_tokens'] if tracing else None,
+                           'sampling': {'temperature': .45, 'top_p': .85, 'max_new_tokens': 100, 'count': 3,
+                                        'thinking': False},
+                           'candidates': candidates, 'steps': steps, 'result': result,
+                           'seconds': round(time.monotonic() - started, 3)})
+                result['rid'] = rid
+            return result
+
+        for index, raw in enumerate(candidates):
             lines = [line.strip() for line in raw.splitlines() if line.strip()]
             reason = None
             if not 1 <= len(lines) <= 2 or not all(0 < len(line) <= 140 for line in lines):
@@ -141,10 +395,10 @@ class Models:
                 reason = 'self-name'
             if reason:
                 last_reason = reason
-                debug_raw({'resident': name, 'player': said, 'raw': raw, 'reason': reason,
-                           'seconds': round(time.monotonic() - started, 2)})
+                steps.append({'candidate': index, 'reason': reason})
                 continue
             if reviewed >= 2 or time.monotonic() > deadline - 1:
+                steps.append({'candidate': index, 'reason': 'not-reviewed'})
                 break
             reviewed += 1
             check = [{'role': 'system', 'content': CHECK},
@@ -152,14 +406,14 @@ class Models:
                                                            ensure_ascii=False, separators=(',', ':'))}]
             raw_verdict = self.completion(mode, check, 4, False, deadline)
             verdict = raw_verdict.strip(' .\n')
-            debug_raw({'resident': name, 'player': said, 'raw': raw, 'verdict': raw_verdict,
-                       'reason': 'ok' if verdict == 'A' else 'review', 'seconds': round(time.monotonic() - started, 2)})
+            steps.append({'candidate': index, 'reason': 'ok' if verdict == 'A' else 'review', 'verdict': raw_verdict,
+                          'seconds': round(time.monotonic() - started, 3)})
             if verdict == 'A':
                 if time.monotonic() > deadline:
-                    return {'bubbles': [], 'filtered': True, 'reason': 'late'}
-                return {'bubbles': lines}
+                    return done({'bubbles': [], 'filtered': True, 'reason': 'late'})
+                return done({'bubbles': lines})
             last_reason = 'review'
-        return {'bubbles': [], 'filtered': True, 'reason': last_reason}
+        return done({'bubbles': [], 'filtered': True, 'reason': last_reason})
 
 
 class App(BaseHTTPRequestHandler):
@@ -212,6 +466,8 @@ class App(BaseHTTPRequestHandler):
         self.send(200, target.read_bytes(), mime + ('; charset=utf-8' if mime.startswith('text/') else ''))
 
     def do_POST(self):
+        if self.path == PREFIX + 'lab' and os.getenv('KKUL_LAB') == '1' and self.valid_origin():
+            return self.lab()
         if self.path != PREFIX + 'reply' or self.headers.get('Content-Type', '').split(';')[0] != 'application/json' or not self.valid_origin():
             return self.send(403, b'{}')
         models = self.server.models
@@ -234,6 +490,23 @@ class App(BaseHTTPRequestHandler):
         except (KeyError, ValueError, OSError, RuntimeError, TypeError, IndexError):
             return self.send(503, b'{}')
         self.send(200, json.dumps(reply, ensure_ascii=False).encode())
+
+    def lab(self):
+        # Loopback lab route for controlled replays, only when the operator sets KKUL_LAB=1. Waits for the model.
+        models = self.server.models
+        try:
+            size = int(self.headers.get('Content-Length', -1))
+            if not 0 < size <= 400000:
+                return self.send(413, b'{}')
+            data = json.loads(self.rfile.read(size))
+            mode = data.get('mode', 'local')
+            if mode not in models.modes:
+                return self.send(400, b'{}')
+            with models.lock:
+                out = models.lab(mode, data)
+        except (KeyError, ValueError, OSError, RuntimeError, TypeError, IndexError) as error:
+            return self.send(503, json.dumps({'error': str(error)[:200]}).encode())
+        self.send(200, json.dumps(out, ensure_ascii=False).encode())
 
 
 def main():

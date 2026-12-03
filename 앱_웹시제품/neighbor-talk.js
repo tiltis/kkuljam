@@ -333,7 +333,8 @@
   // Only a recorded scrapbook entry (keepsakes on) can be mentioned, once, on an idle greeting.
   // Nothing is inferred from the bag or from the player's own steps.
   const mentionKey='kkuljam.dialogue.mentioned.v1',mentionedNow={};
-  const placeLabel=place=>place==='brook'?'물가 찻집':window.KkulWorld?.places?.[place]||'';
+  // Shared place ids (2D island and 3D village): brook, cafe-room, square, home.
+  const placeLabel=place=>({brook:'물가 찻집','cafe-room':'찻집 안',square:'느티나무 광장',home:'내 집'})[place]||window.KkulWorld?.places?.[place]||'';
   function mentionedMap(){try{return {...JSON.parse(localStorage.getItem(mentionKey))||{},...mentionedNow};}catch(_){return {...mentionedNow};}}
   function markMentioned(itemId){
     mentionedNow[itemId]=Date.now();
@@ -505,8 +506,13 @@
     const text=spaces(input).slice(0,240),history=Array.isArray(ctx.history)?ctx.history:[],d=window.KkulDialogue;
     if(!text)return null;
     // Medicine, alcohol and heavy news are answered by the shared safety lines before anything else.
-    const guard=d?.safety?.(text,{id,place:ctx.place,quiet:ctx.world?.quiet,channel:'field'});
+    const riskCheck=d?.riskLevel?.(text)==='ambiguous'&&d.canSend?.('field/'+id);
+    const guard=d?.safety?.(text,{id,modelCheck:!!riskCheck,place:ctx.place,quiet:ctx.world?.quiet,channel:'field',history});
     if(guard)return typeof guard==='string'?{text:guard,policy:true}:{policy:true,...guard};
+    if(riskCheck||d?.riskAsk?.(text)&&d.canSend?.('field/'+id)){
+      const checked=await d.generate('field/'+id,id,text,{riskCheck:true,ambiguous:!!riskCheck,onlyRisk:true,listen:true,strain:true,visit:ctx.visit,checked:!!d.checkedRecently?.(history)});
+      if(checked?.safety)return {text:checked.lines[0],policy:true,safety:true};
+    }
     const goodbye=d?.polite(id,text);if(goodbye)return {...goodbye,ending:true};
     const K=window.KkulConversation,bye=K?.farewell?.(text);
     if(bye==='rest'||bye==='later')return {text:K.line(id,bye==='rest'?'quiet':'later',history.length),ending:true};
@@ -523,21 +529,28 @@
         ['tea',/차\s*(?:한\s*잔|한잔).{0,6}(?:할래|할까|하자|마실래|마실까|마시자)|차.{0,8}(?:마시자|마실래|마실까)|차\s*마시러\s*(?:갈래|갈까|가자)/]];
       const plan=!/싫|혼자|말자|말고|나중|다음|안\s*할|내일|이따/.test(text)&&invites.find(([,pattern])=>pattern.test(text));
       if(plan){
-        const kind=plan[0],V=window.KkulVillage,can=ctx.place==='brook'||ctx.visit?.scene==='brook'?null:V?.proposal?.(kind,/벤치/.test(text)?'bench':'');
+        const kind=plan[0],V=window.KkulVillage,hint=/벤치/.test(text)?'bench':/의자/.test(text)?'chair':'';
+        // The 3D village answers what can really be done where the player stands (visit.can); the 2D island keeps KkulVillage.proposal.
+        let can=null;
+        if(typeof ctx.visit?.can==='function'){try{can=ctx.visit.can(kind,hint)||null;}catch(_){can=null;}if(can&&can.exact===undefined)can={...can,exact:!!can.ok};}
+        else if(!(ctx.place==='brook'||ctx.visit?.scene==='brook'))can=V?.proposal?.(kind,hint)||null;
         if(can&&can.reason==='quiet')return {text:'지금은 조용히 쉴 시간이야. 내일 하자.'};
+        const elsewhere=can&&!can.ok&&can.where?String(can.where).slice(0,20):'';
         if(kind==='tea'){
-          if(can?!can.ok:!['cafe','cafe-room','brook'].includes(ctx.place)&&!ctx.place?.startsWith('house:')&&ctx.object?.action!=='tea')return {text:'여긴 찻상이 없네. 카페에 가면 한 잔 할래?'};
+          if(can?!can.ok:!['cafe','cafe-room','brook'].includes(ctx.place)&&!ctx.place?.startsWith('house:')&&ctx.object?.action!=='tea')return {text:elsewhere?'여기선 차를 못 마셔. '+elsewhere+'에 가면 한 잔 할래?':'여긴 찻상이 없네. 카페에 가면 한 잔 할래?'};
           return {text:'응. 나도 한 잔.',action:{id:'tea',label:'차 마시기',object:can?.id}};
         }
         if(kind==='walk'){
-          if(can&&!can.ok)return {text:'여기선 걷기엔 좁아. 밖에 나가면 같이 걷자.'};
+          if(can&&!can.ok)return {text:elsewhere?'여기선 걷기엔 좁아. '+elsewhere+'에 나가면 같이 걷자.':'여기선 걷기엔 좁아. 밖에 나가면 같이 걷자.'};
           return {text:'응, 같이 걷자.',action:{id:'walk',label:'같이 걷기'}};
         }
         if(kind==='sit'){
+          if(can&&!can.ok&&!can.label)return {text:elsewhere?'여긴 앉을 데가 없네. '+elsewhere+' 쪽에 자리가 있어.':'여긴 앉을 데가 없네.'};
           const at=can?.label?can.label+'에':'';
           if(can&&!can.exact)return {text:'벤치는 안 보이네. '+(at?at+' 앉을까?':'그냥 여기 앉을까?'),action:{id:'sit',label:'같이 앉기',object:can.id}};
           return {text:at?'응. '+at+' 앉자.':'응. 옆에 앉을게.',action:{id:'sit',label:'같이 앉기',object:can?.id}};
         }
+        if(can&&!can.ok)return {text:kind==='photo'?'여기선 사진 찍기가 좀 어렵네.':'지금은 좀 어렵겠어.'};
         return {text:{hug:'이리 와.',photo:'좋아. 여기 서면 둘 다 나오겠다.'}[kind],action:kind};
       }
     }

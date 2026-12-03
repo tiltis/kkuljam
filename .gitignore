@@ -110,3 +110,7 @@
 !/아트원본/물가마을/주민_회전시트.png
 !/dialogue/test_outings.cjs
 !/dialogue/test_edibility.cjs
+!/dialogue/test_scope.cjs
+!/dialogue/scope_cases.json
+!/dialogue/test_risk.cjs
+!/dialogue/risk_cases.json

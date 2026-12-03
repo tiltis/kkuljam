@@ -290,7 +290,8 @@
     const book=window.KkulKeepsakes;
     // Medicine, alcohol, crisis wording and serious events are answered first, by a
     // fixed line, before any rule or model stage (and also when the line quotes another).
-    const safeAnswer=input.kind==='text' && dialogue?.safety?.(text,{id,place:window.KkulKeepsakes?.world?.().state?.residents?.find(p=>p.id===id)?.place,
+    const riskCheck=input.kind==='text' && dialogue?.riskLevel?.(text)==='ambiguous' && dialogue.canSend?.(scope);
+    const safeAnswer=input.kind==='text' && dialogue?.safety?.(text,{id,modelCheck:!!riskCheck,place:window.KkulKeepsakes?.world?.().state?.residents?.find(p=>p.id===id)?.place,
       quiet:!!window.KkulKeepsakes?.quiet?.(),channel:'dm',history});
     const strained=input.kind==='text' && !!dialogue?.strain?.(text,history);
     const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm');
@@ -333,13 +334,18 @@
     // A later opt-in cannot promote facts from a private earlier turn into a saved reply.
     const privateRows=Array.from(ephemeral.values());
     if(refs.length && privateRows.some(value=>value?.messages?.some(m=>refs.includes(m.id))))ephemeral.set(key,row);
-    const generate=input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint &&
+    const modelTurn=input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint &&
       dialogue?.eligible(text,answer,scope) && dialogue.canSend(scope);
+    // With a model connected, every real message is asked about risk first, also when the rule engine answers it.
+    const askRisk=input.kind==='text' && !safeAnswer && !!dialogue?.riskAsk?.(text) && !!dialogue.canSend?.(scope);
+    const generate=(riskCheck||askRisk) && !policyAnswer || modelTurn;
     if(generate)row.messages=[me];
     save(key, row);
     if(generate){
       const entryPolicy=chatSaved();
-      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained}).then(result=>{
+      // After a reload the model's room buffer is empty; the stored thread gives it the recent turns again.
+      if(chatSaved())dialogue.seed?.(scope,id,history);
+      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&!riskCheck,checked:!!dialogue.checkedRecently?.(history)}).then(result=>{
         sync();
         const stored=cache.get(key);
         if(!stored || stored.messages?.length!==1 || result?.cancelled || entryPolicy!==chatSaved())return;
@@ -349,7 +355,7 @@
         const fallback=!result?.lines&&bareNod.test(pal.text.trim())?(incoming(palId,now,{text:dialogue.fallback(id,text,history)})||pal):pal;
         const replies=result?.lines?.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:line}))||[fallback];
         if(replies.some(item=>!item))return;
-        for(const line of replies)line.source=result?.provider || result?.fallback || 'rules';
+        for(const line of replies){line.source=result?.provider || result?.fallback || 'rules';if(result?.safety)line.safetyKind=result.safetyKind||'crisis';}
         // A generated answer may paraphrase any recent source from this interaction.
         // Forgetting one of those sources must also remove its derived answers.
         const dependencies=result?.lines ? dialogue.sources(scope) : [];
