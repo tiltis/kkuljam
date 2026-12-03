@@ -457,6 +457,8 @@
     for(const [name,job] of running)if(!scope||name===scope){job.abort();running.delete(name);}
     if(scope){streams.delete(scope);sourceIds.delete(scope);}else{epoch++;streams.clear();sourceIds.clear();}
   }
+  // Stops a pending answer and keeps what was said in this room (the 3D village closes and reopens the talk panel around every joint action).
+  function pause(scope){for(const [name,job] of running)if(name===scope){job.abort();running.delete(name);}}
   function reset(){cancel();mode='offline';lastResult='offline';try{localStorage.removeItem(key);}catch(_){}}
   function select(next){
     if(!['local','cloud','offline','device'].includes(next) || next==='local'&&!localHost() || next==='device'&&!phone)return false;
@@ -1300,5 +1302,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());

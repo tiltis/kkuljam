@@ -70,7 +70,9 @@
   };
   const room = {
     spawn:{x:.05,z:2.02}, door:{x:.05,z:2.26},
-    seats:[{x:1.37,z:.04,heading:Math.PI/2,height:.31,group:'window'},{x:2.44,z:.04,heading:-Math.PI/2,height:.31,group:'window'}],
+    // the window table for two, and a long seat by the wall so two can still sit together when the window is taken
+    seats:[{x:1.37,z:.04,heading:Math.PI/2,height:.31,group:'window'},{x:2.44,z:.04,heading:-Math.PI/2,height:.31,group:'window'},
+      ...pair(-2.66,.1,Math.PI/2,.8,{height:.27,group:'wall',look:'bench',label:'벽 쪽 긴 의자'})],
     spots:{tori:{x:.20,z:.64},sori:{x:-1.68,z:-.80}}
   };
   // My room: narrow and deep so it fills a portrait phone, door on the front (south) edge like the tea house room.
@@ -969,7 +971,10 @@
       p.beam([2.01,.926,.10],[2.02,1.05,.11],.009,'#7a9069');
       p.orb(2.02,1.05,.11,.040,.028,.04,'#e1b381',0,6);
     });
-    room.seats.forEach((s,i)=>p.scoped('seat-'+i,()=>chair(p,s.x,s.z,s.heading)));
+    room.seats.forEach((s,i)=>p.scoped('seat-'+i,()=>{
+      if(s.look==='bench')benchHalf(p,s,.8,['#a98866','#c4a57c','#977656','#7b604d'],room.seats.findIndex(o=>o.group===s.group)===i?-1:1);
+      else chair(p,s.x,s.z,s.heading);
+    }));
     p.scoped('door',()=>{
       p.box(.05,.036,2.47,.91,.072,.22,'#a77f5b');
       for(const x of [-.45,.55]){p.box(x,.37,2.46,.086,.74,.14,cedar);p.box(x,.769,2.46,.106,.059,.16,gold);}

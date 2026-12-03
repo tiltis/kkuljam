@@ -599,7 +599,7 @@ window.Kkul3Village = (() => {
     seatBusy(seat,except){
       for(const a of [this.player,...Object.values(this.people)])if(a!==except&&!a.away&&a.zone===this.zone&&a.sit?.seat===seat)return true;
       if(this.joint?.seats?.includes(seat)&&!this.joint.actors.includes(except))return true;
-      return Object.values(this.people).some(a=>a!==except&&!a.away&&a.zone===this.zone&&a.station&&a.station.seat!==undefined&&this.map.seats[a.station.seat]===seat);
+      return Object.values(this.people).some(a=>a!==except&&!a.away&&a.zone===this.zone&&a.station&&this.map.stations.includes(a.station)&&a.station.seat!==undefined&&this.map.seats[a.station.seat]===seat);
     }
     mateSeat(seat){return this.map.seats.find(s=>s!==seat&&s.group===seat.group)||null;}
     sitDown(a,seat){a.sit={seat,phase:'down',since:this.sim,from:{x:a.x,z:a.z,lift:a.lift}};a.path=[];a.arrive=null;}
@@ -1364,7 +1364,12 @@ window.Kkul3Village = (() => {
     }
     clearChat(){
       if(this.chat?.seated){const a=this.people[this.chat.id];if(a){a.look=null;a.lookUntil=0;a.faceUntil=0;}}
-      if(this.chat){try{window.KkulDialogue?.cancel('field/'+this.chat.id);}catch{}this.chat=null;}
+      if(this.chat){
+        // the talk itself is kept for this visit: sitting down or walking on does not make the resident forget it
+        (this.talks||(this.talks={}))[this.chat.id]=this.chat.history.slice(-24);
+        try{const D=window.KkulDialogue;if(D?.pause)D.pause('field/'+this.chat.id);else D?.cancel('field/'+this.chat.id);}catch{}
+        this.chat=null;
+      }
       if(this.form){this.form.hidden=true;this.talkPane.hidden=true;overlay.classList.remove('rv-talking');}
       this.hudSignature='';
     }
@@ -1455,7 +1460,7 @@ window.Kkul3Village = (() => {
       const a=this.people[id];if(!a||this.seatMate()!==a)return;
       this.clearChat();this.say(null);
       const line=this.speech?.id===id?this.speech.text:'응?';
-      this.chat={id,history:[{from:'pal',text:line}],busy:false,face:'plain',action:null,seated:true};
+      this.chat={id,history:[...(this.talks?.[id]||[]),{from:'pal',text:line}],busy:false,face:'plain',action:null,seated:true};
       a.look={target:this.player};a.lookUntil=this.sim+1e6;
       if(a.mind.what==='stay'&&Number.isFinite(a.mind.until))a.mind.until=Math.max(a.mind.until,this.sim+90);
       this.showLine(id,line,'plain');
@@ -1467,7 +1472,7 @@ window.Kkul3Village = (() => {
       if(!this.selected)return;this.clearChat();const id=this.selected;
       // Someone already walking with me does not introduce what they are doing again.
       const line=this.speech?.id===id?this.speech.text:this.companion===id?'응?':this.opening(id);
-      this.chat={id,history:[{from:'pal',text:line}],busy:false,face:'plain',action:null};
+      this.chat={id,history:[...(this.talks?.[id]||[]),{from:'pal',text:line}],busy:false,face:'plain',action:null};
       this.say(null);this.showLine(id,line,'plain');
       this.form.hidden=false;this.talkPane.hidden=false;overlay.classList.add('rv-talking');
       this.hudSignature='';this.interface();this.resize();
@@ -2026,6 +2031,8 @@ window.Kkul3Village = (() => {
       return false;
     }
     dispose(){
+      try{for(const id of Object.keys(this.people||{}))window.KkulDialogue?.cancel('field/'+id);}catch{}
+      this.talks={};
       this.alive=false;this.timers=[];cancelAnimationFrame(this.raf);
       if(this.map)this.persist();
       this.clearChat();
