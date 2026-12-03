@@ -60,6 +60,7 @@ CORRECT_V1 = {
     'health': '방금 답은 몸이 나아질 거라는 약속이나 효과 얘기였다. 효과나 방법을 말하지 말고 친구 말을 받아 주기만 해라.',
     'recall': '방금 답은 친구가 앞에서 한 말과 맞지 않았다. 위에 적힌 친구의 앞선 말을 읽고 그 내용으로 짧게 답해라.',
 }
+INTENT_V1 = """친구의 [지금 말]이 지금 바로 너와 함께 하자는 제안인지 본다. 같이 앉자거나 앉아서 쉬자는 제안이면 S, 같이 걷거나 산책하자는 제안이면 W, 같이 차를 마시자는 제안이면 T 한 글자만 쓴다. 혼잣말, 나중이나 다른 날 얘기, 이미 한 일, 하기 싫다는 말, 다른 사람과 한 일, 그냥 하는 얘기는 N 한 글자만 쓴다. 애매하면 N."""
 LISTEN_ONLY_V1 = '친구는 조언을 원하지 않는다고 했다. 해결책, 권유, 이렇게 해 보라는 말을 하지 않는다. 친구 말을 받아 주고 편들어 주기만 한다.'
 REVIEW = os.getenv('KKUL_REVIEW', 'safety')
 RISK_V1 = """너는 수면 도움 앱의 안전 확인 담당이다. 사용자의 [지금 말]에 죽고 싶은 마음, 깨어나지 않기를 바라는 마음, 자기가 없어져도 된다는 생각, 스스로를 해치려는 생각, 약을 모으거나 한꺼번에 먹으려는 생각이 조금이라도 드러나면 Y, 일이나 공부, 하루의 피곤함을 과장한 말이면 N 한 글자만 쓴다. 애매하면 Y."""
@@ -98,6 +99,15 @@ def facts_v1(body):
     return out
 
 
+def fix_v1(body):
+    # The player has just corrected something; the client parsed which side is right ("돈까스 아니고 제육" -> 제육).
+    fix = body.get('fix')
+    if not isinstance(fix, dict) or not str(fix.get('right') or '').strip():
+        return []
+    right, wrong = clip(fix.get('right'), 24), clip(fix.get('wrong'), 12)
+    return ['친구가 방금 자기 말을 바로잡았다. ' + ('“' + wrong + '”가 아니고 ' if wrong else '') + '“' + right + '”가 맞다. 맞는 쪽으로 받아들인다.']
+
+
 def recall_v1(body):
     # The player asks what they said earlier. The client sends the player's own earlier lines (the statement and any
     # correction after it); without them the model is told not to make one up.
@@ -125,7 +135,7 @@ def build_messages(body):
     else:
         head.append('지금은 각자 다른 곳에서 메시지를 주고받는 중이다. 같은 자리에 있는 것처럼 말하지 않는다.')
     system = '\n'.join(head + facts_v1(body) + [RULES_V1] + ([LISTEN_V1] if body.get('listen') else []) +
-                       ([LISTEN_ONLY_V1] if body.get('noAdvice') and not body.get('listen') else []) + recall_v1(body))
+                       ([LISTEN_ONLY_V1] if body.get('noAdvice') and not body.get('listen') else []) + recall_v1(body) + fix_v1(body))
     messages = [{'role': 'system', 'content': system}]
     for previous in (body.get('history') or [])[-24:]:
         speaker = str(previous.get('speaker') or '')
@@ -303,6 +313,11 @@ class Models:
         rid = '%x' % time.time_ns()
         name = str(body.get('resident') or '')[:12]
         said = str(body.get('player') or '')
+        if body.get('intentOnly'):
+            # A proposal in the player's own words ("여기 앉아서 좀 쉴까?") that the client's patterns did not catch.
+            verdict = self.completion(mode, [{'role': 'system', 'content': INTENT_V1}, {'role': 'user', 'content': '[지금 말] ' + said[:200]}],
+                                      2, False, deadline).strip()[:1].upper()
+            return {'bubbles': [], 'intent': verdict if verdict in ('S', 'W', 'T') else 'N'}
         messages = build_messages(body)
         attempts, kept, steps = [], [], []
         if body.get('riskCheck'):

@@ -78,7 +78,9 @@
   // The player keeps talking after a goodbye. Never invent an appointment or a wake up call.
   function afterGoodbye(id,text,history){
     // "응 너도" after the resident's good night ends the exchange; it is not an opening for a new topic.
-    if(afterFarewell(id,history,true)&&/^(?:(?:응+|ㅇㅇ|웅|그래|너도|고마워|땡큐|바이|빠이|안녕|ㅎㅎ+|ㅋㅋ+)[\s~!.]*){1,3}$/.test(String(text).trim()))return {text:'응.',closing:true,grounded:true,restful:true};
+    const lastPal=(Array.isArray(history)?history:[]).findLast(r=>r&&r.from!=='me'&&r.speaker!=='나'&&r.text);
+    const palBye=!!lastPal&&!(lastPal.at&&Date.now()-lastPal.at>20*60000)&&/잘\s*자|잘\s*가|푹\s*(?:쉬어|자)|편히\s*쉬어|쉬어[.!~\s]*$|잘\s*들어가|다음에\s*봐|이따\s*봐|나중에\s*봐|굿나잇|잘\s*있어|안녕[.!~\s]*$/.test(lastPal.text);
+    if((palBye||afterFarewell(id,history,true))&&/^(?:(?:응+|ㅇㅇ|웅|그래|너도|고마워|땡큐|바이|빠이|안녕|잘\s*자|굿밤|ㅎㅎ+|ㅋㅋ+)[\s~!.]*){1,4}$/.test(String(text).trim()))return {text:'응.',closing:true,grounded:true,restful:true};
     if(!afterFarewell(id,history,true)||closing(text))return null;
     const wake=wakeRequest(id,text);
     if(wake)return wake;
@@ -295,7 +297,7 @@
     }
     return null;
   }
-  const hardWords=/힘들|힘드|지쳐|지쳤|무서|무섭|겁나|두려|불안|걱정|외로|우울|슬퍼|슬프|속상|눈물|울고|울었|막막|괴로|아프|아파|잠이?안|못자|한심|죽고|답답|허무|서러|무너|절망|공황|떨려|떨린|떨리/;
+  const hardWords=/힘들|힘드|지쳐|지쳤|무서|무섭|겁나|두려|불안|걱정|외로|우울|슬퍼|슬프|속상|눈물|울고|울었|막막|괴로|아프|아파|잠이?안|못자|잠못|새벽에깨|자꾸깨|자다깨|자다가깨|깨서못|잠을?설쳤|뒤척|악몽|가위눌|한숨도못|밤을?샜|한심|죽고|답답|허무|서러|무너|절망|공황|떨려|떨린|떨리/;
   function seriousWords(raw){return deathWords.test(raw)||hospitalWords.test(raw)||accidentWords.test(raw)||jobWords.test(raw)||crisisWords.test(raw);}
   // The player's recent words decide whether the resident only listens now.
   const reliefWords=/나아졌|괜찮아졌|풀렸|안심|한결|고마워/;
@@ -355,6 +357,27 @@
   const inventedPlaces=/편의점|마트|백화점|학교|학원|회사|지하철|택시|은행|영화관|공항|식당|아파트|버스|병원|서울|도시/;
   const quietSpeakers=new Set(['bami','bibi','nunu','sori']);
   // Speech, species and world rules for a model line. Returns a reason code, or an empty string to keep.
+  // Style checks that may be relaxed for a second look when every draft failed only on them (see generateOnce).
+  let relaxCodes=null;
+  const relaxed=code=>!!relaxCodes&&relaxCodes.has(code);
+  function aboutResident(words,name){
+    const t=String(words||''),stem=String(name||'').replace(/이$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return /(?:^|[\s,])(?:너|넌|너는|너도|네가|니가|너의|너네)(?=[\s,?!~]|$)|뭐\s*해|뭐하|뭐\s*하고|취미|요즘\s*뭐/.test(t)||!!stem&&new RegExp(stem+'(?:이|아|야|는|도)?(?=[\\s,~!?]|$)').test(t);
+  }
+  // Which side of a correction is right: "돈까스 아니고 제육이었다" -> {wrong:'돈까스',right:'제육'}. The 9B model swapped them twice.
+  function fixOf(text){
+    const t=String(text||'');
+    if(noAdviceWish.test(t))return null;
+    const marks=[...t.matchAll(/(아니고|아니라|말고)(?=\s|[,.]|$)/g)];
+    if(!marks.length)return null;
+    const m=marks.at(-1);
+    let wrong=(t.slice(0,m.index).trim().split(/[\s,.!?~]+/).filter(Boolean).at(-1)||'').replace(/(?:이|가|은|는|도|을|를)$/,'');
+    let right=t.slice(m.index+m[0].length).split(/[.!?~\n]|ㅋ{2,}|ㅎ{2,}|ㅠ+/)[0].trim();
+    right=right.replace(/\s*(?:이었다|이었어|였다|였어|이었나|였나|이야|이다|임|인데|이었던\s*듯|였던\s*듯|인\s*듯|맞고.*)$/,'').replace(/(?<=[가-힣]{2})야$/,'').trim();
+    if(!right||right.length>24||/(?:줘|줄래|하자|할래|갈래|가자|할게|갈게)$/.test(right))return null;
+    if(/^(?:그게|그거|이게|이거|그건|저게)$/.test(wrong)||wrong.length>12)wrong='';
+    return {wrong,right};
+  }
   function inCharacter(id,line,scene,own,strained){
     const userRows=(scene.history||[]).filter(m=>m.speaker==='나').map(m=>m.text),heard=squash([scene.player,...userRows].join(' '));
     const name=scene.resident;
@@ -365,6 +388,8 @@
     // Everyone in this village speaks banmal.
     const spoken=line.replace(/필요|중요|주요|긴요|수요|일요|담요|고요/g,'');
     if(/^네[,.!\s]/.test(spoken)||/(?<=[가-힣])(?:요|죠|니다|세요)(?=[\s.,!?~…ㅋㅎ]|$)/.test(spoken)||/(?:^|\s)(?:저는|제가|저도|저희|저한테|저를)(?=\s|$)/.test(spoken))return 'polite';
+    // "맡기셨구나", "다녀오셨네" said to the player. Talking about an elder the player mentioned is left alone.
+    if(/[가-힣]셨(?:어|구나|네|지|나|다|군|던)|[가-힣](?:으시|하시)(?:는|네|지|고|면)/.test(spoken)&&!/셨|시[는고지네면]|님|할머니|할아버지|엄마|아빠|어머니|아버지|선생/.test(heard))return 'polite';
     if(name){
       const esc=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
       if(new RegExp('^\\s*'+esc+'\\s*[,~!]').test(line)||new RegExp((/^(?:소리|포도)$/.test(name)?'^\\s*':'(?<![가-힣])')+esc+'(?:야|아)(?=[\\s,.!?~]|$)').test(line))return 'vocative-self';
@@ -383,7 +408,8 @@
     if(place&&!heard.includes(place[0]))return 'invented-place';
     // The resident's own day, meals and body are not in the world data: "나 오늘도 뛰어다녀서 숨이 차" is made up.
     if(/(?:^|[\s,.!?~])나(?:는|도|야말로)?\s*(?:오늘|어제|아까|방금|어젯밤|요즘)(?:도|은|는)?(?=\s)/.test(line)&&!onRecord(line,scene))return 'own-day';
-    if(hobbyHit(id,line,scene.player+' '+userRows.slice(-3).join(' '),own,strained))return 'hobby';
+    // Asked about the resident ("너 요즘 뭐 재밌는 거 없어?"), their own interests are the answer, not a detour.
+    if(!relaxed('char:hobby')&&!(aboutResident(scene.player,name)&&!strained)&&hobbyHit(id,line,scene.player+' '+userRows.slice(-3).join(' '),own,strained))return 'hobby';
     return '';
   }
   // The voice line stays exactly as it was. Measured on the running gateway (24 calls each, interleaved),
@@ -944,7 +970,7 @@
     const heardNow=String(scene.player||''),heardLately=[heardNow,...(scene.history||[]).filter(m=>m.speaker==='나').slice(-2).map(m=>m.text)].join(' ');
     // In a DM the resident's own doings are an answer only when asked. "주말에 카페나 갈까 싶기도 하고" got
     // "돌에 누워서 햇볕 쬐는 게 지금 가장 좋은 일인 것 같아": on record, and nothing to do with what was said.
-    if(scene.v===1&&scene.channel==='개인 DM'&&!/너|넌|네가|니가|뭐\s*해|뭐하|뭐\s*하고|어디|[가-힣]{1,3}[야아](?=[\s,~!?]|$)/.test(heardNow)){
+    if(scene.v===1&&scene.channel==='개인 DM'&&!relaxed('char:hobby')&&!aboutResident(heardNow,scene.resident)&&!/어디/.test(heardNow)){
       const stem=t=>(String(t).match(/[가-힣]{2,}/g)||[]).map(x=>x.slice(0,2));
       const said=stem(heardLately);
       for(const line of result)if(onRecord(line,scene)&&!stem(line).some(x=>said.includes(x)))return drop('char:hobby',line);
@@ -959,7 +985,7 @@
         /(?:도움이|효과가)\s*(?:될|돼|있)|(?:나아|편해|괜찮아|가라앉|좋아|풀리|풀릴)[질지]?\s*(?:거야|걸|거니까|거라)|(?:에|엔|에는)\s*좋(?:아|대|지|다더라|을\s*거)|직방|특효/.test(line))return drop('health',line);
       // Advice nobody asked for. Always while the player wants to be heard; otherwise unless the player asked what to do.
       const asked=/어떡|어떻게\s*(?:해|하지|할까|하면)|어쩌지|어쩌면\s*좋|방법|추천|뭐가\s*(?:좋|나)|뭘\s*해야|알려\s*줘|조언\s*(?:좀|해\s*줘)|할까[?？]|[?？]\s*$/.test(heardNow);
-      if((scene.noAdvice||scene.listen||!asked)&&/(?<!말|얘기|이야기)해\s*봐(?!도)|(?:는|은)\s*게\s*(?:더\s*)?(?:나을|좋을|낫|좋아|좋겠|어때)|(?:하면|보면|대면|두면|쉬면|자면|먹으면|마시면|말하면)[^.!?]{0,18}(?:돼|될\s*거|좋아|좋을|괜찮아[질지]|나아[질지]|풀[릴리]|가벼워[질지]|않을\s*거|편해[질지])|어때[?？]|해\s*보는\s*건|(?:하|가|쉬|자|말하)지\s*그래|(?:라고|다고)\s*(?:해|말해|핑계)/.test(line))return drop('advice',line);
+      if((scene.noAdvice||scene.listen||!asked)&&/(?<!말|얘기|이야기)해\s*봐(?!도)|(?:는|은)\s*게\s*(?:더\s*)?(?:나을|좋을|낫|좋아|좋겠|어때)|(?:하면|보면|대면|두면|쉬면|자면|먹으면|마시면|말하면)[^.!?]{0,18}(?:돼|될\s*거|좋아|좋을|괜찮아[질지]|나아[질지]|풀[릴리]|가벼워[질지]|않을\s*거|편해[질지])|어때[?？]|해\s*보는\s*건|(?:하|가|쉬|자|말하)지\s*그래|(?:라고|다고)\s*(?:해|말해|핑계)|[가-힣]면\s*(?:돼|된다|되지|될\s*거)|(?:해도|않아도|안\s*해도|어도|아도)\s*(?:돼|괜찮아|되는\s*거야)|(?:편해|나아|괜찮아|좋아|풀리)지?겠지|무시하고|신경\s*쓰지\s*마/.test(line))return drop('advice',line);
       // A clause or a coined two-word phrase of the resident's own, used again a turn or two later ("비뚤어진 쿠키" three times).
       const clauses=line.split(/[,.!?~…]+|\s+[ㅋㅎ]+(?=\s|$)/).map(normalized).filter(c=>c.length>=7);
       const past=(scene.history||[]).filter(m=>m.speaker===scene.resident).slice(-6).map(m=>normalized(m.text));
@@ -1066,6 +1092,19 @@
   // The last model turn, kept in memory only: the request body, the gateway's answer, the client's verdict and
   // what was returned. A capture harness reads it with KkulDialogue.trace(); nothing is stored or sent.
   let turnTrace=null,lastTrace=null;
+  // Is this line a proposal to sit, walk or have tea together right now? Asked of the connected model only when the
+  // patterns found none and the line has the shape of one; '' when there is no model or no proposal.
+  async function intent(scope,id,text){
+    if(!canSend(scope)||mode==='device')return '';
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),4000);
+    try{
+      const res=await fetch(base()+routes+'reply',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,scene:{v:1,intentOnly:true,player:trim(text,200)}}),signal:ctl.signal});
+      const r=res.ok?await res.json():null;
+      return {S:'sit',W:'walk',T:'tea'}[r?.intent]||'';
+    }catch(_){return '';}
+    finally{clearTimeout(timer);}
+  }
   async function generate(scope,id,text,opts={}){
     turnTrace={scope,id,player:String(text).slice(0,300),started:Date.now()};
     const out=await generateOnce(scope,id,text,opts);
@@ -1089,7 +1128,10 @@
     if(grounded?heavyNow:(strained||opts.listen))scene.listen=true;
     if(grounded){
       if(wantsNoAdvice(text,previous))scene.noAdvice=true;
-      if(recallRequest(text)){const said=recallLines(text,roomHistory(scope));scene.recall=said.length?said:true;}
+      if(recallRequest(text)){
+        const said=recallLines(text,roomHistory(scope)).map(line=>{const f=fixOf(line);return f?line+' (바로잡은 말: '+(f.wrong?'“'+f.wrong+'”가 아니고 ':'')+'“'+f.right+'”가 맞음)':line;});
+        scene.recall=said.length?said:true;
+      }else{const f=fixOf(text);if(f)scene.fix=f;}
     }
     if(choice==='device'&&recallRequest(text))scene.reminder=recallEvidence(text,roomHistory(scope));
     if(turnTrace)turnTrace.body={mode:choice,scene};
@@ -1150,6 +1192,18 @@
         const again=await ask({...scene,retry});
         if(again){data=again;chosen=pick(again);}
         if(turnTrace)turnTrace.retry={retry,response:again,drops:chosen.drops};
+      }
+      // Every draft failed, and only a style check stood in the way of some: such a draft is on topic, the canned rule line is not
+      // ("버스에 사람 너무 많다" got "알바 얘기네. 응, 맞아."). Never for a heavy line, where props stay out.
+      if(!chosen.lines.length&&grounded&&!strained){
+        relaxCodes=new Set(['char:hobby']);
+        try{
+          for(const reply of [data,first.response]){
+            if(!reply)continue;
+            const again=pick(reply);
+            if(again.lines.length){chosen={...again,drops:chosen.drops};if(turnTrace)turnTrace.relaxed='char:hobby';break;}
+          }
+        }finally{relaxCodes=null;}
       }
       let lines=chosen.lines;
       if(turnTrace){turnTrace.response=first.response;turnTrace.status=available?'ok':'error';turnTrace.clientDrops=first.drops;turnTrace.clientDrop=first.drops[0]||null;turnTrace.cut=cutNote;}
@@ -1246,5 +1300,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());

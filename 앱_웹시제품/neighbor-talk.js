@@ -518,6 +518,8 @@
       const checked=await d.generate('field/'+id,id,text,{riskCheck:true,ambiguous:!!riskCheck,onlyRisk:true,listen:true,strain:true,visit:ctx.visit,checked:!!d.checkedRecently?.(history)});
       if(checked?.safety)return {text:checked.lines[0],policy:true,safety:true};
     }
+    // "응 너도" after the goodbye ends it; it is not a new topic.
+    const after=d?.afterGoodbye?.(id,text,history);if(after?.closing)return {...after,ending:true};
     const goodbye=d?.polite(id,text);if(goodbye)return {...goodbye,ending:true};
     const K=window.KkulConversation,bye=K?.farewell?.(text);
     if(bye==='rest'||bye==='later')return {text:K.line(id,bye==='rest'?'quiet':'later',history.length),ending:true};
@@ -532,7 +534,18 @@
         ['walk',/걸을래|걸을까|걷자|걸어\s*(?:볼까|볼래|가자|갈래)|산책\s*(?:할래|할까|하자|갈래|갈까|가자)|한\s*바퀴\s*(?:돌|걸|걷)(?:래|까|자)/],
         ['photo',/사진.{0,8}(?:찍자|찍을래|찍을까)/],['hug',/안아\s*(?:줘|줄래)|포옹.{0,4}(?:하자|할래)/],
         ['tea',/차\s*(?:한\s*잔|한잔).{0,6}(?:할래|할까|하자|마실래|마실까|마시자)|차.{0,8}(?:마시자|마실래|마실까)|차\s*마시러\s*(?:갈래|갈까|가자)/]];
-      const plan=!/싫|혼자|말자|말고|나중|다음|안\s*할|내일|이따/.test(text)&&invites.find(([,pattern])=>pattern.test(text));
+      let plan=!/싫|혼자|말자|말고|나중|다음|안\s*할|내일|이따/.test(text)&&invites.find(([,pattern])=>pattern.test(text));
+      // Reported or past talk only looks like a proposal: "엄마가 산책 가자 그래서 나갔다 왔어", "걸을까 말까 하다가 버스 탔어".
+      if(plan&&/했어|했는데|했더니|하다가|갔다|왔어|탔어|말까|말았어|거절|(?:자|까|래)\s*(?:고\s*)?(?:했|해서|그래서|그랬|하길래|하더라)|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
+        const kind=d?.intent?await d.intent('field/'+id,id,text):'';
+        plan=kind?[kind]:null;
+      }
+      // Said in other words ("여기 앉아서 좀 쉴까?"): with a model connected it is asked whether this is a proposal for now.
+      if(!plan&&d?.intent&&/앉|쉬|걷|걸|산책|바퀴|차(?=\s|를|나|도|$)|티타임|마시|마실/.test(text)&&/[까자래](?=[?？.!~ㅋㅎ\s]|$)|안\s*돼[?？]|어때|고\s*싶/.test(text)&&
+        !/싫|혼자|말자|나중|다음|안\s*할|내일|이따|어제|아까|주말|했어|했는데|할\s*걸/.test(text)){
+        const kind=await d.intent('field/'+id,id,text);
+        if(kind)plan=[kind];
+      }
       if(plan){
         const kind=plan[0],V=window.KkulVillage,hint=/벤치/.test(text)?'bench':/의자/.test(text)?'chair':'';
         // The 3D village answers what can really be done where the player stands (visit.can); the 2D island keeps KkulVillage.proposal.

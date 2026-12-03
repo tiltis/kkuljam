@@ -1465,7 +1465,8 @@ window.Kkul3Village = (() => {
     }
     talk(){
       if(!this.selected)return;this.clearChat();const id=this.selected;
-      const line=this.speech?.id===id?this.speech.text:this.opening(id);
+      // Someone already walking with me does not introduce what they are doing again.
+      const line=this.speech?.id===id?this.speech.text:this.companion===id?'응?':this.opening(id);
       this.chat={id,history:[{from:'pal',text:line}],busy:false,face:'plain',action:null};
       this.say(null);this.showLine(id,line,'plain');
       this.form.hidden=false;this.talkPane.hidden=false;overlay.classList.add('rv-talking');
