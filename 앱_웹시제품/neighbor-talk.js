@@ -288,7 +288,12 @@
     if(field&&visit?.workerId===id&&has(/카운터|주문대|조리대/)&&has(/한잔|음료|차를/)&&has(/받아올게|받으러갈게|받아볼게/) && !has(/아니|안받|나중|내일/))
       return grounded('으응. 카운터는 이쪽이야.');
     // Resolve a correction to a visible referent only when it is unambiguous.
-    if(field && visit?.objects?.length && (has(/(?:그거|이거|그쪽|그게|거기).{0,5}(?:말고|아니라|아니고)|옆에있는(?:거|것)/)||
+    // "아니 그게 아니라, 우유가 문제였나" corrects what was said, not which thing is meant: a pronoun only points at a
+    // visible thing when the resident's last line was about one.
+    const lastLine=String(recent.at(-1)?.text||'');
+    const pointing=visit?.objects?.some(o=>o.label&&lastLine.includes(o.label))||/어느\s*쪽|쪽\?|이쪽|저쪽|그쪽/.test(lastLine);
+    if(field && visit?.objects?.length && (has(/(?:그쪽|거기|저기|저쪽).{0,5}(?:말고|아니라|아니고)|옆에있는(?:거|것)/)||
+        (pointing&&has(/(?:그거|이거|그게).{0,5}(?:말고|아니라|아니고)/))||
         (namedObject&&has(/말고|아니라|아니고|그게아니고/)))){
       const labels=visit.objects.map(o=>o.label).filter(Boolean);
       const named=labels.filter(label=>s.includes(label.replace(/\s/g,'')));
@@ -535,6 +540,8 @@
         if(typeof ctx.visit?.can==='function'){try{can=ctx.visit.can(kind,hint)||null;}catch(_){can=null;}if(can&&can.exact===undefined)can={...can,exact:!!can.ok};}
         else if(!(ctx.place==='brook'||ctx.visit?.scene==='brook'))can=V?.proposal?.(kind,hint)||null;
         if(can&&can.reason==='quiet')return {text:'지금은 조용히 쉴 시간이야. 내일 하자.'};
+        // Asked from the seat we already share.
+        if(can&&can.reason==='seated')return {text:kind==='sit'?'지금 같이 앉아 있잖아.':'응, 일어나면 같이 걷자.'};
         const elsewhere=can&&!can.ok&&can.where?String(can.where).slice(0,20):'';
         if(kind==='tea'){
           if(can?!can.ok:!['cafe','cafe-room','brook'].includes(ctx.place)&&!ctx.place?.startsWith('house:')&&ctx.object?.action!=='tea')return {text:elsewhere?'여기선 차를 못 마셔. '+elsewhere+'에 가면 한 잔 할래?':'여긴 찻상이 없네. 카페에 가면 한 잔 할래?'};

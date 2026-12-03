@@ -716,6 +716,7 @@ window.Kkul3Village = (() => {
     }
     cancelJoint(){
       const j=this.joint;if(!j)return false;
+      if(this.chat?.seated)this.clearChat();
       this.cancelTimers('joint');this.pending=null;
       if(j.phase==='rise')return true;
       if(j.kind==='bed'){
@@ -1351,6 +1352,7 @@ window.Kkul3Village = (() => {
       if(a)a.faceUntil=0;
     }
     clearChat(){
+      if(this.chat?.seated){const a=this.people[this.chat.id];if(a){a.look=null;a.lookUntil=0;a.faceUntil=0;}}
       if(this.chat){try{window.KkulDialogue?.cancel('field/'+this.chat.id);}catch{}this.chat=null;}
       if(this.form){this.form.hidden=true;this.talkPane.hidden=true;overlay.classList.remove('rv-talking');}
       this.hudSignature='';
@@ -1366,6 +1368,7 @@ window.Kkul3Village = (() => {
     }
     select(id,opening){
       const a=this.people[id];if(!a||a.away||a.zone!==this.zone||a.hidden||a.mind.what==='leave'&&a.offroad)return;
+      if(this.joint&&this.seatMate()===a){if(this.chat?.id!==id)this.talkSeated(id);return;}
       if(this.joint){this.cancelJoint();return;}
       if(this.passage)this.cancelPending();
       if(this.pending?.kind==='resident'&&this.pending.id===id||this.selected===id){this.stop(this.player);this.endSelection();this.interface();return;}
@@ -1427,6 +1430,25 @@ window.Kkul3Village = (() => {
       this.say(id,part?(id==='tori'?'난 이쪽 조금 더 볼게.':'응. 이따 봐.'):(id==='tori'?'내 모자 따라와. 아, 내가 따라가는 거지.':'옆에서 갈게.'),3);
       this.gestureNow(a,part?'wave':'nod');this.busyAt=this.sim;this.interface();
     }
+    /* The resident I am sitting with: the one who sat down with me, or one already seated right beside my seat. */
+    seatMate(){
+      const j=this.joint,p=this.player;
+      if(!j||j.phase!=='hold'||!j.seats?.length||j.kind==='bed')return null;
+      return j.actors.find(a=>a!==p)||Object.values(this.people).filter(a=>!a.away&&a.zone===this.zone&&!a.hidden&&a.sit&&a.sit.phase==='hold'&&dist(a,p)<1.9).sort((x,y)=>dist(x,p)-dist(y,p))[0]||null;
+    }
+    /* Talking from the seat: nobody gets up, the neighbour turns their head. */
+    talkSeated(id){
+      const a=this.people[id];if(!a||this.seatMate()!==a)return;
+      this.clearChat();this.say(null);
+      const line=this.speech?.id===id?this.speech.text:'응?';
+      this.chat={id,history:[{from:'pal',text:line}],busy:false,face:'plain',action:null,seated:true};
+      a.look={target:this.player};a.lookUntil=this.sim+1e6;
+      if(a.mind.what==='stay'&&Number.isFinite(a.mind.until))a.mind.until=Math.max(a.mind.until,this.sim+90);
+      this.showLine(id,line,'plain');
+      this.form.hidden=false;this.talkPane.hidden=false;overlay.classList.add('rv-talking');
+      this.hudSignature='';this.interface();this.resize();
+      if(matchMedia('(hover:hover)').matches)this.form.querySelector('input').focus({preventScroll:true});
+    }
     talk(){
       if(!this.selected)return;this.clearChat();const id=this.selected;
       const line=this.speech?.id===id?this.speech.text:this.opening(id);
@@ -1458,6 +1480,7 @@ window.Kkul3Village = (() => {
     can(kind,hint){
       const quiet=!!worldNow().quiet,id=this.chat?.id||this.selected,a=id&&this.people[id],p=this.player,map=this.map;
       if(this.resting)return {ok:false,reason:'busy'};
+      if(this.chat?.seated&&(kind==='sit'||kind==='walk'))return {ok:false,reason:'seated'};
       if(quiet&&kind!=='sit')return {ok:false,reason:'quiet'};
       if(kind==='sit'){
         const free=map.seats.map((s,i)=>({s,i,d:dist(s,p)})).filter(o=>!this.seatBusy(o.s,p)||a?.sit?.seat===o.s);
@@ -1484,6 +1507,7 @@ window.Kkul3Village = (() => {
     async send(){
       const c=this.chat,input=this.form.querySelector('input');if(!c||c.busy||!input.value.trim())return;
       const msg=input.value.trim(),id=c.id,a=this.people[id],place=this.placeAt(a);
+      if(c.seated&&a.mind.what==='stay'&&Number.isFinite(a.mind.until))a.mind.until=Math.max(a.mind.until,this.sim+90);
       c.busy=true;this.form.querySelector('button').disabled=true;input.value='';c.action=null;this.hudSignature='';this.interface();
       try{window.KkulRhythm?.setIntent?.(msg);}catch{}
       const shared=this.sharedSeat?.id===id&&this.sharedSeat.zone===this.zone,quiet=!!worldNow().quiet;
@@ -1506,7 +1530,7 @@ window.Kkul3Village = (() => {
         c.action={kind,object:typeof act==='object'?act.object:null,label:(typeof act==='object'&&act.label)||{sit:'같이 앉기',tea:'차 마시기',walk:'같이 걷기',look:'같이 구경하기'}[kind]};
       }
       if(reply?.ending||reply?.closing||reply?.close){
-        c.closing=true;this.after(2.6,()=>{if(this.chat===c){this.endSelection();this.interface();}},'talk');
+        c.closing=true;this.after(2.6,()=>{if(this.chat===c){if(c.seated)this.clearChat();else this.endSelection();this.interface();}},'talk');
       }
       this.hudSignature='';this.interface();
     }
@@ -1549,6 +1573,9 @@ window.Kkul3Village = (() => {
           case 'follow':case 'part':this.toggleCompanion();break;case 'talk':this.talk();break;
           case 'answer':this.answer();break;case 'act':this.doAction();break;
           case 'end-talk':this.endSelection();this.interface();break;
+          case 'talk-seat':this.talkSeated(id);break;
+          case 'hush':this.clearChat();this.interface();break;
+          case 'chat':this.select(id,'');break;
           case 'cancel':this.endSelection();this.cancelPending();break;
           case 'person':this.select(id);break;
         }
@@ -1804,7 +1831,7 @@ window.Kkul3Village = (() => {
       const things=near(map.objects.filter(o=>o.label&&o.action!=='sit'),o=>o.stand||o.at,2.6).slice(0,1);
       const folk=Object.values(this.people).filter(a=>!a.away&&a.zone===this.zone&&!a.hidden&&!a.offroad&&dist(a,p)<7).sort((x,y)=>dist(x,p)-dist(y,p));
       const seatNear=map.seats.some(s=>dist(s,p)<6);
-      const key=[this.zone,area?.id,this.selected,this.companion,c?.id,c?.busy,c?.action?.kind,c?.closing,j?.kind,j?.phase,JSON.stringify(this.pending),this.resting,this.world.quiet,
+      const key=[this.zone,area?.id,this.selected,this.companion,c?.id,c?.busy,c?.action?.kind,c?.closing,j?.kind,j?.phase,this.seatMate()?.id,JSON.stringify(this.pending),this.resting,this.world.quiet,
         e&&e.phase==='wait'&&e.offer?e.id:'',doors.map(x=>x.o.id).join(),exits.map(x=>x.o.id).join(),things.map(x=>x.o.id).join(),folk.map(a=>a.id).join(),seatNear,
         this.hintUntil&&this.sim<this.hintUntil].join('|');
       if(key===this.hudSignature)return;this.hudSignature=key;
@@ -1821,6 +1848,9 @@ window.Kkul3Village = (() => {
           if(j.phase==='hold'){button('sleep','이대로 하루 마치기');button('rise','일어나기');}else if(j.phase!=='rise')button('rise','그만하기');
         }else if(j.seats?.length){
           label=j.phase==='hold'?(j.kind==='tea'?'차 한 잔.':'잠시 앉아서.'):j.phase==='rise'?'':'자리로 가는 중';
+          const mate=this.seatMate();
+          if(c?.seated)button('hush','이야기 그만하기');
+          else if(mate)button('talk-seat',names[mate.id]+'에게 말 걸기',mate.id);
           if(j.phase!=='rise')button('rise',j.phase==='hold'?'일어나기':'그만하기');
         }else{label=j.kind==='tea'?'차 한 잔.':'';button('rise','그만하기');}
       }
@@ -1843,7 +1873,10 @@ window.Kkul3Village = (() => {
         for(const x of things)button('use',x.o.label,x.o.id);
         if(map.id==='home'&&!things.some(x=>x.o.id==='bed')){const bed=map.objects.find(o=>o.id==='bed');if(bed)button('use','침대에 눕기',bed.id);}
         if(seatNear)button('sit',map.indoor?'앉기':'쉬어 가기');
-        if(this.companion)button('part','각자 걷기');
+        if(this.companion){
+          if(this.people[this.companion]?.zone===this.zone)button('chat',names[this.companion]+'에게 말 걸기',this.companion);
+          button('part','각자 걷기');
+        }
         else for(const a of folk.slice(0,1))button('person',names[a.id]+'에게',a.id);
       }
       if(this.hintUntil&&this.sim<this.hintUntil)label=this.hintLine.textContent||label;
