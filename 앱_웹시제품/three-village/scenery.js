@@ -1052,11 +1052,21 @@
       p.box(x,.8,back+.06,1.16,.9,.08,'#8a6a50');p.box(x,1.27,back+.06,1.22,.06,.1,'#a7805e');
       p.box(x,.36,z+1.0,1.16,.5,.07,'#8a6a50');
       p.orb(x,.53,back+.38,.38,.1,.17,'#fbf3e0',0,8);
-      // the quilt folded back, the player's chosen colour
-      p.box(x,.5,z+.45,1.06,.08,1.18,look.quilt);
-      p.box(x,.545,z-.18,1.07,.07,.18,look.quilt);
-      p.box(x,.505,z+1.0,1.08,.09,.06,look.quilt);
-      for(let i=0;i<3;i++)p.box(x,.545,z+.15+i*.35,1.07,.005,.04,'#f4ead2');
+      // the quilt folded back, the player's chosen colour (its own piece: it is hidden while someone lies under the pulled-up one)
+      p.scoped('bed-quilt',()=>{
+        p.box(x,.5,z+.45,1.06,.08,1.18,look.quilt);
+        p.box(x,.545,z-.18,1.07,.07,.18,look.quilt);
+        p.box(x,.505,z+1.0,1.08,.09,.06,look.quilt);
+        for(let i=0;i<3;i++)p.box(x,.545,z+.15+i*.35,1.07,.005,.04,'#f4ead2');
+      });
+      // the same quilt pulled up to the chin, rounded over whoever lies there; shown by the client while lying
+      p.scoped('bed-cover',()=>{
+        p.box(x,.5,z+.3,1.06,.08,1.5,look.quilt);
+        p.orb(x,.56,z+.22,.36,.2,.62,look.quilt,0,10);
+        p.box(x,.555,z-.47,1.07,.06,.14,'#f4ead2');
+        p.box(x,.505,z+1.0,1.08,.09,.06,look.quilt);
+        for(let i=0;i<3;i++)p.box(x,.545,z+.35+i*.3,1.07,.005,.04,'#f4ead2');
+      });
       // a wall shelf over the bed: books, a jar and a little plant
       p.box(x,1.75,back+.14,1.0,.05,.24,'#a7805e');
       for(let i=0;i<6;i++)p.box(x-.4+i*.075,1.86,back+.14,.06,.18+(i%3)*.03,.16,['#8d6f8c','#6d8c8a','#c18e6f','#9aa86f','#c9b38a','#7a7f9c'][i]);

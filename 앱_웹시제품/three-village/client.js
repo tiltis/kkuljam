@@ -696,9 +696,11 @@ window.Kkul3Village = (() => {
           const down=j.phase==='sit',from=down?j.back:j.lie,to=down?j.lie:j.back;
           p.x=from.x+(to.x-from.x)*mix;p.z=from.z+(to.z-from.z)*mix;p.lift=(down?mix:1-mix)*j.lie.height;p.speed=0;
           p.action=down?(raw>.45?'sleep':'sit'):(raw<.5?'sit':'idle');this.turn(p,down?j.lie.heading:j.back.heading,.016,6);
+          // laid back in the second half of going down, upright again in the first half of getting up
+          const k=down?clamp((raw-.45)/.55,0,1):clamp(1-raw/.5,0,1);this.lying=k*k*(3-2*k);
           if(raw===1){
-            if(down){j.phase='hold';p.action='sleep';p.heading=j.lie.heading;}
-            else{this.joint=null;p.action='idle';p.lift=0;this.busyAt=this.sim;}
+            if(down){j.phase='hold';p.action='sleep';p.heading=j.lie.heading;this.lying=1;}
+            else{this.joint=null;p.action='idle';p.lift=0;this.busyAt=this.sim;this.lying=0;}
             this.persist();this.interface();
           }
         }
@@ -710,8 +712,17 @@ window.Kkul3Village = (() => {
         if(this.joint!==j||j.phase!=='hold')return;
         for(const a of j.actors){const seated=!!a.sit;
           if(this.acts(a.id).includes('sip')&&seated)a.action='sip';else this.gestureNow(a,'sip');}
-        if(n<5)this.after(rand(5.5,8),()=>sip(n+1),'joint');
+        // The cup is finished after a few sips: at the cart I simply stand free again, at a table we stay seated.
+        if(n<last)this.after(rand(5.5,8),()=>sip(n+1),'joint');
+        else this.after(3.5,()=>{
+          if(this.joint!==j||j.phase!=='hold')return;
+          j.done=true;
+          if(j.seats?.length){for(const a of j.actors)if(a.action==='sip')a.action='sit';}
+          else this.cancelJoint();
+          this.hint('잔을 비웠어요.');this.hudSignature='';this.interface();
+        },'joint');
       };
+      const last=j.seats?.length?5:2;
       this.after(.5,()=>sip(0),'joint');
     }
     cancelJoint(){
@@ -762,7 +773,7 @@ window.Kkul3Village = (() => {
       const p=this.player,friend=this.partner();
       switch(o.action){
         case 'sleep':{
-          const lie=o.lie||{x:o.at.x,z:o.at.z+.05,heading:0,height:.47};
+          const lie=o.lie||{x:o.at.x,z:o.at.z+.28,heading:0,height:.47};
           this.joint={kind:'bed',phase:'sit',since:this.sim,actors:[p],object:o.id,back:{x:p.x,z:p.z,heading:p.heading},
             lie:{x:lie.x,z:lie.z,heading:Number.isFinite(lie.heading)?lie.heading:Number.isFinite(o.heading)?o.heading:p.heading+Math.PI,height:Number.isFinite(lie.height)?lie.height:Number.isFinite(o.height)?o.height:.42}};
           break;}
@@ -1383,8 +1394,11 @@ window.Kkul3Village = (() => {
         if(opening!==undefined)this.talk();
       };
       const d=dist(a,p);
-      if(d<1.25&&d>.55){meet();return;}
-      const t=toward(a,p),goal={x:a.x+Math.sin(t)*.82,z:a.z+Math.cos(t)*.82};
+      // Standing between the viewer and the resident hides them, so I step to their side instead.
+      const X=this.axes(),tc=Math.atan2(-X.fx,-X.fz),t0=toward(a,p),off=Math.atan2(Math.sin(t0-tc),Math.cos(t0-tc)),hides=Math.abs(off)<.75;
+      if(d<1.25&&d>.55&&!hides){meet();return;}
+      const spot=ang=>({x:a.x+Math.sin(ang)*.82,z:a.z+Math.cos(ang)*.82}),walk=this.zoneMap(this.zone).canWalk,side=off>=0?1:-1;
+      const t=hides?([tc+side*1.15,tc-side*1.15].find(ang=>Kkul3Paths.plan(p,spot(ang),walk,{reach:.25}))??t0):t0,goal=spot(t);
       if(!this.runPath(p,goal,meet,{reach:1.3})){this.endSelection();}
       this.interface();
     }
@@ -1847,7 +1861,7 @@ window.Kkul3Village = (() => {
           label=j.phase==='hold'?'이불 속이에요.':j.phase==='rise'?'':'';
           if(j.phase==='hold'){button('sleep','이대로 하루 마치기');button('rise','일어나기');}else if(j.phase!=='rise')button('rise','그만하기');
         }else if(j.seats?.length){
-          label=j.phase==='hold'?(j.kind==='tea'?'차 한 잔.':'잠시 앉아서.'):j.phase==='rise'?'':'자리로 가는 중';
+          label=j.phase==='hold'?(j.kind==='tea'&&!j.done?'차 한 잔.':'잠시 앉아서.'):j.phase==='rise'?'':'자리로 가는 중';
           const mate=this.seatMate();
           if(c?.seated)button('hush','이야기 그만하기');
           else if(mate)button('talk-seat',names[mate.id]+'에게 말 걸기',mate.id);
@@ -1905,9 +1919,17 @@ window.Kkul3Village = (() => {
       for(const l of this.lamps)l.intensity=this.zone==='home'?(this.lampOff?0:.55+this.dark*1.9):this.dark*(indoors?1.5:2.1);
       map.night(this.dark,this.still?0:this.sim);overlay.classList.toggle('rv-dark',this.dark>.62);
       this.followFocus(dt);this.cameraAt();this.stepFx(this.still?0:dt);
+      // In bed the body lies back with the head on the pillow, and the quilt is the pulled-up one.
+      const lying=this.joint?.kind==='bed'?(this.lying||0):0;
+      if(lying!==this.lyingShown||this.lyingGroup!==this.map.group){
+        this.lyingShown=lying;this.lyingGroup=this.map.group;
+        const cover=this.map.group.getObjectByName('bed-cover'),folded=this.map.group.getObjectByName('bed-quilt');
+        if(cover)cover.visible=lying>.5;if(folded)folded.visible=!(lying>.5);
+        this.player.root.rotation.x=-lying*Math.PI*.47;
+      }
       for(const a of [this.player,...Object.values(this.people)]){
         if(!a.root.visible)continue;
-        a.root.position.set(a.x,a.lift,a.z);
+        a.root.position.set(a.x,a.lift+(a===this.player?lying*.1:0),a.z);
         const wave=a.gesture==='wave'&&this.sim-a.gestureAt<1.3,recent=this.sim-a.gestureAt<2.6;
         const step={action:!this.modern&&wave&&!a.sit&&a.action!=='walk'?'wave':a.action,time:this.still&&a.action==='idle'&&!recent&&!a.look?0:this.sim,speed:a.speed,heading:a.heading,
           emotion:this.emotion(a),phase:a.sit?(a.sit.phase==='down'?'sit':a.sit.phase==='up'?'rise':'hold'):''};
