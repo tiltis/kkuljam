@@ -381,6 +381,93 @@
     ctx.drawImage(sprites.get(key),Math.round(x),Math.round(y));
   }
   const actorTiles=new Map();
+  // Readable resting and working poses: {body:'seat'|'ground'|'crouch'|'lean'|'stand', prop, look}.
+  const eyeRow={mugi:15,bami:15,nabi:14,dori:12,tori:17,nunu:16,bibi:13,dot:20,podo:13,sori:16};
+  function posedBody(ctx,tile,id,pose,view,frame){
+    const side=view==='left'||view==='right',beat=(frame>>2)&3;
+    switch(pose.body){
+      case 'seat':case 'ground':{
+        // Seated: the body settles four pixels and the feet come out to both sides and forward.
+        const out=id==='sori'?0:side?2:3;
+        if(out){ctx.drawImage(tile,0,0,32,26,0,4,32,26);ctx.drawImage(tile,0,26,16,6,-out,30,16,6);ctx.drawImage(tile,16,26,16,6,out,30,16,6);}
+        else{ctx.drawImage(tile,0,0,32,23,0,4,32,23);ctx.drawImage(tile,0,23,32,9,0,27,32,5);}
+        if(pose.look)lookOverlay(ctx,tile,pose.look,side,frame,4);
+        return 4;
+      }
+      case 'crouch':{
+        // Crouched over the work: legs fold under, the upper body comes down and forward,
+        // and the head dips now and then as the hands work.
+        const dip=beat===0?1:0;
+        ctx.drawImage(tile,0,23,32,9,0,26,32,6);
+        ctx.drawImage(tile,0,0,32,23,side?1:0,3+dip,32,23);
+        return 3;
+      }
+      case 'lean':{
+        // Leaning back on a trunk or a wall: the top tips two pixels back, the feet stay planted.
+        ctx.drawImage(tile,0,18,32,14,0,18,32,14);
+        ctx.drawImage(tile,0,9,32,9,-1,10,32,9);
+        ctx.drawImage(tile,0,0,32,9,-2,1,32,9);
+        return 1;
+      }
+    }
+    return null;
+  }
+  function lookOverlay(ctx,tile,look,side,frame,drop){
+    // Redraw only the head, tipped toward what is watched, over the already drawn body.
+    const slow=(frame>>4)%6<4?1:0;
+    if(look==='down')ctx.drawImage(tile,0,0,32,15,side?1:0,drop+slow,32,15);
+    else if(look==='up')ctx.drawImage(tile,0,0,32,15,side?-1:0,drop-slow,32,15);
+  }
+  function lookingHead(ctx,tile,look,view,frame){
+    // Standing and watching: the head tips down into water or flowers, up to fruit and sky.
+    const side=view==='left'||view==='right',slow=(frame>>4)%6<4?1:0;
+    if(look==='down'){ctx.drawImage(tile,0,15,32,17,0,15,32,17);ctx.drawImage(tile,0,0,32,16,side?1:0,slow,32,16);return true;}
+    if(look==='up'){ctx.drawImage(tile,0,14,32,18,0,14,32,18);ctx.drawImage(tile,0,0,32,16,side?-1:0,-slow,32,16);return true;}
+    return false;
+  }
+  function paintProp(ctx,id,pose,lift,frame){
+    const p=brush(ctx),fur=list[columns.get(id)]?.color||light,beat=(frame>>2)&3;
+    const paw=(x,y)=>{p.oval(ink,x,y,5,4);p.oval(fur,x+1,y,3,3);};
+    switch(pose.prop){
+      case 'broom':{
+        // The broom head swings along the ground; a little dust rises at each turn.
+        const bx=[25,28,25,22][beat];
+        p.line(ink,[18,12+lift,bx-1,28]);p.line('#8a6446',[19,12+lift,bx,28]);p.line('#b48a5e',[20,12+lift,bx+1,28]);
+        p.poly(ink,[bx-5,27,bx+6,27,bx+7,33,bx-6,33]);p.poly('#c9a24f',[bx-4,28,bx+5,28,bx+6,32,bx-5,32]);p.line('#f0d27a',[bx-3,29,bx+4,29]);
+        if(beat===1)p.rect('#e2d8bf',bx+6,28,2,1);if(beat===3)p.rect('#e2d8bf',bx-7,28,2,1);
+        paw(16,12+lift);paw(19,18+lift);break;
+      }
+      case 'basket':
+        p.oval(ink,8,17+lift,16,10);p.oval('#c99a62',9,18+lift,14,8);p.line('#a9784b',[10,21+lift,21,21+lift]);p.line('#a9784b',[10,23+lift,21,23+lift]);
+        p.rect('#efe0b4',11,16+lift,5,2);p.rect('#b5c49a',17,16+lift,4,2);
+        paw(5,19+lift);paw(22,19+lift);break;
+      case 'stone':{
+        const up=beat<2?0:2;
+        p.oval(ink,11,19+lift-up,10,7);p.oval('#b7b3a4',12,19+lift-up,8,5);p.rect('#e1ddcd',13,20+lift-up,3,1);
+        paw(8,21+lift-up);paw(19,21+lift-up);break;
+      }
+      case 'bottle':{
+        // A small glass bottle turned toward the light, a glint moving on it.
+        const g=beat;p.rect(ink,13,15+lift,6,9);p.rect('#cfe3dc',14,16+lift,4,7);p.rect('#9cc1b6',14,21+lift,4,2);p.rect(ink,14,14+lift,4,1);
+        p.rect('#ffffff',14+(g&1),17+lift,1,2);paw(10,19+lift);paw(17,19+lift);break;
+      }
+      case 'ripple':{
+        // Rings spreading on the water just in front of the one who is watching it.
+        const r=beat+2;p.line('#e8f2ee',[26-r,30,26-r+1,29,26+r-1,29,26+r,30,26+r-1,31,26-r+1,31,26-r,30]);
+        if(beat>1)p.rect('#ffffff',25,30,2,1);break;
+      }
+      case 'soil':{
+        // A small mound of turned earth with a sprout in front, and drops falling on it.
+        p.oval(ink,22,27,11,5);p.oval('#8a6a50',23,28,9,3);p.line('#6f9a5d',[27,28,27,25]);p.rect('#9cc47e',25,24,2,1);p.rect('#9cc47e',28,25,2,1);
+        if(beat<2)p.rect('#a6d2cf',29,22+beat*2,1,2);break;
+      }
+      case 'shade':{
+        // A paw held flat above the eyes, looking out over the water.
+        const eye=(eyeRow[id]||15)+lift;
+        p.line(fur,[20,eye+7,22,eye+2]);paw(18,eye-5+(beat===2?1:0));break;
+      }
+    }
+  }
   function drawActor(ctx,id,x,y,pose,motion={}) {
     const {stride=-1,action='idle',frame=0,quiet=false}=motion;
     const facing=motion.facing||(motion.faceLeft?'left':'down'),faceLeft=facing==='left';
@@ -394,8 +481,17 @@
     const tile=actorTiles.get(tileKey);
     const seated=['sit','loaf','picnic','tea','read','listen','fish'].includes(action);
     const stepping=stride>=0, breathing=!quiet && !!motion.breath;
+    // A live resident at a stop brings its body pose, prop and gaze (see KkulSocial.drawHint).
+    const posture=stepping||quiet?null:motion.pose||window.KkulSocial?.drawHint?.(id,x+16,y+30)||null;
     ctx.save();ctx.translate(Math.round(x)+(faceLeft?32:0),Math.round(y));if(faceLeft)ctx.scale(-1,1);
     ctx.imageSmoothingEnabled=false;
+    if(posture&&(posture.body&&posture.body!=='stand'||posture.look)){
+      const lift=posedBody(ctx,tile,id,posture,view,frame);
+      if(lift===null&&!lookingHead(ctx,tile,posture.look,view,frame))ctx.drawImage(tile,0,0);
+      if(posture.prop)paintProp(ctx,id,posture,lift||0,frame);
+      ctx.restore();return;
+    }
+    if(posture?.prop){ctx.drawImage(tile,0,0);paintProp(ctx,id,posture,0,frame);ctx.restore();return;}
     if(stepping&&id==='sori'){
       // A snail advances on one continuous foot; the shell stays level.
       const extend=stride===1||stride===2?1:0;

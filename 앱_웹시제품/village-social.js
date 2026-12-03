@@ -17,11 +17,20 @@
     a.facing=Math.abs(dx)>=Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
   }
   function plan(a,points,tag) {
+    // Off a seat first: one short step back to where the resident climbed on.
+    if(a.seatFrom&&points.length){points=[a.seatFrom,...points];a.seatFrom=null;}
     a.path=points.map(p=>({x:p.x,y:p.y}));a.trip=tag;a.stride=-1;
+  }
+  // Debug record of the last route request (cheap: one small object per request).
+  function notePath(a,tag,to,route,place){
+    const end=route.at(-1),ok=route.length?Math.hypot(end.x-to.x,end.y-to.y)<4:Math.hypot(a.x-to.x,a.y-to.y)<4;
+    a.lastPath={tag,place:place||a.place,to:{x:Math.round(to.x),y:Math.round(to.y)},len:route.length,ok,at:now()};
   }
   function localPath(a,to,tag){
     a.global=false;
-    plan(a,KkulWorld.walkRoute(a.place,a,to,lastView?.placement),tag);
+    const route=KkulWorld.walkRoute(a.place,a.seatFrom||a,to,lastView?.placement)||[];
+    notePath(a,tag,to,route);
+    plan(a,route,tag);
   }
   function cancelMeeting(meet,t,wait=22000){
     for(const id of meet.ids){
@@ -41,21 +50,57 @@
   function hash(text){let h=2166136261;for(const c of String(text))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
   const clockMs=()=>window.KkulRhythm?.clockMs?.()??Date.now();
   const seatWords=/벤치|그루터기|통나무|의자|방석|잔디|그늘|볕|쉬/;
-  function stationKind(words,weather,id){
-    if(['비','눈'].includes(weather))return {kind:'rest',gesture:weather==='비'?'umbrella':'cold',text:weather==='비'?'처마 쪽에 붙어 비를 피해요':'어깨에 앉은 눈을 털며 서 있어요'};
-    if(seatWords.test(words))return {kind:'rest',gesture:'nod',text:'잠깐 앉아 숨을 돌려요'};
-    if(/잔교|부두/.test(words)&&['dori','bibi','tori'].includes(id))return {kind:'look',gesture:'fishing',text:'낚싯줄을 물에 드리우고 기다려요'};
-    if(/물|난간|부두|잔교|바다|다리/.test(words))return {kind:'look',gesture:'ponder',text:'물 쪽을 한참 바라봐요'};
-    if(/텃밭|채소/.test(words))return {kind:'look',gesture:'watering',text:'텃밭 고랑에 물을 조금 줘요'};
+  // Each stop says what the body does too (body, prop, look), so the sprite can show it:
+  // a real seat or the grass to sit on, a trunk to lean on, a crouch over plants, a broom, a stone.
+  function stationKind(words,weather,id,isSeat,season,turn=0){
+    const seat=isSeat?{body:'seat'}:{};
+    if(weather==='비')return isSeat?{kind:'rest',gesture:'umbrella',body:'seat',text:'우산을 받쳐 들고 앉아 빗소리를 들어요'}
+      :{kind:'rest',gesture:'umbrella',text:'우산을 쓰고 처마 밑에서 비를 피해요'};
+    if(weather==='눈')return {kind:'rest',gesture:'cold',...seat,text:isSeat?'자리에 앉아 어깨에 앉은 눈을 털어요':'어깨에 앉은 눈을 털며 서 있어요'};
+    if(/잔교|부두/.test(words)&&['dori','bibi','tori'].includes(id))return {kind:'look',gesture:'fishing',...seat,text:isSeat?'부두 끝에 앉아 낚싯줄을 드리워요':'낚싯줄을 물에 드리우고 기다려요'};
+    if(isSeat&&/책|시집|서가/.test(words))return {kind:'rest',gesture:'reading',body:'seat',text:'벤치에 앉아 책장을 넘겨요'};
+    if(isSeat&&/찻|차 /.test(words+' '))return {kind:'rest',gesture:'tea',body:'seat',text:'자리에 앉아 차를 홀짝여요'};
+    if(isSeat)return {kind:'rest',gesture:'nod',body:'seat',text:'벤치에 앉아 숨을 돌려요'};
+    if(/잔디|풀밭|보자기|꽃자리/.test(words))return {kind:'rest',gesture:'nod',body:'ground',text:'풀밭에 앉아 쉬어요'};
+    if(/그늘|볕|쉬/.test(words))return {kind:'rest',gesture:'nod',body:'ground',text:/볕/.test(words)?'볕 드는 자리에 앉아 쉬어요':'그늘에 앉아 쉬어요'};
+    if(/바다|부두|잔교/.test(words))return {kind:'look',gesture:'look',prop:'shade',text:'손을 이마에 얹고 바다 쪽을 바라봐요'};
+    if(/물|난간|다리|우물|부들|물길/.test(words))return {kind:'look',gesture:'look',body:'crouch',look:'down',prop:'ripple',text:'물가에 쪼그려 앉아 물속을 들여다봐요'};
+    if(/텃밭|채소|모종/.test(words))return {kind:'look',gesture:'watering',body:'crouch',prop:'soil',text:'텃밭 고랑에 쪼그려 앉아 물을 줘요'};
     if(/빨래|바람/.test(words))return {kind:'look',gesture:'wind',text:'바람 부는 쪽으로 얼굴을 돌려요'};
-    if(/열매|과일/.test(words))return {kind:'look',gesture:'ponder',text:'나무 위의 열매를 올려다봐요'};
+    if(/열매|과일/.test(words))return {kind:'look',gesture:'look',look:'up',text:'나무 위의 열매를 올려다봐요'};
     if(/찻|차 /.test(words+' '))return {kind:'look',gesture:'tea',text:'찻잔을 두 손으로 감싸 쥐어요'};
     if(/쿠키|반죽|수레/.test(words))return {kind:'look',gesture:'eat',text:'주머니에서 간식을 꺼내 조금씩 먹어요'};
     if(/하늘|구름|별|망원경|수첩/.test(words)&&id==='dot')return {kind:'look',gesture:'photo',text:'빛이 드는 쪽을 골라 한 장 찍어요'};
     if(/책|서가|시집|편지|우체통/.test(words))return {kind:'look',gesture:'reading',text:'서서 책장을 한 장 넘겨요'};
-    if(/꽃|화분|풀|향기|이끼/.test(words))return {kind:'look',gesture:'ponder',text:'꽃과 풀을 들여다봐요'};
-    if(/하늘|구름|별|망원경|수첩/.test(words))return {kind:'look',gesture:'stretching',text:'하늘을 올려다보며 기지개를 켜요'};
+    if(/꽃|화분|풀|향기|이끼|허브/.test(words))return {kind:'look',gesture:'ponder',body:'crouch',look:'down',text:'쪼그려 앉아 꽃과 풀을 들여다봐요'};
+    if(/하늘|구름|별|망원경/.test(words))return {kind:'look',gesture:'stretching',look:'up',text:'하늘을 올려다보며 기지개를 켜요'};
+    if(/길|골목|숲길|들길|모래|공터|광장/.test(words)){
+      // On a path a resident sometimes tidies it: sweeps leaves or snow aside, or carries a stray stone off the way.
+      // Bibi and dori straighten stones; sori and nunu do not tidy, they watch (CHARACTER_BIBLE).
+      const k=['sori','nunu'].includes(id)?2:['bibi','dori'].includes(id)?1:hash(id+'/'+words+'/'+turn)%3;
+      if(k===0)return {kind:'look',gesture:'sweep',prop:'broom',text:weather==='눈'?'비를 들고 길가의 눈가루를 쓸어요':season==='가을'?'비를 들고 길에 떨어진 잎을 쓸어 모아요':'비를 들고 길가를 쓸어요'};
+      if(k===1)return {kind:'look',gesture:'carry',prop:'stone',text:'길 한가운데 돌멩이를 주워 길가로 옮겨요'};
+    }
     return {kind:'look',gesture:'breathe',text:'길가에 서서 숨을 고르며 주변을 봐요'};
+  }
+  // The work spot of the slot: the body and the hands follow what the resident is said to be doing.
+  function activityPose(text,gesture){
+    const t=text||'';
+    if(/기대/.test(t))return /올려다|하늘|구름/.test(t)?{body:'seat',look:'up',gesture:'look',wantSeat:true}:{body:'lean'};
+    if(/병을 놓|내려놓|내려놔/.test(t))return {gesture:'look',body:'crouch',look:'down'};
+    if(/유리병/.test(t))return {gesture:'look',prop:'bottle'};
+    if(/돌을 천으로|돌을 닦/.test(t))return {gesture:'look',prop:'stone',body:'seat'};
+    if(/발을 담가/.test(t))return {body:'seat'};
+    if(/앉아|쉬어|쉬고|자리를 잡/.test(t))return {gesture:/책|시집/.test(t)?'reading':/차|찻/.test(t)?'tea':/찍/.test(t)?'photo':gesture==='reading'||gesture==='tea'?gesture:'nod',body:'seat',wantSeat:true};
+    if(/수첩|그려|봉투|편지|책|시집/.test(t))return {gesture:'reading'};
+    if(/찻잔|차를|찻물|우려/.test(t))return {gesture:'tea'};
+    if(/선착장|돌을|조약돌|돌멩이/.test(t))return {gesture:'carry',prop:'stone',body:'crouch'};
+    if(/옮겨|나르|얹어|수레/.test(t))return {gesture:'carry',prop:'basket'};
+    if(/쿠키|반죽|빚어|굽/.test(t))return {gesture:'cooking'};
+    if(/화분|화단|물뿌리개|모종|허브|텃밭/.test(t))return /살펴|들여다/.test(t)?{gesture:'watering',body:'crouch',prop:'soil'}:{gesture:'watering'};
+    if(/바라봐|들여다/.test(t))return {gesture:'look',look:'down'};
+    if(/올려다|하늘|구름/.test(t))return {gesture:'look',look:'up'};
+    return null;
   }
   function buildPlan(a,key){
     const person=a.person,place=a.home.place,empty={key,stops:[],total:0};
@@ -74,21 +119,48 @@
       const at=KkulIsland.stand(place,x,y);if(!at)return null;
       const d=Math.hypot(at.x-home.x,at.y-home.y);
       if(d<22||d>170||taken.some(n=>Math.hypot(n.x-at.x,n.y-at.y)<16))return null;
-      return {at,words,facing,isSeat,order:hash(seed+'/'+i)+(d>110?4e9:0)};
+      return {at,raw:{x,y},words,facing,isSeat,order:hash(seed+'/'+i)+(d>110?4e9:0)};
     }).filter(Boolean).sort((l,r)=>l.order-r.order);
     const extra=Math.min(scored.length,4);
-    const stops=[{x:home.x,y:home.y,facing:a.home.facing,gesture:person.life?.gesture||'breathe',text:person.activity,kind:'work',hold:14+seed%11}];
+    const work={x:home.x,y:home.y,facing:a.home.facing,gesture:person.life?.gesture||'breathe',text:person.activity,kind:'work',hold:14+seed%11};
+    // The work spot shows what the text says: '벤치에 앉아 책장을 넘겨요' sits on that bench with a book.
+    const doing=activityPose(person.activity,work.gesture);
+    if(doing){
+      const {wantSeat,...shown}=doing;
+      
+      Object.assign(work,shown);
+      if(wantSeat){
+        const bench=scored.concat(list.map(([x,y,words,facing,isSeat])=>({at:KkulIsland.stand(place,x,y),raw:{x,y},words,facing,isSeat})))
+          .find(c=>c?.at&&c.isSeat&&Math.hypot(c.at.x-home.x,c.at.y-home.y)<60);
+        if(bench){work.x=bench.at.x;work.y=bench.at.y;work.facing=bench.facing||work.facing;work.seatAt=bench.raw;work.sit=true;}
+        else work.body='ground';
+      }
+    }
+    const stops=[work];
+    const used=new Set();
     scored.slice(0,extra).forEach((c,n)=>{
-      const k=stationKind(c.words,sceneWorld.weather,a.id);
-      stops.push({x:c.at.x,y:c.at.y,facing:c.facing,...k,sit:!!c.isSeat&&k.gesture==='nod',hold:(k.kind==='rest'?9:9)+hash(seed+'/h'+n)%(k.kind==='rest'?8:13)});
+      used.add(c);
+      const k=stationKind(c.words,sceneWorld.weather,a.id,!!c.isSeat,sceneWorld.season,n);
+      stops.push({x:c.at.x,y:c.at.y,facing:c.facing,...k,sit:k.body==='seat',seatAt:k.body==='seat'?c.raw:null,hold:9+hash(seed+'/h'+n)%(k.kind==='rest'?8:13)});
     });
     if(!stops.some(st=>st.kind==='rest')&&stops.length>2){
+      // The cycle ends with a real rest: on a free seat of the area if there is one, otherwise leaning on something.
       const last=stops[stops.length-1];
-      if(!['비','눈'].includes(sceneWorld.weather))Object.assign(last,{kind:'rest',gesture:'nod',text:'잠깐 앉아 숨을 돌려요'});
-      else Object.assign(last,stationKind('',sceneWorld.weather),{kind:'rest'});
+      const seat=scored.find(c=>c.isSeat&&!used.has(c));
+      if(seat){
+        const k=stationKind(seat.words,sceneWorld.weather,a.id,true,sceneWorld.season);
+        Object.assign(last,{x:seat.at.x,y:seat.at.y,facing:seat.facing,prop:'',look:'',seatAt:seat.raw},k,{kind:'rest',sit:true});
+      }else Object.assign(last,{prop:'',look:'',seatAt:null},stationKind('그늘',sceneWorld.weather,a.id,false,sceneWorld.season),{kind:'rest',sit:false});
     }
     if(stops.length<2)return empty;
     for(const st of stops){
+      if(st.seatAt){
+        // A seat stop sits ON the seat (the island's seat point), the partner on the other half of the bench.
+        const seat=(KkulIsland.seats?.(place)||[]).find(q=>Math.hypot(q.x-st.seatAt.x,q.y-st.seatAt.y)<3);
+        if(seat?.pair&&side)st.seatAt={...seat.pair[side>0?1:0]};
+        const foot=KkulIsland.stand(place,st.seatAt.x,st.seatAt.y);if(foot){st.x=foot.x;st.y=foot.y;}
+        continue;
+      }
       if(side){const to=KkulIsland.stand(place,st.x+side*11,st.y);if(to&&Math.abs(to.x-st.x)>5){st.x=to.x;st.y=to.y;}}
     }
     const total=stops.reduce((n,st)=>n+st.hold,0);
@@ -116,6 +188,18 @@
     const stop=plan.stops[segmentAt(plan).idx];
     return {x:stop.x,y:stop.y,place:a.home.place};
   }
+  // Go and crouch beside a favourite object. A route that does not reach it is not taken: the resident
+  // used to stay put with 'crouched beside the bench' while standing somewhere else.
+  function inspect(a,obj,from=a){
+    const to={x:obj.x+(from.x<obj.x?-11:11),y:obj.y+9};
+    const route=KkulWorld.walkRoute(a.place,a.seatFrom||a,to,lastView?.placement)||[];
+    notePath(a,'inspect',to,route);
+    const end=route.at(-1);
+    if(!end||Math.hypot(end.x-to.x,end.y-to.y)>=4)return false;
+    a.global=false;plan(a,route,'inspect');
+    a.object={id:obj.id,label:obj.label,craft:obj.craft};a.lookAt={x:obj.x,y:obj.y};
+    return true;
+  }
   function routine(a,t){
     const plan=planOf(a);
     if(!plan.stops.length)return false;
@@ -129,15 +213,18 @@
     if(distance(a,stop)>22){a.stopArrived=false;localPath(a,stop,'stroll');a.next=t+400;return true;}
     if(!a.stopArrived){
       a.stopArrived=true;if(stop.facing)a.facing=stop.facing;
+      if(stop.seatAt&&!a.seatFrom&&Math.hypot(a.x-stop.seatAt.x,a.y-stop.seatAt.y)<=16&&Math.hypot(a.x-stop.seatAt.x,a.y-stop.seatAt.y)>.5){
+        // one small step up onto the seat (walked, not popped); the way off starts from the same foot
+        const from={x:a.x,y:a.y};plan(a,[stop.seatAt],'seat');a.seatFrom=from;a.stopArrived=false;a.next=t+300;return true;
+      }
       a.next=t+Math.min(seg.remain,1800+hash(a.id+t)%2200);return true;
     }
     // Small adjustments around the spot while the gesture goes on.
     const turn=Math.floor(clockMs()/6000),h=hash(a.id+'/'+turn);
     const near=favObject(a,a.place);
-    if(near&&distance(stop,near)<60&&h%4===0){
-      localPath(a,{x:near.x+(stop.x<near.x?-11:11),y:near.y+9},'inspect');
-      a.object={id:near.id,label:near.label,craft:near.craft};a.lookAt={x:near.x,y:near.y};
-    }else if(stop.kind!=='rest'&&!(a.home.station&&stop.kind==='work')&&(stop.kind==='look'?h%8!==0:h%5<4)){
+    if(near&&distance(stop,near)<60&&h%4===0&&inspect(a,near,stop)){
+      // walking over to a favourite object (only when it can really be reached)
+    }else if(stop.kind!=='rest'&&!stop.body&&!stop.prop&&!(a.home.station&&stop.kind==='work')&&(stop.kind==='look'?h%8!==0:h%5<4)){
       // Looking around keeps a walker busy within a few steps; work spots only shuffle a little.
       const reach=stop.kind==='look'?44:26;
       if(stop.kind==='look'&&h%3===0)a.facing=['left','right','down','up'][hash(a.id+'/f'+turn)%4];
@@ -208,8 +295,11 @@
     }
     if(outdoors(from)){
       const goal=outdoors(to)?(routineGoal(a)||a.home):outsideDoor(to);
-      const route=KkulJourney.route(from,a,goal.place,goal);
+      const route=KkulJourney.route(from,a.seatFrom||a,goal.place,goal)||[];
+      if(route.length&&a.seatFrom){route.unshift(KkulJourney.global(from,a.seatFrom.x,a.seatFrom.y));a.seatFrom=null;}
+      a.lastPath={tag:outdoors(to)?'transfer':'enter',place:goal.place,to:{x:Math.round(goal.x),y:Math.round(goal.y)},len:route.length,ok:route.length>0,at:now()};
       if(route.length){plan(a,route,outdoors(to)?'transfer':'enter');a.global=true;}
+      else a.next=now()+2000; // try again shortly instead of on every frame
     }else{
       const door=KkulWorld.layout(sceneWorld,from).objects.find(o=>o.action==='travel');
       if(door)localPath(a,door.approach||{x:door.x,y:door.y+6},'exit');
@@ -253,6 +343,21 @@
     if(a.place!==a.home.place){transfer(a);return;}
     if(a.place==='brook'){a.stride=-1;a.stop=null;a.stopArrived=false;a.next=t+4000;return;}
     // Tea, a book, a work shift and sleep each have a stationary part.
+    if(a.person.work&&!a.person.resting&&!sceneWorld.quiet){
+      // A shift is not one frozen pose: now and then a step to the side (fetch leaves, check the oven) and back.
+      a.stop=null;a.stopArrived=false;
+      const away=distance(a,a.home)>3,turn=a.workTurn=(a.workTurn||0)+1;
+      let to=null;
+      if(away)to={x:a.home.x,y:a.home.y};
+      else for(const dx of hash(a.id+'/w'+turn)%2?[12,-12]:[-12,12]){
+        const route=KkulWorld.walkRoute(a.place,a,{x:a.home.x+dx,y:a.home.y+2},lastView?.placement)||[];
+        const end=route.at(-1);if(end&&Math.hypot(end.x-a.home.x-dx,end.y-a.home.y-2)<3){to={x:a.home.x+dx,y:a.home.y+2};break;}
+      }
+      if(to)localPath(a,to,'work');else a.stride=-1;
+      // Back at the spot the shift goes on for a while; a step aside is short.
+      a.next=t+(away?18000+hash(a.id+'/n'+turn)%12000:5000+hash(a.id+turn)%3000);
+      return;
+    }
     if(a.person.resting||a.person.work||sceneWorld.quiet){a.stride=-1;a.stop=null;a.stopArrived=false;return;}
     if(routine(a,t))return;
     a.stop=null;a.stopArrived=false;
@@ -262,9 +367,8 @@
     const delta=off[(a.round+i)%off.length];
     const favorite=a.round%3===0?favObject(a,a.place):null;
     if(seated&&a.round%3!==2){plan(a,[],'');}
-    else if(favorite&&distance(a.home,favorite)<75){
-      localPath(a,{x:favorite.x+(a.home.x<favorite.x?-11:11),y:favorite.y+9},'inspect');
-      a.object={id:favorite.id,label:favorite.label,craft:favorite.craft};a.lookAt={x:favorite.x,y:favorite.y};
+    else if(favorite&&distance(a.home,favorite)<75&&inspect(a,favorite,a.home)){
+      // crouching beside a favourite object
     }else{
       localPath(a,{x:a.home.x+delta[0],y:a.home.y+delta[1]},'stroll');
     }
@@ -323,6 +427,10 @@
     const dt=tickAt<0?0:Math.min(t-tickAt,3600000)/1000;tickAt=t;
     for(const a of people.values()){
       if(a.held||field?.id===a.id)continue;
+      // Safety latches: a greeting whose encounter was never closed (the rhythm stops ticking while a
+      // subpage is open) and a partner left over from a meeting that no longer exists both let go.
+      if(a.greeting&&t-(a.greeting.at||t)>25000&&!window.KkulRhythm?.notice){a.greeting=null;plan(a,[],'');a.next=t+600;}
+      if(a.partner&&!a.greeting){const m=meetings.get(a.place);if(!m||!m.ids.includes(a.id)){a.partner='';if(a.trip==='meet')plan(a,[],'');a.next=Math.min(a.next||t,t+900);}}
       if(a.greeting){
         if(a.path.length)step(a,a.greeting.speed*dt);
         if(!a.path.length)face(a,a.greeting.look);
@@ -337,7 +445,7 @@
     const a=people.get(id);if(!a||!foot)return;
     if(a.greeting)window.KkulRhythm?.dismiss();
     if(!a.held)depart(a,now());
-    a.held=true;a.global=false;plan(a,[],'');a.place=place;a.x=foot.x;a.y=foot.y;
+    a.held=true;a.global=false;a.seatFrom=null;plan(a,[],'');a.place=place;a.x=foot.x;a.y=foot.y;
     if(foot.facing)a.facing=foot.facing;
   }
   function moveHeld(id,place,foot,activity){
@@ -348,7 +456,7 @@
   }
   function release(id,place,foot){
     const a=people.get(id);if(!a||!foot)return;
-    depart(a,now());a.held=false;a.heldActivity='';a.place=place;a.x=foot.x;a.y=foot.y;a.facing=foot.facing||a.facing;
+    depart(a,now());a.held=false;a.heldActivity='';a.seatFrom=null;a.place=place;a.x=foot.x;a.y=foot.y;a.facing=foot.facing||a.facing;
     a.global=false;plan(a,[],'');a.next=now()+4200;
   }
   function currentGesture(a,t) {
@@ -359,28 +467,94 @@
     if(a.trip==='inspect')return 'ponder';
     if(a.stop&&a.stopArrived&&a.stop.gesture){
       // Between the long gestures a standing resident now and then stretches or takes a breath.
-      if(a.stop.kind==='look'&&['ponder','breathe'].includes(a.stop.gesture)){
+      if(a.stop.kind==='look'&&['ponder','breathe'].includes(a.stop.gesture)&&!a.stop.body&&!a.stop.look){
         const h=hash(a.id+'/g'+Math.floor(clockMs()/5000));
         if(h%4===0)return 'stretching';
         if(h%4===1)return 'breathe';
       }
       return a.stop.gesture;
     }
+    if(!sceneWorld?.quiet&&!a.person.resting){const d=activityPose(a.person.activity,a.person.life?.gesture);if(d?.gesture)return d.gesture;}
     return a.person.life?.gesture||'breathe';
   }
   function state(id) {
     if(!sceneWorld)return null;
     tick();const a=people.get(id);if(!a)return null;
     const gesture=currentGesture(a,now());
-    const activity=a.greeting?(a.path.length?'인사하러 몇 걸음 다가와요':'당신 쪽을 바라봐요'):a.held&&a.heldActivity?a.heldActivity:a.partner?names.get(a.partner)+(a.path.length?'에게 다가가요':'와 이야기를 나눠요'):a.path.length?'길을 따라 걷고 있어요':
+    const aside=a.trip==='work'&&a.path.length>0;
+    const activity=aside?a.person.activity:a.greeting?(a.path.length?'인사하러 몇 걸음 다가와요':'당신 쪽을 바라봐요'):a.held&&a.heldActivity?a.heldActivity:a.partner?names.get(a.partner)+(a.path.length?'에게 다가가요':'와 이야기를 나눠요'):a.path.length?'길을 따라 걷고 있어요':
       a.trip==='inspect'&&a.object?a.object.label+' 곁에 쪼그려 앉았어요':a.stop&&a.stopArrived&&a.stop.text?a.stop.text:a.person.activity;
-    return {id:a.id,place:a.place,x:a.x,y:a.y,facing:a.facing,partner:a.partner,gesture,activity,
-      destination:a.path.length?{...a.path.at(-1)}:null,held:a.held,scheduleKey:sceneWorld.dayKey+'/'+sceneWorld.slot};
+    const out={id:a.id,place:a.place,x:a.x,y:a.y,facing:a.facing,partner:a.partner,gesture,activity,
+      destination:a.path.length&&!aside?{...a.path.at(-1)}:null,held:a.held,scheduleKey:sceneWorld.dayKey+'/'+sceneWorld.slot};
+    if(debugOn)out.why=why(a,gesture);
+    return out;
+  }
+  // Debug inspector: why a resident is where it is and what the village would draw. Not shown to the user.
+  let debugOn=false,testBubble=null;const lastIntent=new Map();
+  function intentOf(a){
+    if(a.place==='brook')return 'brook';
+    if(field?.id===a.id)return 'field';
+    if(a.held)return 'held';
+    if(a.greeting)return a.path.length?'greet-walk':'greet-look';
+    if(a.partner){const m=meetings.get(a.place);return !m||!m.ids.includes(a.id)?'meet-orphan':m.since?'meet-talk':'meet-approach';}
+    if(a.path.length)return 'walk:'+(a.trip||'?');
+    if(sceneWorld.quiet)return 'night';
+    if(a.person.resting)return 'rest-sched';
+    if(a.person.work)return 'work:'+a.person.work;
+    if(a.trip==='inspect')return 'inspect';
+    if(a.stop)return a.stopArrived?'stop:'+a.stop.kind:'stop-pending';
+    return 'wander';
+  }
+  function why(a,gesture=currentGesture(a,now())){
+    const t=now(),intent=intentOf(a),prev=lastIntent.get(a.id);
+    if(!prev||prev.intent!==intent)lastIntent.set(a.id,{intent,since:t});
+    const since=lastIntent.get(a.id).since;
+    let until=null,nextThing=null;
+    const plan=a.plan;
+    if(a.stop&&plan?.stops?.length&&plan.key===a.stopKey){
+      const seg=segmentAt(plan);until=Math.round(seg.remain);
+      const nx=plan.stops[(seg.idx+1)%plan.stops.length];nextThing=nx.text||nx.kind;
+    }
+    const goal=a.stop?{x:a.stop.x,y:a.stop.y}:null;
+    return {intent,sinceMs:Math.round(t-since),untilMs:until,nextMs:Math.round((a.next||0)-t),next:nextThing,
+      trip:a.trip||'',pathLeft:a.path.length,lastPath:a.lastPath?{...a.lastPath,ageMs:Math.round(t-a.lastPath.at)}:null,
+      goalDist:goal?Math.round(distance(a,goal)):null,home:a.home.place,
+      greetingAgeMs:a.greeting?Math.round(t-(a.greeting.at||t)):null,
+      pose:drawnPose(a,gesture),stopText:a.stop?.text||'',work:a.person.work||'',resting:!!a.person.resting};
+  }
+  // What the village draws for this resident right now: body pose and the hand gesture or prop.
+  function drawnPose(a,gesture){
+    const walking=a.path.length>0&&!a.held;
+    const pose=poseOf(a);
+    const seat=!!a.stop?.sit&&a.stopArrived&&!a.path.length&&!a.greeting;
+    const body=walking?'walk':pose&&pose.body!=='stand'?pose.body:seat?'seat':['huddle','cold','nod','yawn'].includes(gesture)?'sit2':'stand';
+    return {body,gesture,prop:pose?.prop||'',look:pose?.look||''};
+  }
+  // Body, prop and gaze for companions.js. Null while walking, greeting, talking, held or asleep:
+  // those keep the poses the village already draws.
+  function poseOf(a){
+    if(!sceneWorld||a.held||a.greeting||a.partner||a.path.length||sceneWorld.quiet||field?.id===a.id||a.overlayUntil>now())return null;
+    if(a.trip==='inspect'&&a.object)return {body:'crouch',prop:'',look:'down'};
+    const s=a.stop;
+    if(s&&a.stopArrived&&(s.body||s.prop||s.look))return {body:s.body||'stand',prop:s.prop||'',look:s.look||''};
+    if(!s&&!a.person.resting&&a.place!=='brook'){
+      const d=activityPose(a.person.activity,a.person.life?.gesture);
+      if(d&&(d.body||d.prop||d.look))return {body:d.body==='seat'?'ground':d.body||'stand',prop:d.prop||'',look:d.look||''};
+    }
+    return null;
+  }
+  const hints=new Map();
+  // companions.js asks for the pose of a resident it is about to draw at (x,y) feet; only a live figure
+  // drawn this moment at that spot gets one, so the album, the map and joint actions are untouched.
+  function drawHint(id,x,y){
+    const h=hints.get(id);
+    if(!h||now()-h.t>1500||Math.abs(h.x-x)>3||Math.abs(h.y-y)>2)return null;
+    return h.pose;
   }
   function greet(id,look,gesture,route=[],speed=16){
     const a=people.get(id);
     if(!a||a.held||a.partner||a.global||field||a.person.resting||a.person.work||a.person.homeward||a.place==='brook'||sceneWorld.quiet)return false;
-    a.greeting={look:{x:look.x,y:look.y},gesture,speed};
+    a.greeting={look:{x:look.x,y:look.y},gesture,speed,at:now()};
     a.global=false;plan(a,route,'greet');face(a,look);
     return true;
   }
@@ -407,6 +581,8 @@
       const person={...a.person,place,partner:a.partner,life:{...a.person.life,gesture}};
       const point=options.engaged?.id===a.id?options.engaged:a;
       const sitting=!!a.stop?.sit&&a.stopArrived&&!a.path.length&&!a.greeting&&a.place===place;
+      const pose=options.engaged?.id===a.id?null:poseOf(a);
+      if(pose)hints.set(a.id,{x:point.x,y:point.y,pose,t:now()});else hints.delete(a.id);
       list.push({...s,kind:'npc',id:a.id,label:names.get(a.id),person,gesture,partner:a.partner,seat:sitting,
         x:point.x,y:point.y,facing:point.facing||a.facing,faceLeft:(point.facing||a.facing)==='left',stride:a.stride,
         greeting:a.greeting&&!a.path.length?a.greeting.gesture:null});
@@ -540,22 +716,27 @@
   function paintBubble(){
     const v=lastView;if(!v?.canvas.isConnected)return;
     if(field&&(field.place!==v.place||distance(field.at,v.position)>32||field.leaveAfter&&now()>=field.leaveAfter))closeField();
+    const test=debugOn&&testBubble;
+    if(test?.kind==='field'&&field?.id===test.id)field.line=test.text;
     const greeting=!field&&window.KkulRhythm?.notice;
     const hello=greeting&&greeting.place===v.place?greeting:null;
-    const near=field||hello?null:nearestExchange(v);
+    let near=field||hello?null:nearestExchange(v);
+    if(test?.kind==='public'&&!field&&people.get(test.id))near={a:people.get(test.id),line:test.text,dist:20};
     const who=field?people.get(field.id):hello?people.get(hello.id):near?.a;
     const line=field?field.line:hello?.line||near?.line;
     v.join.hidden=!near||near.dist>73||near.a.place!==v.place||!!v.held?.length;
     if(!v.join.hidden)v.join.dataset.speaker=near.a.id;
     if(!who||!line){v.bubble.hidden=true;return;}
     const seen=who.place===v.place?v.figures?.find(a=>a.id===who.id):null;
-    const foot=seen||who,proj=KkulJourney.project(who.place,foot.x,foot.y-30);
+    const foot=seen||who,proj={...KkulJourney.project(who.place,foot.x,foot.y-30)};
+    // Layout test only (debug): put the speaker high or low on the screen.
+    if(test?.where)proj.v=test.where==='high'?.13:.8;
     const box=v.canvas.parentElement,w=box.clientWidth,h=box.clientHeight;
     const x=proj.u*w,y=proj.v*h;
     if(!proj.visible||!w||!h){v.bubble.hidden=true;return;}
     v.bubble.hidden=false;
     if(v.by.textContent!==names.get(who.id))v.by.textContent=names.get(who.id);
-    if(v.line.textContent!==line){v.line.textContent=line;v.bubble.scrollTop=0;}
+    if(v.line.textContent!==line){v.line.textContent=line;v.line.scrollTop=0;}
     v.bubble.dataset.speaker=who.id;v.bubble.dataset.channel=field?'field':hello?'greeting':'public';
     // In the small rooms a long reply above the counter would cover the speaker's face.
     // Leave a body-width beside the resident before laying out the text.
@@ -567,14 +748,19 @@
     // Reserve the composer's actual height, including wrapped labels and optional actions.
     // DOM layout uses the loaded font at the current text size, independently of camera zoom.
     const floor=(field&&v.fieldPane?.parentElement===box?v.fieldPane.offsetTop:!v.join.hidden?v.join.offsetTop:h)-5;
-    v.bubble.style.maxHeight=Math.max(1,Math.min(floor-4,Math.round(h*.4)))+"px";
+    // The name row never scrolls; the words get at least two lines when the scene allows it,
+    // but the bubble never reaches down over the reply box or the join button.
+    const lineH=parseFloat(getComputedStyle(v.line).lineHeight)||24,pad=v.bubble.offsetHeight-v.bubble.clientHeight+12;
+    const least=Math.ceil(v.by.offsetHeight+lineH*2.2+pad);
+    v.bubble.style.maxHeight=Math.max(1,Math.min(floor-4,Math.max(Math.round(h*.4),least)))+"px";
     const bw=v.bubble.offsetWidth,bh=v.bubble.offsetHeight;
     const offset=side==='east'?x+shoulder:side==='west'?x-shoulder-bw:x-bw/2;
     const left=Math.max(4,Math.min(w-bw-4,offset)),above=y>=bh+12;
     const below=!above&&y+7+bh<=floor;
-    const scrolls=v.bubble.scrollHeight>v.bubble.clientHeight+8;
+    const scrolls=v.line.scrollHeight>v.line.clientHeight+2;
     v.bubble.toggleAttribute('data-scroll',scrolls);
-    if(scrolls)v.bubble.tabIndex=0;else v.bubble.removeAttribute('tabindex');
+    v.bubble.removeAttribute('tabindex');
+    if(scrolls){v.line.tabIndex=0;v.line.setAttribute('aria-label',names.get(who.id)+'의 말');}else{v.line.removeAttribute('tabindex');v.line.removeAttribute('aria-label');}
     const top=Math.max(4,Math.min(floor-bh,side?y-bh*.28:above?y-bh-7:y+7));
     v.bubble.style.left=Math.round(left)+'px';
     v.bubble.style.top=Math.round(top)+'px';
@@ -620,5 +806,20 @@
   window.KkulSocial=Object.freeze({configure:opts=>{config={...config,...opts};},draw,drawShelf,figures,hold,moveHeld,release,state,greet,glance,finishGreeting,
     sync:world=>{if(sceneWorld)tick(world);},
     openField,closeField,notice,persona:id=>profiles[id]||null,reset,
+    inspect:id=>{if(!sceneWorld)return null;tick();const a=people.get(id);return a?why(a):null;},
+    debug:on=>{debugOn=!!on;return debugOn;},drawHint,
+    // Debug only (needs debug(true)): show a given line from a resident for bubble layout checks.
+    debugBubble:spec=>{
+      testBubble=spec&&debugOn?{...spec}:null;
+      if(testBubble?.kind==='field'&&lastView?.position){
+        const a=people.get(spec.id);
+        if(a&&field?.id!==spec.id){
+          const spot=KkulIsland.stand?.(lastView.place,lastView.position.x+20,lastView.position.y)||{x:lastView.position.x+20,y:lastView.position.y};
+          a.place=lastView.place;a.x=spot.x;a.y=spot.y;plan(a,[],'');a.greeting=null;
+          openField(spec.id,false,spec.text);
+        }
+      }else if(field&&testBubble?.kind!=='field')closeField();
+      paintBubble();return !!testBubble;
+    },
     conversations:()=>{tick();return Array.from(meetings.values()).filter(m=>m.since&&m.lines[m.turn]).map(m=>({place:m.place,participants:[...m.ids],...m.lines[m.turn],turn:m.turn}));}});
 })();

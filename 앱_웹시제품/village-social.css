@@ -4,10 +4,17 @@
   border:1px solid var(--bubble-border); border-radius:var(--bubble-radius); background:var(--bubble-bg);
   color:var(--bubble-ink); box-shadow:var(--bubble-shadow);
   font:var(--font-bubble); text-align:left;
-  /* Follows the reader text size like the DM; a tall speech scrolls inside instead of covering the map. */
-  font-size:var(--bubble-size); max-height:42%; overflow-y:auto;
+  /* Follows the reader text size like the DM. The name keeps its own row; only the words scroll,
+     inside their own area, so a long line at 200% never pushes the speaker's name out of view. */
+  font-size:var(--bubble-size); max-height:42%;
+  display:flex; flex-direction:column; overflow:visible;
   word-break:keep-all; overflow-wrap:anywhere;
 }
+.vv-figure .vs-bubble .vs-speaker {flex:none;padding-bottom:.1em;border-bottom:1px solid transparent}
+.vv-figure .vs-bubble .vs-line {display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.vv-figure .vs-bubble[data-scroll] .vs-speaker {border-bottom-color:var(--bubble-border)}
+.vv-figure .vs-bubble[data-scroll] .vs-line {pointer-events:auto;touch-action:pan-y;scrollbar-width:thin;padding-right:.15em}
+.vs-line:focus-visible {outline:2px solid #53644d;outline-offset:1px}
 .vs-bubble:after {content:"";position:absolute;bottom:-5px;left:var(--speaker-offset);width:7px;height:7px;transform:rotate(45deg);background:inherit;border-right:1px solid var(--bubble-border);border-bottom:1px solid var(--bubble-border)}
 .vs-bubble[data-below]:after {top:-5px;bottom:auto;transform:rotate(225deg)}
 .vs-bubble[data-channel=field] {max-width:min(calc(100% - 12px),18em)}
@@ -15,8 +22,6 @@
 .vs-bubble[data-room-side]:after{display:block;top:var(--speaker-height);bottom:auto;border:0}
 .vs-bubble[data-room-side=east]:after{left:-5px;right:auto;border-left:1px solid var(--bubble-border);border-bottom:1px solid var(--bubble-border);transform:rotate(45deg)}
 .vs-bubble[data-room-side=west]:after{left:auto;right:-5px;border-top:1px solid var(--bubble-border);border-right:1px solid var(--bubble-border);transform:rotate(45deg)}
-.vv-figure .vs-bubble[data-scroll] {pointer-events:auto;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
-.vs-bubble:focus-visible {outline:2px solid #53644d;outline-offset:2px}
 .vs-speaker {display:block;font:400 var(--bubble-name-size)/1.25 var(--name-font);color:#53644d}
 .vs-bubble[hidden],.vs-join[hidden] {display:none!important}
 .vs-control,.vs-field-send,#villageOv .vs-control,#villageOv .vs-field-send {font:var(--font-action);color:#3c5345;cursor:pointer}
