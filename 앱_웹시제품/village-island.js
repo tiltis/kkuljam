@@ -1,0 +1,803 @@
+/* One plan of the island. The painter, the walkers, the gates between areas and
+   the map all read the same land, water, roads and things from here. */
+(() => {
+  'use strict';
+  const W=192,D=256;
+  const rows=[['forest','hill','homes'],['cafe','square','garden'],['lake','meadow','shore']];
+  const origin={};rows.forEach((row,j)=>row.forEach((id,i)=>{origin[id]={x:i*W,y:j*D};}));
+  const order=rows.flat();
+
+  /* Land and water, in island pixels. */
+  const coast=[[0,750],[60,746],[100,752],[192,744],[260,738],[330,742],[384,734],[424,718],[464,690],[504,662],[544,624],[576,600]];
+  const lake=[[72,632,58,46],[112,608,32,26],[40,662,34,28]];
+  const stream={w:9,pts:[[64,676],[70,708],[64,734],[70,768]]};
+  // Roads follow what they join. Width tells a main street from a lane or a forest trail.
+  const roads=[
+    {w:14,kind:'stone',pts:[[41,361],[49,369],[75,373],[112,374],[150,384],[192,394],[226,390],[250,386]]},
+    {w:14,kind:'stone',pts:[[334,380],[384,374],[420,372],[450,370]]},
+    {w:11,kind:'dirt',pts:[[322,358],[338,330],[340,296],[334,256],[330,232],[326,212]]},
+    {w:10,kind:'dirt',pts:[[326,212],[354,204],[384,198],[420,194],[468,196],[512,194],[542,190],[562,168],[556,142],[530,134],[480,138],[430,132],[404,118],[402,96],[420,72],[470,68],[524,66],[556,60]]},
+    {w:6,kind:'lane',pts:[[472,68],[474,100],[476,136]]},
+    {w:6,kind:'lane',pts:[[484,139],[484,192]]},
+    {w:9,kind:'dirt',pts:[[468,196],[470,226],[468,256],[470,290],[462,330],[452,366]]},
+    {w:8,kind:'trail',pts:[[326,212],[298,200],[262,196],[236,180],[232,158],[252,142],[294,138],[326,128],[338,108],[326,90],[296,84],[286,82]]},
+    {w:7,kind:'leaf',pts:[[141,381],[155,358],[156,330],[144,300],[130,256],[118,230],[92,208],[72,180],[80,150],[112,126],[140,118],[166,108],[192,104],[212,118],[226,140],[232,158]]},
+    {w:6,kind:'leaf',pts:[[140,118],[150,90],[146,64]]},
+    {w:6,kind:'leaf',pts:[[72,180],[52,194],[42,204]]},
+    {w:9,kind:'dirt',pts:[[150,384],[156,420],[148,460],[130,492],[118,512],[116,542],[132,572],[152,596],[162,632],[158,660],[146,684],[120,704],[96,716]]},
+    {w:9,kind:'plank',pts:[[100,717],[50,717]]},
+    {w:8,kind:'lane',pts:[[54,716],[40,712],[24,700]]},
+    {w:8,kind:'dirt',pts:[[152,596],[192,612],[226,606],[262,596],[286,590]]},
+    {w:8,kind:'plank',pts:[[86,570],[86,612]]},
+    {w:10,kind:'dirt',pts:[[288,422],[282,462],[288,512],[298,548],[286,590],[296,636],[322,676],[352,700],[384,708],[400,710]]},
+    {w:8,kind:'trail',pts:[[296,636],[336,640],[384,652],[420,640],[452,616],[476,584],[486,548],[484,512],[484,488],[474,450],[458,410],[452,374]]},
+    {w:9,kind:'plank',pts:[[466,676],[496,704],[510,718]]},
+    {w:6,kind:'lane',pts:[[450,370],[424,346],[418,324]]},
+    {w:6,kind:'lane',pts:[[450,372],[486,368]]},
+    {w:6,kind:'sand',pts:[[400,710],[416,703],[438,692],[456,681],[466,676],[474,654],[490,641]]},
+    {w:4,kind:'lane',pts:[[346,386],[356,400],[361,426]]},
+    {w:5,kind:'lane',pts:[[150,384],[136,400],[115,423],[93,429],[68,434],[56,452],[51,475],[37,494]]},
+    // From the square, the crook in the lane reveals the front door and the post box.
+    {w:8,kind:'lane',pts:[[266,362],[248,347],[237,328],[235,308]]},
+    {w:8,kind:'lane',pts:[[110,375],[97,363],[91,344],[90,325]]},
+    // Short lanes that lead a main road into a resting place.
+    {w:4,kind:'lane',pts:[[284,468],[268,465],[254,463]]},
+    {w:4,kind:'lane',pts:[[289,490],[310,494],[330,486],[336,480]]},
+    {w:4,kind:'lane',pts:[[118,548],[106,552],[92,556]]},
+    {w:4,kind:'lane',pts:[[318,680],[304,694],[296,702]]},
+    {w:4,kind:'lane',pts:[[236,602],[238,590],[240,582]]},
+    {w:4,kind:'lane',pts:[[456,412],[444,414],[436,414]]},
+    {w:4,kind:'lane',pts:[[476,452],[498,462],[518,468]]}
+  ];
+  const paved=[[292,384,58,38],[262,400,26,18],[322,394,26,18],[300,360,30,18],[450,372,16,12]];
+  const terrace=[8,317,150,364],beds=[486,314,552,382];
+  const rises=[[280,150,84,62],[276,112,66,46],[272,70,46,30]];
+  const duff=[[18,34,40,48],[86,26,62,34],[176,30,30,44],[12,112,30,60],[46,112,26,34],[120,84,24,28],[180,82,22,30],[166,176,42,60],[136,196,26,34],[8,206,26,36],[66,240,26,20]];
+  const glade=[84,142,30,22];
+  const tall=[[238,560,30,16],[352,596,28,14],[232,668,26,14],[330,560,22,12]];
+  // Small floors under the things that belong together: [x, y, rx, ry, floor]. A floor is
+  // drawn after the roads, so a lane that reaches it simply runs into it.
+  const pads=[
+    [242,470,38,22,'flag'],[328,464,32,16,'soil'],[36,468,34,16,'moss'],[274,74,38,18,'flag'],[212,188,13,7,'cloth'],
+    [50,560,46,17,'flag'],[265,708,36,11,'cloth'],[418,424,42,24,'soil'],[524,470,34,13,'flag'],[502,226,36,19,'flag'],
+    [440,563,26,13,'cloth'],[361,96,24,13,'flag']
+  ];
+  // A ring of darker stones inside the paved floor of the square, around the basin.
+  const inlays=[[292,384,34,22]];
+  // Each part of the island has its own grass: a shift of the three greens, and the little
+  // marks that lie in it. Weights fall off smoothly with distance so no tile edge shows.
+  const zones=[
+    {id:'forest',x:96,y:128,d:[-13,-10,-2],mark:'litter'},{id:'hill',x:288,y:128,d:[9,3,-16],mark:'chips'},
+    {id:'homes',x:480,y:128,d:[4,-1,-7],mark:'clover'},{id:'cafe',x:96,y:384,d:[-5,0,4],mark:'clover'},
+    {id:'square',x:288,y:384,d:[5,6,3],mark:'none'},{id:'garden',x:480,y:384,d:[-8,10,-3],mark:'bloom'},
+    {id:'lake',x:96,y:640,d:[-11,1,9],mark:'moss'},{id:'meadow',x:288,y:640,d:[14,11,-17],mark:'dandelion'},
+    {id:'shore',x:480,y:640,d:[13,8,-1],mark:'dune'}
+  ];
+
+  /* Things on the land: [sprite, x, y, width, height, {id, label, action, dest, who, v}].
+     A 'spot' has no picture; it names a place to do something. 'v' picks a look or a
+     facing: benches and chairs turn toward what they watch, trees and houses differ.
+     Things that belong together sit together on one patch of ground (see pads). */
+  const homeSizes={mugi:[0,6,46,45],dot:[43,19,40,39],bami:[98,7,44,43],podo:[146,10,46,45],nabi:[28,75,48,47],tori:[88,86,42,41],nunu:[146,71,46,44],sori:[0,142,44,43],dori:[52,151,44,43],bibi:[115,141,42,41]};
+  const things={
+    square:[
+      ['fir',2,8,25,35,{v:'b'}],['cottage',8,6,56,49,{id:'my-cottage',v:'mine'}],
+      ['stoop',37,48,13,8,{id:'home-step'}],['spot',43,42,0,0,{id:'cottage',label:'내 집 문',action:'travel',dest:'home'}],
+      ['herbPots',14,49,13,9],['yardGate',8,57,22,9],['yardGate',56,57,13,9],
+      ['mail',62,34,12,23,{id:'mailbox',label:'우체통',action:'mail'}],
+      ['oak',66,40,70,58,{id:'village-oak'}],
+      ['bench',54,88,37,22,{id:'reading-bench',label:'느티나무 아래 벤치',action:'read'}],
+      // The middle of the square: a basin to circle, with seats turned toward it.
+      ['fountain',85,108,30,26,{id:'fountain',label:'광장 분수',action:'loaf'}],
+      ['bench',63,108,24,22,{id:'bench',label:'분수 곁 벤치',action:'sit',v:'right'}],
+      ['bench',115,104,24,22,{id:'plaza-bench-e',label:'분수 건너 벤치',action:'sit',v:'left'}],
+      ['lamp',50,92,9,30],['lamp',154,86,9,30],['lamp',64,146,9,30],
+      ['fir',164,10,29,44,{v:'c'}],['bush',160,48,19,12],
+      ['cart',144,134,43,41,{id:'cart',label:'수레의 찻잔',action:'tea'}],
+      ['marketCrate',142,165,12,11,{id:'facility-market'}],
+      // South-west: one big oak, a bench in its shade and a lamp, on a small flagstone floor.
+      ['oak',2,166,52,55,{id:'shade-oak',v:'flip'}],
+      ['bench',50,202,37,22,{id:'lawn-bench',label:'잔디 벤치',action:'sit'}],
+      ['lamp',100,196,9,30],['bush',6,234,22,14],['stone',64,236,16,9],
+      // South-east: a fenced flower yard with a bench turned toward it.
+      ['fenceRow',108,184,56,10,{id:'yard-fence'}],
+      ['flowerBorder',112,194,47,26,{id:'square-border'}],
+      ['planter',100,212,12,12],['planter',160,214,12,12],
+      ['bench',163,196,24,22,{id:'yard-bench',label:'꽃 마당 벤치',action:'sit',v:'left'}],
+      ['fir',150,226,28,30,{v:'young'}]],
+    cafe:[
+      ['oak',-16,10,54,46,{v:'flip'}],['teashop',14,9,93,66,{id:'teashop'}],
+      ['stoop',82,64,17,9,{id:'cafe-step'}],['spot',90,55,0,0,{id:'cafe-door',label:'찻잔 카페 문',action:'travel',dest:'cafe-room'}],
+      ['spot',38,58,0,0,{id:'teapot',label:'창가의 찻주전자',action:'tea'}],
+      ['table',22,78,31,20,{id:'terrace',label:'나무 그늘 찻상',action:'tea'}],
+      ['terraceChair',5,82,15,17,{id:'terrace-seat-w',label:'바깥 찻자리',action:'sit',v:'right'}],
+      ['terraceChair',53,81,15,17,{id:'terrace-seat',label:'바깥 찻자리',action:'sit',v:'left'}],
+      ['table',113,77,27,18,{id:'table',label:'바깥 탁자',action:'sit'}],
+      ['terraceChair',96,81,15,17,{id:'terrace-seat-e',label:'바깥 찻자리',action:'sit',v:'right'}],
+      ['terraceChair',141,80,15,17,{id:'terrace-seat-n',label:'바깥 찻자리',action:'sit',v:'left'}],
+      ['counter',53,56,19,13,{id:'facility-kitchen'}],['thread',114,44,18,22,{id:'facility-tailor'}],
+      ['herbPots',103,61,12,9],['signBoard',72,69,12,16,{id:'menu-board'}],['bush',0,107,18,12],
+      ['lamp',130,88,9,30],['lamp',20,102,9,30],
+      ['fir',164,58,26,40,{v:'a'}],
+      ['oak',6,148,49,48,{id:'pear-tree'}],['herbBorder',62,140,50,28,{id:'cafe-herbs'}],
+      ['bench',18,200,37,22,{id:'orchard-bench',label:'배나무 아래 벤치',action:'read'}],
+      // A small vegetable patch with its scarecrow, south of the pear tree.
+      ['vegBed',44,230,42,16,{id:'veg-patch'}],['scarecrow',90,222,14,26,{id:'scarecrow'}],
+      ['oak',68,176,46,44,{v:'flip'}],['fir',164,188,28,44,{v:'b'}],['bush',168,238,20,13],['stone',98,238,16,9]],
+    garden:[
+      ['fir',-8,14,28,39,{v:'b'}],['glasshouse',6,17,55,46,{id:'greenhouse',label:'온실',action:'garden'}],
+      ['seedCart',6,57,16,14,{id:'facility-florist'}],
+      ['shed',150,26,29,23,{id:'tool-shed',label:'창고 처마 밑',action:'loaf'}],['fir',170,62,24,36,{v:'young'}],
+      ['pump',88,84,12,14,{id:'pump'}],
+      ['spot',133,86,0,0,{id:'flowers',label:'꽃밭',action:'garden'}],
+      // Below the beds: two work yards, one for the west bed and one for the rose frame.
+      ['flowerBorder',8,150,58,34,{id:'border-west',label:'초승달 꽃자리',action:'garden'}],
+      ['fenceRow',8,138,58,10,{id:'bed-fence'}],['potStack',56,192,14,14],['barrow',26,190,24,16],
+      ['herbBorder',122,140,56,36,{id:'border-east',label:'향기풀 화단',action:'garden'}],
+      ['trellis',146,184,37,34,{id:'rose-frame',label:'덩굴 시렁',action:'loaf'}],
+      ['bench',119,198,24,22,{id:'bower-bench',label:'꽃그늘 벤치',action:'sit',v:'right'}],
+      ['planter',144,222,12,12],['planter',172,222,12,12],
+      ['oak',-4,199,47,47,{id:'quince',v:'flip'}],['stone',166,238,18,10],['bush',60,234,20,13],
+      // A line of washing under the homes, where the lane runs out into the beds.
+      ['laundry',98,8,40,26,{id:'laundry-line',label:'빨랫줄'}]],
+    homes:[
+      ...Object.entries(homeSizes).flatMap(([who,[x,y,w,h]])=>[['cottage',x,y,w,h,{id:'door-'+who,action:'travel',dest:'house:'+who,who}],
+          ['stoop',x+Math.round(w*.52),y+h-5,9,7],['yard',x+Math.round(w*.75),y+h-9,10,9,{id:'yard-'+who,who}]]),
+      // The well is where the lane widens: a bench each side, a barrow, a shade tree.
+      ['pump',112,208,12,14,{id:'well'}],['bench',92,226,37,22,{id:'lane-bench',label:'골목 벤치',action:'sit'}],
+      ['bench',123,224,24,22,{id:'well-bench',label:'우물가 벤치',action:'sit',v:'left'}],
+      ['oak',146,198,46,48,{v:'flip'}],['fir',0,206,30,46,{v:'b'}],['bush',40,238,20,13],['bush',166,104,18,12],
+      ['barrow',50,232,24,16],['lamp',80,214,9,30]],
+    forest:[
+      ['fir',-6,4,40,56,{v:'a'}],['fir',26,0,32,48,{v:'young'}],['oak',52,6,50,44],['fir',96,2,34,50,{v:'b'}],['fir',160,0,36,54,{v:'c'}],
+      ['spot',146,68,0,0,{id:'canopy',label:'솔잎 그늘',action:'rain'}],
+      ['fir',-8,70,38,56,{v:'c'}],['fir',30,80,34,52,{v:'a'}],['fir',104,60,30,46,{v:'young'}],['fir',168,56,28,44,{v:'b'}],
+      ['fir',8,126,34,50,{v:'b'}],['bush',30,150,27,18,{id:'fern-wood'}],
+      ['workbench',96,131,24,16,{id:'facility-bench'}],['stump',52,132,20,14,{id:'stump',label:'나이테 그루터기',action:'sit'}],
+      ['log',88,160,22,10],
+      ['oak',140,132,52,48,{v:'flip'}],['fir',120,168,34,52,{v:'a'}],['fir',158,186,36,56,{v:'c'}],['fir',148,210,30,44,{v:'young'}],
+      ['fir',-10,176,32,48,{v:'b'}],['rockGroup',20,200,29,16,{id:'fern-seat',label:'이끼 낀 돌자리',action:'sit'}],
+      ['fir',52,222,30,34,{v:'a'}],['stone',6,240,16,9]],
+    hill:[
+      ['fir',-6,10,34,46,{v:'b'}],['fir',150,6,31,44,{v:'c'}],['fir',170,24,24,35,{v:'young'}],
+      // The star-watchers' deck on the top ledge: scope, a rock to lean on, a bench, a hut.
+      ['rockGroup',30,62,34,17,{id:'lookout',label:'바람 드는 바위',action:'stars'}],
+      ['scope',66,50,14,18,{id:'scope',label:'망원경',action:'stars'}],
+      ['bench',86,58,37,19,{id:'bench',label:'언덕 벤치',action:'sit'}],
+      ['shed',120,36,28,22,{id:'star-hut',label:'별지기 오두막',action:'stars'}],
+      ['cairn',34,110,12,12],['cairn',150,128,12,12],
+      ['rockGroup',4,160,30,16,{id:'cloud-rock',label:'구름 보는 바위',action:'loaf'}],
+      ['fir',162,112,28,42,{v:'a'}],['bush',6,150,20,13],['stone',116,160,16,9],
+      // A viewpoint on the east edge: a bench turned toward the roofs of the lane and a small cairn.
+      ['bench',150,80,24,22,{id:'view-bench',label:'언덕 끝 벤치',action:'sit',v:'right'}],['cairn',177,76,12,12],
+      ['fir',8,198,38,54,{v:'b'}],['fir',40,214,26,38,{v:'young'}],['oak',76,214,44,42,{id:'ridge-oak'}],['bush',170,232,18,12]],
+    lake:[
+      ['fir',-4,14,24,34,{v:'a'}],
+      // The reading nook north of the water: hut, shelf, bench and a flagstone floor.
+      ['shed',36,14,30,24,{id:'library-hut',label:'버드나무 책방',action:'read'}],['bookRack',70,28,16,15,{id:'facility-library'}],
+      ['bench',28,50,37,21,{id:'willow-seat',label:'버드나무 독서 자리',action:'read'}],
+      ['oak',136,0,58,54,{id:'willow-tree'}],
+      ['spot',164,62,0,0,{id:'willow',label:'버드나무 아래',action:'loaf'}],
+      ['spot',86,96,0,0,{id:'dock',label:'버드나무 잔교',action:'fish'}],
+      ['boat',94,92,22,10],
+      ['reeds',124,112,31,30,{id:'lake-rush'}],['reeds',2,96,19,25,{id:'lake-reed'}],
+      // An orchard row down the east edge of the lake, a little uneven the way planted trees are.
+      ['fruitTree',171,104,22,30,{id:'orchard-a'}],['fruitTree',166,132,22,30,{id:'orchard-b'}],['fruitTree',172,157,22,30,{id:'orchard-c'}],
+      ['bridgeRail',49,199,50,7],['bridgePosts',49,208,50,6],
+      ['bench',1,160,24,22,{id:'bridge-bench',label:'다리 건너 쉼터',action:'sit',v:'right'}],
+      ['rockGroup',4,196,30,18,{id:'lake-stone'}],
+      ['bush',164,176,22,14],['fir',164,196,26,38,{v:'c'}]],
+    meadow:[
+      ['oak',4,0,46,50,{v:'flip'}],['fir',150,0,34,46,{v:'twin'}],
+      ['trellis',30,36,36,33,{id:'meadow-arch',label:'나팔꽃 아치',action:'loaf'}],
+      ['herbBorder',126,48,49,27,{id:'meadow-herbs',label:'민들레 꽃자리',action:'loaf'}],['hive',176,52,14,16],
+      ['bush',6,70,22,13],
+      // A flower cart where the lanes cross, a picnic under the big oak, a bench on the dunes.
+      ['cart',120,80,43,41,{id:'flower-stall',label:'들꽃 수레',action:'loaf',v:'rose'}],
+      ['oak',16,128,52,55,{id:'meadow-oak'}],
+      ['table',54,176,38,26,{id:'meadow-table',label:'풀밭 찻상',action:'tea'}],
+      ['stool',44,194,10,10],['stool',94,192,10,10],
+      ['rockGroup',152,150,26,13,{id:'meadow-rock'}],
+      ['bench',138,202,37,19,{id:'meadow-bench',label:'바다 보는 벤치',action:'sit'}],
+      ['rockGroup',98,212,26,13]],
+    shore:[
+      ['fir',2,6,26,38,{v:'b'}],['oak',140,4,53,46],['fir',170,22,24,36,{v:'young'}],
+      ['bench',123,98,24,22,{id:'shore-bench',label:'모래길 벤치',action:'sit',v:'right'}],
+      // A picnic lawn between the lane and the dunes: a blanket with a basket on it.
+      ['basket',50,45,12,10,{id:'picnic-basket',label:'소풍 바구니',action:'loaf'}],
+      ['bench',93,128,24,22,{id:'sea-bench',label:'바다 보는 벤치',action:'sit',v:'right'}],
+      ['rockGroup',2,170,28,14,{id:'beach-stones',label:'햇볕 든 조약돌',action:'sit'}],
+      ['reeds',148,84,31,30,{id:'rushes',label:'부들 숲',action:'loaf'}],
+      ['reeds',22,152,25,26,{id:'shore-rush'}],
+      ['brookSign',56,134,22,28,{id:'brook-sign',label:'물가 찻집 가는 길',action:'travel',dest:'brook'}],
+      ['spot',124,204,0,0,{id:'pier',label:'나무 부두',action:'fish'}],
+      ['tiePost',116,193,5,11],['boat',130,196,22,10],['crateStack',102,150,16,14],['bush',12,96,20,13]]
+  };
+  // Where a resident stands for the thing they are doing: [x, y, words to match, facing].
+  // A station that starts with @ stands where the named thing is sat on; the rest are plain points.
+  const stationRows={
+    square:[[100,152,'광장 볕 분수 느티나무'],['@reading-bench','벤치 책 시집 풀잎'],[70,62,'우체통 봉투 편지'],[164,181,'수레 찻잔 쿠키 반죽'],[20,119,'화분 그늘'],[130,150,'난간 손수건 천'],[140,228,'꽃 화단'],[46,232,'잔디'],[92,186,'길'],['@lawn-bench','잔디 벤치 쉬 그늘'],['@bench','분수 벤치 앉']],
+    cafe:[[64,251,'텃밭 채소 허수아비','up'],[36,70,'찻잎 찻주전자 잔','up'],['@terrace-seat-w','찻상 차'],['@terrace-seat','의자 쉬 찻자리 앉'],['@terrace-seat-e','탁자 접시'],[112,122,'길'],[86,172,'향기 풀 허브'],['@orchard-bench','배나무 벤치 책'],[152,150,'길'],['@terrace-seat-n','바깥 탁자 쉬']],
+    garden:[[118,42,'빨래 바람 볕','up'],[99,100,'물 물뿌리개 바질 화분','right'],[60,112,'길 이끼 돌담'],[34,68,'온실 모종','up'],[40,186,'꽃잎 꽃자리'],[150,182,'향기 풀'],['@bower-bench','벤치 시렁 책'],[92,196,'길'],[84,40,'길']],
+    homes:[[84,198,'골목'],['@lane-bench','벤치'],[100,140,'골목'],[30,62,'문'],[130,64,'문'],[150,190,'길'],[60,134,'문'],[126,214,'우물 물']],
+    forest:[[84,146,'공터 솔잎 솔방울'],['@stump','그루터기'],[104,154,'통나무'],[146,72,'그늘 비'],[46,206,'돌 이끼'],[118,124,'숲길'],[92,206,'숲길'],[160,112,'숲길']],
+    hill:[['@view-bench','벤치 마을 지붕 전망'],[84,92,'구름 하늘 수첩'],[72,80,'망원경 별'],['@bench','벤치'],[46,86,'바위 바람'],[100,140,'새순 양지'],[22,192,'그루터기 가방 구름'],[134,214,'길'],[70,198,'길']],
+    lake:[[162,150,'열매 과일 나무'],[86,74,'잔교 유리 물'],['@willow-seat','벤치 책'],[164,64,'버드나무 그늘'],[84,50,'책방 서가'],[160,124,'물가 부들'],[122,194,'길'],[40,204,'다리'],[26,196,'돌']],
+    meadow:[[96,82,'들길'],[48,72,'아치 나팔꽃'],[172,86,'민들레 꽃자리 들꽃'],[70,208,'찻상 풀밭'],['@meadow-bench','벤치 바다'],[110,130,'들길'],[30,100,'들길'],[126,214,'모래']],
+    shore:[[56,60,'소풍 보자기 바구니 잔디 쉬'],[60,112,'길'],['@shore-bench','벤치 모래'],[44,196,'조약돌 돌 줄무늬'],['@sea-bench','부두 종이배 배'],[150,116,'부들 갈대 물길'],[102,40,'길'],[20,200,'모래 발'],[96,150,'물가']]
+  };
+  const stations={};
+  const arrivals={square:[100,148],cafe:[112,124],garden:[66,116],homes:[84,198],forest:[84,148],hill:[134,216],lake:[122,66],meadow:[96,84],shore:[60,116]};
+
+  // Narrow doorstep lanes and individual front gardens follow the staggered houses.
+  const yards=things.homes.filter(row=>row[0]==='cottage').map(([,x,y,w,h])=>{
+    const door=[384+x+Math.round(w*.61),y+h+1],lane=door[1]<74?68:door[1]<140?136:194;
+    roads.push({w:3.5,kind:'lane',pts:[door,[door[0],(door[1]+lane)/2],[door[0]+3,lane]]});return [384+x+Math.round(w*.68),y+h,8,4];
+  });
+
+  /* Geometry */
+  const hash=(x,y)=>{let h=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return (h^(h>>>16))>>>0;};
+  const wob=(x,y)=>Math.sin(x*.37+y*.11)*.7+Math.sin(x*.09-y*.29)*.8;
+  function prepare(road){
+    const segs=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,run=0;
+    for(let i=0;i<road.pts.length-1;i++){
+      const [ax,ay]=road.pts[i],[bx,by]=road.pts[i+1],len=Math.hypot(bx-ax,by-ay);
+      segs.push({ax,ay,vx:bx-ax,vy:by-ay,len,run});run+=len;
+      x0=Math.min(x0,ax,bx);y0=Math.min(y0,ay,by);x1=Math.max(x1,ax,bx);y1=Math.max(y1,ay,by);
+    }
+    const pad=road.w/2+4;
+    return {...road,segs,box:[x0-pad,y0-pad,x1+pad,y1+pad]};
+  }
+  const lanes=roads.map(prepare),brook=prepare(stream);
+  // Distance from a point to a path, and how far along the path the nearest point lies.
+  function reach(path,x,y){
+    const b=path.box;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])return null;
+    let best=1e9,along=0;
+    for(const s of path.segs){
+      const L=s.len*s.len;let t=L?((x-s.ax)*s.vx+(y-s.ay)*s.vy)/L:0;t=t<0?0:t>1?1:t;
+      const d=Math.hypot(x-s.ax-s.vx*t,y-s.ay-s.vy*t);
+      if(d<best){best=d;along=s.run+s.len*t;}
+    }
+    return [best,along];
+  }
+  function coastAt(x){
+    let i=0;while(i<coast.length-2&&x>coast[i+1][0])i++;
+    const [ax,ay]=coast[i],[bx,by]=coast[i+1];
+    return ay+(by-ay)*(x-ax)/(bx-ax)+Math.sin(x*.13)*2.2+Math.sin(x*.041+1)*3;
+  }
+  const oval=(e,x,y)=>Math.hypot((x-e[0])/e[2],(y-e[1])/e[3]);
+  const T={grass:0,light:1,shade:2,road:3,edge:4,step:5,pave:6,soil:7,water:8,deep:9,rim:10,rimShade:11,sea:12,foam:13,wet:14,sand:15,sandEdge:16,plank:17,plankGap:18,plankSide:19,duff:20,tall:21,rise:22,riseRim:25,glade:26,far:27,
+    cobble:28,lane:29,leaf:30,trail:31,sandy:32,flag:33,moss:34,cloth:35,inlay:36};
+  const wetKinds=new Set([T.water,T.deep,T.sea,T.foam,T.far]);
+  // What each kind of road is made of, and what a small floor is made of.
+  const ROAD={stone:T.cobble,dirt:T.road,lane:T.lane,leaf:T.leaf,trail:T.trail,sand:T.sandy,step:T.lane};
+  const FLOOR={flag:T.flag,soil:T.soil,moss:T.moss,cloth:T.cloth};
+  const roadKinds=new Set(Object.values(ROAD).concat([T.plank,T.plankGap,T.plankSide,T.step]));
+  // Smooth value noise in [0,1]; gives soft, irregular patches instead of regular blots.
+  const unit=(x,y)=>hash(x,y)/4294967295;
+  function noise(x,y){
+    const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+    const a=unit(xi,yi),b=unit(xi+1,yi),c=unit(xi,yi+1),d=unit(xi+1,yi+1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  }
+  function levelAt(x,y){let n=0;for(const r of rises)if(oval(r,x,y)+wob(x,y)*.03<1)n++;return n;}
+  function kindAt(x,y){
+    const n=wob(x,y);
+    for(const p of lanes)if(p.kind==='plank'){
+      const hit=reach(p,x,y);
+      if(hit&&hit[0]<=p.w/2)return hit[0]>p.w/2-1.2?T.plankSide:Math.floor(hit[1])%4===3?T.plankGap:T.plank;
+    }
+    const sea=y-coastAt(x);
+    if(sea>0)return sea<=1.6?T.foam:sea>26?T.far:T.sea;
+    let rim=9;
+    for(const e of lake){
+      const v=oval(e,x,y)+n*.025,d=(v-1)*Math.min(e[2],e[3]);
+      if(d<0)return d<-8?T.deep:T.water;
+      rim=Math.min(rim,d);
+    }
+    const b=reach(brook,x,y);
+    if(b){const d=b[0]-brook.w/2-n*.5;if(d<0)return T.water;rim=Math.min(rim,d);}
+    const band=x>384?20:13;
+    if(sea>-band-n)return sea>-3?T.wet:sea<-band-n+1.6?T.sandEdge:T.sand;
+    if(rim<3)return T.rim;
+    if(rim<4)return T.rimShade;
+    let path=9,made='dirt';
+    for(const p of lanes)if(p.kind!=='plank'){
+      const hit=reach(p,x,y);if(!hit)continue;
+      const d=hit[0]-p.w/2-n*(p.kind==='lane'?1.1:.7);
+      if(d<path){path=d;made=p.kind||'dirt';}
+    }
+    if(path<0)return ROAD[made];
+    for(const e of paved)if(oval(e,x,y)+n*.02<1){
+      for(const r of inlays){const v=oval(r,x,y);if(v>.8&&v<1)return T.inlay;}
+      return T.pave;
+    }
+    if(x>=terrace[0]&&x<terrace[2]&&y>=terrace[1]&&y<terrace[3]&&
+       x+y>terrace[0]+terrace[1]+11&&x+y<terrace[2]+terrace[3]-12)return T.pave;
+    if(path<1.2&&made!=='lane'&&made!=='sand')return T.edge;
+    for(const e of pads)if(oval(e,x,y)+n*.04<1)return FLOOR[e[4]];
+    if(x>384&&y<256&&yards.some(e=>oval(e,x,y)<1))return T.soil;
+    if(x>=beds[0]&&x<beds[2]&&y>=beds[1]&&y<beds[3])return T.soil;
+    const level=levelAt(x,y);
+    if(level<3&&levelAt(x,y-4)>level)return T.riseRim;
+    if(level)return T.rise+level-1;
+    if(oval(glade,x,y)+n*.04<1)return T.glade;
+    for(const e of duff)if(oval(e,x,y)+n*.05<1)return T.duff;
+    for(const e of tall)if(oval(e,x,y)+n*.05<1)return T.tall;
+    const patch=noise(x/30,y/30)*.65+noise(x/11,y/11)*.35;
+    return patch>.7?T.light:patch<.27?T.shade:T.grass;
+  }
+  const maps=new Map();
+  function terrain(place){
+    let map=maps.get(place);
+    if(!map){
+      const o=origin[place];map=new Uint8Array(W*D);
+      for(let y=0;y<D;y++)for(let x=0;x<W;x++)map[y*W+x]=kindAt(o.x+x+.5,o.y+y+.5);
+      maps.set(place,map);
+    }
+    return map;
+  }
+  const clamp=(n,max)=>Math.max(0,Math.min(max,n));
+  const dry=(place,x,y)=>!wetKinds.has(terrain(place)[clamp(Math.floor(y),D-1)*W+clamp(Math.floor(x),W-1)]);
+  // The walk mask is addressed in exactly the same island texels as the painter.
+  // Include the walker's sole only: tall leaves, awnings and roofs can overlap it.
+  const walkMasks=new Map();
+  function walkMask(place){
+    if(walkMasks.has(place))return walkMasks.get(place);
+    const mask=terrain(place).map(kind=>wetKinds.has(kind)?0:1);
+    const rectangles=features(place).flatMap(f=>f.foot?[f.foot]:[]);
+    if(place==='garden')for(let i=0;i<4;i++){
+      const x=108+(i%2)*26,y=70+Math.floor(i/2)*18;rectangles.push([x,y+2,x+24,y+9]);
+    }
+    for(const [left,top,right,bottom] of rectangles){
+      for(let y=clamp(top,D);y<clamp(bottom,D);y++)mask.fill(0,y*W+clamp(left,W),y*W+clamp(right,W));
+    }
+    walkMasks.set(place,mask);return mask;
+  }
+  function passable(place,x,y){
+    return x>=0&&y>=0&&x<=W&&y<=D&&!!walkMask(place)[clamp(Math.floor(y),D-1)*W+clamp(Math.floor(x),W-1)];
+  }
+  function stand(place,x,y){
+    x=clamp(Math.round(x),W);y=clamp(Math.round(y),D);
+    if(passable(place,x,y))return {x,y};
+    let best=Infinity,point=null;
+    function check(nx,ny){const d=(nx-x)**2+(ny-y)**2;if(d<best&&passable(place,nx,ny)){best=d;point={x:nx,y:ny};}}
+    for(let r=1;r<=Math.max(W,D)&&r*r<=best;r++){
+      for(let i=-r;i<=r;i++){check(x+i,y-r);check(x+i,y+r);}
+      for(let i=1-r;i<r;i++){check(x-r,y+i);check(x+r,y+i);}
+    }
+    return point;
+  }
+  function clearWalk(place,a,b){
+    if(!passable(place,a.x,a.y)||!passable(place,b.x,b.y))return false;
+    const dx=b.x-a.x,dy=b.y-a.y,sx=Math.sign(dx),sy=Math.sign(dy),mask=walkMask(place);
+    let x=Math.floor(a.x),y=Math.floor(a.y);
+    const open=(ix,iy)=>!!mask[clamp(iy,D-1)*W+clamp(ix,W-1)];
+    const strideX=dx?1/Math.abs(dx):Infinity,strideY=dy?1/Math.abs(dy):Infinity;
+    let tx=dx?((sx>0?x+1:x)-a.x)/dx:Infinity,ty=dy?((sy>0?y+1:y)-a.y)/dy:Infinity;
+    // Visit every texel the sole crosses, including either neighbour of an exact
+    // corner. Uniform sampling can slip through a narrow diagonal of water.
+    while(Math.min(tx,ty)<1){
+      if(Math.abs(tx-ty)<1e-9){if(!open(x+sx,y)||!open(x,y+sy))return false;x+=sx;y+=sy;tx+=strideX;ty+=strideY;}
+      else if(tx<ty){x+=sx;tx+=strideX;}else{y+=sy;ty+=strideY;}
+      if(!open(x,y))return false;
+    }
+    return true;
+  }
+  function step(place,from,x,y){
+    x=clamp(x,W);y=clamp(y,D);
+    if(!passable(place,from.x,from.y))return stand(place,from.x,from.y);
+    const choices=[{x,y},{x,y:from.y},{x:from.x,y}];
+    return choices.find(p=>clearWalk(place,from,p))||from;
+  }
+  // Search on a four-pixel lattice when a straight walk is blocked. Start and end
+  // attach to clear lattice points; smoothing uses the same feet and water mask.
+  const cell=4,cols=W/cell+1,rowsHigh=D/cell+1;
+  const dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+  const xy=node=>({x:node%cols*cell,y:Math.floor(node/cols)*cell});
+  function path(place,source,destination){
+    const start=passable(place,source.x,source.y)?source:stand(place,source.x,source.y);
+    const end=stand(place,destination.x,destination.y);
+    if(!end||!start)return [];
+    if(clearWalk(place,start,end))return [end];
+    const total=cols*rowsHigh,cost=new Float64Array(total).fill(Infinity),parent=new Int32Array(total).fill(-1);
+    const opened=new Set(),closed=new Uint8Array(total),estimate=new Float64Array(total);
+    const cx=Math.round(start.x/cell),cy=Math.round(start.y/cell);
+    for(let j=Math.max(0,cy-2);j<=Math.min(rowsHigh-1,cy+2);j++)for(let i=Math.max(0,cx-2);i<=Math.min(cols-1,cx+2);i++){
+      const node=j*cols+i,p=xy(node);
+      if(!clearWalk(place,start,p))continue;
+      cost[node]=Math.hypot(start.x-p.x,start.y-p.y);estimate[node]=cost[node]+Math.hypot(end.x-p.x,end.y-p.y);opened.add(node);
+    }
+    let last=-1;
+    while(opened.size){
+      let best=Infinity,node=-1;
+      for(const k of opened)if(estimate[k]<best){best=estimate[k];node=k;}
+      opened.delete(node);closed[node]=1;
+      const p=xy(node);
+      if(Math.hypot(end.x-p.x,end.y-p.y)<=cell*3&&clearWalk(place,p,end)){last=node;break;}
+      for(const [dx,dy] of dirs){
+        const next={x:p.x+dx*cell,y:p.y+dy*cell};
+        if(next.x<0||next.x>W||next.y<0||next.y>D)continue;
+        const k=node+dx+dy*cols,d=cost[node]+(dx&&dy?cell*Math.SQRT2:cell);
+        if(closed[k]||d>=cost[k]||!clearWalk(place,p,next))continue;
+        cost[k]=d;estimate[k]=d+Math.hypot(end.x-next.x,end.y-next.y);parent[k]=node;opened.add(k);
+      }
+    }
+    if(last<0)return [];
+    const points=[end];for(let n=last;n>=0;n=parent[n])points.push(xy(n));points.reverse();
+    const route=[];let from=start;
+    for(let i=0;i<points.length;){
+      let j=i;while(j+1<points.length&&clearWalk(place,from,points[j+1]))j++;
+      from=points[j];route.push(from);i=j+1;
+    }
+    return route;
+  }
+
+  /* Where roads cross from one area to the next. */
+  const crossings={};
+  for(const p of lanes)for(const s of p.segs){
+    const bx=s.ax+s.vx,by=s.ay+s.vy;
+    for(const line of [W,2*W])if((s.ax<line)!==(bx<line)){
+      const y=s.ay+s.vy*(line-s.ax)/s.vx,row=Math.floor(y/D);
+      (crossings[rows[row][line/W-1]+'/east']??=[]).push({x:W,y:y-row*D});
+      (crossings[rows[row][line/W]+'/west']??=[]).push({x:0,y:y-row*D});
+    }
+    for(const line of [D,2*D])if((s.ay<line)!==(by<line)){
+      const x=s.ax+s.vx*(line-s.ay)/s.vy,col=Math.floor(x/W);
+      (crossings[rows[line/D-1][col]+'/south']??=[]).push({x:x-col*W,y:D});
+      (crossings[rows[line/D][col]+'/north']??=[]).push({x:x-col*W,y:0});
+    }
+  }
+  const gates=(place,direction)=>crossings[place+'/'+direction]||[];
+
+  /* Blocked ground under each thing, as a share of its picture: [left, right, top, bottom].
+     A look can have its own ground, written key:look. */
+  const feet={oak:[.4,.61,.83,.98],fir:[.34,.64,.88,1],cottage:[.16,.82,.6,.88],teashop:[.13,.84,.44,.875],glasshouse:[.09,.87,.57,.91],
+    shed:[.14,.86,.43,.91],cart:[.14,.88,.88,1],bench:[.11,.89,.73,.91],mail:[.17,.83,.7,.96],bush:[.3,.67,.72,.94],stone:[.1,.9,.5,.95],
+    marketCrate:[.1,.9,.65,1],terraceChair:[.2,.85,.79,.98],counter:[.1,.9,.65,1],thread:[.2,.85,.75,.95],yardGate:[0,1,.7,.9],
+    seedCart:[.1,.85,.78,1],workbench:[.12,.88,.75,1],bookRack:[.1,.9,.75,1],herbPots:[.1,.85,.72,.96],tiePost:[.24,.75,.75,1],
+    table:[.16,.84,.8,.95],chair:[.17,.83,.8,.93],rockGroup:[.2,.8,.63,1],reeds:[.1,.84,.7,.93],trellis:[.08,.92,.76,.94],
+    flowerBorder:[.07,.93,.41,.88],herbBorder:[.07,.93,.42,.89],stump:[.1,.9,.45,.95],log:[.08,.92,.4,.9],scope:[.3,.7,.8,1],pump:[.1,.9,.6,1],
+    fountain:[.08,.92,.52,.95],lamp:[.34,.66,.9,1],fenceRow:[0,1,.45,.9],planter:[.1,.9,.55,.95],hive:[.15,.85,.5,.95],cairn:[.15,.85,.55,.95],
+    potStack:[.1,.9,.5,.95],barrow:[.1,.9,.55,.95],crateStack:[.08,.92,.5,.95],brookSign:[.3,.7,.78,.98],signBoard:[.2,.8,.7,.95],stool:[.15,.85,.5,.95],
+    basket:[.1,.9,.5,.95],fruitTree:[.38,.62,.85,.98],vegBed:[.02,.98,.4,.9],scarecrow:[.35,.65,.8,.98],laundry:[0,1,.82,.98],
+    'bench:left':[.08,.92,.78,.95],'bench:right':[.08,.92,.78,.95]};
+  const made=new Map();
+  function features(place){
+    let list=made.get(place);if(list)return list;
+    list=(things[place]||[]).map(([key,x,y,width,height,more={}],i)=>{
+      const variant=more.v||(key==='cottage'&&more.who)||'';
+      const f=feet[key+':'+variant]||feet[key],foot=f?[Math.round(x+width*f[0]),Math.round(y+height*f[2]),Math.round(x+width*f[1]),Math.round(y+height*f[3])]:null;
+      const feature={id:more.id||place+'-'+key+'-'+i,key,variant,x,y,width,height,foot,depth:foot?foot[3]:y+height,label:more.label||'',action:more.action||'',dest:more.dest,who:more.who};
+      // Where people sit on this thing; worked out on first use, once the ground exists.
+      Object.defineProperty(feature,'seats',{enumerable:true,get:()=>seatsOf(place,feature)});
+      return feature;
+    });
+    made.set(place,list);return list;
+  }
+
+  /* Seats: every bench, stump, rock and chair that can be sat on.
+     x,y is the sole of the first sitter, behind the front legs so the seat draws over the
+     lower body; pair holds both places of two people; approach is open ground in front;
+     lift is how far the sitter is raised above the ground in pixels. */
+  const sittable=new Set(['bench','stump','terraceChair','rockGroup']);
+  const seatCache=new Map();
+  function seatsOf(place,f){
+    const key=place+'/'+f.id;let got=seatCache.get(key);if(got)return got;
+    got=[];
+    if(f.foot&&sittable.has(f.key)&&(f.action==='sit'||f.action==='read')){
+      const [l,t,r,b]=f.foot,cx=Math.round((l+r)/2),span=r-l,side=f.variant==='left'||f.variant==='right';
+      let facing='down',pair,lift=3;
+      if(f.key==='bench'&&side){facing=f.variant;pair=[{x:cx,y:t-1},{x:cx,y:t-7}];}
+      else if(f.key==='bench')pair=[{x:Math.round(l+span*.3),y:t-1},{x:Math.round(l+span*.7),y:t-1}];
+      else if(f.key==='terraceChair'){facing=side?f.variant:'down';lift=2;pair=[{x:cx,y:t-1},{x:cx,y:b+3}];}
+      else if(f.key==='stump'){lift=4;pair=[{x:cx,y:t-1},{x:r+4,y:b-1}];}
+      else{lift=2;pair=[{x:cx-7,y:t-1},{x:cx+7,y:t-1}];}
+      got.push({id:f.id,feature:f.id,place,kind:f.key,variant:f.variant,x:pair[0].x,y:pair[0].y,facing,lift,pair,approach:{x:cx,y:b+3},label:f.label||'앉는 자리'});
+    }
+    seatCache.set(key,got);return got;
+  }
+  // Chairs in the tea room. They are drawn in village-art.js from these same numbers.
+  const roomChairs={'cafe-room':[
+    {id:'cafe-chair-west',x:135,y:54,label:'창가 찻자리'},{id:'cafe-chair',x:160,y:56,label:'창가 찻자리'}]};
+  function seats(place){
+    if(roomChairs[place]){
+      const spots=roomChairs[place].map(c=>({x:c.x+12,y:c.y+20}));
+      return roomChairs[place].map((c,i)=>({id:c.id,feature:c.id,place,kind:'chair',variant:'',x:spots[i].x,y:spots[i].y,facing:'down',lift:2,
+        pair:[spots[i],spots[1-i]],approach:{x:spots[i].x,y:spots[i].y+6},label:c.label}));
+    }
+    return features(place).flatMap(f=>f.seats);
+  }
+
+  function placeStations(place){
+    if(stations[place])return stations[place];
+    stations[place]=(stationRows[place]||[]).map(row=>{
+      if(typeof row[0]!=='string')return row;
+      const seat=seatsOf(place,features(place).find(f=>'@'+f.id===row[0]));
+      return seat.length?[seat[0].x,seat[0].y,row[1],seat[0].facing,true]:[96,128,row[1]];
+    });
+    return stations[place];
+  }
+
+  /* Painting */
+  const still={pave:['#d6c7ab','#cfc0a4','#c9baa0'],joint:'#b8a98e',paveTop:'#ddceb2',soil:'#b59f80',soilRow:'#a38d70',water:'#89b7b2',deep:'#7fa7a8',far:'#779fa2',
+    glint:'#9dc6be',spark:'#d0dfcb',rim:'#c6c6aa',rimShade:'#97a594',foam:'#e6eee0',wet:'#cdbf9c',sand:'#e3d6b3',sandDot:'#d4c5a1',shell:'#f3ead3',sandEdge:'#c7c69d',
+    plank:'#b8946c',plankGap:'#8f7158',plankSide:'#7b6350',duff:'#819478',duffDot:'#899d82',duffDark:'#748870',step:'#cdb890',
+    cobble:['#dcd2bc','#d3c8b1','#e1d8c4'],cobbleJoint:'#b7ab93',inlay:['#c3b394','#bcac8e'],inlayJoint:'#a39578',
+    flag:['#d5ccb6','#cbc1a9','#dcd3be'],leafA:'#b98a56',leafB:'#a5673f',leafC:'#c9a56a',leafBase:'#8c7d65',sandy:'#e8dcb9',sandyDot:'#d3c4a0',
+    clothA:'#c98d82',clothB:'#efe3cc',clothEdge:'#a8736a',cliff:'#8a7b68',cliffHi:'#a89984',cliffDark:'#74675a'};
+  const rgb=hex=>[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
+  const mix=(a,b,t)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+  // The grass of each area, as a shift of the base greens; computed once per area.
+  const zoneMaps=new Map();
+  function zoneMap(place){
+    let m=zoneMaps.get(place);if(m)return m;
+    const o=origin[place],delta=new Int8Array(W*D*3),dom=new Uint8Array(W*D),share=new Uint8Array(W*D),weights=new Float64Array(zones.length);
+    for(let y=0;y<D;y++)for(let x=0;x<W;x++){
+      const gx=o.x+x,gy=o.y+y;let sum=0,best=0,index=0;
+      for(let i=0;i<zones.length;i++){
+        const z=zones[i],d2=((gx-z.x)**2+(gy-z.y)**2)/16900,w=Math.exp(-d2*1.25);
+        weights[i]=w;sum+=w;if(w>best){best=w;index=i;}
+      }
+      let dr=0,dg=0,db=0;
+      for(let i=0;i<zones.length;i++){const k=weights[i]/sum*1.0,d=zones[i].d;dr+=d[0]*k;dg+=d[1]*k;db+=d[2]*k;}
+      const at=(y*W+x)*3;delta[at]=Math.round(dr);delta[at+1]=Math.round(dg);delta[at+2]=Math.round(db);
+      dom[y*W+x]=index;share[y*W+x]=Math.round(best/sum*255);
+    }
+    m={delta,dom,share};zoneMaps.set(place,m);return m;
+  }
+  const bloomTones={봄:['#ecc9c5','#f1dfa3','#d9c6e3'],여름:['#f0cf8a','#ecc9c5','#e4e0cf'],가을:['#d9b27a','#c99a6c','#e5d2a0']};
+  function mark(kind,h,left,gx,gy,season){
+    switch(kind){
+      case 'litter':return h%29===0?'#7d7157':h%83===0?'#a17b50':null;
+      case 'chips':return h%47===0||left%47===0?'#b9b19b':h%67===0?'#b8ae7e':null;
+      case 'clover':return h%53===0?'#6e9868':h%151===0?'#ebe6d2':null;
+      case 'bloom':{const set=bloomTones[season];return set&&h%37===0?set[(h>>8)%3]:null;}
+      case 'moss':return h%23===0?'#5f8a7a':h%89===0?'#92b3a3':null;
+      case 'dandelion':{
+        const clump=noise(gx/6,gy/6)>.7&&h%4===0;
+        if(clump)return season==='겨울'?'#d9dcc8':season==='가을'?'#d9b45a':h%9===0?'#f2efdc':'#e8d36b';
+        return h%17===0?'#b9c47b':null;
+      }
+      case 'dune':return h%31===0?'#dccfa6':h%97===0?'#a9b27c':null;
+    }
+    return null;
+  }
+  function paint(ctx,place,tones,opts={}){
+    let [grass,light,shade,earth,edge,chalk]=tones;
+    if(opts.snow){grass=mix(grass,'#eef3ee',.4);light=mix(light,'#f6f8f3',.42);shade=mix(shade,'#cfdbe0',.32);}
+    const o=origin[place],map=terrain(place),zm=zoneMap(place),season=opts.season||'';
+    const image=ctx.createImageData(W,D),data=image.data,cache=new Map();
+    const put=(i,hex)=>{let c=cache.get(hex);if(!c){c=rgb(hex);cache.set(hex,c);}data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2];data[i+3]=255;};
+    const clamp8=n=>n<0?0:n>255?255:n;
+    const g0=rgb(mix(grass,grass,0)),l0=rgb(mix(grass,light,.55)),s0=rgb(mix(grass,shade,.55));
+    const pale=mix(grass,light,.34),cool=mix(grass,shade,.31),gladeTone=mix(grass,light,.51);
+    // The hill is dry ground in steps: warm earth under the grass, a stone face under each ledge.
+    const warm=opts.snow?'#cfc9a8':'#c3b27c';
+    const riseTone=[mix(grass,warm,.5),mix(light,warm,.6),mix(light,'#dccf9d',.6)];
+    const dirt=mix(earth,'#b49a74',.22),dirtDot=mix(earth,'#8f7a5c',.3),laneBase=mix(earth,grass,.5),laneGrass=mix(grass,shade,.25),
+      trailBase=mix(earth,'#d6cdb2',.4),trailDot=mix(earth,'#a9a08a',.5),mossBase=mix(shade,'#5f7f66',.45),mossLight=mix(shade,'#8aa58a',.5);
+    for(let y=0;y<D;y++)for(let x=0;x<W;x++){
+      const k=map[y*W+x],gx=o.x+x,gy=o.y+y,h=hash(gx,gy),left=hash(gx-1,gy),i=(y*W+x)*4,at=(y*W+x)*3;
+      let c=grass;
+      switch(k){
+        case T.grass:case T.light:case T.shade:{
+          const base=k===T.grass?g0:k===T.light?l0:s0;
+          let hex=null;
+          if(k===T.grass&&zm.share[y*W+x]>96)hex=mark(zones[zm.dom[y*W+x]].mark,h,left,gx,gy,season);
+          if(hex)put(i,hex);
+          else{
+            let r=base[0]+zm.delta[at],g=base[1]+zm.delta[at+1],b=base[2]+zm.delta[at+2];
+            if(k===T.light&&h%57===0||k===T.shade&&h%63===0){r=g0[0]+zm.delta[at];g=g0[1]+zm.delta[at+1];b=g0[2]+zm.delta[at+2];}
+            else if(k===T.grass&&(h%113===0||left%113===0)){const t=h&64?pale:cool,q=cache.get(t)||(cache.set(t,rgb(t)),cache.get(t));r=q[0]+zm.delta[at];g=q[1]+zm.delta[at+1];b=q[2]+zm.delta[at+2];}
+            data[i]=clamp8(r);data[i+1]=clamp8(g);data[i+2]=clamp8(b);data[i+3]=255;
+          }
+          continue;
+        }
+        case T.road:c=h%43===0||left%43===0?chalk:h%131===0?edge:h%37===0?dirtDot:dirt;break;
+        case T.edge:c=edge;break;
+        case T.step:c=still.step;break;
+        case T.cobble:{const row=Math.floor(gy/4),sx=(gx+(row%2)*3)%6;
+          c=gy%4===3||sx===0?still.cobbleJoint:still.cobble[hash(Math.floor((gx+(row%2)*3)/6),row)%3];break;}
+        case T.inlay:{const row=Math.floor(gy/4),sx=(gx+(row%2)*3)%6;
+          c=gy%4===3||sx===0?still.inlayJoint:still.inlay[hash(Math.floor((gx+(row%2)*3)/6),row)%2];break;}
+        case T.lane:c=h%4===0?laneGrass:h%29===0?chalk:laneBase;break;
+        case T.leaf:c=h%9===0?still.leafA:h%23===0?still.leafB:h%15===0?still.leafC:still.leafBase;break;
+        case T.trail:c=h%11===0||left%11===0?trailDot:h%53===0?chalk:trailBase;break;
+        case T.sandy:c=h%17===0?still.sandyDot:still.sandy;break;
+        case T.flag:{const row=Math.floor(gy/6),sx=(gx+(row%2)*4)%8;
+          c=gy%6===5||sx===0?laneGrass:still.flag[hash(Math.floor((gx+(row%2)*4)/8),row)%3];break;}
+        case T.moss:c=h%7===0?mossLight:mossBase;break;
+        case T.cloth:{const a=(Math.floor(gx/3)+Math.floor(gy/3))%2===0;c=a?still.clothA:still.clothB;break;}
+        case T.pave:{const row=Math.floor(gy/8),sx=(gx+(row%2)*5)%11,sy=gy%8;
+          c=sx===0||sy===7?still.joint:sy===0?still.paveTop:still.pave[hash(Math.floor((gx+(row%2)*5)/11),row)%3];break;}
+        case T.soil:c=gy%4===3?still.soilRow:h%37===0?still.soilRow:still.soil;break;
+        case T.water:c=h%67===0||left%67===0||hash(gx-2,gy)%67===0?still.glint:still.water;break;
+        case T.deep:c=h%83===0||left%83===0?still.glint:still.deep;break;
+        case T.sea:{const d=Math.floor(gy-coastAt(gx));c=d%9===5&&h%4?still.glint:h%211===0?still.spark:d>12?still.deep:still.water;break;}
+        case T.far:c=h%97===0||left%97===0?still.water:still.far;break;
+        case T.foam:c=still.foam;break;
+        case T.rim:c=h%11===0?still.rimShade:still.rim;break;
+        case T.rimShade:c=still.rimShade;break;
+        case T.wet:c=still.wet;break;
+        case T.sand:c=h%223===0?still.shell:h%13===0?still.sandDot:still.sand;break;
+        case T.sandEdge:c=h%3===0?grass:still.sandEdge;break;
+        case T.plank:c=still.plank;break;
+        case T.plankGap:c=still.plankGap;break;
+        case T.plankSide:c=still.plankSide;break;
+        case T.duff:c=h%19===0||left%19===0?still.duffDot:h%53===0?still.duffDark:still.duff;break;
+        case T.glade:c=h%67===0?pale:gladeTone;break;
+        case T.tall:c=h%7<2?shade:h%11===0?chalk:h%5===0?gladeTone:light;break;
+        case T.riseRim:c=h%5===0?still.cliffHi:h%11===0?still.cliffDark:still.cliff;break;
+        default:c=k>=T.rise&&k<T.rise+3?(h%37===0?shade:h%71===0?earth:riseTone[k-T.rise]):grass;
+      }
+      put(i,c);
+    }
+    ctx.putImageData(image,0,0);
+  }
+  // Small hand-made things that the sprite sheet does not hold.
+  const SHADOW='#65756550';
+  function sideChair(rect,oval,x,y,facing){
+    // A chair seen from the side: the back stands on the far side from where it looks.
+    const back=facing==='left'?x+11:x+2,seat=x+3;
+    oval(SHADOW,x+1,y+13,13,4);
+    rect('#795e4a',x+4,y+11,1,6);rect('#795e4a',x+11,y+11,1,6);
+    rect('#a98561',seat,y+8,10,3);rect('#ceb18b',seat,y+8,10,1);
+    rect('#8b6b54',back,y+1,2,10);rect('#bd9972',back,y+1,1,9);
+  }
+  function sideBench(rect,oval,x,y,facing,w){
+    // Seen from the side: a back on one edge, a seat reaching toward what it faces.
+    const flip=facing==='left';
+    const bar=(from,top,width,h,color)=>rect(color,flip?x+w-from-width:x+from,y+top,width,h);
+    oval(SHADOW,x+1,y+17,w-2,5);
+    bar(4,16,2,5,'#765d48');bar(w-6,16,2,5,'#765d48');bar(8,15,2,4,'#6b5441');
+    bar(2,12,w-4,4,'#98775d');bar(2,12,w-4,1,'#ceb18b');bar(2,15,w-4,1,'#7b6350');
+    bar(1,3,3,13,'#8f7053');bar(1,3,1,13,'#c6a27c');bar(2,2,2,1,'#a98561');
+    bar(w-8,8,4,2,'#8f7053');bar(w-7,10,1,3,'#765d48');
+    for(const a of [5,8,11])bar(a,4,1,8,'#7b6350');
+  }
+  function draw(ctx,f,world){
+    const {rect,oval:o,line}=KkuljamCompanions.pixelBrush(ctx),{x,y}=f;
+    if(f.key==='stoop'){
+      rect('#b6a18b',x,y+2,f.width,3);rect('#e5d4b7',x+1,y+2,f.width-2,1);
+      rect('#948470',x,y+6,f.width,1);rect('#cfbba0',x+1,y+5,f.width-2,1);
+    }else if(f.key==='yardGate'){
+      rect('#967f65',x+1,y+4,f.width-2,2);
+      for(let a=1;a<f.width-1;a+=6){rect('#957c61',x+a,y+1,3,8);rect('#d4b88f',x+a,y+1,2,6);rect('#e3cfab',x+a+1,y,1,1);}
+    }else if(f.key==='stump'){
+      o('#65756550',x-1,y+8,22,6);o('#846e54',x,y+1,20,13);o('#c7a77b',x,y,20,6);o('#a08a66',x+6,y+1,7,2);rect('#6f5c48',x+3,y+9,1,3);rect('#6f5c48',x+15,y+8,1,4);
+    }else if(f.key==='log'){
+      o('#65756550',x+1,y+6,21,4);rect('#6f5e4d',x+3,y+2,17,7);rect('#8a735c',x+3,y+2,17,4);rect('#9c8468',x+4,y+2,14,1);
+      o('#6f5e4d',x,y+1,7,8);o('#c7a77b',x+1,y+2,5,6);o('#a08a66',x+2,y+4,3,2);rect('#8ea27a',x+9,y+1,6,1);rect('#7d946f',x+13,y+2,3,1);
+    }else if(f.key==='scope'){
+      o('#65756550',x+1,y+15,12,3);line('#6f6253',[x+3,y+17,x+7,y+8]);line('#6f6253',[x+11,y+17,x+7,y+8]);rect('#806f60',x+6,y+7,2,10);
+      line('#5f7a80',[x+1,y+9,x+11,y+3]);line('#789098',[x+1,y+8,x+11,y+2]);line('#9fb4b4',[x+2,y+7,x+10,y+2]);rect('#c3a179',x+11,y+1,2,3);rect('#5f7a80',x,y+8,2,3);
+    }else if(f.key==='pump'){
+      o('#65756550',x,y+11,12,3);o('#7a6858',x,y+8,12,6);o('#9dc6be',x+2,y+9,8,3);rect('#d0dfcb',x+4,y+10,3,1);
+      rect('#5d7379',x+5,y+1,3,9);rect('#86a3a6',x+5,y+1,1,8);rect('#5d7379',x+8,y+4,3,2);line('#806f60',[x+5,y+2,x+1,y]);rect('#c3a179',x,y,2,1);
+    }else if(f.key==='boat'){
+      o('#6f9596',x,y+6,22,4);o('#7b6350',x,y+1,22,8);o('#a9825f',x+1,y+1,20,6);o('#d0ad82',x+3,y+2,16,3);rect('#8a6b55',x+9,y+2,4,3);rect('#e9dcc0',x+10,y+3,2,1);
+    }else if(f.key==='bridgeRail'||f.key==='bridgePosts'){
+      const rail=f.key==='bridgeRail';
+      if(rail){line('#9f7b59',[x+2,y+2,x+24,y+4,x+47,y+2]);line('#cdab80',[x+2,y+1,x+24,y+3,x+47,y+1]);}
+      for(const offset of [1,22,47]){rect('#765d48',x+offset,y,2,rail?7:4);rect('#cbab82',x+offset,y,2,1);}
+    }else if(f.key==='tiePost'){
+      rect('#896b52',x+1,y,3,10);rect('#c5a177',x,y,5,2);rect('#e5d3ad',x+1,y+3,4,2);
+    }else if(f.key==='terraceChair'&&(f.variant==='left'||f.variant==='right')){
+      sideChair(rect,o,x,y,f.variant);
+    }else if(f.key==='terraceChair'){
+      const a=x+3,b=x+f.width-4;
+      line('#795e4a',[a,y+4,a+1,y+16]);line('#795e4a',[b,y+4,b-1,y+16]);
+      rect('#a98561',a,y+3,b-a+1,4);rect('#ceb18b',a+1,y+3,b-a-1,1);
+      o('#876851',a-1,y+9,b-a+3,4);o('#bd9972',a-1,y+8,b-a+3,3);
+    }else if(f.key==='bench'){
+      sideBench(rect,o,x,y,f.variant,f.width);
+    }else if(f.key==='fountain'){
+      o(SHADOW,x+1,y+19,28,7);
+      o('#9a8d78',x+1,y+11,28,13);o('#d5c9b0',x+1,y+9,28,12);o('#8dbab3',x+4,y+11,22,8);o('#b9d8cf',x+8,y+13,8,2);o('#a2c9c0',x+15,y+16,6,1);
+      rect('#a79a83',x+5,y+21,20,2);
+      rect('#b9ad97',x+13,y+3,4,10);rect('#e0d5bd',x+13,y+3,1,10);
+      o('#c9bda5',x+9,y+2,12,5);o('#9fc8c0',x+11,y+3,8,2);rect('#e0d5bd',x+14,y,2,3);
+      for(const [a,b] of [[11,7],[18,7],[9,9],[20,9],[13,10],[17,10]])rect('#d3e8e1',x+a,y+b);
+    }else if(f.key==='lamp'){
+      o(SHADOW,x+1,y+27,8,3);rect('#6b645a',x+3,y+27,4,3);rect('#4f4a43',x+4,y+10,2,17);
+      rect('#3f3b36',x+3,y+1,4,2);rect('#3f3b36',x+1,y+3,8,2);rect('#3f3b36',x+1,y+10,8,1);
+      rect('#4f4a43',x+1,y+5,1,5);rect('#4f4a43',x+8,y+5,1,5);rect('#f2dfa4',x+2,y+5,6,5);rect('#fff0c4',x+3,y+6,2,3);
+    }else if(f.key==='fenceRow'){
+      const w=f.width;
+      rect('#7d6851',x,y+3,w,1);rect('#7d6851',x,y+6,w,1);
+      for(let a=0;a<w-2;a+=4){rect('#957c61',x+a,y+1,3,8);rect('#d4b88f',x+a,y+1,2,6);rect('#e3cfab',x+a+1,y,1,1);}
+    }else if(f.key==='planter'){
+      o(SHADOW,x,y+9,12,4);rect('#a88164',x+1,y+6,10,6);rect('#c3a17a',x,y+5,12,2);rect('#8b6b54',x+1,y+10,10,2);
+      o('#7f966c',x+1,y+1,10,6);o('#9eae76',x+3,y,6,4);
+      rect('#e6b6aa',x+2,y+2,2,2);rect('#f0dca0',x+7,y+1,2,2);rect('#d3b4d0',x+9,y+3,2,2);
+    }else if(f.key==='hive'){
+      o(SHADOW,x,y+13,14,3);rect('#765d48',x+2,y+13,2,3);rect('#765d48',x+10,y+13,2,3);
+      rect('#c9a85d',x+1,y+4,12,9);rect('#e0c27b',x+1,y+7,12,1);rect('#e0c27b',x+1,y+10,12,1);
+      rect('#8f7053',x,y+2,14,3);rect('#b99a73',x+1,y+1,12,2);rect('#4a3b30',x+6,y+9,3,2);
+    }else if(f.key==='cairn'){
+      o(SHADOW,x,y+9,12,3);o('#a9a28f',x+1,y+7,10,5);o('#bdb6a2',x+3,y+3,7,5);o('#cfc8b4',x+4,y,4,4);rect('#9a9382',x+2,y+10,8,1);
+    }else if(f.key==='potStack'){
+      o(SHADOW,x,y+11,14,3);rect('#b0805f',x+1,y+8,6,6);rect('#a47552',x+7,y+8,6,6);rect('#c08f6a',x+4,y+3,6,6);
+      rect('#d0a37b',x+1,y+8,6,1);rect('#d0a37b',x+7,y+8,6,1);rect('#d9b088',x+4,y+3,6,1);
+      rect('#7f966c',x+5,y,4,3);rect('#9eae76',x+6,y,2,1);
+    }else if(f.key==='barrow'){
+      o(SHADOW,x+1,y+12,22,4);rect('#6f5e4d',x+5,y+10,2,6);line('#6f5e4d',[x+1,y+10,x+5,y+8]);
+      rect('#a98561',x+2,y+3,16,2);rect('#8f7053',x+3,y+5,14,5);rect('#765d48',x+3,y+9,14,1);
+      o('#e6b6aa',x+5,y,4,4);o('#9eae76',x+9,y+1,5,4);o('#f0dca0',x+13,y,3,3);
+      o('#4a4239',x+17,y+8,7,7);o('#8f7053',x+19,y+10,3,3);
+    }else if(f.key==='crateStack'){
+      o(SHADOW,x,y+11,16,3);rect('#a98561',x+1,y+6,8,8);rect('#8f7053',x+8,y+7,7,7);rect('#c6a27c',x+1,y+6,8,1);rect('#c6a27c',x+8,y+7,7,1);
+      rect('#765d48',x+1,y+9,8,1);rect('#765d48',x+8,y+10,7,1);rect('#b78e63',x+3,y+1,8,6);rect('#d0ad82',x+3,y+1,8,1);rect('#765d48',x+3,y+4,8,1);
+    }else if(f.key==='brookSign'){
+      o(SHADOW,x+4,y+25,14,3);o('#a9a28f',x+7,y+25,9,4);rect('#726454',x+10,y+6,3,20);rect('#b39773',x+10,y+9,1,16);
+      rect('#776554',x,y+2,19,9);rect('#bb9972',x+1,y+3,17,7);rect('#d7bb91',x+1,y+3,17,1);
+      rect('#776554',x+19,y+4,1,5);rect('#776554',x+20,y+5,1,3);rect('#776554',x+21,y+6,1,1);
+      rect('#f1dbad',x+3,y+5,5,3);rect('#f1dbad',x+8,y+5,1,1);rect('#f1dbad',x+3,y+8,5,1);rect('#6b5a46',x+4,y+5,3,1);
+      rect('#e6dcc0',x+11,y+5,5,1);rect('#e6dcc0',x+11,y+7,4,1);
+      rect('#776554',x+3,y+12,15,6);rect('#a98561',x+4,y+13,13,4);rect('#776554',x+1,y+14,2,2);rect('#776554',x+2,y+13,1,4);
+      rect('#e6dcc0',x+7,y+15,6,1);
+    }else if(f.key==='basket'){
+      o(SHADOW,x,y+7,12,3);rect('#8f6c4a',x+1,y+4,10,5);rect('#b88d5d',x+1,y+4,10,1);rect('#a07a52',x+2,y+6,8,1);rect('#7b5c40',x+1,y+8,10,1);
+      line('#7b5c40',[x+2,y+4,x+3,y+1,x+8,y+1,x+9,y+4]);rect('#c98d82',x+3,y+3,3,2);rect('#efe3cc',x+6,y+3,3,2);
+    }else if(f.key==='fruitTree'){
+      o(SHADOW,x+3,y+25,16,5);rect('#7d6048',x+9,y+16,4,12);rect('#a0805f',x+9,y+16,1,12);rect('#65503d',x+11,y+19,1,8);
+      o('#718a67',x+1,y+3,20,17);o('#7f966c',x+2,y+1,18,15);o('#9eae76',x+5,y,11,8);o('#8fa573',x+13,y+8,7,6);
+      for(const [a,b] of [[5,6],[14,5],[9,11],[17,12],[4,13],[12,15]]){rect('#d98f78',x+a,y+b,3,3);rect('#efb5a0',x+a,y+b,1,1);}
+    }else if(f.key==='vegBed'){
+      const w=f.width;rect('#7d6851',x,y+13,w,2);rect('#b49b78',x,y+13,w,1);rect('#8e7658',x,y+4,w,9);rect('#a38a69',x,y+4,w,1);
+      for(let a=2,n=0;a<w-3;a+=5,n++){
+        const leaf=['#7f966c','#9eae76','#6f8a66'][n%3];
+        rect('#7a644b',x+a,y+7,3,1);rect(leaf,x+a,y+3,3,4);rect(leaf,x+a+1,y+1,1,3);
+        if(n%3===0)rect('#d9928a',x+a,y+7,3,2);else if(n%3===1)rect('#d7a367',x+a,y+7,3,2);
+      }
+    }else if(f.key==='scarecrow'){
+      o(SHADOW,x+1,y+22,12,4);rect('#6f5e4d',x+6,y+8,2,17);rect('#8f7053',x,y+11,14,2);rect('#6f5e4d',x,y+12,14,1);
+      rect('#7f9aa0',x+3,y+11,8,8);rect('#a9c0c0',x+3,y+11,8,1);rect('#d9b27c',x+5,y+14,3,3);rect('#c49560',x+5,y+16,3,1);
+      o('#4f433a',x+2,y+2,10,9);o('#e3cfa0',x+3,y+3,8,8);rect('#4a3b30',x+5,y+6,1,1);rect('#4a3b30',x+8,y+6,1,1);rect('#a8736a',x+6,y+9,2,1);
+      rect('#8f7053',x+1,y+3,12,2);rect('#a98561',x+4,y,6,4);rect('#6f5438',x+4,y+3,6,1);
+      rect('#d4b86f',x-1,y+12,2,3);rect('#d4b86f',x+13,y+12,2,3);rect('#d4b86f',x+4,y+19,1,3);rect('#d4b86f',x+9,y+19,1,3);
+    }else if(f.key==='laundry'){
+      const w=f.width;o(SHADOW,x+1,y+22,w-2,4);
+      for(const px of [x+1,x+w-3]){rect('#765d48',px,y+2,2,22);rect('#a98561',px,y+2,1,22);}
+      line('#8c8272',[x+2,y+4,x+w/2,y+8,x+w-2,y+4]);
+      rect('#c98d82',x+6,y+6,7,9);rect('#e6b6aa',x+6,y+6,7,1);rect('#c98d82',x+4,y+6,2,4);rect('#c98d82',x+13,y+6,2,4);
+      rect('#efe3cc',x+17,y+8,6,13);rect('#d8c4a0',x+17,y+19,6,2);rect('#c9bba0',x+19,y+9,1,10);
+      rect('#9dc6be',x+26,y+7,6,8);rect('#b9d8cf',x+26,y+7,6,1);
+      rect('#d9b27c',x+34,y+6,2,5);rect('#c49560',x+34,y+10,3,2);
+    }else if(f.key==='signBoard'){
+      o(SHADOW,x,y+13,12,3);line('#6f5e4d',[x+2,y+15,x+4,y+4]);line('#6f5e4d',[x+9,y+15,x+7,y+4]);
+      rect('#8f7053',x+1,y+3,10,9);rect('#4d5a54',x+2,y+4,8,7);rect('#f1dbad',x+4,y+6,4,3);rect('#f1dbad',x+8,y+7,1,1);rect('#f1dbad',x+4,y+9,4,1);
+    }else if(f.key==='stool'){
+      o(SHADOW,x,y+7,10,3);rect('#795e4a',x+2,y+5,1,5);rect('#795e4a',x+7,y+5,1,5);o('#a98561',x+1,y+2,8,4);o('#ceb18b',x+2,y+2,6,2);
+    }else if(['workbench','counter','bookRack','seedCart','marketCrate','thread','herbPots'].includes(f.key)){
+      const w=f.width,h=f.height;
+      if(f.key==='herbPots'){
+        for(const d of [0,6]){rect('#a88164',x+d,y+5,5,4);o('#7f966c',x+d,y+1,5,5);rect('#acc298',x+d+2,y,1,3);}
+        return;
+      }
+      rect('#806950',x+2,y+h-6,2,6);rect('#806950',x+w-4,y+h-6,2,6);
+      rect('#8f7053',x,y+h-8,w,5);rect('#c6a27c',x,y+h-8,w,1);
+      if(f.key==='workbench'){line('#8f7763',[x+3,y+6,x+10,y+3]);rect('#92a4a1',x+8,y+1,4,4);rect('#b78e63',x+15,y+4,5,3);}
+      if(f.key==='counter'||f.key==='marketCrate'){for(let d=2;d<w-3;d+=4)o('#c99861',x+d,y+h-11,5,4);rect('#e1be8b',x+4,y+h-11,2,1);}
+      if(f.key==='thread'){for(let d=1;d<w-4;d+=4){rect('#ab8276',x+d,y+3,4,8);rect('#e0c5ac',x+d,y+4,4,2);}line('#7c6e62',[x+6,y+3,x+12,y]);}
+      if(f.key==='seedCart'){for(const [d,c] of [[1,'#bd8b8f'],[6,'#d1af71'],[10,'#bba7b4']]){rect('#728969',x+d+1,y+2,1,6);o(c,x+d,y,4,3);}}
+      if(f.key==='bookRack'){for(const [d,c] of [[1,'#aa8e78'],[5,'#859996'],[9,'#b99488']]){rect(c,x+d,y+2,4,6);rect('#dfcda6',x+d+1,y+3,2,1);}}
+    }else if(f.key==='yard'){
+      const w=f.who;
+      if(w==='mugi'){rect('#b0805f',x,y+5,4,4);rect('#b0805f',x+5,y+6,3,3);o('#7d946f',x-1,y+1,6,5);o('#9eae76',x+4,y+3,5,4);}
+      else if(w==='dot'){for(const [a,b,c] of [[0,4,'#9cc0bd'],[4,3,'#bdd2c4'],[7,5,'#86aeb0']]){rect(c,x+a,y+b,2,5-(b-3));rect('#e3ecdf',x+a,y+b,1,1);}}
+      else if(w==='bami'){rect('#8a735c',x+1,y+6,7,3);rect('#efe3c6',x,y+3,8,3);rect('#d8c4a0',x,y+5,8,1);rect('#c98f84',x+3,y+4,2,1);}
+      else if(w==='podo'){rect('#8c6f8f',x,y+6,8,2);rect('#b98a6a',x+1,y+4,7,2);rect('#7f9a94',x,y+2,8,2);rect('#efe3c6',x+1,y+3,6,1);}
+      else if(w==='nabi'){rect('#8a735c',x,y+6,9,3);rect('#c9a57c',x,y+5,9,1);o('#d9b27c',x+1,y+3,3,3);o('#c79a66',x+5,y+3,3,3);}
+      else if(w==='tori'){o('#875e43',x,y+5,4,4);o('#a67b4d',x+3,y+4,4,5);o('#875e43',x+6,y+6,3,3);rect('#70513e',x+3,y+4,4,1);}
+      else if(w==='nunu'){o('#aebfc7',x,y+4,9,5);o('#d5e0e0',x+1,y+4,7,3);rect('#93a6b1',x+2,y+8,5,1);}
+      else if(w==='sori'){o('#e7c3bd',x,y+5,4,4);o('#f3e3d6',x+4,y+6,3,3);rect('#c9a39c',x+1,y+7,2,1);rect('#d8c7a4',x+7,y+5,2,3);}
+      else if(w==='dori'){o('#7a8f95',x,y+4,9,5);o('#9dc6be',x+1,y+5,7,3);rect('#efe3c6',x+3,y+3,3,3);rect('#d8c4a0',x+2,y+5,5,1);}
+      else if(w==='bibi'){for(const [a,c] of [[0,'#9aa59a'],[3,'#b9c0ae'],[6,'#8fa9a2']])o(c,x+a,y+6,3,3);rect('#7fb39f',x+4,y+4,2,2);}
+    }
+  }
+
+  window.KkulIsland=Object.freeze({rows,order,width:W,height:D,origin,terrain,kinds:T,dry,passable,clearWalk,stand,path,step,gates,features,stations:placeStations,
+    arrival:place=>arrivals[place]||[96,128],paint,draw,roads:lanes,coastAt,seats,roadKinds,zones,pads,roomChairs});
+})();

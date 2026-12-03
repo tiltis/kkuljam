@@ -1,0 +1,3 @@
+/* Crisp square pixels at the same scale as the room's handmade objects. */
+#ovSos canvas.km-rest{display:block;width:min(100%,456px);height:auto;image-rendering:pixelated;margin:0 auto;background:#efe6d4}
+#ovSos canvas.km-rest[hidden]{display:none}

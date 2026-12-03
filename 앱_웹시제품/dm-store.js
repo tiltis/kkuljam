@@ -1,0 +1,448 @@
+/* Device-local village conversations. Each exchange has its own storage key so
+   two windows sending at once never replace one another's conversation. */
+(function () {
+  'use strict';
+
+  const prefix = 'kkuljam.village.dm.v1/';
+  const turnLimit = 40;
+  const sessionTurnLimit = 64;
+  const stickers = new Set(['🌱','🌙','🫶','🍵','🐾','🧸']);
+  const cache = new Map(), pending = new Map(), ephemeral = new Map();
+  let residents = [], settings, listening = false, sequence = 0, readBlocked = false, occupant = '';
+  const tab = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
+
+  function localDay(stamp) {
+    const date = new Date(stamp);
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  }
+  function validText(text, limit) {
+    return typeof text === 'string' && text.trim() !== '' && Array.from(text).length <= limit;
+  }
+  function validContent(message) {
+    if (!message || !validText(message.text, 1500)) return false;
+    if (message.kind === 'text') return true;
+    if (message.kind === 'sticker') return message.from === 'me' || stickers.has(message.text);
+    return message.from === 'pal' && (message.kind === 'photo' || message.kind === 'selfie') &&
+      (message.shot === 0 || message.shot === 1);
+  }
+  function incoming(id, at, answer) {
+    if (!answer) return null;
+    const kind = answer.kind || 'text';
+    const message = {id, at, from:'pal', kind, text:typeof answer === 'string' ? answer : answer.text};
+    if (answer.beat) message.beat = answer.beat;
+    if (answer.safety) {message.source = 'safety'; message.safetyKind = answer.safetyKind;}
+    else if (answer.policy) message.source = 'settings';
+    if (answer.worldHint) message.worldHint = answer.worldHint;
+    if (kind === 'photo' || kind === 'selfie') message.shot = answer.shot;
+    if (kind === 'selfie') message.artVersion = 2;
+    return validContent(message) ? message : null;
+  }
+  function chatSaved() {return window.KkulKeepsakes?.policy().chat === true;}
+  function save(key, value) {
+    // Authored village deliveries and their read flags contain no user's words.
+    // A privacy setting change must never promote an earlier private exchange.
+    const publicMail = key.startsWith('hello/') || key.startsWith('read/hello/');
+    if(value!==null && (ephemeral.has(key) || (!publicMail && !chatSaved()))){
+      ephemeral.set(key,value);cache.set(key,value);return true;
+    }
+    ephemeral.delete(key);
+    if (value === null) cache.delete(key);
+    else cache.set(key, value);
+    try {
+      if (value === null) localStorage.removeItem(prefix + key);
+      else localStorage.setItem(prefix + key, JSON.stringify(value));
+      pending.delete(key);
+      return true;
+    } catch (_) {
+      pending.set(key, value);
+      return false;
+    }
+  }
+  function storedRecords() {
+    const stored = new Map();
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const raw = localStorage.getItem(key);
+      try { stored.set(key.slice(prefix.length), JSON.parse(raw)); }
+      catch (_) { stored.set(key.slice(prefix.length), null); } // reset() can still remove a damaged record.
+    }
+    return stored;
+  }
+  function sync() {
+    try {
+      const fresh = storedRecords();
+      cache.clear();
+      fresh.forEach((value, key) => cache.set(key, value));
+      for (const [key, value] of Array.from(pending)) {
+        pending.delete(key); save(key,value);
+      }
+      ephemeral.forEach((value,key)=>cache.set(key,value));
+      readBlocked = false;
+      return true;
+    } catch (_) { readBlocked = true; return false; }
+  }
+  function isSessionOnly() { return readBlocked || pending.size > 0; }
+  function notify() { settings?.onChange?.(); }
+  function storageChanged(event) {
+    if (event.key !== null && !event.key?.startsWith(prefix)) return;
+    // A reset from another window also drops any unsaved session-only changes.
+    if (event.key === null) {pending.clear();ephemeral.clear();}
+    else if(event.newValue===null){pending.delete(event.key.slice(prefix.length));ephemeral.delete(event.key.slice(prefix.length));}
+    sync();
+    notify();
+  }
+  function records(id, source=cache) {
+    const rows = [];
+    for (const [key, value] of source) {
+      const reaction = key.startsWith('reaction/');
+      if (!reaction && !key.startsWith('send/') && !key.startsWith('hello/')) continue;
+      const row = reaction ? value?.ack : value;
+      if (!row || !residents.includes(row.pal) || (id && row.pal !== id)) continue;
+      if (!Number.isSafeInteger(row.at) || !Number.isSafeInteger(row.turn) || !Number.isInteger(row.day)) continue;
+      if (!Array.isArray(row.messages)) continue;
+      if (!row.messages.every(m => validContent(m) && typeof m.id === 'string' &&
+        ['me', 'pal'].includes(m.from))) continue;
+      rows.push({key, row});
+    }
+    return rows.sort((a,b) => a.row.at - b.row.at || a.row.turn - b.row.turn || a.key.localeCompare(b.key));
+  }
+  function creditKeys(rows) {
+    const earned = new Set(), byDay = new Map();
+    for (const {key, row} of rows) {
+      if (!key.startsWith('send/')) continue;
+      const count = byDay.get(row.day) || 0;
+      if (count >= 2) continue;
+      earned.add(key);
+      byDay.set(row.day, count + 1);
+      if (earned.size === 5) break;
+    }
+    return earned;
+  }
+  function bond(rows,id) {
+    const remembered = window.KkulKeepsakes?.policy().keepsakes ? window.KkulKeepsakes.items(id)
+      .filter(i=>i.from!=='friend' && i.kind!=='topic') : [];
+    const credits = Math.max(creditKeys(rows).size, new Set(remembered.map(i=>i.kind+'/'+i.action)).size);
+    return credits >= 5 ? 2 : credits >= 2 ? 1 : 0;
+  }
+  function trim(id) {
+    const all = records(), own = all.filter(item => item.row.pal === id);
+    const credits = creditKeys(own);
+    const latestHello = all.filter(item => item.key.startsWith('hello/')).at(-1)?.key;
+    const exchanges=own.filter(item=>item.row.messages.length);
+    const keep = new Set(exchanges.slice(-turnLimit).map(item=>item.key));
+    const session = new Set(exchanges.slice(-sessionTurnLimit).map(item=>item.key));
+    for (const {key,row} of own) {
+      if (keep.has(key)) continue;
+      if (session.has(key)&&ephemeral.has(key)) continue;
+      for (const message of row.messages) {
+        for (const extra of ['reaction/' + message.id, 'read/' + message.id]) {
+          // A recent reply to an old photo can outlive that photo in the thread.
+          if (cache.has(extra) && !keep.has(extra)) save(extra, null);
+        }
+      }
+      // Keep only the date and turn of the first five credited exchanges.
+      // The most recent greeting date also survives a very busy thread.
+      if (credits.has(key) || key === latestHello) {
+        if (row.messages.length) save(key, {...row, messages: []});
+      } else save(key, null);
+      // Extend an open conversation without extending the on-disk retention window.
+      // Existing deletion and derived-reply handling already include these session rows.
+      if(session.has(key)){ephemeral.set(key,row);cache.set(key,row);}
+    }
+  }
+  function messages(rows, source=cache) {
+    const lateHearts = new Set(rows.map(({row}) => row.liked).filter(Boolean));
+    return rows.flatMap(({row}) => row.messages.map(m => {
+      const copy = {...m};
+      const value = source.get('reaction/' + m.id);
+      const reaction = typeof value === 'string' ? value : value?.emoji;
+      if (validText(reaction, 16)) copy.meReaction = reaction;
+      if (lateHearts.has(m.id)) copy.palReaction = '💚';
+      return copy;
+    }));
+  }
+  // A live thread can include private, temporary turns. The archive only reads
+  // the bytes on this device, even when an unsaved reaction shadows a saved one.
+  function archivedThreads() {
+    let stored;
+    try { stored=storedRecords(); } catch (_) { return []; }
+    const rows=records(null,stored);
+    return residents.map(id=>({id,messages:messages(rows.filter(item=>item.row.pal===id),stored)}))
+      .filter(item=>item.messages.length)
+      .sort((a,b)=>b.messages.at(-1).at-a.messages.at(-1).at);
+  }
+  function thread(id) {
+    const rows = residents.includes(id) ? records(id) : [], level = bond(rows,id);
+    const life=window.KkulKeepsakes?.world().state?.residents?.find(p=>p.id===id);
+    return {messages: messages(rows), bond:level, label:life?.activity || '마을 주민'};
+  }
+  function unread(rows) {
+    return rows.filter(({key,row}) => key.startsWith('hello/') && row.messages.length &&
+      !cache.has('read/' + row.messages[0].id));
+  }
+  function inbox() {
+    const all = records();
+    return residents.map(id => {
+      const rows = all.filter(item => item.row.pal === id);
+      const last = rows.filter(item => item.row.messages.length).at(-1)?.row.messages.at(-1);
+      const media = {photo:'사진',selfie:'셀카',sticker:'이모티콘'};
+      const preview = last && media[last.kind] ? media[last.kind]+' · '+last.text : last?.text || '';
+      return {id, unread: unread(rows).length, preview, at:last?.at || 0};
+    }).sort((a,b) => b.at - a.at);
+  }
+  function markRead(id) {
+    sync();
+    if (!residents.includes(id)) return false;
+    const incoming = unread(records(id));
+    incoming.forEach(({row}) => save('read/' + row.messages[0].id, true));
+    if (incoming.length) notify();
+    return incoming.length > 0;
+  }
+  function voiceContext(id, rows) {
+    const history = messages(rows).filter(m => m.from === 'pal');
+    const last = history.at(-1);
+    const subject = last?.reactionReply ? history.find(m => m.id === last.replyTo) : last;
+    const photo = subject && (subject.kind === 'photo' || subject.kind === 'selfie') ? subject : null;
+    const sentMediaCount = {photo:0, selfie:0, sticker:0};
+    for (const m of history) if (Object.hasOwn(sentMediaCount, m.kind)) sentMediaCount[m.kind]++;
+    return {
+      bond: bond(rows,id), turn: rows.reduce((n, {row}) => Math.max(n, row.turn), 0) + 1,
+      memory: settings.getMemory?.(id) || '',
+      shared:window.KkulKeepsakes?.policy().keepsakes?window.KkulKeepsakes.items(id).filter(i=>i.kind!=='topic'):[],
+      routine:window.KkulKeepsakes?.world().state?.residents?.find(p=>p.id===id)?.line || '',
+      previous:last?.text || '', lastIncomingKind:last?.kind, lastIncomingShot:last?.shot,
+      lastPhotoKind:photo?.kind, lastPhotoShot:photo?.shot, sentMediaCount
+    };
+  }
+  function pickSender(all, last) {
+    const active = settings.active?.();
+    if (!last) return {id: residents.includes(active) ? active : residents[0], source:'welcome'};
+    const previous = last.row.pal;
+    if (last.row.source !== 'familiar') {
+      const recent = all.filter(item => item.key.startsWith('send/')).at(-1)?.row.pal;
+      const visitor = residents.find(id => id !== previous && settings.getMemory?.(id));
+      const id = recent || visitor || (active !== previous && residents.includes(active) ? active : '');
+      if (id) return {id, source:'familiar'};
+    }
+    // Give a neighbour who hasn't written (or wrote longest ago) a turn.
+    const lastHello = new Map(all.filter(item => item.key.startsWith('hello/')).map(({row}) => [row.pal,row.day]));
+    const next = residents.indexOf(previous) + 1;
+    const order = [...residents.slice(next), ...residents.slice(0,next)];
+    const id = order.sort((a,b) => (lastHello.get(a) ?? Number.MIN_SAFE_INTEGER) -
+                                   (lastHello.get(b) ?? Number.MIN_SAFE_INTEGER))[0];
+    return {id, source:'neighbour'};
+  }
+  function refresh() {
+    const before = isSessionOnly();
+    sync();
+    if (!residents.length || occupant || window.KkulKeepsakes?.quiet()) return false;
+    const now = Date.now(), day = localDay(now), all = records();
+    const last = all.filter(item => item.key.startsWith('hello/')).at(-1);
+    if (last && day - last.row.day < 2) {
+      if (before !== isSessionOnly()) notify();
+      return false;
+    }
+    const {id, source} = pickSender(all, last);
+    const own = all.filter(item => item.row.pal === id);
+    const context = voiceContext(id, own);
+    const key = 'hello/' + day;
+    const voice = window.KkulDMVoice;
+    const book=window.KkulKeepsakes, memory=last && book?.previousItem(id);
+    // An opening can follow up on a shared moment, or be a small glimpse of
+    // what the resident would have been doing even if the player stayed away.
+    const earlier=memory && !own.some(({row})=>row.memoryId===memory.id);
+    const followup=earlier?book.callback(memory,id):'';
+    const opening=followup || (last && Math.floor(day/2)%3===1 && context.routine) || voice.attachment?.(id,context,'opening') || context.routine || voice.opening(id,context);
+    const message=incoming(key,now,opening);
+    if (!message) return false;
+    const row = {pal:id, at:now, day, turn:context.turn, source, messages:[message]};
+    if(followup)row.memoryId=memory.id;
+    if (source === 'familiar' && context.bond > 0) {
+      const warm = /^(고마워|나도 좋아|좋아|반가워|잘 ?자|안녕|같이 놀자|오늘 뭐 했어)[\s~.!?♡♥]*$/u;
+      const like = messages(own).reverse().find(m => m.from === 'me' && !m.palReaction &&
+        (m.kind === 'sticker' || warm.test(m.text)));
+      if (like) row.liked = like.id;
+    }
+    save(key, row);
+    trim(id);
+    if (last && last.row.pal !== id) trim(last.row.pal);
+    notify();
+    return true;
+  }
+  function send(id, input) {
+    if (!residents.includes(id) || !input || !['text','prompt','sticker'].includes(input.kind)) return false;
+    if (!validText(input.text, 240) || (input.kind === 'sticker' && !stickers.has(input.text))) return false;
+    const dialogue=window.KkulDialogue, scope='dm/'+id;
+    if(dialogue?.busy(scope))return false;
+    if(input.kind==='text')window.KkulRhythm?.setIntent(input.text);
+    sync();
+    const rows = records(id), history = messages(rows);
+    const quoted = history.find(m => m.id === input.replyTo), text = input.text.trim();
+    const context = {...voiceContext(id, rows), kind:input.kind, text, quoted:quoted?.text || '',
+      quotedKind:quoted?.kind, quotedShot:quoted?.shot, quotedId:quoted?.id, history};
+    // The reply may already use the warmer voice of the stage reached this turn.
+    const now = Date.now(), day = localDay(now);
+    const key = 'send/' + id + '/' + tab + '-' + (++sequence) + '-' + now;
+    const row = {pal:id, at:now, day, turn:context.turn, messages:[]};
+    context.bond = bond([...rows, {key,row}],id);
+    const voice = window.KkulDMVoice, palId = key + '/pal';
+    const book=window.KkulKeepsakes;
+    // Medicine, alcohol, crisis wording and serious events are answered first, by a
+    // fixed line, before any rule or model stage (and also when the line quotes another).
+    const safeAnswer=input.kind==='text' && dialogue?.safety?.(text,{id,place:window.KkulKeepsakes?.world?.().state?.residents?.find(p=>p.id===id)?.place,
+      quiet:!!window.KkulKeepsakes?.quiet?.(),channel:'dm',history});
+    const strained=input.kind==='text' && !!dialogue?.strain?.(text,history);
+    const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm');
+    const contextual = !policyAnswer && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me'));
+    const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
+    const remembered=wantsMemory && book.remember(id,text,key+'/me');
+    let answer = policyAnswer || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :
+      wantsMemory ? {text:'이 이야기를 남기고 싶으면 대화 정보에서 기억 설정을 열 수 있어. 지금은 그냥 여기서 들을게.'} :
+      (input.kind==='text' && dialogue?.grounding(id,text,history.findLast(message=>message.from==='me'),history)) || voice.attachment?.(id,context,'reply'));
+    let pal = incoming(palId,now,answer);
+    if (!pal) {
+      answer = voice.reply(id,context);
+      pal = incoming(palId,now,answer);
+    }
+    if (!pal) return false;
+    if(input.kind==='text'&&!policyAnswer){
+      const check=dialogue?.foodReview?.(text,history,pal.text,window.KkulVillage?.visitContext?.(id),true);
+      if(check){answer=check;pal=incoming(palId,now,answer);}
+    }
+    if(input.kind==='text'&&!policyAnswer&&strained&&!answer.closing&&!answer.grounded&&!answer.worldHint&&!answer.memoryId){
+      // Someone who is struggling gets no hobby prop line from the rule engine either.
+      const quiet=dialogue?.calm?.(id,text,history,pal.text);
+      if(quiet){answer={text:quiet};pal=incoming(palId,now,answer);}
+    }
+    if(input.kind==='text'&&!quoted&&!wantsMemory&&!answer.memoryId&&!answer.policy&&!answer.grounded&&!answer.worldHint&&dialogue?.missingRecall?.(scope,text)){
+      answer={text:'잠깐, 그건 이 방에서 무슨 얘기였는지 잘 모르겠어.'};
+      pal=incoming(palId,now,answer);
+    }
+    const refs = Array.from(new Set([...(answer.references || []),quoted?.id].filter(Boolean)));
+    if(refs.length)row.references=refs;
+    const me = {id:key + '/me', from:'me', kind:input.kind === 'sticker' ? 'sticker':'text', text, at:now};
+    if(me.kind==='sticker' && window.KkulAvatar){
+      const {name, ...appearance}=window.KkulAvatar.get();
+      me.avatar=appearance;
+    }
+    if (quoted) me.replyTo = quoted.id;
+    if (validText(answer.reaction, 16)) me.palReaction = answer.reaction;
+    row.messages = [me,pal];
+    if(remembered || answer.memoryId)row.memoryId=remembered?.id || answer.memoryId;
+    // A later opt-in cannot promote facts from a private earlier turn into a saved reply.
+    const privateRows=Array.from(ephemeral.values());
+    if(refs.length && privateRows.some(value=>value?.messages?.some(m=>refs.includes(m.id))))ephemeral.set(key,row);
+    const generate=input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint &&
+      dialogue?.eligible(text,answer,scope) && dialogue.canSend(scope);
+    if(generate)row.messages=[me];
+    save(key, row);
+    if(generate){
+      const entryPolicy=chatSaved();
+      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained}).then(result=>{
+        sync();
+        const stored=cache.get(key);
+        if(!stored || stored.messages?.length!==1 || result?.cancelled || entryPolicy!==chatSaved())return;
+        // A dropped model line leaves the rule engine's own answer in place. If that answer is
+        // itself a bare nod ("접수.", "응."), the non-committal stand-in line is used instead.
+        const bareNod=/^(?:응+|으응|응응|그러게|접수|어어+|엉|음|아)[.!~… ]*$/u;
+        const fallback=!result?.lines&&bareNod.test(pal.text.trim())?(incoming(palId,now,{text:dialogue.fallback(id,text,history)})||pal):pal;
+        const replies=result?.lines?.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:line}))||[fallback];
+        if(replies.some(item=>!item))return;
+        for(const line of replies)line.source=result?.provider || result?.fallback || 'rules';
+        // A generated answer may paraphrase any recent source from this interaction.
+        // Forgetting one of those sources must also remove its derived answers.
+        const dependencies=result?.lines ? dialogue.sources(scope) : [];
+        if(dependencies.length)stored.references=Array.from(new Set([...refs,...dependencies]));
+        stored.messages=[me,...replies];
+        if(dependencies.some(ref=>Array.from(ephemeral.values()).some(r=>r?.messages?.some(m=>m.id===ref))))ephemeral.set(key,stored);
+        dialogue.observe(scope,id,text,replies,me.id);
+        save(key,stored);trim(id);notify();
+      });
+    }else if(input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.policy && dialogue){
+      const allowed=dialogue.sources(scope);
+      if(!refs.length || refs.every(ref=>allowed.includes(ref)))dialogue.observe(scope,id,text,[pal],me.id);
+    }
+    trim(id);
+    notify();
+    return true;
+  }
+  function react(id, messageId, emoji) {
+    if (!residents.includes(id) || !validText(emoji,16)) return false;
+    sync();
+    const rows = records(id), message = messages(rows).find(m => m.id === messageId);
+    if (!message) return false;
+    const key = 'reaction/' + messageId;
+    const next = message.meReaction === emoji ? null : emoji;
+    let ack = cache.get(key)?.ack;
+    if (next && !message.meReaction && !ack && message.from === 'pal' && !message.reactionReply) {
+      const context = voiceContext(id, rows);
+      const response = window.KkulDMVoice.onReaction?.(id,{emoji,message,bond:context.bond,turn:context.turn});
+      const at = Math.max(Date.now(), rows.at(-1)?.row.at || 0);
+      const reply = incoming('ack/' + messageId,at,response);
+      if (reply && (reply.kind === 'text' || reply.kind === 'sticker')) {
+        reply.replyTo = messageId;
+        reply.reactionReply = true;
+        ack = {pal:id, at, day:localDay(at), turn:context.turn, messages:[reply]};
+      }
+    }
+    // One stable key holds the selected emoji and its one-time acknowledgement.
+    // Old v1 entries contain only the emoji. Removing it never retracts a reply.
+    save(key, ack ? {emoji:next, ack} : next);
+    if (ack) trim(id);
+    notify();
+    return true;
+  }
+  function init(config) {
+    settings = config;
+    residents = Array.from(new Set(config.residents)).filter(id => typeof id === 'string' && id.length);
+    if (!listening) { window.addEventListener('storage', storageChanged); listening = true; }
+    refresh();
+  }
+  function eraseRow(key,row){
+    let ok=save(key,null);
+    for(const m of row.messages){
+      for(const related of ['reaction/'+m.id,'read/'+m.id]){
+        if(cache.has(related) && !save(related,null))ok=false;
+      }
+    }
+    return ok;
+  }
+  function forgetMemory(memory){
+    window.KkulDialogue?.cancel();
+    let ok=sync();
+    const relatedKeys=new Set();
+    for(const {key,row} of records(memory.resident)){
+      if(row.memoryId===memory.id || (memory.kind==='topic' && row.messages.some(m=>
+        m.from==='me' && (memory.sources||[memory.source]).includes(m.id)))){
+        for(const msg of row.messages)relatedKeys.add(msg.id);
+        if(!eraseRow(key,row))ok=false;
+      }
+    }
+    // Follow later reminders and quoted replies in chronological order. Their
+    // resident lines may contain the exact date or name the user asked to forget.
+    for(const {key,row} of records(memory.resident)){
+      if((row.references||[]).some(id=>relatedKeys.has(id)) || row.messages.some(m=>relatedKeys.has(m.replyTo))){
+        for(const m of row.messages)relatedKeys.add(m.id);
+        if(!eraseRow(key,row))ok=false;
+      }
+    }
+    notify();return ok;
+  }
+  function reset(id) {
+    window.KkulDialogue?.cancel(id?'dm/'+id:undefined);
+    let ok = sync();
+    if(id){
+      if(!residents.includes(id))return false;
+      for(const {key,row} of records(id))if(!eraseRow(key,row))ok=false;
+    }else for (const key of Array.from(cache.keys())) if (!save(key, null)) ok=false;
+    notify();
+    return ok;
+  }
+  function setOccupant(id){
+    const next=residents.includes(id)?id:'';
+    if(occupant && next!==occupant)window.KkulDialogue?.cancel('dm/'+occupant);
+    occupant=next;
+  }
+  window.KkulDMStore = {init, inbox, thread, archivedThreads, markRead, send, react, refresh, reset, forgetMemory, isSessionOnly,setOccupant};
+})();

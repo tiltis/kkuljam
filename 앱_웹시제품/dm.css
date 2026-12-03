@@ -1,0 +1,196 @@
+/* Local resident direct messages. Keep typed controls visually separate from the handwriting. */
+#ovDM.dm-mode {
+  --dm-ink:#33443a; --dm-secondary:#56695a; --dm-stroke:#dbdfd2;
+  background:var(--paper,#fcf9f0); color:var(--dm-ink); overflow:hidden;
+}
+#ovDM #dmBody.dm-body {
+  box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch;
+  height:100%; min-height:0; min-width:0; width:100%; padding:0; text-align:left;
+  font:400 var(--type-body)/1.5 var(--ui-font); word-break:keep-all; overflow-wrap:anywhere;
+}
+.dm-body *, .dm-body *::before, .dm-body *::after {box-sizing:border-box}
+.dm-body button {cursor:pointer; color:inherit; font:inherit}
+.dm-body button:focus-visible, .dm-body textarea:focus-visible {outline:2px solid #49765d; outline-offset:2px}
+.dm-body [hidden] {display:none!important}
+.dm-body .dm-head {
+  flex:none; display:flex; gap:10px; align-items:center; min-height:64px;
+  padding:8px 15px 8px 8px; border-bottom:1px solid var(--dm-stroke);
+}
+.dm-body .dm-title {min-width:0; flex:1; margin:0; font:400 var(--type-title)/1.23 var(--brand-font); color:var(--dm-ink)}
+.dm-body .dm-title:focus {outline:none}
+.dm-body .dm-icon {
+  display:grid; place-items:center; flex:0 0 42px; width:42px; height:44px; padding:0;
+  border:0; border-radius:50%; background:transparent;
+}
+.dm-body .dm-icon:active {background:#e8eddf}
+.dm-body .dm-mark {font:400 27px/1 var(--ui-font); pointer-events:none}
+.dm-body #dmBack .dm-mark,.dm-body #dmClose .dm-mark {
+  width:12px; height:12px; font-size:0; border-left:2px solid currentColor;
+  border-bottom:2px solid currentColor; transform:rotate(45deg); margin-left:4px;
+}
+.dm-body .dm-mail {
+  max-width:45%; min-height:44px; padding:6px 8px; background:transparent; border:0;
+  font:var(--font-action); color:#47664f; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px;
+}
+.dm-body .dm-list,.dm-body .dm-history {min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin}
+.dm-body .dm-list {padding:0 14px 18px}
+.dm-body .dm-row {
+  display:flex; width:100%; align-items:center; gap:12px; padding:12px 3px;
+  background:transparent; border:0; border-bottom:1px solid var(--dm-stroke); text-align:left;
+}
+.dm-body .dm-row:active {background:#eef1e7}
+.dm-body .dm-avatar {
+  display:grid; place-items:center; width:50px; height:50px; flex:none; border-radius:50%;
+  background:#e4ebd9; box-shadow:inset 0 0 0 1px #bfcbb460; overflow:hidden;
+}
+.dm-body .dm-avatar[data-peer=bibi],.dm-body .dm-avatar[data-peer=dori],.dm-body .dm-avatar[data-peer=sori] {background:#dfeae6}
+.dm-body .dm-avatar[data-peer=nabi],.dm-body .dm-avatar[data-peer=tori],.dm-body .dm-avatar[data-peer=bami] {background:#f0e4d1}
+.dm-body .dm-avatar[data-peer=podo],.dm-body .dm-avatar[data-peer=dot] {background:#eae2e6}
+#ovDM .dm-avatar canvas {width:36px; height:36px; display:block; image-rendering:pixelated}
+.dm-body .dm-row-copy {flex:1; min-width:0; display:flex; flex-direction:column; gap:3px}
+.dm-body .dm-peer-name {font:400 var(--type-heading)/1.2 var(--brand-font)}
+.dm-body .dm-preview {
+  display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  color:var(--dm-secondary); font:var(--font-detail);
+}
+.dm-body .dm-unread .dm-preview {color:var(--dm-ink)}
+.dm-body .dm-row-aside {display:flex; align-items:flex-end; flex-direction:column; gap:6px; max-width:27%}
+.dm-body .dm-time,.dm-body .dm-date {font:400 var(--type-caption)/1.35 var(--ui-font); color:var(--dm-secondary);font-variant-numeric:tabular-nums}
+.dm-body .dm-dot {width:8px;height:8px;border-radius:50%;background:#497259}
+.dm-body .dm-thread-head .dm-avatar {width:42px;height:42px}
+#ovDM .dm-thread-head .dm-avatar canvas {width:32px;height:32px}
+.dm-body .dm-who {min-width:0; flex:1; display:flex; flex-direction:column; gap:2px}
+.dm-body .dm-who .dm-title {font-size:var(--type-heading)}
+.dm-body .dm-bond {color:var(--dm-secondary);font:400 var(--type-caption)/1.32 var(--ui-font)}
+.dm-body .dm-bond::before {content:'';display:inline-block;width:7px;height:7px;margin:0 5px 1px 0;border-radius:5px 1px 5px 1px;background:#8ba67e}
+.dm-body .dm-details {flex:0 1 auto; max-height:28%; overflow:auto; background:#eef1e7; padding:10px 16px; border-bottom:1px solid var(--dm-stroke)}
+#ovDM .dm-details p {margin:0;color:var(--dm-secondary);font-size:var(--type-detail)}
+.dm-body .dm-text-link,.dm-body .dm-msg-menu,.dm-body .dm-older {
+  background:transparent; border:0; color:#496653; font:600 var(--type-detail)/1.45 var(--ui-font); min-height:36px; padding:4px 3px;
+}
+.dm-body .dm-history {padding:12px 16px 20px; overflow-anchor:none}
+.dm-body .dm-date {display:block;text-align:center;margin:9px 0 18px}
+.dm-body .dm-line {display:flex;flex-direction:column;align-items:flex-start;min-width:0;margin:0 0 13px}
+.dm-body .dm-out {align-items:flex-end}
+.dm-body .dm-bubble {
+  max-width:86%; min-width:0; width:fit-content; border:0; cursor:pointer; white-space:pre-wrap;
+  overflow-wrap:anywhere; word-break:keep-all; text-align:start; padding:9px 13px; touch-action:manipulation;
+  border-radius:var(--bubble-radius); background:var(--bubble-bg); border:1px solid var(--bubble-border); color:var(--bubble-ink);
+  box-shadow:var(--bubble-shadow);
+  font:var(--font-dialogue);
+}
+.dm-body .dm-out .dm-bubble {
+  background:#d8e8d6; color:#263e2e; border-radius:var(--bubble-radius-out); border-color:#b3c9b1;
+  font:400 var(--type-body)/1.55 var(--ui-font);
+}
+.dm-body .dm-bubble[aria-expanded=true] {box-shadow:0 0 0 2px #819a80}
+.dm-body .dm-in .dm-sticker,.dm-body .dm-out .dm-sticker {
+  background:transparent; padding:3px 8px; font:400 2.5rem/1.22 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+/* Prints from the residents' cameras share the paper edge of a village letter. */
+.dm-body .dm-bubble.dm-photo {
+  display:block; width:min(16rem,86%); max-width:100%; padding:5px 5px 0;
+  background:#fffdf6; border:1px solid #d7d6c7; border-radius:12px 12px 12px 5px;
+  box-shadow:0 2px 0 #e7e1d2; overflow:hidden;
+}
+.dm-photo-frame {position:relative;display:block}
+#ovDM canvas.dm-print {display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated}
+.dm-photo-frame .dm-print {border-radius:7px}
+.dm-photo-stamp {
+  position:absolute;right:9px;bottom:6px;padding:0;
+  background:transparent;color:#fffdf3;font:var(--font-detail);text-shadow:0 0 3px #2f3a30,0 1px 2px #2f3a30;
+}
+.dm-photo-caption {display:block;padding:7px 7px 9px;color:var(--dm-ink);font:400 var(--type-dialogue)/1.4 var(--brand-font)}
+.dm-media-requests {display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.dm-body .dm-media-requests .dm-topic {background:transparent}
+#ovDM .dm-photo-viewer {
+  box-sizing:border-box;width:min(28rem,calc(100vw - 20px));max-width:100%;max-height:calc(100dvh - 24px);
+  overflow:auto;overscroll-behavior:contain;padding:0 12px 10px;margin:auto;
+  background:var(--paper,#fcf9f0);color:var(--dm-ink);border:1px solid #b9bdad;border-radius:17px;
+}
+.dm-photo-viewer::backdrop {background:rgba(36,47,40,.55)}
+.dm-photo-head {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dm-photo-head h3 {margin:0;color:var(--dm-ink);font:400 var(--type-heading)/1.4 var(--brand-font)}
+.dm-large-print {margin:0;padding:5px 5px 0;background:#fffdf6;border:1px solid #d7d6c7;border-radius:7px}
+.dm-large-print .dm-print {border-radius:4px}
+.dm-large-print figcaption {padding:8px 5px 10px;font:400 var(--type-dialogue)/1.45 var(--brand-font)}
+.dm-photo-viewer .dm-emoji-row {justify-content:center;gap:8px;margin-top:4px}
+
+.dm-body .dm-meta {display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;margin-top:4px}
+.dm-body .dm-meta .dm-time {font-size:var(--type-caption)}
+.dm-body .dm-msg-menu {min-height:32px;font-size:var(--type-caption);padding:3px}
+.dm-body .dm-reactions {min-height:36px;padding:2px 4px;border:0;background:transparent;font-size:var(--type-detail)}
+.dm-body .dm-citation,.dm-body .dm-quote-copy span {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  max-width:84%; color:var(--dm-secondary); font:400 var(--type-detail)/1.4 var(--ui-font);
+}
+.dm-body .dm-citation {padding:2px 7px 3px;border-inline-start:2px solid #a8ba9f;margin:0 4px 4px}
+.dm-body .dm-older {display:block;margin:0 auto 8px}
+.dm-body .dm-hello {min-height:135px;display:grid;justify-items:center;align-content:center;gap:12px;text-align:center;color:var(--dm-secondary);font-size:var(--type-detail)}
+.dm-body .dm-footer {flex:none;min-width:0;border-top:1px solid var(--dm-stroke);background:var(--paper,#fcf9f0);padding:7px 10px max(8px,env(safe-area-inset-bottom))}
+.dm-body .dm-compose {
+  display:flex; gap:5px; align-items:center; min-width:0; border:1px solid #aebfab;
+  border-radius:23px; background:#fffdf6; padding:3px;
+}
+.dm-body .dm-input {
+  flex:1; min-width:0; max-height:4.8rem; resize:none; background:transparent; color:#344638;
+  border:0; padding:6px 0; margin:0; font:400 var(--type-action)/1.45 var(--ui-font);
+}
+.dm-body .dm-input::placeholder {color:#657164;opacity:1}
+.dm-body .dm-send {flex:0 0 41px;width:41px;height:41px;background:#476d54;color:white;border:0;border-radius:50%;font:700 22px/1 var(--ui-font)}
+.dm-body .dm-send:disabled {background:#e8ede2;color:#6b786b;cursor:default}
+.dm-body #dmExtras {flex-basis:40px;width:40px}
+.dm-body #dmExtras[aria-expanded=true] {background:#e8eddf}
+.dm-body .dm-context,.dm-body .dm-tray {margin-bottom:7px;max-height:25dvh;overflow-y:auto}
+.dm-body .dm-context {display:flex;align-items:center;gap:10px;padding:3px 4px 3px 10px;border-left:2px solid #88a17e}
+.dm-body .dm-quote-copy {min-width:0;flex:1}
+.dm-body .dm-quote-copy small {font:600 var(--type-caption)/1.4 var(--ui-font);color:var(--dm-ink)}
+.dm-body .dm-quote-copy span {max-width:100%;-webkit-line-clamp:1}
+.dm-body .dm-emoji-row,.dm-body .dm-topics {display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.dm-body .dm-emoji-row .dm-icon {margin-left:auto}
+.dm-body .dm-emoji {border:0;background:transparent;min-width:40px;min-height:44px;padding:4px;border-radius:13px;font:400 1.45rem/1.15 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.dm-body .dm-emoji[aria-pressed=true] {background:#dfe9d8;box-shadow:inset 0 0 0 1px #8aab88}
+.dm-body .dm-topic {border:0;border-bottom:1px solid #8aa58c;border-radius:0;background:transparent;padding:6px 2px;margin-inline:0 12px;min-height:40px;max-width:100%;color:#3f5f49;font:var(--font-action)}
+.dm-body .dm-suggestions {display:flex;justify-content:flex-end;align-items:start;flex-wrap:wrap;gap:5px;margin:0 0 4px}
+.dm-body .dm-tray .dm-text-link {display:block}
+.dm-body .dm-sticker-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:2px 0 8px}
+.dm-body .dm-sticker-option {display:grid;place-items:center;min-height:44px;padding:2px 0;border:0;border-radius:10px;background:transparent}
+.dm-body .dm-sticker-option:active,.dm-body .dm-sticker-option:focus-visible {background:#e9eee2}
+.dm-body .dm-sticker-art {
+  display:inline-flex; flex-direction:column; align-items:center;
+  filter:drop-shadow(1px 0 #fffdf5) drop-shadow(-1px 0 #fffdf5) drop-shadow(0 1px #fffdf5) drop-shadow(0 1px 1px #b3b9a4);
+}
+#ovDM .dm-sticker-art canvas {width:76px;height:auto;image-rendering:pixelated}
+.dm-body .dm-sticker-word {
+  padding:0 4px; margin-top:-3px; background:#fffdf6; border-radius:8px;
+  font:400 var(--type-body)/1.12 var(--brand-font); color:#4f604d; transform:rotate(-5deg);
+}
+#ovDM .dm-sticker-option canvas {width:49px}
+.dm-body .dm-sticker-option .dm-sticker-word {font-size:var(--type-detail)}
+.dm-body .dm-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:350px) {
+  .dm-body .dm-head{gap:6px;padding-inline:5px 9px}
+  .dm-body .dm-list,.dm-body .dm-history {padding-inline:11px}
+  .dm-body .dm-row {gap:9px}
+  .dm-body .dm-bubble {max-width:95%}
+}
+@media(max-height:470px) {
+  .dm-body .dm-head {min-height:46px;padding-block:2px}
+  .dm-body .dm-history {padding-block:4px 6px}
+  .dm-body .dm-footer {padding-block:2px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .dm-body .dm-fresh .dm-bubble {animation:dm-arrive .2s ease-out}
+  .dm-body .dm-felt {animation:dm-react .22s ease-out}
+  @keyframes dm-arrive {from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @keyframes dm-react {50%{transform:scale(1.12)}}
+}
+
+
+/* P7: one quiet note in the conversation info, and the keep-note stays readable. */
+#ovDM .dm-history p.dm-keep-note {margin:6px 0 0;text-align:center;color:var(--dm-secondary);font:var(--font-detail)}
+.dm-body .dm-row-aside .dm-time,.dm-body .dm-date {font-size:var(--type-caption)}
+.dm-body .dm-text-link,.dm-body .dm-msg-menu,.dm-body .dm-older {font:var(--font-action); font-size:var(--type-detail); text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px}
+.dm-body .dm-group-entry,.dm-body .dm-dm-group {font:var(--font-action)}
+.dm-body .dm-time{white-space:nowrap}
+.dm-body .dm-row-aside{max-width:34%}

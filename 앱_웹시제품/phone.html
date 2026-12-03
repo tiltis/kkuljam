@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23d8e8d6%27/%3E%3Cpath d=%27M21 6a11 11 0 1 0 5 17A9 9 0 0 1 21 6z%27 fill=%27%2353644d%27/%3E%3C/svg%3E">
+<title>수면과 휴대폰 · 꿀잠</title>
+<link rel="stylesheet" href="fonts/type.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fcf9f0;color:#353d33;font:400 var(--type-body)/1.65 var(--ui-font);word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:540px;margin:auto;padding:16px 22px 54px}h1{font:400 var(--type-title)/1.42 var(--brand-font);letter-spacing:0;margin:19px 0 9px}h2{font:400 var(--type-heading)/1.45 var(--brand-font);letter-spacing:0;margin:22px 0 8px}
+p{margin:5px 0 12px}.muted,small,dt{color:#596558;font-size:var(--type-detail)}.back,a{color:#375743}.back{display:inline-flex;align-items:center;min-height:44px;font-size:var(--type-detail)}
+button,select,.control{max-width:100%;font:500 var(--type-action)/1.5 var(--ui-font);color:#334d3c;background:#f1f1e3;border:1px solid #b3baa4;border-radius:9px;padding:8px 12px;min-height:44px;cursor:pointer}
+.control{display:inline-block;text-decoration:none;margin:4px 4px 4px 0}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #576e52}
+section{border-top:1px solid #d6d6c7;margin-top:24px;padding-top:2px}dl{margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr));gap:14px}dd{margin:2px 0 0;font-weight:600;font-size:1.5rem;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:#3f5c49}
+details{margin:8px 0}summary{cursor:pointer;padding:9px 0;text-decoration:underline}
+.row{padding:6px 0;border-bottom:1px solid #deded1;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px}.row span:first-child{overflow-wrap:anywhere}.row time{color:#4c6150;font-variant-numeric:tabular-nums;font-size:var(--type-detail)}
+.night{display:block;padding:10px 12px;border-left:3px solid #8caa8b;background:#f0f1e5}
+.night div{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:baseline}
+.night dd{margin:0;color:inherit;font-size:var(--type-action);font-weight:500;font-variant-numeric:tabular-nums}
+.sources{font-size:var(--type-detail);color:#586451}select{margin-left:8px}
+</style></head><body><main>
+<a class="back" href="index.html">‹ 방으로</a>
+<h1>수면과 휴대폰</h1>
+<div id="connection"></div>
+<div id="tools" hidden><label>살펴볼 날짜 <select id="day"></select></label></div>
+<div id="report" aria-live="polite"></div>
+<script src="phone.js"></script>
+</main></body></html>

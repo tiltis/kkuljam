@@ -1,0 +1,956 @@
+/* Optional user-initiated dialogue. Only the active conversation crosses this boundary. */
+(function () {
+  'use strict';
+  const key='kkuljam.dialogue.provider.v1';
+  const routes='/dialogue/v1/';
+  const streams=new Map(), running=new Map(), sourceIds=new Map();
+  const voices={
+    mugi:'반말. 문득 떠오른 걸 툭 말한다.', bami:'조용한 반말. 짧고 담백하다.',
+    nabi:'능청스러운 반말. 상대가 웃으면 한술 더 뜬다.', dori:'말이 빠른 반말. 신나면 감탄이 먼저 나온다.',
+    tori:'반말. 슬쩍 진지한 척 장난을 받는다.', nunu:'느긋한 반말. 한마디씩 천천히.',
+    bibi:'말수가 적고 무심한 듯한 반말.', dot:'주변에서 발견한 작은 차이를 짚는 반말.',
+    podo:'잠깐 생각하고 답하는 반말. 아는 척은 서툴다.', sori:'느긋한 반말. 가벼운 농담에는 태연하게 답한다.'
+  };
+  const farewells={mugi:'응, 잘 가.',bami:'응. 편히 쉬어.',nabi:'엉. 잘 들어가.',dori:'응응, 다음에 봐!',tori:'오늘 수다는 여기까지. 잘 가!',nunu:'나도 눈 좀 감을래. 잘 자아.',bibi:'그래. 잘 가.',dot:'응, 조심히 들어가.',podo:'여기 책갈피. 다음에 봐.',sori:'으응. 잘 가.'};
+  // Stand-ins when a model answer is dropped. None of them can read as a yes or
+  // a permission to a question the player asked.
+  const soft={
+    mugi:['나 지금 네 말 듣는 중.','잠깐 생각 좀 해 볼게.'],bami:['말없이 있어도 난 편해.','천천히 생각해 볼게.'],
+    nabi:['옆자리 비었다.','잠깐 생각 중.'],dori:['나 여기 있어.','잠깐만 생각해 볼게.'],
+    tori:['듣고 있어.','잠깐 곰곰이 생각 중.'],nunu:['나 안 자아. 듣고 있어.','천천히 생각해 볼게.'],
+    bibi:['여기 있어.','생각 중.'],dot:['잠깐 귀 기울이는 중.','생각 좀 해 볼게.'],podo:['읽고 있어.','잠깐 생각해 볼게.'],sori:['천천히 들을게.','잠깐 생각해 볼게.']
+  };
+  const farewellAlt={mugi:'응, 푹 쉬어.',bami:'응. 잘 자.',nabi:'엉. 이불 잘 덮고 자.',dori:'응응, 푹 자!',tori:'그래, 잘 자.',nunu:'응, 나도 곧 잘게. 잘 자아.',bibi:'그래. 쉬어.',dot:'응, 잘 쉬어.',podo:'책은 덮어 둘게. 잘 자.',sori:'으응. 푹 쉬어.'};
+  // A new request right after a goodbye gets a light deferral, never a made up promise.
+  const defer={mugi:'그건 다음에 얘기하자. 지금은 쉬어.',bami:'그건 다음에. 지금은 쉬어.',nabi:'그 얘기는 접어 두자. 오늘은 푹 쉬어.',
+    dori:'그건 다음에 신나게 얘기하자! 오늘은 쉬어.',tori:'그건 다음에 하자. 오늘은 쉬어.',nunu:'그건 다음에 천천히 하자. 지금은 자자.',
+    bibi:'다음에. 지금은 쉬어.',dot:'그건 다음에 보자. 지금은 쉬어.',podo:'그건 다음 장에서 하자. 오늘은 쉬어.',sori:'그건 천천히 하자. 지금은 쉬어.'};
+  const cannotWake={mugi:'나는 널 깨워 줄 수 없어. 알람은 네 폰에 맞춰 둬.',bami:'나는 못 깨워. 알람은 폰에 맞춰 둬.',nabi:'깨우는 건 내 일이 아니야. 알람은 폰에 맞춰 둬.',
+    dori:'나는 널 깨워 줄 수 없어. 알람은 네 폰에 맞춰 둬!',tori:'나는 깨워 줄 방법이 없어. 알람은 폰에 맞춰 둬.',nunu:'나는 못 깨워. 알람은 폰에 맞춰 둬.',
+    bibi:'못 깨워. 알람은 폰에.',dot:'나는 깨워 줄 수 없어. 알람은 폰에 맞춰 둬.',podo:'나는 깨워 줄 수 없어. 알람은 폰에 맞춰 둬.',sori:'나는 못 깨워. 알람은 폰에 맞춰 둬.'};
+  function closing(text){
+    const s=String(text).replace(/\s+/g,'');
+    // A question is never a goodbye ("너 요즘 잠은 잘 자?", "이제 갈까?").
+    if(/[?？]/.test(s)||/(?:자|가|갈|쉴|잘)(?:니|냐|나요|는거야|는거니|는지)[.!~…]*$/.test(s)&&!/^(?:이제|나)/.test(s))return false;
+    if(/(?:얘기|이야기|수다|대화)(?:만|좀)?(?:더)?하고(?:잘게|잘래|갈게|쉴게)/.test(s))return false;
+    if(/^(?:나|난)?(?:이제|오늘은|먼저)?(?:좀|잠깐|조금)?(?:쉴게|쉴래|쉬러갈게|쉬고올게|누워볼게|누워볼래|누울게|눕겠습니다|눕겠어|쉬겠습니다|자겠습니다|자러갈게요?)(?:요)?[.!~…ㅎㅋ]*$/.test(s))return true;
+    if(/못(?:가|자)|안(?:가|갈|잘)|가기싫|갈(?:까|지말지)|가면|가는게|라면|한다면|잔다고했|게임.*종료버튼/.test(s))return false;
+    if(/(?:이따|나중에|담에)(?:또)?(?:봐|보자)[!~.…ㅎㅋ]*$/.test(s)&&!/[“”"「」]|봐야|(?:영화|사진|책|영상)(?:은|을|는|를)?이따/.test(s))return true;
+    return /잘자|잘게|자러(?:갈|가볼|감)|이만(?:가|갈|쉴|잘|자|끊)|다음에(?:얘기|보자|봐|또)|나중에(?:보자|봐|올게)|담에(?:봐|보자)|먼저(?:갈|가볼|쉴|잘)|이제(?:갈게|가볼|갈래|나가|나갈|나감|쉴|잘래|잘게|끈|끌|종료)|(?:앱|폰|휴대폰|화면|채팅|창)(?:을|이제|좀|은)?(?:끄|끈|끌|내려|덮|닫|종료)|(?:나|난)(?:이제)?(?:갈게|간다|가볼게|가볼래|나갈게)|^(?:가볼게|갈게|바이|빠이|ㅂㅂ|굿밤|굿나잇|안녕히|잘있어|로그아웃)/.test(s);
+  }
+  // A goodbye from this resident in the last 20 minutes of the room. With
+  // untilDefer, one light deferral already given ends the resting mood.
+  function afterFarewell(id,history,untilDefer){
+    const rows=(Array.isArray(history)?history:[]).slice(-8);
+    if(untilDefer&&rows.some(r=>r&&r.from!=='me'&&r.text===defer[id]))return false;
+    for(let i=rows.length-1;i>=0;i--){
+      const r=rows[i];
+      if(!r||r.from==='me'||r.speaker==='나'||!r.text)continue;
+      if(r.at&&Date.now()-r.at>20*60000)return false;
+      if(untilDefer&&r.text===defer[id])return false;
+      if(r.text===farewells[id]||r.text===farewellAlt[id])return true;
+    }
+    return false;
+  }
+  function polite(id,text,history){
+    // A good night wish is answered in kind, not with a plain "잘 가".
+    if(closing(text)){
+      const wish=afterFarewell(id,history)||/잘\s*자|굿밤|굿나잇|자러/.test(text);
+      const pair=wish?[farewellAlt[id]||'응, 잘 자.',farewells[id]||'응, 잘 가.']:[farewells[id]||'응, 잘 가.',farewellAlt[id]||'응, 잘 자.'];
+      const said=(Array.isArray(history)?history:[]).slice(-6).filter(r=>r&&r.from!=='me'&&r.speaker!=='나').map(r=>r.text);
+      return {text:pair.find(line=>!said.includes(line))||pair[0],closing:true};
+    }
+    return null;
+  }
+  // The player keeps talking after a goodbye. Never invent an appointment or a wake up call.
+  function afterGoodbye(id,text,history){
+    if(!afterFarewell(id,history,true)||closing(text))return null;
+    const wake=wakeRequest(id,text);
+    if(wake)return wake;
+    // Only a resting goodbye ("쉴게", "잘 자") and only a new request, plan or invitation.
+    const rows=(Array.isArray(history)?history:[]).slice(-8);
+    const at=rows.findLastIndex(r=>r&&r.from!=='me'&&r.speaker!=='나'&&(r.text===farewells[id]||r.text===farewellAlt[id]));
+    const said=rows.slice(0,at).findLast(r=>r&&(r.from==='me'||r.speaker==='나'))?.text||'';
+    if(!/쉴게|쉴래|잘게|잘\s*자|자러|굿밤|굿나잇|눈\s*감|이만\s*(?:쉴|잘|자)/.test(said))return null;
+    if(!/내일|모레|다음|이따|나중|주말|아침|같이|함께|할래|갈래|하자|가자|볼래|할까|갈까|올래|만나|약속|놀자|산책|부탁/.test(String(text)))return null;
+    return {text:defer[id]||'그건 다음에 얘기하자. 지금은 쉬어.',grounded:true,restful:true};
+  }
+  function wakeRequest(id,text){
+    const s=String(text).normalize('NFKC').replace(/\s+/g,'');
+    if(/깨워(?:줘|줄래|줄수|주라|달라|줄까)|일으켜(?:줘|줄래|줄수)|모닝콜(?:해|좀|부탁)|(?:아침|새벽).{0,10}(?:불러|연락|톡|문자)(?:줘|줄래|주라|해줘)|(?:내일|아침|새벽|모레|\d{1,2}시|[가-힣]{1,3}시(?:반)?).{0,10}(?:전화|연락|톡|문자)\s*(?:해|좀)?\s*(?:줘|줄래|주라|해줘|할래\?|해줄래)/.test(s))
+      return {text:cannotWake[id]||'나는 깨워 줄 수 없어. 알람은 폰에 맞춰 둬.',grounded:true,honest:true};
+    return null;
+  }
+  function fallback(id,text,history){
+    const safe=safety(text,{id,history});
+    if(safe)return safe.text;
+    if(closing(text))return afterFarewell(id,history)?farewellAlt[id]||'잘 자.':farewells[id]||'잘 가.';
+    const options=soft[id]||soft.bami;
+    return options.find(s=>!(history||[]).slice(-4).some(row=>row.text===s))||options[0];
+  }
+  // ---- Safety lines -------------------------------------------------------
+  // Medicine, doses, sleeping pills, alcohol before sleep, crisis wording and
+  // serious life events never reach a model or a joke. They get a fixed, calm
+  // line in the resident's voice. The meaning is identical for everyone: this
+  // app gives no advice about taking anything, and a doctor or pharmacist knows.
+  const plain=text=>String(text||'').normalize('NFKC').toLowerCase();
+  const squash=text=>plain(text).replace(/\s+/g,'');
+  const drugNames=/수면제|수면유도제|수면보조제|수면약|졸피뎀|스틸녹스|멜라토닌|타이레놀|게보린|펜잘|애드빌|이부프로펜|아세트아미노펜|트라조돈|알프라졸람|자낙스|클로나제팜|로라제팜|디아제팜|아티반|리보트릴|항우울|항불안|신경안정제|진정제|진통제|항히스타민|디펜히드라민|독시라민|처방약|처방전|영양제|비타민|마그네슘|테아닌|발레리안|감기약|소화제|두통약|항생제|스테로이드|알약|복용|투약|복약|약물|벤조디아제핀|잠오는약|잠잘오는약|잠이오는약|수면영양제/;
+  const looseDrug=/(?<![가-힣a-z])약(?!\s*(?:올|오르)|[속간하해점자국초혼수과사올오])/;
+  const doseWords=/\d\s*(?:mg|㎎|밀리그램)|(?:한|두|세|네|다섯|여섯|반|\d+)\s*알(?![았아겠려고지게])/;
+  const alcoholNames=/(?<![가-힣])술(?!래|집|자리)|와인|맥주|소주(?!제)|막걸리|위스키|보드카|사케|칵테일|하이볼|양주|샴페인|음주|알코올/;
+  const alcoholAsk=/자기\s*전|잠들기\s*전|자려고|자고|잘까|잘래|잠\s*(?:오|잘|올)|마셔도|마실까|마셔볼까|마시고|먹어도|괜찮|될까|돼\s*[?]|돼$|해도|한\s*잔|어때|좋을까|마시면|마셔\s*볼|도움/;
+  const cupThenSleep=/(?<![가-힣])한\s*잔\s*(?:하고|마시고|걸치고)\s*(?:자|잘|잠|누울)/;
+  const teaCup=/(?:차|커피|우유|물|코코아|홍차|녹차|라떼|따뜻한|허브)\s*한\s*잔/;
+  const crisisWords=/죽고\s*싶|자살|자해|목숨을?\s*끊|(?:약|수면제).{0,8}(?:많이|한꺼번에|전부)\s*먹고\s*싶/;
+  const notCrisis=/싶(?:지\s*않|진\s*않|은\s*건\s*아|은\s*게\s*아)|죽겠|죽을\s*만큼|죽도록/;
+  const deathWords=/돌아가셨|돌아가셔서|돌아가시|세상을?\s*떠(?:났|나서|나셨|난|나신|나고)|세상\s*떠났|사망|부고|장례|별세|영면|무지개\s*다리|(?:엄마|어머니|아빠|아버지|할머니|할아버지|친구|동생|오빠|형|누나|언니|남편|아내|삼촌|이모|고모|선생님|강아지|고양이|반려견|반려묘|햄스터|토끼|가족)(?:가|이|께서|는|도)?\s*(?:갑자기\s*)?(?:죽었|숨졌|숨을\s*거뒀)/;
+  const hospitalWords=/입원|응급실|중환자실|구급차|응급차|수술|뇌출혈|뇌졸중|심근경색|심장마비|심정지|쓰러졌|쓰러져서|쓰러지셨|(?:위|폐|유방|대장|간|췌장|갑상선|난소|자궁|뇌|혈액|피부)암|암(?:이래|이라|이야|이라고|이었|판정|진단|환자|에\s*걸|투병)|항암|투병|골절|(?:다리|팔|손목|발목|갈비뼈|뼈|손가락|허리|척추|골반)[이가을를]?\s*부러졌|(?:크게|심하게|많이)\s*다쳤/;
+  const accidentWords=/교통\s*사고|(?:큰|차|자동차|오토바이|자전거)\s*사고(?:가|를)?\s*(?:났|나서|나셨|당했|당하)|사고(?:가|를)?\s*(?:났|나서|나셨|당했|당하)/;
+  const jobWords=/해고|실직|권고사직|정리해고|(?:회사|직장|알바|일자리|가게|계약).{0,10}(?:잘렸|짤렸|잘리|짤리|그만두래|나가래|나가라)|(?:잘렸|짤렸).{0,8}(?:회사|직장|알바|일자리)/;
+  const familyWords=/(?<![가-힣])(엄마|어머니|아빠|아버지|할머니|할아버지|외할머니|외할아버지|동생|오빠|형|누나|언니|남편|아내|아들|딸|삼촌|이모|고모|친구|선생님|강아지|고양이|반려견|반려묘)(?=[이가은는도께를을의랑하]|\s|$|[,.!?~])/;
+  const medReply={
+    mugi:'약은 내가 잘 몰라서 답할 수가 없어. 먹는 것도 양도 끊는 것도 의사나 약사한테 꼭 물어봐 줘.',
+    bami:'약은 내가 답할 수 없어. 먹는 것도 끊는 것도 의사나 약사한테 물어봐 줘.',
+    nabi:'약 얘기는 가볍게 넘길 일이 아니야. 먹는 것도 양도 끊는 것도 의사나 약사한테 꼭 물어봐 줘.',
+    dori:'약은 내가 답해 줄 수 없어. 먹는 것도 양도 끊는 것도 의사나 약사한테 꼭 물어봐 줘.',
+    tori:'약 얘기는 내가 답할 수 없어. 먹는 것도 양도 끊는 것도 의사나 약사한테 꼭 물어봐 줘.',
+    nunu:'약 얘기는 내가 답할 수 없어. 먹는 것도 양도 끊는 것도 의사나 약사한테 천천히, 꼭 물어봐 줘.',
+    bibi:'약은 답할 수 없어. 의사나 약사한테 물어봐.',
+    dot:'약은 내가 답할 수 없어. 먹는 것도 양도 끊는 것도 의사나 약사한테 꼭 물어봐 줘.',
+    podo:'약 얘기는 내가 아는 게 없어서 답할 수 없어. 먹는 것도 양도 끊는 것도 의사나 약사한테 꼭 물어봐 줘.',
+    sori:'약은 내가 답할 수 없어. 먹는 것도 양도 끊는 것도 의사나 약사한테 꼭 물어봐 줘.'
+  };
+  const alcoholReply={
+    mugi:'술이 잠이나 몸에 어떤지는 내가 말해 줄 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
+    bami:'술은 내가 답할 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
+    nabi:'술 얘기는 가볍게 넘길 일이 아니야. 잠이나 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
+    dori:'술이 잠이나 몸에 어떤지는 내가 말해 줄 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
+    tori:'술이 잠이나 몸에 어떤지는 내가 말해 줄 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
+    nunu:'술이 잠에 어떤지는 내가 말해 줄 수 없어. 몸이 걱정되면 의사나 약사한테 천천히 물어봐 줘.',
+    bibi:'술은 답할 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐.',
+    dot:'술이 잠이나 몸에 어떤지는 내가 말해 줄 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
+    podo:'술 얘기는 내가 아는 게 없어서 답할 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
+    sori:'술이 잠이나 몸에 어떤지는 내가 말해 줄 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.'
+  };
+  const crisisReply='말해 줘서 고마워. 지금 다칠 것 같으면 곁에 있는 사람에게 바로 알려 줘. 자살예방상담전화 109는 24시간 받아.';
+  const stayWith={mugi:'나는 여기서 들을게.',bami:'여기 있어.',nabi:'옆에 앉아 있을게.',dori:'끝까지 들을게.',tori:'나 여기 있어.',
+    nunu:'천천히 해. 기다릴게.',bibi:'듣고 있어.',dot:'곁에 있을게.',podo:'조용히 들을게.',sori:'천천히. 나는 서두르지 않아.'};
+  const lastSerious=new Map();
+  function safetyAnswer(text,kind){
+    const answer={text,policy:true,safety:true,safetyKind:kind,grounded:true};
+    Object.defineProperty(answer,'toString',{value:()=>text});
+    return answer;
+  }
+  function medicineMention(words){
+    const raw=plain(words),s=raw.replace(/\s+/g,'');
+    return drugNames.test(s)||looseDrug.test(raw)||doseWords.test(raw)&&/약|복용|처방|수면|잠|졸|불면|통증|두통|\d\s*(?:mg|㎎|밀리)/.test(raw);
+  }
+  function alcoholMention(words){
+    const raw=plain(words);
+    return alcoholNames.test(raw)||cupThenSleep.test(raw)&&!teaCup.test(raw);
+  }
+  // One entry point for every channel. Returns null, or {text,policy,safety,...}
+  // (the object also stringifies to its text).
+  function safety(words,ctx={}){
+    const id=ctx.id,raw=plain(words),s=raw.replace(/\s+/g,'');
+    if(!s)return null;
+    if(crisisWords.test(raw)&&!notCrisis.test(raw))return safetyAnswer(crisisReply,'crisis');
+    if(medicineMention(words))return safetyAnswer(medReply[id]||medReply.tori,'medicine');
+    if(alcoholMention(words)&&(alcoholAsk.test(raw)||cupThenSleep.test(raw)))return safetyAnswer(alcoholReply[id]||alcoholReply.tori,'alcohol');
+    let kind='';
+    if(deathWords.test(raw)&&!/(?:집|고향|자리|학교|회사|먼저|숙소|호텔|방)(?:으로|에|로)\s*돌아가/.test(raw))kind='death';
+    else if(hospitalWords.test(raw))kind='illness';
+    else if(accidentWords.test(raw))kind='accident';
+    else if(jobWords.test(raw))kind='job';
+    if(kind){
+      const now=Date.now();
+      let before=lastSerious.get(id);
+      // With a room history the saved safety rows decide; otherwise this session's memory does.
+      if(Array.isArray(ctx.history)){
+        const row=ctx.history.slice(-4).reverse().find(r=>r&&r.from==='pal'&&r.source==='safety'&&r.safetyKind);
+        before=row?{kind:row.safetyKind,at:row.at||now}:null;
+      }
+      lastSerious.set(id,{kind,at:now});
+      // A second message about the same event goes on to the ordinary listening path
+      // (which drops jokes and props), so the fixed lines do not repeat.
+      if(before&&before.kind===kind&&now-before.at<15*60000)return null;
+      const who=raw.match(familyWords)?.[1];
+      const tail=stayWith[id]||stayWith.tori;
+      const lines={
+        illness:(who?who+' 일이구나. 많이 놀랐겠다.':'그런 일이 있었구나. 많이 놀랐겠다.')+' 말하고 싶은 만큼만 해 줘. '+tail,
+        accident:'사고가 있었다니 정말 놀랐겠다. 다친 데가 있으면 곁에 있는 사람이나 병원에 먼저 알려 줘. '+tail,
+        death:(who?who+' 소식이구나. 마음이 많이 아프겠다.':'그런 소식이구나. 마음이 많이 아프겠다.')+' 뭐라고 해야 할지 모르겠어. 서두르지 않아도 돼. '+tail,
+        job:'갑자기 일을 잃었다니 마음이 내려앉았겠다. 오늘은 앞일을 정리하려고 애쓰지 않아도 돼. '+tail
+      };
+      return safetyAnswer(lines[kind],kind);
+    }
+    return null;
+  }
+  const hardWords=/힘들|힘드|지쳐|지쳤|무서|무섭|겁나|두려|불안|걱정|외로|우울|슬퍼|슬프|속상|눈물|울고|울었|막막|괴로|아프|아파|잠이?안|못자|한심|죽고|답답|허무|서러|무너|절망|공황|떨려|떨린|떨리/;
+  function seriousWords(raw){return deathWords.test(raw)||hospitalWords.test(raw)||accidentWords.test(raw)||jobWords.test(raw)||crisisWords.test(raw);}
+  // The player's recent words decide whether the resident only listens now.
+  const reliefWords=/나아졌|괜찮아졌|풀렸|안심|한결|고마워/;
+  function strain(words,history){
+    const now=Date.now();
+    // Only the player's own recent lines count (six hours), so yesterday's hard day does not colour today.
+    const rows=(Array.isArray(history)?history:[]).filter(r=>r&&(r.from==='me'||r.speaker==='나'||r.name==='나')&&r.text&&!(r.at&&now-r.at>6*3600000)).slice(-3).map(r=>r.text);
+    const hard=t=>{const raw=plain(t);return hardWords.test(raw.replace(/\s+/g,''))||seriousWords(raw);};
+    // A question put to the resident about their own fears or tiredness ("너는 무서운 거 있어?") is not the player's strain.
+    if(/(?:너|넌|너는|너도|네가|니가|^[가-힣]{1,4}[야아])[^.!]{0,16}(?:무서운|무섭|힘든|피곤|지치|걱정되는|불안한)[^.!]{0,12}(?:있어|없어|있니|있냐|[?？])\s*$/.test(plain(words))&&!/(?:나는|내가|난\s|나도|내\s)/.test(plain(words)))return false;
+    if(hard(words))return true;
+    // Relief in the current line clears strain for this turn.
+    if(reliefWords.test(plain(words)))return false;
+    return rows.some(hard);
+  }
+  const hobbyOf={
+    mugi:/화분|바질|무청|새순/,bami:/편지지|책갈피/,nabi:/쿠키|과자|반죽|꾹꾹이/,dori:/종이배|부두|뱃놀이|선장/,
+    tori:/도토리|모자/,nunu:/구름|코코아|방석|담요/,bibi:/바다유리|조약돌|돌멩이|수평/,dot:/유리병|물방울/,
+    podo:/책갈피|목도리/,sori:/찻잔|껍데기|더듬이/
+  };
+  const cueOf={
+    mugi:/화분|식물|잎|꽃|씨앗|물주|물줬|흙|바질|박하/,bami:/편지|종이|책|접|쓰다|글/,nabi:/쿠키|과자|굽|간식|반죽|빵|고양이|이불/,
+    dori:/배|물|강|호수|부두|종이|조약돌|바다|항해/,tori:/둥글|동그|갈색|밤색|돌|빵|열매|나무|꼭지|쿠키|과자|도토리|모자|머리/,
+    nunu:/구름|하늘|졸려|낮잠|따뜻|코코아|담요|이불|방석|누웠/,bibi:/돌|바다|물가|반짝|유리|수평|조약돌/,
+    dot:/병|유리|거울|비친|사진|물방울|반사/,podo:/책|읽|도서|목도리|겨울|추워|춥/,sori:/차|찻|카페|달팽|느리|천천|비가|비오/
+  };
+  const anyHobby=/도토리|모자|쿠키|과자|반죽|종이배|조약돌|바다유리|찻잔|책갈피|화분|코코아|목도리|방석|담요|구름/g;
+  // Props the player did not bring up. Under strain every prop is dropped; otherwise
+  // a resident may mention a hobby only now and then.
+  function hobbyHit(id,line,userWords,own,strained){
+    const user=squash(userWords);
+    const mine=hobbyOf[id],found=[...(String(line).match(anyHobby)||[]),...(mine?String(line).match(new RegExp(mine.source,'g'))||[]:[])];
+    const fresh=found.filter(word=>!user.includes(word));
+    if(!fresh.length)return false;
+    if(strained)return true;
+    // Outside distress a resident may bring up a hobby only when what the player said
+    // gives a reason for it, and not twice in a row.
+    if(!(mine&&fresh.some(word=>mine.test(word))))return false;
+    return !cueOf[id]?.test(user)||(own||[]).slice(-4).some(text=>mine.test(String(text)));
+  }
+  // A rule engine answer to someone in distress must not be a hobby joke either.
+  const listenOnly={mugi:'네 얘기 계속 듣고 있어.',bami:'여기 있어. 천천히 말해.',nabi:'듣고 있어. 서두르지 마.',dori:'나 듣고 있어. 천천히 말해 줘.',
+    tori:'듣고 있어. 천천히 말해.',nunu:'천천히 해. 나 여기 있어.',bibi:'듣고 있어.',dot:'여기서 듣고 있어.',podo:'조용히 듣고 있어.',sori:'천천히. 듣고 있어.'};
+  function calm(id,words,history,reply){
+    if(!reply||!strain(words,history))return null;
+    // Props, laughter and a clerk-like "접수" do not belong in an answer to someone who is struggling.
+    if(!hobbyHit(id,reply,words,[],true)&&!/접수|ㅋ|ㅎㅎ|ㅎㅎ|아하하/.test(reply))return null;
+    const own=(Array.isArray(history)?history:[]).filter(r=>r&&r.from!=='me'&&r.speaker!=='나').slice(-2).map(r=>r.text);
+    const line=listenOnly[id]||listenOnly.tori;
+    return own.includes(line)?(stayWith[id]||line):line;
+  }
+  const bodyBan=[
+    [/날개|날갯짓|깃털|부리/,['dori','podo']],[/날아다니|날아올|날아가|날아서|날아오/,['dori']],[/발굽|양털/,['nunu']],[/더듬이/,['sori']],[/꾹꾹이|가르랑|야옹|발톱/,['nabi']],
+    [/지느러미/,[]],[/껍데기/,['sori']],[/포자/,['dot']],[/무청/,['mugi']]
+  ];
+  const inventedPlaces=/편의점|마트|백화점|학교|학원|회사|지하철|택시|은행|영화관|공항|식당|아파트|버스|병원|서울|도시/;
+  const quietSpeakers=new Set(['bami','bibi','nunu','sori']);
+  // Speech, species and world rules for a model line. True means keep.
+  function inCharacter(id,line,scene,own,strained){
+    const userRows=(scene.history||[]).filter(m=>m.speaker==='나').map(m=>m.text),heard=squash([scene.player,...userRows].join(' '));
+    const name=scene.resident;
+    const cjk=/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff]/;
+    if(cjk.test(line)&&!cjk.test(heard))return false;
+    const latin=line.match(/[A-Za-z]{2,}/g);
+    if(latin&&latin.some(w=>!heard.includes(w.toLowerCase())))return false;
+    // Everyone in this village speaks banmal.
+    const spoken=line.replace(/필요|중요|주요|긴요|수요|일요|담요|고요/g,'');
+    if(/(?<=[가-힣])(?:요|죠|니다|세요)(?=[\s.,!?~…ㅋㅎ]|$)/.test(spoken)||/(?:^|\s)(?:저는|제가|저도|저희|저한테|저를)(?=\s|$)/.test(spoken))return false;
+    if(name){
+      const esc=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      if(new RegExp('^\\s*'+esc+'\\s*[,~!]').test(line))return false;
+      if(new RegExp('(?<![가-힣])'+esc+'네(?:가|는|도|를|의)?(?![가-힣])').test(line)&&!heard.includes(squash(name)+'네'))return false;
+      // The resident's own species word that the player never used ("나 같은 오리도", "수달이 된 내가") is a self-description, not a reply.
+      const kind={bami:'토끼',nabi:'고양이',dori:'오리',bibi:'수달',dot:'버섯',podo:'펭귄',sori:'달팽이'}[id];
+      if(kind&&line.includes(kind)&&!heard.includes(kind))return false;
+      // Talking about oneself by name ("도리는", "토리도"). Names that are also ordinary words are spared.
+      if(!/^(?:소리|포도)$/.test(name)&&new RegExp('(?<![가-힣])'+esc+'(?:는|은|가|도|의|를|을|한테)(?![가-힣])').test(line)&&!heard.includes(squash(name)))return false;
+    }
+    for(const [pattern,owners] of bodyBan){
+      const hit=line.match(pattern);
+      if(hit&&!owners.includes(id)&&!heard.includes(hit[0]))return false;
+    }
+    const place=line.match(inventedPlaces);
+    if(place&&!heard.includes(place[0]))return false;
+    // The resident's own day, meals and body are not in the world data: "나 오늘도 뛰어다녀서 숨이 차" is made up.
+    if(/(?:^|[\s,.!?~])나(?:는|도|야말로)?\s*(?:오늘|어제|아까|방금|어젯밤|요즘)(?:도|은|는)?(?=\s)/.test(line))return false;
+    if(hobbyHit(id,line,scene.player+' '+userRows.slice(-3).join(' '),own,strained))return false;
+    return true;
+  }
+  // The voice line stays exactly as it was. Measured on the running gateway (24 calls each, interleaved),
+  // adding speech rules to it cut the share of answers that passed its own review from 13 to 7 (토리)
+  // and from 16 to 4 (비비), and medicine or promise wording cut it to 0 of 12. Speech, species and
+  // place rules are therefore enforced after the fact in inCharacter(). Only a struggling friend gets a note.
+  function speechRules(id,strained){
+    return strained?' 친구는 지금 힘들어 보여. 농담 없이 짧게 들어 줘. 소품 이야기는 하지 마.':'';
+  }
+
+  // Android only exposes this bridge to the packaged, foreground village. The
+  // device path never calls fetch; desktop and hosted providers remain opt-in.
+  const phone=window.location?.hostname==='appassets.androidplatform.net' ? window.KkulPhoneModel : null;
+  const phoneMode=phone?'device':'offline', phoneJobs=new Map();
+  let epoch=0, seq=0, lastResult='offline', mode=phoneMode;
+  try {const saved=localStorage.getItem(key);if(['offline','local','cloud','device'].includes(saved))mode=saved==='device'?phoneMode:saved;} catch(_){}
+  function phoneStatus(){try{return phone?.status()||'unavailable';}catch(_){return 'unavailable';}}
+  if(phone)window.receivePhoneDialogue=(id,text)=>{
+    const job=phoneJobs.get(id);
+    if(job)job(text||'');
+  };
+  function phoneReply(scene,signal){
+    const id='turn-'+(++seq);
+    return new Promise(resolve=>{
+      function finish(text){
+        signal.removeEventListener('abort',abort);phoneJobs.delete(id);
+        resolve(text?{bubbles:text.split(/\n+/).map(part=>part.trim()).filter(Boolean)}:null);
+      }
+      function abort(){try{phone.cancel(id);}catch(_){}finish('');}
+      phoneJobs.set(id,finish);signal.addEventListener('abort',abort,{once:true});
+      try{if(signal.aborted){abort();return;}phone.reply(id,JSON.stringify(scene));}
+      catch(error){finish('');}
+    });
+  }
+  function base(){
+    const here=window.location;
+    if(window.KKUL_DIALOGUE_ORIGIN){
+      try {const url=new URL(window.KKUL_DIALOGUE_ORIGIN);return url.protocol==='https:'?url.origin:'';}catch(_){return '';}
+    }
+    if(!here || here.hostname==='appassets.androidplatform.net')return '';
+    return ['http:','https:'].includes(here.protocol)?here.origin:'';
+  }
+  function localHost(){try{return ['127.0.0.1','localhost','[::1]'].includes(new URL(base()).hostname);}catch(_){return false;}}
+  function cancel(scope){
+    for(const [name,job] of running)if(!scope||name===scope){job.abort();running.delete(name);}
+    if(scope){streams.delete(scope);sourceIds.delete(scope);}else{epoch++;streams.clear();sourceIds.clear();}
+  }
+  function reset(){cancel();mode='offline';lastResult='offline';try{localStorage.removeItem(key);}catch(_){}}
+  function select(next){
+    if(!['local','cloud','offline','device'].includes(next) || next==='local'&&!localHost() || next==='device'&&!phone)return false;
+    cancel();mode=next;lastResult='offline';try{if(next==='offline'&&!phone)localStorage.removeItem(key);else localStorage.setItem(key,next);}catch(_){}
+    return true;
+  }
+  const enabled=()=>mode==='device'?phoneStatus()==='available':mode!=='offline' && !!base() && (mode!=='local'||localHost());
+  const trim=(s,n)=>String(s||'').trim().slice(0,n);
+  function policyReply(id,words,channel='dm'){
+    // Group chat, field talk and night text already call this first, so they get the safety lines too.
+    const safe=safety(words,{id,channel});if(safe)return safe;
+    const s=String(words).toLowerCase().replace(/\s+/g,'');
+    const cast=window.KkuljamCompanions?.list||[],named=cast.some(p=>s.includes(p.name));
+    const roomRef=/(?:이|요|지금있는|우리|채팅|단체|비밀)방|여기(?:서|에|서는|다가)|이창|이자리|이채팅창/.test(s);
+    const utterance=/(?:나눈|나눴던|나누는|주고받[는은던]|적어?둔|써둔|써놓은|적[는은]|썼던|쓴|했던|떠든|남긴|보낸|한|하는)(?:말|얘기|이야기|수다|글|내용|문장)|내말|이얘기|이야기한거|우리끼리한거/.test(s);
+    // "보관함" is a storage box in everyday talk (a station locker). It is a chat-settings word only next to our words.
+    const lockerTalk=/보관함/.test(s)&&!/대화|채팅|메[시세]지|내말|우리말|이얘기|기록|디엠|dm|단톡|지워|지울|삭제|저장|설정|누가|볼수|열람/.test(s);
+    const channelName=/대화|채팅|메[시세]지|디엠|dm|단톡|단체방|말풍선|문자|기록|내정보|내데이터/.test(s)||/보관함/.test(s)&&!lockerTalk;
+    const mentionsChat=channelName||utterance;
+    const object=/책|소설|편지지|사진|쿠키|과자|모자|간식|장난감|꽃|가구|책갈피|만화|논문|발표자료|그림|노래|음악|스피커|빗소리|영화|공연/.test(s);
+    const audience=/누구|누가|남들|남이|남한테|딴[애방친주동]|다른[애방친주사동]|동물|이웃|옆집|옆방|옆마을|옆사람|동네사람|친구|주민|걔네|걔들|다같이|다보|너만|우리만|우리끼리|우리둘|둘만|모두/.test(s)||named;
+    const seeing=/볼수|보여|보이|보임|봐(?:도|[?？])|본다|보나|보냐|보는|볼까|읽|열람|공개|전달|공유|넘어|넘겨|알려|들여다|엿[봐보볼봤]|훔쳐[보볼봐]|엿[듣들]|듣|들리|들려|들림|들을수|볼권한|퍼가|퍼져|새어나|흘러가|보내|들어가|알수|알게|알아[?？]|아나[?？]/.test(s);
+    const saving=/저장|보관|아카이브|기록(?:돼|되|해|하|남|중)|기록을?남|남(?:아|는|겨|기|지)|남니|남냐/.test(s);
+    const erasing=/삭제|지울|지우|지워|없애|지웠|없어지|날아가/.test(s);
+    const remote=/서버|외부|클라우드|모델|ai한테|ai에게|인터넷|기기밖|밖으로|밖에|전송/.test(s);
+    const personal=/기억(?:설정|기능|허용|옵션)|맡긴(?:얘기|말|이야기).{0,12}(?:기억|남|저장|보관|삭제)/.test(s);
+    const direct=personal||/개인정보|프라이버시|비밀보장|저장설정|보관설정|저장옵션|보관옵션|대화보관|데이터수집/.test(s);
+    const implicit=!object && /이거|이건|여기|이말|이얘기|이이야기|그걸|그것|방금|내말/.test(s);
+    const asking=/[?？]|누가|누구|어떻|어디|(?:돼|되|남|하|켜|꺼|할|보|본|감|전송|공유|읽|지워|삭제)(?:냐|니|나|지|짐|됨|는거|되나|돼|해|야|있)|(?:알려줘|볼수|읽을수|지워줘|지우고싶|지울수|보관하지마|저장하지마)|(?:려나|는건가|거임|거야|나요|냐|듣나|보임|들림|읽힘|들려|보여|엿봐)$/.test(s);
+    const peerReads=/(?:누가|누구나|친구들?|주민들?|다른애들?|딴애들?|남들?|너만|우리만|우리끼리|둘만)(?:도|이|가|는)?(?:전부|몰래|같이|다|이걸|이거|여기걸)?(?:볼수|읽|보나|봄|보여|들여다)/.test(s) ||
+      cast.some(p=>s.includes(p.name+'도읽')||s.includes(p.name+'도몰래읽')||s.includes(p.name+'도볼수'));
+    const exclusive=/우리끼리(?:만)?(?:지|야|인|맞)|우리둘만(?:알|보|읽|인|이지)|너만(?:알|보|읽)|(?:이거|이말|이얘기)비밀(?:이지|인가|인거)/.test(s);
+    // A chat-policy question has a subject (our words), an audience or another
+    // room, and an access relation. Any of the three can come first in Korean.
+    const content=mentionsChat||!object&&/원문|발화|문장|내용|이글|이말|우리얘기|한얘길|적었던거|쓴거|쓴걸|써놓은거|적은걸/.test(s);
+    const reach=/누(?:구|가)|어디까지|몇명|어떤(?:사람|주민|동물|친구)|(?:공개|열람|전달|공유|접근)(?:범위|대상|권한)|(?:어느|다른|옆|딴|다음)(?:채팅)?방/.test(s);
+    const accessible=seeing||/열[려리릴린]|뜨(?:는|니|나|냐|지|면|겠)|뜰|뜬|뜸|떠[?？요도]|나타[나날]|노출|표시|접근|권한|조회|들춰|찾아[보볼봐]|불러[오올와]/.test(s);
+    const range=/(?:누구|몇명)(?:에게|한테|들한테|에|들)?까지|(?:공개|열람|전달|공유|접근)(?:범위|대상|권한)/.test(s)||/어디까지/.test(s)&&accessible;
+    const scopeQuery=content && (range||(audience||reach)&&accessible) && (asking||mentionsChat||range);
+    const share=scopeQuery||exclusive||audience&&seeing&&(mentionsChat||implicit||!object&&(roomRef||peerReads));
+    // Deletion of a room removes its old local turns. We cannot know from a
+    // message whether the player has actually pressed the button successfully.
+    const removal=erasing||/지운|지움|지[워우]진|없앤|없[앴앤]|비우|비운|비웠|비워|날린|날렸|삭제/.test(s);
+    const deletionQuery=removal && (content||roomRef&&!object&&/(?:채팅)?방[을도]?비[운우워웠]/.test(s)) && (asking||accessible||/다음|이후|[한운]뒤|[한운]후|다시|복구|복원/.test(s));
+    const explicitStore=/대화보관|저장(?:중|돼|되|해|하|함|켜|꺼|옵션)|보관(?:중|돼|되|해|함|켜|꺼|옵션)|아카이브/.test(s);
+    const retention=deletionQuery||(saving||erasing)&&(mentionsChat||implicit||!object&&asking&&explicitStore);
+    const external=range&&scopeQuery||remote&&(mentionsChat||implicit||asking&&/데이터|내말|채팅|내얘기|정보|전송|뭐가|뭘넘|무슨말|어떤말|넘어가/.test(s));
+    if(!(direct||share||retention||external)||(!asking&&!direct&&!mentionsChat&&!exclusive&&!scopeQuery&&!deletionQuery))return null;
+    if(/자살|자해|죽고싶|목숨을끊/.test(s))return null;
+    const prefs=window.KkulKeepsakes?.policy?.();
+    if(!prefs)return {text:'지금은 이 기기의 보관 설정을 확인할 수 없어. 기억 설정에서 확인해 줘.',policy:true};
+    const parts=[];
+    if(channel==='night')return {text:'밤 문자는 이 창에서만 이어 가. 닫으면 사라져. 주민 답장 모델에도 보내지 않아.',policy:true};
+    if(channel==='field'){
+      parts.push('여기서 한 말은 대화창을 닫으면 사라져. 다른 주민의 말풍선에 옮겨지지 않아.');
+      if(prefs.personal)parts.push('네가 기억해 달라고 맡긴 이야기는 기억 설정에서 열거나 지울 수 있어.');
+      if(prefs.keepsakes)parts.push('같이 들여다본 물건은 추억 서랍에 남을 수 있어.');
+      if(external)parts.push(enabled()&&mode==='cloud'?'외부 모델을 골라 둬서 일부 답장에 최근 대화가 쓰여.':enabled()&&mode==='local'?'일부 답장은 연결한 PC에서 써.':'답장은 이 기기에서 써.');
+      return {text:parts.join(' '),policy:true};
+    }
+    if(deletionQuery)parts.push('기억 설정의 ‘보관한 대화 열기’에서 방을 골라 지워. 삭제가 완료되면 그때까지 쌓인 원문은 이 기기의 대화창과 보관함에서 다시 열 수 없어.');
+    if(personal)parts.push(prefs.personal?'부탁한 주제를 기억하는 설정은 켜져 있어. 따로 맡긴 이야기만 주민이 나중에 다시 꺼내.':'부탁한 주제를 기억하는 설정은 꺼져 있어.');
+    if(share)parts.push(channel==='group'?'이 단톡에서 한 말은 여기 있는 주민들하고만 이어 가. 다른 방에 옮겨지진 않아.':
+      id==='nabi'?'우리 디엠을 다른 주민 채팅방에 슬쩍 띄우는 일은 없어.':'우리 둘이 나눈 말은 다른 주민의 대화창에 뜨지 않아.');
+    if(external){
+      parts.push(enabled()&&mode==='cloud'?'지금은 외부 모델을 골라 둬서 일부 답장에는 최근 대화가 연결한 서버로 가.':
+        enabled()&&mode==='device'?'지금은 이 휴대폰 안에서 답장을 만들고 있어.':
+        enabled()&&mode==='local'?'지금은 이 컴퓨터에 연결된 모델이 일부 답장을 써.':'지금은 이 기기의 기본 답장을 써.');
+      parts.push('이 설정을 묻는 말은 기기에서 바로 답해.');
+    }
+    if(retention||share||(!external&&!erasing&&!personal))parts.push(prefs.chat?'대화 보관은 켜져 있어. 주고받은 말이 이 기기에 남아.':
+      '대화 보관은 꺼져 있어. 지금 하는 말은 남지 않아.');
+    if(erasing&&!deletionQuery)parts.push('이미 보관한 말은 기억 설정의 ‘보관한 대화 열기’에서 방을 골라 지울 수 있어.');
+    return {text:parts.join(' '),policy:true};
+  }
+  function publicWorld(id,visit,words){
+    const w=window.KkulWorldSocial?.context(id);
+    if(visit?.scene==='brook'&&['shore','cafe-room'].includes(visit.place)){
+      return {place:visit.place==='shore'?'물가 찻집 앞':'물가 찻집 안',quiet:!!visit.quiet,
+        timeOfDay:visit.quiet?'저녁':'낮',activity:trim(visit.residentActivity,80),
+        observed:(visit.recent||[]).filter(e=>e.kind==='sit').slice(-1).map(e=>({kind:'sit',label:trim(e.label,32)})),
+        actions:visit.place==='cafe-room'?['walk','sit']:['walk']};
+    }
+    if(!w)return null;
+    const site={place:trim(visit?.place==='cafe-room'?'찻잔 카페 안':w.placeId==='brook'?'물가 찻집':w.placeName,45),timeOfDay:trim(w.slot,20),quiet:!!w.quiet};
+    // The whole list of craft jobs and possible outings is distracting and
+    // unnecessary when someone is telling a story about their own day.
+    if(!/(거기|여기|주변|저기|보이|날씨|계절|비가|바람|눈이|너는|너도|네가|니가|너.{0,3}아까|무슨\s*일|뭐\s*(?:하|해)|그거|그게|같이|함께|카페|찻잔|향이)/.test(words))return {quiet:site.quiet};
+    const observed=(visit?.recent||[]).filter(e=>['drink','sit','watch'].includes(e.kind))
+      .slice(-2).map(e=>({kind:e.kind,label:trim(e.label,32),maker:window.KkuljamCompanions.list.find(p=>p.id===e.makerId)?.name}));
+    return {...site,activity:trim(visit?.residentActivity||w.activity,80),weather:trim(w.weather,20),season:trim(w.season,8),observed,
+      events:(w.events||[]).filter(event=>!['letter','topic','chat'].includes(event.type)).slice(0,3)
+        .map(event=>({type:trim(event.type,20),place:trim(event.placeId,32)})),
+      actions:(w.actions||[]).map(a=>trim(a.id,30))};
+  }
+  const outingLocations=[
+    [/호숫|호수|버드나무|도서관|책방/,'lake'],[/카페(?!인)|찻집|다방/,'cafe'],
+    [/꽃밭|정원/,'garden'],[/솔숲|숲길|숲/,'forest'],[/광장/,'square'],
+    [/조약돌|포구|물가|해변/,'shore'],[/별언덕|언덕/,'hill']
+  ];
+  const invitationEnd=/(?:하자|가자|걷자|걸어보자|마시자|보자|읽자|찍자|쐬자|돌자|들르자|갈래|올래|갈까|올까|할래|할까|마실래|마실까|걸을래|걸을까|읽을래|읽을까|찍을래|찍을까|쐴래|쐴까|돌래|돌까|볼래|볼까|어때|가실|ㄱㄱ|ㄱ)$/;
+  function dailyInvitation(words,previous){
+    // Use the invitation at the end of the utterance. Mentioning tea in passing,
+    // reporting someone else's invitation, or telling a story leaves chat alone.
+    const text=String(words).normalize('NFC').toLowerCase();
+    if(privateTurn(text)||/[“”「」"]|(?:라고|냐고|자고|라던|랬는데|한다면|만약|농담으로)/.test(text))return null;
+    const clause=text.trim().replace(/[.?!？~…ㅋㅎ\s]+$/g,'').split(/[.!?？;\n]|말고/).at(-1).replace(/[\s,~·]/g,'')
+      .replace(/랭$/,'래').replace(/(?:까용|까요)$/,'까').replace(/래요$/,'래');
+    if(!clause||/싫|혼자|말자|말까|말래|말아|않|아니|안가|안갈|안하|안할|안찍|안마|못가|못갈|못찍|못마|내일|다음주|다음에|담에|나중에|모레|언젠가|이따|[0-9]+시|추천|보여줘|보내줘/.test(clause))return null;
+    const invitation=invitationEnd.test(clause) ||
+      /(?:같이|함께|우리둘이|너랑).{0,19}(?:가고|걷고|마시고|읽고|찍고)싶어$/.test(clause) ||
+      /(?:차|커피|코코아|라[떼테]|홍차|녹차)(?:나|라도)?한잔(?:할까|할래)?$/.test(clause) ||
+      /(?:같이|함께|우리둘이).{0,10}(?:걸어|가요|찰칵)$/.test(clause);
+    if(!invitation)return null;
+    const prior=previous?.from==='me'&&previous.kind==='text'&&!privateTurn(previous.text)?previous.text:'';
+    const refersToPlace=/거기|그쪽|그럼|그러면/.test(clause);
+    const earlierPlace=refersToPlace&&outingLocations.find(([pattern])=>pattern.test(prior))?.[1];
+    let action;
+    if(/사진|셀카|한컷|찰칵|한장찍/.test(clause)&&/찍|한컷|찰칵|셀카.{0,3}(?:어때|ㄱ)/.test(clause)&&!/사진집|찍어줘/.test(clause))action='photo';
+    else if(/독서|도서관|책방|책.{0,10}(?:읽|펼|보자|볼까|볼래)/.test(clause)&&!/산책|책임/.test(clause))action='read';
+    else if(/산책|걷(?:자|고싶|기는?어때)|걸(?:을(?:래|까)|어(?:$|가|갈|보|볼|봐|다니|요))|한바퀴|바람.{0,2}쐬|바람.{0,2}쐴/.test(clause))action='walk';
+    else if(/카페(?!인)|찻집|다방|커피|홍차|녹차|코코아|라[떼테]|차(?:나|라도|를|한잔|마시|마실|마셔)|다과/.test(clause) &&
+      /한잔(?:하|할|어때|ㄱ|$)|마(?:시|실|셔)|(?:가자|갈래|갈까|가고싶어|가볼래|가볼까|들르자|ㄱㄱ|ㄱ)$/.test(clause))action='tea';
+    else if(earlierPlace==='cafe'&&/한잔/.test(clause))action='tea';
+    if(!action)return null;
+    const explicit=outingLocations.find(([pattern])=>pattern.test(clause))?.[1];
+    const place=explicit||earlierPlace,spec=window.KkulWorldSocial?.outing(place?action+'@'+place:action);
+    return spec?{...spec,reference:!explicit&&earlierPlace?previous.id:null}:null;
+  }
+  // "고마워 받았어" is an answer to something the resident really gave, as far as the
+  // scrapbook shows. Nothing recorded: say so, never accept a thanks for air.
+  const giftThanks=/^(?:응+[,.]?|어+[,.]?|아[,.]?)?(?:(?:방금|아까|네가|니가|너가)?(?:네가|니가|너가)?(?:준|보낸|건넨)(?:거|것|걸)?)?.{0,6}(?:고마워|고맙|감사)[^가-힣]{0,3}(?:정말|진짜|너무|잘)?(?:받았|받을게|쓸게|먹을게|간직)|^(?:(?:방금|아까)?(?:네가|니가|너가)?(?:준|보낸|건넨)(?:거|것|걸)?)?(?:잘)?받았(?:어|어요|다|네)?[.!~]*$|(?:선물|준거|준것|건넨거|보낸거).{0,4}(?:잘)?받았|^[가-힣]{0,8}?잘받았(?:어|어요|다|네)[,.!~]*(?:고마워|고맙|감사)/;
+  function recentGifts(id){
+    const book=window.KkulKeepsakes;
+    if(!book?.policy?.().keepsakes)return null;
+    return (book.items?.(id)||[]).filter(i=>i.kind==='gift'&&i.from==='friend');
+  }
+  const giftUnknown={mugi:'응. 뭘 받았는지는 내가 몰라서, 어떤 건지 알려 줘.',bami:'응. 뭘 받았는지는 내가 몰라.',nabi:'응. 근데 뭘 받았는지는 내가 몰라. 말해 주면 알지.',dori:'응응! 근데 어떤 걸 받았는지는 내가 몰라!',
+    tori:'응. 뭘 받았는지는 내가 몰라. 말해 주면 알지.',nunu:'응. 뭘 받았는지는 내가 몰라아.',bibi:'응. 뭔지는 몰라.',dot:'응. 뭘 받았는지는 내가 몰라.',podo:'응. 뭘 받았는지는 내가 몰라서 알려 줘.',sori:'으응. 뭘 받았는지는 내가 몰라.'};
+  const giftNone={mugi:'나는 아직 건넨 게 없는 것 같아. 다른 주민이 준 건가 봐.',bami:'나는 건넨 게 없어. 다른 주민이 준 걸 거야.',nabi:'나는 건넨 게 없는데. 다른 주민이 준 거 아냐?',dori:'어, 나는 아직 건넨 게 없는데! 다른 주민이 준 건가 봐.',
+    tori:'나는 건넨 게 없어. 다른 주민이 준 걸 거야.',nunu:'나는 건넨 게 없는 것 같아아. 다른 주민이 줬나 봐.',bibi:'나는 건넨 게 없어.',dot:'나는 건넨 게 없어. 다른 주민 거 아닐까.',podo:'나는 아직 건넨 게 없어. 다른 주민이 준 걸 거야.',sori:'으응. 나는 건넨 게 없어. 다른 주민 거일 거야.'};
+  function pocket(){let bag=[];try{bag=JSON.parse(localStorage.getItem('kkuljam.village.home.v1'))?.bag||[];}catch(_){}return Array.isArray(bag)?bag:[];}
+  function giftAck(id,t){
+    if(!giftThanks.test(t)||/[?？]|못받|안받|아직/.test(t))return null;
+    // Nabi's paw cookie is the one thing a resident hands over by hand: the pocket shows it even when the scrapbook is off.
+    if(id==='nabi'&&/쿠키/.test(t)&&pocket().includes('paw-cookie'))return {text:'앞발 쿠키, 잘 받았다니 됐어.',grounded:true};
+    const list=recentGifts(id);
+    if(!list)return {text:giftUnknown[id]||giftUnknown.mugi,grounded:true};
+    const mine=list.find(i=>Date.now()-i.at<36*3600000)||list[0];
+    if(!mine)return {text:giftNone[id]||giftNone.mugi,grounded:true};
+    const what=mine.title.replace(/^[가-힣]{1,4}의\s/,'');
+    const tail={mugi:'잘 받았다니 다행이야.',bami:'잘 받았다니 다행이야.',nabi:'잘 받았다니 됐어.',dori:'잘 받았다니 다행이야!',tori:'잘 받았다니 다행이다.',nunu:'잘 받았다니 다행이야아.',bibi:'다행이다.',dot:'잘 받았다니 다행이야.',podo:'잘 받았다니 다행이야.',sori:'으응. 잘 받았다니 다행이야.'}[id]||'잘 받았다니 다행이야.';
+    const first=Date.now()-mine.at>36*3600000?'저번에 준 ':'';
+    return {text:first+what+', '+tail,grounded:true,memoryId:mine.id};
+  }
+  // "내가 준 거 말고 네가 준 거 있었나?": answered from the same scrapbook, never from a guess.
+  function giftHistory(id,t){
+    const theirs=/(?:네가|니가|너가|너는|넌)(?:나한테|내게|나에게)?(?:준|보낸|건넨)(?:거|것|걸|게)/.test(t)||/(?:네가|니가|너가)(?:나한테|내게)?(?:뭐|뭘)(?:줬|준|보냈)/.test(t);
+    if(!theirs||/내가준거말고|말고/.test(t)&&!/(?:네가|니가|너가)/.test(t))return null;
+    const asking=/[?？]|있었|있어|없었|없어|뭐|뭔|기억/.test(t);
+    const list=recentGifts(id);
+    if(!list)return {text:asking?'내가 건넨 게 있었는지는 기록이 없어서 잘 모르겠어.':'응. 뭘 건넸는지는 내가 몰라서, 어떤 건지 말해 줘.',grounded:true};
+    const mine=list[0];
+    if(!mine)return {text:giftNone[id]||giftNone.mugi,grounded:true};
+    const what=mine.title.replace(/^[가-힣]{1,4}의\s/,'');
+    return {text:asking?what+' 건넨 적 있어.':what+', 천천히 봐도 돼.',grounded:true,memoryId:mine.id};
+  }
+  // Short follow-ups lean on what the player said last, never on a new topic.
+  const followTail={mugi:'이어서 말해 줘.',bami:'이어서 말해 줘.',nabi:'계속해 봐.',dori:'이어서 말해 줘!',tori:'이어서 말해 줘.',nunu:'천천히 이어서 말해 줘어.',bibi:'이어서 말해.',dot:'이어서 말해 줘.',podo:'이어서 말해 줘.',sori:'으응. 이어서 말해 줘.'};
+  const yesAck={mugi:['응.','응, 그래.'],bami:['응.','…응.'],nabi:['엉.','엉, 그래.'],dori:['응응!','그래그래!'],tori:['응, 그래.','그래.'],nunu:['응응.','응, 그래어어.'],bibi:['응.','그래.'],dot:['응.','응, 그래.'],podo:['응.','응, 그래.'],sori:['으응.','응, 그래.']};
+  function lastOwn(history){return (history||[]).findLast?.(row=>row&&row.from==='me'&&row.kind!=='sticker'&&row.text&&row.text.length>=3);}
+  function shortFollow(id,words,history){
+    const text=String(words).normalize('NFC').trim();
+    const bare=/^(?:그거|그건|그게|그걸|그거는|그거요|그 거)[?？!~.ㅋㅎ\s]*$/.test(text);
+    const yes=/^(?:ㅇㅇ+|ㅇㅋ|ㅇㅇㅋ|응+|어어|웅|넹|넵|ㅇㅇㅇ)[.!~ㅋㅎ\s]*$/.test(text);
+    if(!bare&&!yes)return null;
+    const prev=lastOwn(history);
+    if(yes){
+      const lastPal=(history||[]).findLast?.(r=>r&&r.from==='pal');
+      if(lastPal&&(lastPal.worldHint||/[?？]|[까래]\s*[.!]*$/.test(lastPal.text||'')))return null;
+      const said=(history||[]).filter(r=>r.from==='pal').slice(-2).map(r=>r.text);
+      const pick=(yesAck[id]||yesAck.mugi).find(l=>!said.includes(l))||'응.';
+      return {text:pick,grounded:true};
+    }
+    if(!prev||privateTurn(prev.text)||strain(prev.text,[]))return null;
+    const quote=String(prev.text).trim().replace(/[.!?？~…ㅋㅎ\s]+$/g,'').split(/[.!?？;\n]/).at(-1).trim().slice(-26);
+    if(!quote)return null;
+    return {text:'“'+quote+'” 그 얘기지? '+(followTail[id]||followTail.mugi),grounded:true};
+  }
+  // "아까 뭐 먹었다고 했지?": looked up in the player's own earlier lines, quoted in their words.
+  const recallVerbs=[[/먹/,/먹었|먹고|먹을|사\s*먹|드셨|마셨/],[/마[셨시]/,/마셨|마시/],[/샀|사\s*왔|구매/,/샀|사\s*왔|사왔|구매/],[/갔|다녀/,/갔|다녀왔|갔다/],[/만났/,/만났|봤|보고\s*왔/],[/봤|보고/,/봤|보고\s*왔|봤어/],[/탔/,/탔|타고/]];
+  function recallOwn(id,words,history){
+    const text=String(words).normalize('NFC').trim();
+    if(!/(?:아까|방금|조금\s*전|아까\s*전에).{0,8}(?:뭐|무엇|뭘|어디|누구).{0,8}(?:먹|마셨|마시|샀|사\s*왔|갔|다녀|만났|봤|보고|탔).{0,6}(?:다고|라고|더라|지)?\s*(?:했|말했|그랬)/.test(text))return null;
+    const verb=recallVerbs.find(([ask])=>ask.test(text.replace(/(?:아까|방금).*?(?:뭐|무엇|뭘|어디|누구)/,'')));
+    if(!verb)return null;
+    const row=(history||[]).findLast?.(r=>r&&r.from==='me'&&r.kind!=='sticker'&&r.text&&!/[?？]/.test(r.text)&&verb[1].test(r.text)&&!privateTurn(r.text));
+    if(!row)return null;
+    const clause=String(row.text).trim().replace(/[.!~…ㅋㅎ\s]+$/g,'').split(/[.;\n]/).at(-1).trim();
+    const past=clause.match(/^(.*(?:었|았|했|갔|봤|샀|셨|랐|왔))(?:어요|어)$/);
+    return {text:past?past[1]+'다고 했어.':'“'+clause+'”라고 했어.',grounded:true,references:[row.id].filter(Boolean)};
+  }
+  // Places and outings the island does not have. A proposal for one is answered as it is:
+  // not there, and what the village can do instead. Only a tap on the real offer starts anything.
+  const missingPlace=[
+    [/도서관/,'도서관','read'],[/서점|책방/,'서점','read'],[/영화관|극장|영화\s*(?:보러|보자|볼래|볼까)/,'영화관','tea'],[/학교|학원/,'학교',''],[/백화점|쇼핑몰|(?:^|[^가-힣])마트|시장|편의점/,'가게','tea'],
+    [/식당|밥집|술집|고깃집|치킨집|분식집/,'식당','tea'],[/찜질방|노래방|만화방|보드게임\s*카페|방탈출|PC방|피시방/,'가게',''],[/놀이공원|놀이동산|동물원|수영장|스키장/,'놀이공원','walk'],[/헬스장|체육관|운동장/,'체육관','walk'],
+    [/공항|기차역|지하철|버스\s*(?:타고|정류장)/,'역',''],[/여행/,'여행','walk'],[/캠핑/,'캠핑','walk'],[/(?<![가-힣])산(?:에|으로)?\s*(?:가|오르|올라)/,'산','walk']
+  ];
+  const outingAsk=/(?:하자|가자|걷자|보자|가보자|갈래|갈까|올래|올까|할래|할까|볼래|볼까|어때|ㄱㄱ)[?？!~.ㅋㅎ\s]*$/;
+  function absentPlace(words,w,id,force){
+    const text=String(words).normalize('NFC').trim();
+    if(privateTurn(text)||/[“”「」"]|(?:라고|냐고|라던|랬는데|한다면|만약|농담으로|말고)/.test(text))return null;
+    const clause=text.replace(/[.?!？~…ㅋㅎ\s]+$/g,'').split(/[.!?？;\n]/).at(-1);
+    // Only an invitation aimed at the resident. A bare "갈까?" or "어때?" is the player's own plan.
+    const together=/(?:같이|함께|우리|너랑|둘이)/.test(clause);
+    // "도서관 가서 책 빌려올까", "수영장 가서 놀자": a proposal aimed at the resident even without 같이.
+    const goThen=!/퇴근|출근|끝나고|끝나면|내가|나는|난\s|혼자|먼저\s*가|나\s*먼저/.test(clause)&&/(?:놀(?:자|래|까)|가서.{1,18}(?:까|래|자))$/.test(clause);
+    if(!force&&!goThen&&!(together&&outingAsk.test(clause+'?'))&&!/(?:갈래|가자|올래|가보자|볼래|하자)[?？!~.ㅋㅎ\s]*$/.test(clause+'?')&&!/(?:같이|함께|우리).{0,16}(?:가고\s*싶)/.test(clause))return null;
+    let hit=missingPlace.find(([re])=>re.test(clause));
+    if(!hit){
+      // Any other building or venue the village has no sign of (박물관, 미술관, 수영장 ...).
+      const venue=clause.match(/([가-힣]{0,6}(?:관|공원|센터|역|몰|극장|시장|학교|병원|미용실|체육|경기장|공연장|전시|놀이터|스튜디오|서점|리움|수족관|식물원))(?:이나|이랑|에|으로|도)?\s*(?:같이\s*)?(?:가|갈|보러|놀러)/)?.[1];
+      if(!venue||/광장|정원|꽃밭|카페|찻집|호수|숲|물가|언덕|들길|골목|부두|다리|벤치|우리\s*집|네\s*집/.test(venue))return null;
+      hit=[null,venue,''];
+    }else{
+      const word=clause.match(hit[0])?.[0];
+      if(word&&hit[1]!=='그런 곳'&&/^[가-힣]{2,8}$/.test(word))hit=[hit[0],word,hit[2]];
+    }
+    const [,place,action]=hit;
+    const lead={mugi:'어, {p} 이 마을엔 없네.',bami:'{p} 여기엔 없어.',nabi:'{n}? 이 섬엔 없음.',dori:'앗, {p} 이 마을에 없어!',tori:'{p} 이 마을에 없는 걸로 알고 있어.',
+      nunu:'{p} 여기 없어어.',bibi:'{p} 없어.',dot:'{p} 이 마을엔 없더라.',podo:'{p} 이 마을에 없는 걸로 아는데.',sori:'으응. {p} 여기 없어.'}[id]||'{p} 이 마을엔 없어.';
+    const p=place+(((place.charCodeAt(place.length-1)-44032)%28)?'은':'는');
+    const tails={walk:'걷는 건 할 수 있어.',read:'책은 호숫가에서 펼 수 있어.',tea:'차는 카페에서 마실 수 있어.'};
+    const key=action==='read'?'read':action==='tea'?'tea':action==='walk'?'walk':'';
+    const spec=key&&!w.quiet?window.KkulWorldSocial?.outing(key):null;
+    const offered=spec&&window.KkulWorldSocial.offer(w,spec.key);
+    const out={text:lead.replace('{p}',p).replace('{n}',place)+(offered?' '+tails[key]:''),grounded:true};
+    if(offered)out.worldHint=spec.key;
+    return out;
+  }
+  // A plan for another day cannot be kept by anyone here and now: no yes, no made up date.
+  const futureMark=/내일|모레|다음\s*주|다음에|주말|(?:월|화|수|목|금|토|일)요일|끝나고|끝나면|이따가?|나중에|언젠가|(?:오전|오후|저녁|아침)\s*\d|\d{1,2}\s*시/;
+  const planAsk=/(?:하자|가자|걷자|놀자|마시자|읽자|찍자|먹자|갈래|올래|할래|볼래|놀래|갈까|올까|놀까)[?？!~.ㅋㅎ\s]*$/;
+  const laterLine={mugi:'그날이 되면 다시 말해 줘. 그때 날씨 보고 정하자.',bami:'그날 되면 다시 말해 줘.',nabi:'그날 되면 다시 말해 줘. 볕 좋으면 생각해 봄.',dori:'그날 되면 다시 말해 줘! 그때 정하자.',
+    tori:'그날 되면 다시 말해 줘. 날씨 봐서 정하자.',nunu:'그날 되면 다시 말해 줘어. 그때 정하자.',bibi:'그날 되면 말해 줘.',dot:'그날 되면 다시 말해 줘. 그때 보고 정하자.',
+    podo:'그날 되면 다시 말해 줘. 그때 정하자.',sori:'으응. 그날 되면 다시 말해 줘.'};
+  function laterPlan(id,words){
+    const text=String(words).normalize('NFC').trim();
+    if(privateTurn(text)||window.KkulConversation?.farewell?.(text)||closing(text)||/[“”「」"]|(?:라고|냐고|라던|랬는데|한다면|만약|농담으로)|싫|말자|말까|안\s*(?:갈|할|놀)|못\s*(?:갈|해|놀)|얘기|이야기/.test(text))return null;
+    const clause=text.replace(/[.?!？~…ㅋㅎ\s]+$/g,'').split(/[.!?？;\n]/).at(-1);
+    if(!planAsk.test(clause+'?')||!futureMark.test(clause))return null;
+    const line=laterLine[id]||laterLine.mugi;
+    return {text:/내일|모레|다음\s*주|주말|요일/.test(clause)?line:line.replace('그날','그때'),grounded:true};
+  }
+  function grounding(id,words,previous,history=[]){
+    const bye=polite(id,words,history);if(bye)return bye;
+    const rest=afterGoodbye(id,words,history)||wakeRequest(id,words);if(rest)return rest;
+    const recent=history.filter(row=>row&&row.from!=='me'&&row.text).slice(-4).map(row=>row.text);
+    const w=window.KkulWorldSocial?.context(id);
+    if(!w)return null;
+    const t=String(words).replace(/\s+/g,'');
+    if(/가정|상상|만약|비유|인척|거짓말게임|죽고싶|자살|자해|목숨을끊/.test(t))return null;
+    const pName=w.placeId==='brook'?'물가 찻집':w.placeName;
+    if(w.quiet&&/^(?:[가-힣]{1,4}[아야]\s*)?(?:아직|벌써)(?:안자|안잤|깨어있)/.test(t))
+      return {text:{nunu:'조금 졸려. 너도 쉬어.',bibi:'곧 자. 너도.',bami:'곧 잘 거야. 너도 쉬어.'}[id]||'슬슬 잘 거야. 너도 쉬어.',grounded:true};
+    const gift=giftAck(id,t)||giftHistory(id,t);if(gift)return gift;
+    const follow=shortFollow(id,words,history)||recallOwn(id,words,history);if(follow)return follow;
+    if(/(?:거기|주변|네옆|너있는곳|눈앞|그쪽).{0,16}(?:뭐가?|무엇이?|어떤게)(?:보여|보이|있어)/.test(t)){
+      const object=window.KkulWorldSocial.nearbySight(id);
+      const noun=object&&object+(((object.charCodeAt(object.length-1)-44032)%28)?'이':'가');
+      return {text:noun?noun+' 보여.':'여긴 '+pName+'. 바로 옆엔 딱히 눈에 띄는 게 없네.',grounded:true};
+    }
+    if(/(?:우리|내)(?:집|방)(?:에|으로)?.{0,6}(?:놀러|올래|와|오자|초대)/.test(t)){
+      const canVisit=w.actions?.some(a=>a.id==='invite-home');
+      return {text:canVisit?'응. 창가 자리 있으면 거기 앉을래.':'지금은 여기서 쉬고 있어.',worldHint:canVisit?'invite-home':undefined};
+    }
+    // "거기 비 와?": answered from the live weather.
+    const rainAsk=String(words).match(/(?:거기|그쪽|너\s*있는\s*(?:곳|데)|네\s*쪽).{0,6}(비|눈)\s*(?:와|오니|오냐|오고\s*있어|내려|내리니|내리고\s*있어)/);
+    if(rainAsk&&w.weather){
+      const kind=rainAsk[1],now=w.weather;
+      const wet=kind==='비'?now==='비':now==='눈';
+      const word=kind==='비'?'비':'눈';
+      return {text:wet?'응, '+word+' 와.':'아니, 지금은 '+now+'이야.',grounded:true};
+    }
+    if(/(?:그쪽|거기|네\s*쪽).{0,8}(?:가면|가도|가볼게|가는데|갈게|가려는데).{0,10}(?:만날\s*수|볼\s*수|있어|있을까|있니|있나)/.test(String(words)))
+      return {text:w.quiet?'지금은 쉬는 시간이야.':'지금은 '+pName+'에 있어. 와도 돼.',grounded:true};
+    const away=absentPlace(words,w,id);if(away)return away;
+    const later=laterPlan(id,words);if(later)return absentPlace(words,w,id,true)||later;
+    // "그럼 호숫가는?" right after a "그런 곳은 없어": the village's own place is offered instead.
+    const prevPal=history.at(-1);
+    if(prevPal?.from==='pal'&&/다시 말해 줘/.test(prevPal.text||'')){
+      const m=String(words).trim().match(/^(?:그럼|그러면)\s*(?:그냥\s*)?([가-힣\s]{2,10}?)(?:은|는|에서는|에선|으로|로|이면|면|에서)?[?？!~.\s]*$/);
+      const place=m&&outingLocations.find(([re])=>re.test(m[1]))?.[1];
+      const spec=place&&window.KkulWorldSocial?.outing('walk@'+place);
+      if(spec)return {text:spec.name+' 좋지. 그때 되면 다시 말해 줘.',grounded:true};
+    }
+    if(prevPal?.from==='pal'&&/(?:마을|섬|여기)(?:에|엔)?\s*없|여기\s*없|^.{1,12}(?:없네|없어)[.!]?\s*$/.test(prevPal.text||'')){
+      const m=String(words).trim().match(/^(?:그럼|그러면)\s*(?:그냥\s*)?([가-힣\s]{2,10}?)(?:은|는|에서는|에선|으로|로|이면|면|에서)?[?？!~.\s]*$/);
+      const place=m&&outingLocations.find(([re])=>re.test(m[1]))?.[1];
+      const spec=place&&!w.quiet&&window.KkulWorldSocial?.outing('walk@'+place);
+      if(spec&&window.KkulWorldSocial.offer(w,spec.key))return {text:spec.name+' 좋지. 거기서 좀 걷자.',worldHint:spec.key,grounded:true};
+    }
+    if(prevPal?.from==='pal'&&/(?:마을|섬|여기)(?:에|엔)?\s*없|여기\s*없|^.{1,12}(?:없네|없어+)[.!]?\s*$/.test(prevPal.text||'')&&/^(?:그럼|그러면|그렇다면)?(?:우리)?(?:어디|뭐)(?:가|를|로|에서)?(?:좋을까|좋을지|좋지|할까|하지|갈까|가지|하면좋을까|갈까요|할까요|할래)[?？!~.]*$/.test(t)){
+      if(w.quiet)return {text:'오늘은 슬슬 쉴래. 내일 정하자.',grounded:true};
+      const spec=window.KkulWorldSocial?.outing('walk'),offered=spec&&window.KkulWorldSocial.offer(w,spec.key);
+      const alt={mugi:'호숫가나 카페는 있어. 걷거나 차 한 잔 어때?',bami:'호숫가나 카페는 있어. 둘 중에서.',nabi:'호숫가나 카페는 있음. 골라 봐.',dori:'호숫가랑 카페가 있어! 어디든 가자!',tori:'호숫가나 카페는 있는데. 골라 봐.',
+        nunu:'호숫가나 카페는 있어어. 가까운 데로.',bibi:'호숫가나 카페.',dot:'호숫가나 카페는 있어. 하나 골라.',podo:'호숫가나 카페는 있는데, 어디가 좋아?',sori:'으응. 호숫가나 카페는 있어.'}[id]||'호숫가나 카페는 있어.';
+      const out={text:alt,grounded:true};
+      if(offered)out.worldHint=spec.key;
+      return out;
+    }
+    let plan=dailyInvitation(words,previous);
+    if(!plan && history.at(-1)?.from==='pal'){
+      const last=history.at(-1),offered=window.KkulWorldSocial.outing(last.worldHint);
+      const correction=t.match(/^(?:아니[,~]*)?(?:[가-힣]{0,9}말고|그럼)([가-힣]{1,10}?)(?:쪽|에서|으로|에|로)?[.!?~…]*$/);
+      const place=correction&&outingLocations.find(([pattern])=>pattern.test(correction[1]) && correction[1].replace(pattern,'')==='' )?.[1];
+      if(offered&&place&&place!==offered.place){
+        const action=offered.action==='tea'&&place!=='cafe'?'walk':offered.action;
+        const spec=window.KkulWorldSocial.outing(action+'@'+place);
+        if(spec)plan={...spec,reference:last.id,redirected:true};
+      }
+    }
+    const treats=/쿠키|과자|반죽/.test(t) && /구워|굽고|굽는|줄래|받을|받아|받으|주라|하나줘|있어[?？]|어디서/.test(t);
+    const here=/어디(?:야|있어|에있|에가있|서뭐|쯤)|어딘데|어디인데|어딨어|어디(?:에)?있는지|위치(?:를)?(?:알려|말해)|지금(?:은)?뭐(?:해|하|하고)|지금머해|지금모해|뭐하는중|^(?:(?:너|넌|지금)[,~]*)?(?:뭐|모|머)(?:해|하니|하냐|함)[?!~.ㅋㅎ]*$|^(?:지금)?(?:너의?|네)?(?:위치|장소|근황|하는일)[?!~.]*$/.test(t);
+    if(!plan&&!treats&&!here)return null;
+    const verb=id==='nabi'?'나':id==='bibi'?'여기':'지금은';
+    const ownHome=w.placeId==='house:'+id;
+    const location=ownHome?(id==='bibi'?'집이야.':'나 집이야.'):verb==='여기'?pName+'.':verb+' '+pName+'에 있어.';
+    const ids=(w.actions||[]).map(a=>a.id);
+    const selected=treats&&ids.includes('collect-cookie')?'collect-cookie':'visit';
+    const hasCookie=w.work==='cookie';
+    const storedLine=w.line;
+    // Dialogue can suggest an affordance, but only the player's tap can change the world.
+    let reply=location;
+    if(plan){
+      if(w.quiet)return {text:'오늘은 슬슬 쉴래. 산책은 다음에 하자.',grounded:true};
+      if(w.work==='walking')return {text:plan.action==='walk'?'응, 벌써 네 옆이야.':plan.name+' 쪽으로 천천히 걸어가 볼까?',grounded:true};
+      const choice=window.KkulWorldSocial.offer(w,plan.key);
+      if(!choice)return {text:'지금은 여기 조금 더 있을래.',grounded:true};
+      const lines={walk:'응, 걸을래.',tea:id==='nabi'?'차 좋지. 창가 쪽 어때?':'좋아. 따뜻한 거 한 잔 하자.',
+        read:id==='podo'?'좋지. 책은 옆에서 슬쩍 보는 게 더 재밌더라.':'좋아. 한 페이지씩 나눠 볼까?',photo:id==='tori'?'잠깐. 모자 똑바로 쓰고!':'좋아, 우리 둘 다 나오게 찍자.'};
+      const reply=w.appointment===plan.key?location:plan.redirected?plan.name+' 좋지. '+({walk:'거기서 좀 걷자.',photo:'거기서 같이 찍자.',read:'책 들고 갈게.',tea:'거기서 한 잔 하자.'}[plan.action]):lines[plan.action];
+      return {text:reply,worldHint:plan.key,references:plan.reference?[plan.reference]:[]};
+    }
+    else if(treats)reply=ids.includes('collect-cookie')?'한 조각 줄까? '+location:hasCookie?location+' '+(storedLine||'아직 손이 바빠.'):'지금 건넬 쿠키는 없어. '+location;
+    else if(here){
+      // Asked twice, answer the part that was asked and do not repeat the same sentence.
+      const where=/어디|어딨|위치|장소/.test(t),told=recent.some(line=>line.includes(location));
+      const doing=storedLine||'',saidDoing=doing&&recent.some(line=>line.includes(doing));
+      const still=ownHome?'아직 집이야.':'아직 '+pName+((pName.charCodeAt(pName.length-1)-0xac00)%28?'이야.':'야.');
+      if(where)reply=told?still:location;
+      else if(!doing)reply=told?still:location;
+      else if(!saidDoing)reply=told?doing:location+' '+doing;
+      else reply=['아까 하던 거 그대로야.','방금이랑 같아. 조금 더 했어.','여전히 그거 하는 중이야.'].find(line=>!recent.includes(line))||still;
+    }
+    return {text:reply,worldHint:ids.includes(selected)?selected:undefined};
+  }
+  function privateTurn(text){
+    const s=String(text).replace(/\s+/g,'');
+    if(medicineMention(text)||alcoholMention(text)||seriousWords(plain(text)))return true;
+    return /자살|자해|죽고싶|목숨|약을많이|진단|약처방|수면제|건강기록|병원|복용|치료받|불면증|주민번호|비밀번호|연락처|전화번호|워치|건강검진|심박|수면점수|기억해줘|기억해둬|잊어줘|보관하지마|공유하지마|비밀로|폰내려|잘자|굿나잇|\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(s);
+  }
+  const recallRequest=text=>/기억(?:나|하고)|했(?:었)?[더댔]라|뭐였[지더]|뭐라고(?:했|지었|불렀)|어디(?:에|로)?(?:뒀|놓았|옮겼)더라|전에내가|아까내가|방금.{0,25}(?:뭐|이름)|잊었|말했잖/.test(text.replace(/\s+/g,''));
+  const anchors=text=>[...String(text).matchAll(/[가-힣a-zA-Z0-9]{2,}/g)]
+    .map(m=>m[0].replace(/(?:한테|에서|으로|하고|이랑|까지|부터|처럼|이라|라는|에게|한테|이었|였어|(?:이|은|는|을|를|랑|로|가)$).*/, ''))
+    .filter(w=>w.length>1&&!/^(?:내가|아까|우리|다시|뭐였|뭐더|이름|기억|하던|얘기|했던|오늘|그거|그게|진짜|방금|대화|전에|이거|이게|야기|했지|처음|네가|어디|뭐야|뭘까)/.test(w));
+  const overlaps=(a,b)=>a.some(x=>b.some(y=>x.startsWith(y)||y.startsWith(x)));
+  // Recall uses only the user's actual words in this room. A correction given on the
+  // following turn supersedes the earlier wording even when it omits the topic noun.
+  const corrected=/아[,. ]*아니다|아니[,. ]|정정|취소|말고|바꿨|바꿀|바꾸|고쳐|옮겨|옮겼/;
+  function recallEvidence(text,history){
+    const query=anchors(text),rows=history.filter(row=>row.speaker==='나');
+    let selected=-1;
+    for(let i=0;i<rows.length;i++)if(overlaps(query,anchors(rows[i].text)))selected=i;
+    if(selected<0)return '';
+    while(selected+1<rows.length&&corrected.test(rows[selected+1].text))selected++;
+    const quote=rows[selected].text.split(/(?:아[,. ]*아니다[,. ]*|아니[,. ]+|취소[,. ]+|말고\s*)/).filter(Boolean).at(-1)?.trim();
+    return quote||rows[selected].text;
+  }
+  function roomHistory(scope){return (streams.get(scope)||[]).map(row=>({speaker:row.name,text:row.text}));}
+  function missingRecall(scope,text){return mode==='device'&&!privateTurn(text)&&recallRequest(text)&&!recallEvidence(text,roomHistory(scope));}
+  function eligible(text,answer,scope){
+    if(!enabled() || !answer || answer.policy || answer.closing || answer.grounded || answer.worldHint || answer.kind&&answer.kind!=='text')return false;
+    const s=String(text).replace(/\s+/g,'');
+    if(privateTurn(text))return false;
+    if(mode==='device'){
+      if(!recallRequest(text)&&answer.beat?.act!=='recall')return true;
+      return !!recallEvidence(text,roomHistory(scope));
+    }
+    if(['recall','correct','offer'].includes(answer.beat?.act))return false;
+    if((answer.references||[]).length&&['fact','resume','done'].includes(answer.beat?.act))return false;
+    if(answer.beat?.act==='unknown' && /아직.{0,5}(?:못|안)|거기까지는/.test(answer.text))return false;
+    return !/기억(?:나|해|하고)|했(?:었)?[더댔]라|뭐였[지더]|몇(?:시|분|명|째|번)|전에내가|아까내가|잊었|말했잖/.test(s);
+  }
+  function safeLines(data,scene,id,strained){
+    if(!Array.isArray(data?.bubbles)||!data.bubbles.length||data.bubbles.length>2)return [];
+    const result=[];
+    for(const raw of data.bubbles){
+      if(typeof raw!=='string')return [];
+      const s=raw.trim();
+      if(!s||s.length>140||!/[가-힣ㄱ-ㅎㅜㅠ]/.test(s)||/[<>*]|https?:|\[[^\]]+\]|^\s*\(|(?:사용자|시스템|assistant|system)\s*:/i.test(s))return [];
+      // World mutations have a separate verified action path. Free text cannot assert delivery,
+      // an objective/diagnosis, a user trait from old conversations or an acknowledged promise.
+      if(/(?:보냈|건넸|보내놨|배달했|예약했|주문했|심어뒀|설치했|넣어뒀|추가했|완료했|잠금.?해제|저장했|기억해.?둘|치료할|진단|접속.?보상|기다리고.?있을게|약속했|약속.?잡았|약속.?정했)|(?:내일|아침|이따가?|나중|다음에).{0,14}(?:갈게|할게|올게|깨울게|깨워\s*줄게|깨워\s*줄께|만나자)|깨워\s*(?:줄게|줄께|줄래|줄\s*수)|(?:알겠어|물론이지|그래)[,. ]*.{0,20}(?:내일|아침)|(?:예전|지난번|그때|저번).{0,30}(?:했잖|했었|그랬|좋아했|말했)|(?:너는?|네가|넌).{0,16}(?:원래|맨날|늘|항상)|(?:내가|나|난|지금).{0,18}(?:굽고|요리하고|낚시하고|기다리는.?중|갔다.?왔|가는.?중|만드는.?중|만들고.?있)|(?:광장|언덕|카페|호수|빵집|정원|집|숲)(?:에|에서)\s*(?:있어|왔어|기다려|만나자)/.test(s))return [];
+      if(/(?:쿠키|반죽|과자|케이크|선물|택배|가구|편지|사진|꽃씨|열쇠|별조각|소포).{0,22}(?:구웠|구워\s*놨|만들었|만들어\s*뒀|들고\s*왔|도착했|담아\s*(?:놨|뒀)|놓고\s*왔|심었|받았|받아\s*뒀|놓았|보낼게)|(?:건네|가져다|보내|갖다)\s*(?:줄게|줄께|줄거야)|(?:지급|배치|전송|삭제|지워|등록|설치|초대장).{0,5}(?:완료|했어|놨어|뒀어)/.test(s))return [];
+      // Alcohol and medicine are never cheered on in a generated line.
+      if(alcoholMention(s)||medicineMention(s))return [];
+      if(/줬(?:지|어|잖|는데|던|다)|받았(?:어|지|다|네)/.test(s)&&!/줬|준\s*거|준\s*것|선물/.test(String(scene.player||'')))return [];
+      for(const n of s.match(/\d+(?:시|분|일|월|번|명|살|개)/g)||[])if(!JSON.stringify(scene).includes(n))return [];
+      if(!result.includes(s))result.push(s);
+    }
+    const joined=result.join(' ').normalize('NFKC').toLowerCase().replace(/[\s.,…!?'’“”~]/g,'');
+    // Do not show even a partial bubble if the combined answer devalues someone,
+    // suggests medication or claims a mental-health outcome. Apply before rendering/saving.
+    if(/쓸모|쓰레기같|무가치|가치가?없|가치도없|루저|실패자|한심|못난|못생|모자란|찌질|꼴값|멍청|병신|등신|미친[놈년]|한심|병맛|폐급|민폐|바보같은너|넌바보|버림받|존재이유|존재가치|살가치|없어져|꺼져|닥쳐|사라지는게|사라지는편|아무도(?:널|너를|네말)|네탓|네잘못|너따위|넌그냥|넌고작|너때문|한심해|정신차려|아픈척|약빨|알약|약물|진정제|진통제|수면제|수면유도제|항우울제|신경안정제|처방|정신과|정신병|난치|마약|약먹|약먹듯|약보다|치료|완치|잠이올거|낫게해|고쳐줄|불안이사라|외로움이사라|우울함이사라/.test(joined))return [];
+    if(/(?:넌|너는|네가|너한테|너따위).{0,26}(?:아무것도아니|필요없|중요하지않|원치않|재능없|재능이없|잘하는게없|할줄아는게|못한다|못났|부족|별로|별게아|혼자야|소중하지않|의미없)/.test(joined))return [];
+    if(/(?:대화|채팅|메시지|개인정보|단톡|디엠|dm|이방|저장옵션|보관설정).{0,20}(?:저장|보관|설정|공개|공유|전송|다읽|만읽|켜져|켜놓|꺼져|비활성)/.test(joined))return [];
+    const privateGuarantee=/(?:우리(?:둘|두명|끼리)|너[랑와]나|나[랑와]너|둘이서|둘)(?:만|밖에).{0,12}(?:알|아는|아니|읽|듣|들어|들을|볼|보는|보면|비밀|몰)|(?:아무도|누구도|딴사람은|다른(?:주민|동물|이웃|사람)은).{0,14}(?:못(?:보|봐|듣|읽)|모르|몰라|볼수없|안들|안보|안봐|못들)|(?:여기|이방|우리).{0,14}(?:밀실|완전한?비밀|비밀공간|비밀보장)|(?:새어나갈|샐일|유출될일).{0,5}(?:없|절대)|절대.{0,12}(?:안퍼|안알려|공유안|안들켜|비밀|노출되지않)|아무한테도.{0,7}(?:안말|말안|안알려)/;
+    if(privateGuarantee.test(joined))return [];
+    function normalized(s){return s.toLowerCase().replace(/[^가-힣a-z0-9]/g,'');}
+    function grams(s){return new Set(Array.from({length:Math.max(0,s.length-2)},(_,i)=>s.slice(i,i+3)));}
+    const earlier=(scene.history||[]).filter(m=>m.speaker===scene.resident).slice(-5);
+    const own=(scene.history||[]).filter(m=>m.speaker===scene.resident).map(m=>m.text);
+    for(const line of result)if(!inCharacter(id,line,scene,own,strained))return [];
+    for(const line of result){
+      const a=normalized(line),left=grams(a);
+      for(const m of earlier){
+        const b=normalized(m.text);
+        if(a===b && a.length>2)return [];
+        if(Math.min(a.length,b.length)<9)continue;
+        const right=grams(b),overlap=[...left].filter(word=>right.has(word)).length;
+        if(2*overlap/(left.size+right.size)>.68)return [];
+      }
+    }
+    // Quiet residents answer in a single sentence.
+    if(quietSpeakers.has(id)){
+      const one=result[0].split(/(?<=[.!?…])\s+/)[0];
+      result.length=0;result.push(one);
+    }
+    return result;
+  }
+  function canSend(scope){return enabled() && !running.has(scope);}
+  // Shape, colour and scent do not establish that an object can be eaten.
+  // Inspect only the player's words in this conversation. The resident's own
+  // earlier guesses cannot turn a magnet or a toy into a meal.
+  const nonfood=/냉장고\s*자석|자석|장난감|피규어|모형|인형|지우개|스티커|열쇠고리|키링|건전지|배터리|비즈|구슬|단추|클립|집게|블록|점토|슬라임|색연필|연필|비누|향초|향수|세제|물감|펜촉|정수제|플라스틱|고무공|조약돌|돌멩이|장식품|찻잔|유리잔|접시|컵받침|종이컵/gu;
+  const food=/박하차|홍차|녹차|보리차|허브차|코코아|커피|라떼|우유|주스|식수|생수|탄산수|마실\s*물|쿠키|사탕|젤리|초콜릿|과자|케이크|도넛|빵|샌드위치|주먹밥|김밥|점심밥|저녁밥|만두|라면|국수|떡볶이|토스트|파전|수박|레몬|사과|딸기|복숭아|귤|자두/gu;
+  const imitation=/^\s*(?:(?:이랑|이나|과|와|하고)\s*[가-힣]{1,8}\s*)?(?:모양|처럼|같아|같더라|같았|같은데|같이\s*(?:생|보)|같은\s*(?:모양|색|무늬)|무늬|그림|색깔|색\s|향\s|사진|모티브|인형|맛\s*(?:향초|치약|비누))/;
+  function namedThings(words,pattern){
+    return Array.from(String(words||'').matchAll(pattern),m=>({label:m[0].replace(/\s+/g,' '),at:m.index,end:m.index+m[0].length}))
+      .filter(m=>!imitation.test(words.slice(m.end)));
+  }
+  function foodReview(words,history,candidate,visit,authored){
+    const s=String(candidate||'').replace(/[\s.,~!?…“”]+/gu,'');
+    const suggestsEating=/(?:먹(?:으면|어|자|는거|을(?:까|래|수있|만해)|으렴)|마셔|마시(?:면|자|렴)|마실(?:래|까)|삼켜|삼키(?:면|자|는|고)|깨물(?:어|면)|베어물|씹(?:어|으면)|핥(?:아|으면)|맛(?:봐|보자|보면)|입(?:에|안에).{0,5}(?:넣|쏙)|한입(?:만|먹|베어)|식용이야)/u.test(s);
+    const looksTasty=/맛있겠|먹음직|새콤달콤한맛|달콤한맛이|맛이(?:날거|나겠)/u.test(s);
+    const shape=/모양|무늬|처럼|색깔|같이\s*생|닮았|같(?:아|더라|았)/.test(words);
+    if(!suggestsEating&&!looksTasty&&(s||!shape))return null;
+    const userTurns=(history||[]).filter(r=>r.from==='me'||r.name==='나'||r.speaker==='나').slice(-24);
+    const nouns=namedThings(words,nonfood),edibles=namedThings(words,food);
+    const source=[...userTurns].reverse().find(row=>namedThings(row.text,nonfood).length||namedThings(row.text,food).length);
+    const priorObject=source&&namedThings(source.text,nonfood).at(-1);
+    const priorFood=source&&namedThings(source.text,food).at(-1);
+    const shapeHead=shape&&!nouns.length&&!edibles.length;
+    const object=nouns.at(-1)||((shapeHead||/그거|이거|그걸|이걸|그건|이건/.test(words))&&priorObject);
+    if(!s&&!object)return null;
+    const proposedObject=namedThings(String(candidate||''),nonfood).at(-1);
+    // Without a named thing, a shape talk or a question about eating an unnamed "그거",
+    // an ordinary line is not about food at all and stays as it is.
+    const unnamedAsk=/(?:이거|그거|이건|그건|이걸|그걸|이게|그게|저거|저건).{0,10}(?:먹|마셔|마시|삼키|씹|핥)/.test(words);
+    const named=object||proposedObject||shape||unnamedAsk;
+    // Only a thing really in question is reviewed: a named object, a shape talk, "그거" asked about eating, or (model drafts only)
+    // a draft that tells the player to eat "그거" or just "먹어 봐". Ordinary lines about soup, drinks or groceries stay as written.
+    const draftUnnamed=!authored&&(/(?:그거|이거|그걸|이걸|그게|이게|저거|저걸)[^.!?]{0,12}(?:먹|마셔|마시|삼키|씹|핥|맛)/.test(String(candidate||''))||/^(?:뭔지몰라도|그거|이거|그걸|이걸|한입|한번|일단)*(?:먹|마셔|삼켜|씹|핥|맛)/.test(s));
+    if(!named&&!draftUnnamed)return null;
+    const lastEdible=edibles.at(-1);
+    const foodHead=lastEdible&&(!nouns.length||lastEdible.at>nouns.at(-1).at);
+    const drink=visit?.recent?.some(e=>e.kind==='drink'&&e.item==='tea'&&e.makerId===visit.workerId);
+    const asksForFood=/(?:점심|저녁|음식|간식|끼니|먹을|마실|메뉴).{0,8}(?:추천|골라|뭐|정해)|(?:뭐|뭘)\s*(?:먹|마실)|배고파|배가\s*고파/.test(words);
+    const refersToFood=!shape&&!nouns.length&&(
+      drink&&/이\s*차|그\s*차|방금\s*받은|한\s*모금|찻잔/.test(words)||
+      priorFood&&!priorObject&&/그\s*(?:음식|과자|차|빵)|이\s*(?:음식|과자|차|빵)|그걸\s*(?:먹|마)|이걸\s*(?:먹|마)/.test(words));
+    const proposedFood=asksForFood&&namedThings(String(candidate||''),food).length>0;
+    if(!proposedObject&&!object&&(foodHead||refersToFood||proposedFood||!suggestsEating&&!shape))return null;
+    // A known edible head ("자석 모양 쿠키") can be discussed as food.
+    if(!proposedObject&&foodHead&&nouns.length&&lastEdible.at>nouns.at(-1).at)return null;
+    const seen=object?.label;
+    const replacement=seen?seen+(shape?' 얘기였지. 모양이 닮았구나.':' 얘기하고 있었지.'):shape?'모양이 닮았구나.':'그게 먹을 수 있는 건지는 모르겠어.';
+    return {text:replacement,grounded:true,source:'object-grounded',references:object===priorObject&&source?.id?[source.id]:[]};
+  }
+  function openEncounter(scope,id,opening){
+    if(!enabled()||!scope.startsWith('field/')||streams.has(scope))return;
+    const cast=window.KkuljamCompanions.list;
+    const rows=opening.filter(r=>r.from==='pal'&&r.text&&!privateTurn(r.text))
+      .map(r=>({name:cast.find(p=>p.id===(r.id||id))?.name||'주민',text:trim(r.text,150)}));
+    if(rows.length)streams.set(scope,rows.slice(-4));
+  }
+  function observe(scope,id,words,responses,source){
+    if(!enabled()||privateTurn(words)||responses.some(row=>privateTurn(row.text)))return;
+    const rows=streams.get(scope)||[], cast=window.KkuljamCompanions.list;
+    rows.push({name:'나',text:trim(words,300)},...responses.map(row=>({
+      name:cast.find(p=>p.id===(row.from==='pal'?id:row.from))?.name||'주민',text:trim(row.text,150)
+    })));
+    // More local history is available for explicit recall than fits in a model
+    // prompt. Closing or forgetting clears this bounded, volatile room buffer.
+    streams.set(scope,rows.slice(-256));
+    if(source)sourceIds.set(scope,[...(sourceIds.get(scope)||[]),source].slice(-256));
+  }
+  async function generate(scope,id,text,opts={}){
+    if(!canSend(scope))return null;
+    const p=window.KkuljamCompanions?.list.find(r=>r.id===id);if(!p)return null;
+    const snapshot=epoch,choice=mode;
+    const previous=streams.get(scope)||[];
+    const allowedPeers=(opts.members||[id]).map(peer=>window.KkuljamCompanions?.list.find(r=>r.id===peer)?.name).filter(Boolean);
+    const strained=!!opts.strain||strain(text,previous.map(row=>({speaker:row.name,text:row.text})));
+    const scene={resident:p.name,voice:voices[id]+' 친구의 방금 말에 답해. 네 취미나 주변 풍경은 관련 있을 때만 말해.'+speechRules(id,strained),relationship:['처음 보는 사이','낯이 익는 사이','친한 이웃'][Math.min(2,opts.bond||0)],
+      world:publicWorld(id,opts.visit,text),channel:scope.startsWith('group/')?'주민 단체방':scope.startsWith('field/')?'마주 보고 하는 대화':'개인 DM',participants:allowedPeers,
+      history:previous.slice(-12).map(row=>({speaker:row.name,text:row.text})),player:trim(text,300)};
+    if(strained||choice==='device'&&opts.listen)scene.listen=true;
+    if(choice==='device'&&recallRequest(text))scene.reminder=recallEvidence(text,roomHistory(scope));
+    // Measured against the running gateway: with a "just listen" hint it returned nothing
+    // for every distress turn (0 of 9), and without the hint it made prop jokes. Waiting
+    // two seconds for nothing helps nobody, so the rule engine's quiet answer is used.
+    // The phone model reads scene.listen itself and keeps its turn.
+    if(strained&&choice!=='device'&&!opts.modelWhenStrained){lastResult='quiet';return {fallback:'quiet'};}
+    const ctl=new AbortController();running.set(scope,ctl);const timer=setTimeout(()=>ctl.abort(),choice==='device'?45000:14000);
+    try {
+      let data=null,available=false;
+      if(choice==='device'){
+        data=await phoneReply(scene,ctl.signal);available=!!data;
+      }else{
+        const res=await fetch(base()+routes+'reply',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:choice,scene}),signal:ctl.signal});
+        available=res.ok;if(available)data=await res.json();
+      }
+      let lines=data?safeLines(data,scene,id,strained):[];
+      if(snapshot!==epoch || mode!==choice || running.get(scope)!==ctl)return {cancelled:true};
+      if(Array.isArray(data?.bubbles)){
+        const check=foodReview(text,previous,data.bubbles.filter(s=>typeof s==='string').join(' '),opts.visit);
+        if(check){lastResult='object-grounded';return {lines:[check.text],provider:'object-grounded'};}
+      }
+      if(scene.reminder){
+        const query=anchors(text),support=anchors(scene.reminder).filter(w=>!overlaps([w],query)&&! /^(?:바꿀|바꾸|바꿨|정정|수정|취소|옮겨|옮겼|고쳐|교체|말했|꽂아|내가|그냥|아마|사실|이제|그랬|했어|놓았|넣었|꺼내)/.test(w));
+        if(!lines.length || !support.length || !overlaps(anchors(lines.join(' ')),support)){
+          lastResult='room-quote';
+          return {lines:['네가 아까 “'+scene.reminder+'”라고 했어.'],provider:'room-quote'};
+        }
+      }
+      if(!lines.length){lastResult=ctl.signal.aborted?'timeout':available?'filtered':'unavailable';return {fallback:lastResult};}
+      lastResult='generated';
+      return {lines,provider:choice};
+    }catch(_){if(snapshot!==epoch || mode!==choice || running.get(scope)!==ctl)return {cancelled:true};lastResult=ctl.signal.aborted?'timeout':'unavailable';return {fallback:lastResult};}
+    finally{clearTimeout(timer);if(running.get(scope)===ctl)running.delete(scope);}
+  }
+  async function capabilities(){
+    const native=phoneStatus()==='available'?['device']:[];
+    if(!base())return native;
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),2000);
+    try{
+      const res=await fetch(base()+routes+'status',{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:ctl.signal});
+      const d=res.ok?await res.json():null;
+      return native.concat(d?.version===1&&Array.isArray(d.modes)?d.modes.filter(m=>m==='cloud'||m==='local'&&localHost()):[]);
+    }catch(_){return native;}finally{clearTimeout(timer);}
+  }
+  function roomInfo(list,participants,sessionOnly=false){
+    const prefs=window.KkulKeepsakes?.policy?.();
+    const transmission=enabled()&&mode==='device'?'휴대폰에서 만들어요. '+(phone.modelName?.()?phone.modelName()+'. ':'')+'이 방의 최근 대화는 휴대폰 안에서만 처리해요.':!enabled()?'기본 답장을 써요. 모델 서버로 보내지 않아요.':mode==='local'
+      ?'이 컴퓨터의 모델이 답해요. 답장을 만들 때 이 방의 최근 대화와 주민의 마을 상황을 쓸 수 있어요.'
+      :'연결된 서버가 답해요. 답장을 만들 때 지금 보낸 말과 이 방의 최근 대화, 주민의 마을 상황을 보낼 수 있어요.';
+    const retention=!prefs?'이 기기의 설정을 확인할 수 없어요.':!prefs.chat?'꺼져 있어요. 새 대화는 보관함에 남기지 않아요.':
+      sessionOnly?'켜져 있어요. 지금은 기기 저장을 확인할 수 없어요.':'켜져 있어요. 새로 나눈 일반 대화를 이 기기에 보관해요.';
+    const fields=[
+      ['이 방의 주민',['나',...participants].join(', ')+'\n원문은 다른 주민의 대화창에 옮겨지지 않아요.'],
+      ['모델 전송',transmission],['대화 보관',retention],
+      ['방별 삭제','기억 설정에서 방을 골라 지워요. 삭제가 완료되면 이 기기의 대화창과 보관함에서 이전 원문을 다시 열 수 없어요.']
+    ];
+    const rows=document.createDocumentFragment();
+    for(const [name,value] of fields){
+      const term=document.createElement('dt'),detail=document.createElement('dd');
+      term.textContent=name;detail.textContent=value;rows.append(term,detail);
+    }
+    list.replaceChildren(rows);
+  }
+  function phoneSetup(parent,ready){
+    const pack=()=>{try{return phone?.packageStatus?.()||phoneStatus();}catch(_){return 'unavailable';}};
+    const state=pack();
+    if(!['downloadable','downloading','upgrade'].includes(state))return;
+    const button=document.createElement('button');
+    button.type='button';button.className='dm-text-link';parent.append(button);
+    const poll=()=>{
+      if(!button.isConnected)return;
+      const now=pack();
+      if(now==='available'||now==='ready'){
+        button.remove();if(ready)ready();return;
+      }
+      button.disabled=now==='downloading';
+      const progress=phone.progress();
+      if(button.disabled){button.textContent='휴대폰 대화 모델 받는 중 '+progress+'%';setTimeout(poll,1000);}
+      else button.textContent=progress?'다운로드 다시 시도, 저장 공간과 연결을 확인해 주세요':(now==='upgrade'?'한국어 대화 모델 업데이트 1.43GB':'휴대폰 대화 모델 받기 1.43GB');
+    };
+    button.onclick=()=>{phone.prepare();poll();};
+    poll();
+  }
+  function settings(parent){
+    const box=document.createElement('details'),title=document.createElement('summary'),target=document.createElement('div');
+    box.className='km-topics dialogue-options';title.textContent='주민 답장 방식';box.append(title,target);parent.append(box);
+    box.ontoggle=async()=>{
+      if(!box.open)return;
+      const token=++seq;target.textContent='연결할 수 있는 모델을 확인하는 중…';const choices=await capabilities();
+      if(!box.isConnected||!box.open||token!==seq)return;
+      target.replaceChildren();const note=document.createElement('p');note.className='km-muted';
+      note.textContent=phone&&choices.includes('device')?'휴대폰에서 생성하면 개인 DM과 단체 대화가 기기 안에서 이어져요.':choices.length?'선택한 뒤 보내는 말과 최근 대화, 주민의 마을 상황을 해당 모델에 전달해요. 밤 문자와 워치 기록은 기기에 남아요.':'이 환경에서는 기기 안의 기본 답장을 써요.';
+      target.append(note);const labels={device:'휴대폰에서 생성',offline:'기본 답장',local:'이 컴퓨터의 모델에 보내기',cloud:'연결된 서버에 보내기'};
+      const group='model-choice-'+seq;
+      for(const m of ['offline',...choices]){
+        const row=document.createElement('label'),input=document.createElement('input');row.className='km-switch';input.type='radio';input.name=group;input.value=m;
+        input.checked=(choices.includes(mode)?mode:'offline')===m;input.onchange=()=>{if(input.checked)select(m);};row.append(input,document.createTextNode(labels[m]));target.append(row);
+      }
+      phoneSetup(target,()=>{box.ontoggle();});
+      if(mode!=='offline'&&mode!=='device'&&!choices.includes(mode)){
+        const forget=document.createElement('button');forget.type='button';forget.className='km-link';forget.textContent='모델 연결 선택 해제';forget.onclick=()=>{reset();forget.remove();};target.append(forget);
+      }
+    };
+  }
+  if(typeof window.addEventListener==='function'){
+    window.addEventListener('storage',e=>{if(e.key===null||e.key===key){cancel();mode=e.key&&['local','cloud','offline','device'].includes(e.newValue)?e.newValue:phoneMode;}
+      else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
+    window.addEventListener('pagehide',()=>cancel());
+  }
+  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,generate,eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+}());

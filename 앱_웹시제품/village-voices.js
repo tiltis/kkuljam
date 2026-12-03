@@ -1,0 +1,271 @@
+/* Written for these residents. Only public scenery enters a neighbour exchange. */
+(() => {
+  'use strict';
+  const profiles = {
+    mugi: {interest:'잎 뒤와 흙의 물기', dislike:'새 잎을 꺾는 것', hobby:'바질 돌보기', voice:'발견한 순서대로 말하다가 자기 실수에 먼저 웃는다.', familiar:'화분을 조금 비켜 같이 들여다본다.', buddy:'dot', delight:'wave', tired:'breathe', gift:'mint', objects:['mint','flowers','greenhouse'], speed:14, answer:'어? 네 쪽에서 보니까 진짜네.'},
+    bami: {interest:'종이 접힌 자리', dislike:'읽는 글을 큰 소리로 끊는 것', hobby:'손편지 접기', voice:'한 박자 듣고 한 문장만, 목소리가 작다.', familiar:'말없이 옆자리를 비운다.', buddy:'podo', delight:'hide', tired:'nod', gift:'paper', objects:['mailbox','books','library'], speed:9, answer:'응. 잠깐만. 나도 그쪽에서 볼게.'},
+    nabi: {interest:'반죽에 난 발자국', dislike:'바삭한 끝을 먼저 떼어 가는 것', hobby:'쿠키 굽기', voice:'시치미를 떼고 짧게 딴청을 피운다.', familiar:'민망할수록 더 태연하게 장난친다.', buddy:'tori', delight:'laugh', tired:'huddle', gift:'cookie', objects:['oven','tray','kitchen','cookie'], speed:13, answer:'봤지. 방금 못 본 척한 거야.'},
+    dori: {interest:'물살이 갈라지는 곳', dislike:'종이배가 기울어 잠기는 것', hobby:'종이배 띄우기', voice:'먼저 말하고 나서 머릿속에 뜬 생각을 덧붙인다.', familiar:'옆 사람을 배의 선원으로 부른다.', buddy:'bibi', delight:'dancing', tired:'stretching', gift:'paper', objects:['pier','dock','rushes'], speed:17, answer:'아, 잠깐! 내가 거꾸로 보고 있었어.'},
+    tori: {interest:'갈색 알맹이와 둥근 윤곽', dislike:'모자 꼭지가 눌리는 것', hobby:'도토리 꼭지와 둥근 돌 비교하기', voice:'모자에 관한 한 제법 아는 척하다 슬쩍 물러선다.', familiar:'잘 고른 알 하나를 모자에서 꺼내 준다.', buddy:'nabi', delight:'laugh', tired:'turn', gift:'acorn', objects:['acorn','pebble','biscuit','cookie','cone'], speed:15, answer:'흥. 옆에서 보면 좀 다르게 생겼거든.'},
+    nunu: {interest:'몸에 딱 맞는 볕자리', dislike:'갑자기 당겨지는 담요', hobby:'구름 별명 짓기', voice:'짧고 느리다. 멈춘 뒤 엉뚱한 한마디를 붙인다.', familiar:'눕기 좋은 자리를 반 나눈다.', buddy:'sori', delight:'stretching', tired:'yawn', gift:'cocoa', objects:['bench','stump','chair','bed'], speed:8, answer:'나 보긴 봤어. 눈 반만 뜨고.'},
+    bibi: {interest:'돌의 평평한 밑면', dislike:'덜컹거리는 받침', hobby:'작은 선착장 손보기', voice:'짧게 말하고 손으로 한번 더 보여 준다.', familiar:'먼저 잡아 주고 나서 고개를 끄덕인다.', buddy:'dori', delight:'wave', tired:'breathe', gift:'pebble', objects:['pebble','pier','dock'], speed:14, answer:'응. 여기 서면 잘 보여.'},
+    dot: {interest:'물방울에 뒤집힌 풍경', dislike:'병 표면의 손자국', hobby:'반사된 풍경 찍기', voice:'남들이 못 보고 지나친 한 부분을 툭 짚는다.', familiar:'카메라 속 엉뚱한 구석을 먼저 보여 준다.', buddy:'mugi', delight:'photo', tired:'hide', gift:'petal', objects:['flowers','greenhouse','willow'], speed:11, answer:'옆으로 반 발만 와 봐. 아까랑 달라.'},
+    podo: {interest:'책 귀퉁이와 책갈피', dislike:'읽던 장을 잃어버리는 것', hobby:'문장과 비슷한 풍경 찾기', voice:'평소에는 과묵하고 책 얘기만 한 문장 더 보탠다.', familiar:'읽다 멈춘 데를 펼쳐 보여 준다.', buddy:'bami', delight:'reading', tired:'breathe', gift:'press', objects:['books','library','bench'], speed:10, answer:'기억해 둘 만한 장면이네.'},
+    sori: {interest:'찻물의 온도와 낮은 그늘', dislike:'뜨거운 첫 모금', hobby:'식는 차 곁에서 하늘 보기', voice:'느긋하게 말하고 스스로 마무리한다.', familiar:'기다릴 필요 없다고 먼저 말해 준다.', buddy:'nunu', delight:'tea', tired:'nod', gift:'tea', objects:['teapot','table','willow'], speed:6, answer:'나 이제 보인다. 조금 늦게 봤네.'}
+  };
+  const firstLook = {
+    mugi:['이쪽 잎만 끝이 말렸네.','흙이 묻었나 했는데 점이구나.','손 대면 간지러울 것 같아.'],
+    bami:['여기 살짝 접힌 자국 있어.','접어 둔 편지 귀퉁이 같아.','나 좀 더 보고 갈래.'],
+    nabi:['앞발로 꾹 찍으면 딱이겠는데.','모서리에 맛있는 데가 몰려 보여.','잠깐. 이건 내 몫처럼 생겼다.'],
+    dori:['여기 물길 하나 낼 수 있겠어!','배 맨 앞에 올리면… 아, 무거울까.','이쪽에서 보니까 뱃머리 같다.'],
+    nunu:['여기 기대면 편하겠다.','딱 내 이마 높이네.','음. 그늘이 내 쪽이야.'],
+    bibi:['밑이 조금 기울었어.','여긴 손에 딱 들어와.','이 면으로 두면 안 흔들려.'],
+    dot:['안쪽에 작은 빛 하나 있어.','갓 아래에서 보니까 색이 다르네.','이쪽 봐. 네 그림자도 들어왔다.'],
+    podo:['귀퉁이에 끼우면 표가 나겠어.','이거 보니까 읽다 접은 데가 떠올랐어.','잠깐, 여기 줄 하나가 예뻐.'],
+    sori:['햇볕 닿는 데와 손끝 느낌이 달라.','나는 이쪽 그늘이 좋네.','응. 그냥 좀 보고 있어.']
+  };
+  const preferences={
+    mugi:'새 잎 나는 거. 어제까지만 해도 아무것도 없던 자리에 뾰족, 하고 나와.',
+    bami:'편지지 접는 게 좋아. 손끝으로 꼭 눌러 주면 모서리가 딱 맞거든.',
+    nabi:'쿠키 가장자리. 다들 가운데부터 집어 가서 나 편해.',
+    dori:'종이배! 물살 갈라지는 데서 어느 쪽으로 갈지 보는 거.',
+    tori:'도토리 꼭지 모아. 한 알씩 옆에 두고 보면 모자가 다 달라.',
+    nunu:'볕 든 방석. 뒤집으면 반대쪽은 또 시원해.',
+    bibi:'밑이 납작한 조약돌. 네 개만 있어도 웬만한 건 고여.',
+    dot:'물이 유리병에 찰랑할 때. 거기 비친 풍경은 나보다 먼저 움직여.',
+    podo:'책을 읽다가 멈출 만한 문장. 그런 건 한 장 더 접어 두고 싶어.',
+    sori:'식은 차 한 모금. 천천히 마시면 찻잎 냄새가 늦게 올라와.'
+  };
+  for(const [id,p] of Object.entries(profiles))p.tasteLine=preferences[id];
+  // Answers when the player asks about the resident: "너 꽃 좋아해?", "어떤 꽃?",
+  // "돌 닦는 거 재밌어?", "나도 해 보고 싶다". Each like is [subject, yes, which one].
+  const asks={
+    mugi:{likes:[[/꽃|화분|식물|바질|잎|새싹|흙|박하/,'응. 꽃도 좋은데 나는 잎 뒷면을 더 오래 봐.','민들레. 잎이 톱니 모양이라 내 잎이랑 닮았거든.'],[/비|빗소리|흙냄새/,'응! 비 그치고 나는 흙냄새.','소나기. 짧게 오고 가는 거.']],
+      enjoy:[/화분|물\s*주|바질|잎|키우/,'응. 어제 없던 순이 오늘 보이면 그게 재밌어.'],join:'화분 하나 같이 들여다볼래? 흙 마른 쪽만 알려 줄게.',unsure:'음, 그건 잘 몰라. 나는 잎 쪽이 더 궁금해.'},
+    bami:{likes:[[/책|편지|종이|글|소설/,'응. 접힌 자리가 있는 거면 더.','얇은 편지지. 접으면 소리가 작게 나는 거.'],[/조용|비/,'응. 조용한 거.','빗소리. 귀를 한쪽만 내밀면 돼.']],
+      enjoy:[/편지|접|종이/,'응. 모서리가 딱 맞을 때.'],join:'종이 한 장 남겨 둘게.',unsure:'…잘 모르겠어. 나는 종이 쪽.'},
+    nabi:{likes:[[/쿠키|과자|빵|간식|단\s*거|디저트/,'당연함. 가장자리 바삭한 쪽.','버터 쿠키. 한쪽만 탄 거 말고 ㅋㅋ'],[/볕|햇볕|햇살|낮잠|이불/,'좋아하지. 볕 들던 자리가 막 그늘 될 때.','창가 방석. 오후 세 시쯤.']],
+      enjoy:[/쿠키|굽|반죽|과자/,'재밌지. 오븐 앞에서 기다리는 게 반은 해.'],join:'반죽 남으면 한 덩이 줄게. 발 도장은 네가 찍어.',unsure:'그건 내 담당 아님. 나는 과자 쪽.'},
+    dori:{likes:[[/배|종이배|물|바다|손수건|만두/,'좋지! 물살 갈라지는 데 보는 거.','종이배. 접는 선 하나 바꾸면 다른 배가 돼.']],
+      enjoy:[/종이배|배|접|손수건|띄우/,'완전! 제대로 뜨는 날엔 내가 선장이야.'],join:'오, 그럼 다음에 같이 띄우자. 너는 선원이야.',unsure:'음, 그건 잘 몰라! 나는 물 쪽이야.'},
+    tori:{likes:[[/도토리|모자|돌|빵|둥근|동그란|과자|쿠키/,'좋아하지. 둥근 건 일단 한 번 더 봐.','꼭지가 살짝 기운 도토리. 모자처럼 보여서.']],
+      enjoy:[/도토리|꼭지|모자|돌|비교|모으/,'재밌지. 꼭지 각도가 다 달라.'],join:'좋아. 잘생긴 거 하나 골라 두지.',unsure:'그건 심사해 본 적이 없네.'},
+    nunu:{likes:[[/잠|낮잠|베개|구름|볕|이불|코코아|우유|방석/,'응. 볕 반쯤 드는 데면 더.','코코아. 식기 전에 반은 꼭 마셔.']],
+      enjoy:[/구름|누워|낮잠|이름/,'응. 구름 이름 짓다 보면 잠이 와.'],join:'옆에 누워. 구름 하나 같이 보자아.',unsure:'으응… 그건 잘 몰라아.'},
+    bibi:{likes:[[/돌|조약돌|물가|물|바다|부두|주먹밥|보리차/,'응.','밑이 납작한 거. 안 흔들려.']],
+      enjoy:[/돌|닦|부두|선착장|조약돌/,'응. 평평한 면 나오면 손이 먼저 알아.'],join:'물가 오면 납작한 거 하나 골라 줄게.',unsure:'그건 잘 몰라.'},
+    dot:{likes:[[/물방울|유리|병|사진|꽃잎|꽃|비/,'응. 비친 거 보는 거.','병에 든 물. 뒤집힌 풍경이 보여.']],
+      enjoy:[/사진|찍|병|물방울|비친/,'응. 찍고 나서 구석에 뭐가 있었는지 보는 게 재밌어.'],join:'다음에 병 하나 같이 들여다보자.',unsure:'그건 잘 몰라. 나는 비친 것만 봐.'},
+    podo:{likes:[[/책|글|문장|소설|시|귤/,'좋아해. 오래 걸리는 거.','두 번 읽어도 다른 데서 멈추게 되는 책.']],
+      enjoy:[/책|읽|문장/,'응. 어디서 멈출지 모르는 게 재밌어.'],join:'그럼 내가 접어 둔 데부터 읽어 봐.',unsure:'그건 읽어 본 적이 없네.'},
+    sori:{likes:[[/차|홍차|녹차|보리차|그늘|하늘|산책|배/,'응. 조금 식은 거.','보리차. 식으면 구수한 게 늦게 올라와.']],
+      enjoy:[/차|하늘|그늘|산책/,'응. 식는 동안 하늘이 조금씩 바뀌어.'],join:'천천히 와. 잔 하나 더 둘게.',unsure:'음… 그건 잘 모르겠어.'}
+  };
+  for(const [id,p] of Object.entries(profiles))Object.assign(p,asks[id]);
+  const toriLooks={
+    food:['동그란 데부터 한 입 깨물면 반달이겠네.','모자 크기랑 재 보려다 말았어. 부스러기 묻을까 봐.','이쪽 꼭지는 내가 먹어도 되지?'],
+    stone:['내 모자 그림자인 줄 알았어.','가만 보니까 돌 쪽이 더 반듯하네.','얘는 굴러도 모자가 안 벗겨지겠다.'],
+    seed:['이 꼭지, 내 것보다 살짝 기울었네.','모자 가게 손님처럼 생겼다.','이 모양은 옆에서 봐야 해. 딱 이쪽.']
+  };
+  function objectKind(item) {
+    const hint=typeof item==='string'?item:[item?.id,item?.label].join(' ');
+    if(/biscuit|cookie|bread|빵|쿠키|과자|반죽/.test(hint))return 'food';
+    if(/pebble|rockGroup|조약돌|갈색 돌|둥근 돌|돌멩이/.test(hint))return 'stone';
+    if(/acorn|cone|도토리|솔방울|꼭지/.test(hint))return 'seed';
+    return '';
+  }
+  const seen=new Map();
+  function notice(id,item,opts={}) {
+    const p=profiles[id];if(!p||opts.distress||opts.quiet||!item)return null;
+    const kind=objectKind(item), key=typeof item==='string'?item:item.id||item.label;
+    const favorite=p.objects.some(o=>key?.includes(o));
+    if(id==='tori'?!kind:!favorite)return null;
+    const category=id==='tori'?kind:key,token=id+'/'+category,i=seen.get(token)||0;
+    seen.set(token,i+1);
+    const lines=id==='tori'?toriLooks[kind]:firstLook[id];
+    if(i%4===1)return {text:'',gesture:'ponder'};
+    return {text:lines[(i-Math.floor((i+2)/4))%lines.length],gesture:i%4===2?p.delight:'ponder'};
+  }
+  // Each exchange has a physical subject and an answer to the preceding line.
+  const scenes={
+    garden:[
+      ['저 꽃만 바깥길 보고 피었어.','누굴 기다리나?','지나가는 사람 얼굴을 제일 먼저 보겠네.'],
+      ['길에서 보니 화단 두 개가 한 줄 같아.','이쪽으로 오면 사이가 보여.','진짜네. 여기 샛길이 있었구나.']],
+    square:[
+      ['저 벤치, 반만 그늘이야.','볕 드는 쪽이 네 자리야?','지금은 그래. 조금 있으면 바뀌겠다.'],
+      ['나뭇잎 흔들릴 때마다 길에 점이 찍히네.','나 잠깐 밟아 봐도 돼?','벌써 네 발등 위로 갔어.']],
+    shore:[
+      ['물이 저 돌까지 왔다가 말았어.','젖은 선이 보이네.','좀 더 있으면 한 줄 더 생기려나.'],
+      ['여기 작은 자갈이 꼭 섬처럼 보여.','그럼 물살이 한 바퀴 도는 거야?','응. 방금 이쪽으로 돌아 나왔어.']],
+    lake:[
+      ['가지 끝이 물에 닿았어.','어디? 동그라미만 남았네.','다음에 닿는 건 같이 보자.'],
+      ['잔교 그림자가 길어 보여.','진짜 길이는 짧은데?','그림자만 건너편까지 가나 봐.']],
+    forest:[
+      ['저 그루터기에 고리가 몇 개야?','셋까지 세고 놓쳤어.','나도 거기서 헷갈렸어. 같은 데인가 봐.'],
+      ['솔잎 끝이 한쪽만 밝네.','볕 드는 쪽 말하는 거지?','응. 그쪽만 초록색이 연해.']],
+    cafe:[
+      ['잔 가장자리에 김이 동그랗게 앉았어.','손잡이 쪽은 벌써 말랐네.','내가 그쪽을 잡고 있었거든.'],
+      ['바깥 탁자에 빈 자리 있다.','안쪽으로 조금만 비켜 줘.','응. 여기서 길도 보여.']],
+    hill:[
+      ['아까 보던 구름이 좀 납작해졌어.','바람이 밀고 가네.','꼬리만 남은 거 봐.'],
+      ['저쪽 길이 언덕에서 다 보이네.','지금 우리가 온 길도?','응. 나무 뒤로 쏙 들어간 데.']],
+    homes:[
+      ['골목으로 들어오니까 발소리가 달라.','집 사이에서 한 번 더 들려.','아까 누가 쫓아오는 줄 알았어.'],
+      ['저 문이랑 이 문이 나란히 보이네.','아침이면 누가 먼저 나올까?','글쎄. 나는 늘 발자국만 봤어.']],
+    meadow:[
+      ['풀 끝이 전부 같은 쪽을 보고 있어.','우리 귀도 지금 그쪽으로 눕네.','바람이 한꺼번에 빗질하나 봐.'],
+      ['저 풀 사이에 가느다란 길 하나 더 있다.','걸어 온 쪽에서도 보였어?','아니. 여기 서니까 보여.']],
+    inside:[
+      ['창이랑 바닥이 같은 색이 됐어.','빛이 들어온 자리 말이지?','응. 내 발끝까지 닿았어.'],
+      ['창가 쪽이 한결 따뜻하네.','그럼 조금 더 있어도 되겠다.','그래. 볕이 옮겨갈 때까지만.']],
+    rain:[['처마에서 두 방울씩 떨어져.','방금 건 하나였어.','앗, 세는 사이에 하나 더 떨어졌네.']],
+    snow:[['지금 네 앞에 눈 한 송이 내려왔다.','내가 본 건 벌써 녹았어.','그럼 우리 다른 눈을 봤나 봐.']]
+  };
+  const after={
+    square:['그럼 난 그늘이 올 때까지 여기.','발을 떼면 또 바닥에 남지?'],
+    garden:['그럼 우리 먼저 봤겠네.','들어갈 땐 꽃잎 조심.'],
+    forest:['거기서 둘로 갈라진 선 맞지?','응. 손가락 대니까 그쪽도 어두워졌어.'],
+    cafe:['그럼 내가 잡으면 이쪽도 마를까.','여기선 지나가는 발부터 보이네.'],
+    shore:['여긴 아직 바싹 말랐어. 기다려 보자.','작은 섬 한 바퀴 다 돌았구나.'],
+    lake:['왔어. 이번엔 나도 봤어.','그러게. 발로는 못 따라가겠네.'],
+    hill:['그새 끝까지 풀렸어.','아, 굽어 들어가는 줄이 우리 쪽이구나.'],
+    homes:['우리 둘이서 넷처럼 걸어왔구나.','먼저 열리는 쪽이 볕도 먼저 들겠다.'],
+    meadow:['나 방금 귀를 다시 세웠는데.','돌아갈 땐 그리로 한 번 가 보자.'],
+    inside:['이젠 내 발 옆까지 왔네.','응. 그때 내 자리도 따라 옮길래.'],
+    rain:['귀로 세면 더 어렵네.','한 방울 더.'],snow:['이번 건 나도 봤어.','눈송이는 참 빠르네.']
+  };
+  // Longer scenes for the same places. Each array is spoken in turn, first line by whoever starts.
+  const moreScenes={
+    shore:[
+      ['방금 파도가 조개껍데기 하나를 두고 갔어.','어디? 아, 저 반짝이는 거.','주우려다 다시 놓았어. 물이 또 올 것 같아서.','그럼 같이 기다려 보자.'],
+      ['모래에 발자국이 두 줄이야.','한 줄은 내 거고, 한 줄은?','글쎄. 갈매기였나.','갈매기는 이렇게 가지런히 안 걸어.']],
+    square:[
+      ['우체통 앞에 낙엽 한 장이 붙어 있어.','편지처럼 보이네.','받는 사람 이름이 안 적혔어.','그럼 오늘은 아무한테나 가는 편지야.'],
+      ['광장 바닥 돌에 햇빛이 반만 닿았어.','반은 따뜻하고 반은 시원하겠다.','한가운데 서 볼까.','나는 따뜻한 쪽에 설래.']],
+    garden:[
+      ['저 노란 꽃이 오늘은 고개를 들었어.','어제는 숙이고 있었는데.','물을 마셔서 그런가 봐.','아니면 누가 말을 걸어서.'],
+      ['화단 끝에 벌 한 마리가 앉았어.','이쪽을 보는 것 같아.','그럼 조용히 지나가자.','숨도 조금만 쉬고.']],
+    cafe:[
+      ['오늘 차는 향이 일찍 올라오네.','뚜껑을 덜 닫았나 봐.','그래도 좋다. 지나가는 사람이 먼저 알겠어.','다음 손님이 컵 들고 서 있겠네.'],
+      ['창가 자리에 볕이 길게 누웠어.','앉으면 등이 따뜻하겠다.','한 시간쯤은 그대로 있겠는데.','차 식을 때까지만 있을까.']],
+    forest:[
+      ['솔방울 하나가 길 한가운데로 굴러왔어.','위에서 떨어졌나 봐.','줍기 전에 한번 올려다볼까.','나무는 모른 척하고 있네.'],
+      ['발밑에서 마른 가지 소리가 났어.','누가 따라오는 줄 알았네.','우리 둘이니까 소리도 두 개.','하나는 가지고, 하나는 내 놀란 소리.']],
+    lake:[
+      ['버드나무 그림자가 물에 길게 누웠어.','끝이 흔들리네.','바람이 아니라 물고기 같아.','그럼 인사해 줄까.'],
+      ['잔교 끝에 앉으면 물이 코앞이야.','손 담그면 차갑겠다.','담가 볼 거야?','구경만 할게.']],
+    meadow:[
+      ['민들레 홀씨가 반쯤 날아갔어.','누가 후 불었나 봐.','바람이 한 줄만 가져갔네.','나머지는 내일 가겠지.'],
+      ['들길 한쪽만 풀이 눌려 있네.','누가 자주 다니는 길인가 봐.','우리도 지금 거기 서 있어.','그럼 오늘부터 우리 길이야.']],
+    homes:[
+      ['저 집 굴뚝에서 연기가 가늘게 올라가.','점심 준비하나 봐.','우리 쪽은 아직 조용하다.','냄새가 여기까지 오면 알겠지.']],
+    hill:[
+      ['언덕 위에선 바람이 먼저 인사해.','풀이 다 한쪽으로 누웠네.','나는 눈 감고도 방향을 알겠어.','그럼 길잡이는 네가 맡아.']]
+  };
+  // What the two of them are doing right now. The first line belongs to the one doing it.
+  const actScenes={
+    watering:[
+      ['저 화분은 물을 천천히 마셔.','서두르면 흙 위로 흘러.','그래서 한 번에 조금씩 주는 거야.','나도 한 모금씩 마셔야겠다.'],
+      ['이 화분은 오늘 한쪽만 마셨네.','돌려 놓으면 다른 쪽도 마시겠다.','그럼 반 바퀴만 돌려 줘.','반 바퀴, 알겠어.'],
+      ['흙 색이 짙어지면 충분하다던데.','짙다는 게 어느 정도야?','손가락 한 마디쯤 젖었을 때.','그럼 지금이 딱 그때네.']],
+    reading:[
+      ['지금 읽는 데가 제일 조용한 장이야.','소리가 나는 장은 어떤 건데?','넘길 때 종이가 바삭하는 장.','그건 손이 먼저 알아.'],
+      ['이 장은 두 번 읽어야 해.','처음엔 뭐가 안 보여?','처음엔 글자만 보여.','두 번째에 바람 소리가 나지.'],
+      ['책갈피가 어디까지 왔나 봐야겠다.','어디쯤인데?','절반에서 조금 지났어.','그럼 오늘은 여기까지만 읽자.']],
+    tea:[
+      ['찻잔을 두 손으로 잡으면 더 따뜻해.','한 손으로 잡으면?','반만 따뜻해.','그럼 나도 두 손으로 할래.'],
+      ['차가 아직 뜨거워서 못 마시겠어.','식을 때까지 보고 있으면 되지.','김이 올라오는 걸 보는 것도 일이야.','그래서 서두르면 안 되는 거야.'],
+      ['한 모금만 마셨는데 벌써 따뜻해.','잔이 작아서 그래.','그럼 한 잔 더 따르면?','그땐 천천히 마셔야지.']],
+    fishing:[
+      ['낚싯줄이 아까부터 가만히 있어.','그게 기다리는 거야.','기다리는 동안 구름이나 세야지.','하나, 둘, 아, 놓쳤다.'],
+      ['저기 물이 동그랗게 퍼졌어.','물고기가 지나갔나?','아니면 잎이 떨어졌거나.','그럼 둘 다 기다려 보자.'],
+      ['오늘은 줄이 자꾸 오른쪽으로 가.','물이 그쪽으로 흐르나 봐.','그럼 나도 오른쪽으로 앉을게.','자리를 바꾸면 놓칠 수도 있어.']],
+    cooking:[
+      ['반죽 냄새가 여기까지 와.','한 입만 먹어 보면 안 돼?','구워지면 제일 먼저 줄게.','그럼 구워지는 동안 기다릴게.'],
+      ['반죽이 오늘 좀 질어.','밀가루 한 줌 더 넣어 봐.','이만큼?','응. 이제 손에 안 붙네.'],
+      ['오븐 앞에 있으면 시간이 안 가.','맛있어지는 시간은 원래 느려.','그래도 냄새는 먼저 오잖아.','그건 인정.']],
+    photo:[
+      ['이 각도에서 보면 다르게 찍혀.','어떻게 다른데?','구석에 있던 게 한가운데로 와.','다음엔 구석부터 찍어 봐야겠다.'],
+      ['병 속에 구름이 들어왔어.','찍기 전에 사라지겠다.','그럼 지금 찍을게.','찍었어. 반쯤은 구름이야.'],
+      ['사진엔 안 나오는 게 더 많아.','예를 들면?','바람 소리, 풀 냄새.','그래도 찍으면 기억은 나잖아.']],
+    rest:[
+      ['여기 앉으니까 눈이 저절로 감겨.','조금만 쉬었다 가자.','일어나면 몸이 가벼워질 거야.','일어나는 건 조금 이따가.'],
+      ['앉으니까 다리가 이제야 제 자리를 찾았어.','아까부터 서 있었어?','응. 서서 구름 세다가.','그럼 오늘 구름은 몇 개였어?'],
+      ['이 자리는 바람이 딱 한 줄기만 와.','그 한 줄기가 제일 좋지.','맞아. 많으면 오히려 추워.','그럼 우리 자리 바꾸지 말자.']],
+    stroll:[
+      ['오늘은 발이 저절로 이쪽으로 왔어.','길이 알아서 이어 주나 봐.','돌아갈 때는 다른 길로 가 보자.','좋아. 그럼 한 바퀴 돌아서.'],
+      ['걷다 보니 아까 지나간 데로 돌아왔어.','길이 원을 그렸나 봐.','그럼 한 바퀴 더 돌까.','응. 이번엔 반대쪽으로.'],
+      ['오늘 길이 평소보다 짧게 느껴져.','같이 걸어서 그런가.','그럼 조금 돌아서 가자.','돌아가는 길이 늘 더 좋더라.']]
+  };
+  const gestureClass={watering:'watering',reading:'reading',tea:'tea',fishing:'fishing',cooking:'cooking',photo:'photo',
+    nod:'rest',breathe:'rest',yawn:'rest',sleep:'rest',huddle:'rest',stretching:'rest',stroll:'stroll',ponder:'stroll'};
+  // A pair has several scripts so the same two do not repeat themselves. place is optional.
+  const pairScripts={
+    'dori/bibi':[
+      {place:'shore',lines:['저 돌 옆으로 배 들어가겠다!','이쪽은 얕아.','아, 그럼 선장님 여기서 내립니다.','부두는 저쪽이야.']},
+      {lines:['이 돌 위에 배를 세워 볼래.','밑이 기울었어. 잠깐만.','손으로 받치니까 서네.','역시 선장은 손이 필요해.']},
+      {lines:['오늘 물살은 오른쪽으로 가.','그럼 배도 오른쪽에 놓자.','아니, 일부러 왼쪽에 놓아 볼래!','그럼 내가 건져 올게.']},
+      {lines:['부두 끝에 돌 하나만 더 놓으면 돼.','그 돌은 평평해야 해.','찾았어. 이건 어때?','응. 이건 안 흔들려.']}],
+    'mugi/dot':[
+      {place:'garden',lines:['잎 끝에 물이 달렸는데 내려오질 않아.','그 안에 네 잎 두 장 다 들어갔어.','진짜? 나는 내 코밖에 안 보여.','네가 가까이 와서 그래.']},
+      {lines:['병에 물을 반만 채웠어.','반만 채우면 풍경도 반만 보여?','아니, 거꾸로 두 배로 보여.','그럼 잎도 두 배로 크겠다.']}],
+    'bami/podo':[
+      {place:'square',lines:['책갈피를 너무 깊이 끼웠네.','책을 닫으면 안 보일 것 같은데.','조금 꺼내 놨어. 이만큼.','응. 오늘 읽은 쪽이 보인다.']},
+      {lines:['오늘 책갈피는 두 장이야.','한 장은 내 거고, 한 장은?','네 쪽에 꽂아 둘게.','그럼 읽다가 만나겠네.']}],
+    'nabi/tori':[
+      {place:'square',lines:['네 모자챙 모양을 기억해 두려고.','어느 쪽? 이쪽이 제일 반듯한데.','쿠키 반죽에 찍어 놓게.','…그러면 멋있는 쪽으로 봐.']},
+      {lines:['쿠키 틀을 하나 더 만들었어.','모자 모양이야?','반은 모자, 반은 달.','그럼 반달 모자 쿠키네.']}],
+    'nunu/sori':[
+      {place:'hill',lines:['구름이 아까보다 통통해.','어느 쪽 구름?','내 머리 위. 이제 네 머리 위.','응. 이제 나도 봤어.']},
+      {lines:['오늘 구름은 이름이 안 떠올라.','그럼 이름 없이 보자.','그것도 괜찮네.','하늘이 비는 시간이야.']}],
+    'tori/bibi':[
+      {lines:['이 돌 둥글지 않아?','밑이 납작해서 굴러가진 않아.','모자랑 비교해 봤는데 모자가 더 둥글어.','그럼 이 돌은 바닥 담당이네.']}],
+    'mugi/podo':[
+      {lines:['책장 사이에 잎 한 장이 끼어 있었어.','내 화분에서 날아갔나 봐.','책갈피로 쓰면 되겠다.','그럼 이 장은 초록색 장이야.']}],
+    'nabi/dori':[
+      {lines:['쿠키를 배 모양으로 구워 볼까.','물에 띄우면 가라앉을걸.','먹어 버리면 안 가라앉아.','그건 맞네.']}],
+    'dot/sori':[
+      {lines:['찻물에 비친 하늘이 거꾸로 있어.','마시기 전에 한 번 더 봐야겠다.','식을 때까지 보고 있어도 돼.','응. 하늘도 같이 식겠지.']}],
+    'bami/nunu':[
+      {lines:['편지를 베개 옆에 두고 잤어.','꿈에 편지가 나왔어?','응. 내용은 기억이 안 나.','그래도 좋았겠다.']}]
+  };
+  const spent=new Map(), turnOf=new Map(), lastSpoken=new Map();
+  function hash(text){let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
+  function exchange(a,b,world,place,index,hint={}) {
+    const key=[a,b].sort().join('/'),indoors=place.startsWith('house:')||place==='home'||place==='cafe-room';
+    const names=pairScripts[key]?key:Object.keys(pairScripts).find(k=>k.split('/').includes(a)&&k.split('/').includes(b));
+    const groups={act:[],pair:[],place:[]};
+    const doer={[a]:gestureClass[hint.a],[b]:gestureClass[hint.b]};
+    for(const who of [a,b]){
+      const kind=doer[who];
+      if(kind&&actScenes[kind]&&!groups.act.some(c=>c.id.startsWith('act/'+kind+'/')))actScenes[kind].forEach((lines,i)=>groups.act.push({id:'act/'+kind+'/'+i,lines,first:who}));
+    }
+    for(const [i,s] of (names?pairScripts[names]:[]).entries()){
+      if(s.place&&s.place!==place)continue;
+      groups.pair.push({id:'pair/'+names+'/'+i,lines:s.lines,first:names.split('/')[0]});
+    }
+    const topic=indoors?'inside':place;
+    const wet=!indoors&&({'비':'rain','눈':'snow'}[world.weather]);
+    for(const [i,s] of (scenes[topic]||scenes.inside).entries())groups.place.push({id:'place/'+topic+'/'+i,lines:[...s,(after[topic]||after.inside)[i]],first:a});
+    for(const [i,s] of (moreScenes[topic]||[]).entries())groups.place.push({id:'more/'+topic+'/'+i,lines:s,first:a});
+    if(wet)for(const [i,s] of scenes[wet].entries())groups.place.push({id:'wet/'+wet+'/'+i,lines:[...s,after[wet][0]],first:a});
+    const used=spent.get(key)||new Set();
+    let order=['act','pair','place','pair','place'];
+    let n=turnOf.get(key)||0;
+    for(let tries=0;tries<2;tries++){
+      for(let k=0;k<order.length;k++){
+        const all=groups[order[(n+k)%order.length]].filter(c=>!used.has(c.id));
+        const stamp=performance.now(),quiet=all.filter(c=>!(stamp-(lastSpoken.get(c.id)||-1e9)<240000));
+        const bucket=quiet.length?quiet:all;
+        if(!bucket.length)continue;
+        const pick=bucket[hash(key+'/'+world.dayKey+'/'+n+'/'+Math.floor(Date.now()/60000))%bucket.length];
+        used.add(pick.id);spent.set(key,used);turnOf.set(key,n+k+1);lastSpoken.set(pick.id,stamp);
+        const second=pick.first===a?b:a;
+        return pick.lines.map((text,i)=>({id:i%2?second:pick.first,text}));
+      }
+      used.clear();
+    }
+    return (scenes.inside[0]).map((text,i)=>({id:i%2?b:a,text}));
+  }
+  window.KkulPublicVoices=Object.freeze({profiles,notice,exchange,objectKind,clear:()=>{seen.clear();spent.clear();turnOf.clear();lastSpoken.clear();}});
+})();

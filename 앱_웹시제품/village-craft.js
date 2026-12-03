@@ -1,0 +1,195 @@
+/* Pocket objects belong to the existing village save. The scene and the pocket use the same art. */
+(() => {
+  'use strict';
+  const goods={
+    cone:'솔방울',pebble:'물결무늬 돌',mint:'박하 잎',paper:'다 쓴 포장지',
+    moth:'달무늬 나방',beetle:'꽃무지',chime:'솔방울 풍경',tea:'박하차',weight:'돌 문진',press:'꽃갈피',
+    petal:'흩날린 꽃잎',melon:'참외',acorn:'도토리',cocoa:'카카오 조각',snowflower:'눈꽃송이',
+    juice:'참외 주스',biscuit:'도토리 비스킷',cacao:'따뜻한 코코아'
+  };
+  const flowers={daisy:'데이지',violet:'제비꽃',poppy:'개양귀비'};
+  const wraps={...goods,...flowers,cookie:'쿠키','paw-cookie':'앞발 쿠키'};
+  const insects=['moth','beetle'];
+  const wrappable=id=>Object.hasOwn(wraps,id)&&!insects.includes(id)&&id!=='paper';
+  const labels={...goods};
+  for(const id of Object.keys(wraps))if(wrappable(id))labels['parcel-'+id]=wraps[id]+' 꾸러미';
+  const recipes={
+    chime:{needs:['cone','pebble'],verb:'실에 매달기',at:'bench'},weight:{needs:['pebble','paper'],verb:'문진 싸기',at:'bench'},
+    press:{needs:['daisy','paper'],verb:'꽃갈피 누르기',at:'bench'},juice:{needs:['melon'],at:'kitchen'},biscuit:{needs:['acorn'],at:'kitchen'},cacao:{needs:['cocoa'],at:'kitchen'},tea:{needs:['mint'],verb:'박하차 우리기',at:'kitchen'}
+  };
+  const facilities={
+    market:{label:'느티나무 교환 수레',place:'square',x:141,y:45,start:9,end:18},
+    bench:{label:'솔숲 작업대',place:'forest',x:90,y:60,start:0,end:24},
+    library:{label:'버드나무 책방',place:'lake',x:71,y:48,start:10,end:19},
+    florist:{label:'온실 꽃가게',place:'garden',x:20,y:38,start:8,end:18},
+    tailor:{label:'찻집 옆 옷수선집',place:'cafe',x:109,y:72,start:10,end:19},
+    kitchen:{label:'찻집 조리대',place:'cafe',x:67,y:54,start:8,end:20}
+  };
+  const sites={
+    cone:{place:'forest',x:76,y:139},pebble:{place:'shore',x:55,y:193},
+    mint:{place:'garden',x:76,y:87},beetle:{place:'garden',x:62,y:70},moth:{place:'hill',x:83,y:74}
+  };
+  const seasons={'봄':'petal','여름':'melon','가을':'acorn','겨울':'snowflower'};
+  function gathering(world){const id=seasons[world.season];return id?{...sites,[id]:{place:'garden',x:93,y:102}}:sites;}
+  const edible=['cookie','paw-cookie','tea','mint','melon','juice','biscuit','cacao','cocoa'];
+  const pages=[
+    ['연못가에서 만난 것들','조약돌을 물에 적셔 보았다. 마른 돌에서는 안 보이던 흰 줄이 손바닥에 섬처럼 떠올랐다.'],
+    ['작업대 옆 낙서','풍경을 달 때는 솔방울과 돌 사이를 조금 띄운다. 그래야 바람이 불 때마다 다른 데를 톡 친다.'],
+    ['찻집의 접힌 종이','박하 잎은 손가락으로 살짝만 구긴다. 주전자가 식을 때까지 손에 향이 남았다.']
+  ];
+  const patterns={
+    cone:['..xx...','.xocx..','xococx.','xcococx','.xcocx.','..xox..','...x...'],
+    pebble:['.......','..xxx..','.xoocx.','xooccox','xccooox','.xxxxx.'],
+    mint:['...xx..','.xxcocx','xcocox.','.xxox..','...x...','..x....'],
+    beetle:['..x.x..','...x...','.xoocx.','xoxocox','.xocox.','x.x.x.x'],
+    moth:['x....x.','xcxxocx','xocxocx','.cxxx..','.xo.ox.','..x.x..'],
+    paper:['..xxxx.','.xcccxx','xoooocx','xcccocx','.xxxxx.'],
+    chime:['..xxx..','...x...','..x.x..','.xo.ox.','.co.ox.','..x.x..'],
+    weight:['.......','..xxx..','.xcccx.','xocoocx','xxxxxxx'],
+    tea:['...x...','..x....','.xxxx..','.xocxx.','.xoc.x.','..xxx..'],
+    press:['..xxx..','.xcoox.','.xocox.','.xooox.','.xoxox.','..x.x..'],
+    petal:['..xx...','.xcox..','.xoocx.','..xocx.','...xx..'],melon:['..xx...','.xccx..','xococx.','xococx.','.xxxx..'],
+    acorn:['..x....','.xxxx..','xcccxx.','.xoox..','..xx...'],cocoa:['.......','.xxxx..','xcocox.','xococx.','.xxxx..'],
+    snowflower:['x..x..x','.x.x.x.','..xxx..','xxxxxxx','..xxx..','.x.x.x.','x..x..x'],
+    parcel:['..x.x..','.xxcxx.','xocccox','xocccox','xxxxxxx']
+  };
+  const colors={mint:['#485d43','#719857','#b2c77c'],beetle:['#413d32','#697c50','#c5ac66'],
+    moth:['#66566c','#bf9da4','#f3dcad'],tea:['#664b3e','#a99267','#d8be85'],paper:['#795d43','#caad7c','#edd5aa']};
+  function drawItem(ctx,id,x,y,scale=1){
+    const key=id.startsWith('parcel-')?'parcel':({juice:'tea',biscuit:'cocoa',cacao:'tea'}[id]||id), pixels=patterns[key]||patterns.press;
+    const [outline,body,light]=({petal:['#9a6d75','#c09699','#f0c9bb'],snowflower:['#78969c','#c1d4cb','#f0eddd'],melon:['#76824d','#bdac5e','#e9cd83']}[key]||colors[key])||['#615143','#ab8359','#d0b27e'];
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    pixels.forEach((row,j)=>[...row].forEach((v,i)=>{if(v!=='.'){ctx.fillStyle=v==='x'?outline:v==='o'?body:light;ctx.fillRect(x+i*scale,y+j*scale,scale,scale);}}));
+    ctx.restore();
+  }
+  function icon(id){
+    const c=document.createElement('canvas');c.width=28;c.height=28;c.style.cssText='width:28px;height:28px;image-rendering:pixelated;vertical-align:middle;margin-inline-end:6px';
+    c.setAttribute('aria-hidden','true');drawItem(c.getContext('2d'),id,3,3,3);return c;
+  }
+  function restore(s){
+    const placed=Array.isArray(s?.placed)?s.placed.filter(p=>displayable(p?.id)&&Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>{
+      const area=p.area==='garden'?'garden':'home';
+      return {id:p.id,area,...placementPoint(area,p.x,p.y)};
+    }):[];
+    const book=Number.isInteger(s?.book)&&s.book>=0&&s.book<pages.length?s.book:-1;
+    return {placed,book};
+  }
+  const displayable=id=>['chime','weight','press','cone','pebble','tea'].includes(id);
+  function placementPoint(area,x,y){
+    if(area==='garden'){
+      const px=Math.max(3,Math.min(188,x)),py=Math.max(8,Math.min(251,y));
+      return KkulIsland.passable(area,px,py)?{x:px,y:py}:KkulIsland.stand(area,px,py);
+    }
+    return {x:Math.max(14,Math.min(178,x)),y:Math.max(73,Math.min(103,y))};
+  }
+  function facilityPoint(id,extended){
+    const v=facilities[id];if(!v||!extended)return v;
+    const f=KkulIsland.features(v.place).find(p=>p.id==='facility-'+id);
+    return f?{...v,x:Math.round(f.x+f.width/2),y:Math.round(f.y+f.height*.7)}:v;
+  }
+  function props(place,world,opt={}){
+    const rows=[];
+    for(const [id,v] of Object.entries(gathering(world)))if(v.place===place&&!opt.gathered?.has('find-'+id))rows.push({id,x:v.x-3,y:v.y-4});
+    if(place==='home'||place==='garden')for(const v of (opt.craft?.placed||[]).filter(item=>(item.area||'home')===place))rows.push({id:v.id,x:Math.round(v.x)-3,y:Math.round(v.y)-6});
+    return rows.map(({id,x,y})=>({x,y,width:8,height:8,depth:y+6,paint:ctx=>drawItem(ctx,id,x,y)}));
+  }
+  function paint(ctx,place){
+    const stamp=window.KkulVillageArt?.stamp;if(!stamp)return;
+    if(place==='lake')stamp(ctx,'books',61,37,19,16);
+    if(place==='forest'){stamp(ctx,'table',78,51,27,18);drawItem(ctx,'cone',86,51);}
+    if(place==='cafe'){stamp(ctx,'tray',59,49,19,9);stamp(ctx,'wardrobe',102,55,17,23);}
+  }
+  function spots(place,world,extended=true){
+    const list=[];
+    for(const id of Object.keys(facilities)){const v=facilityPoint(id,extended);if(v.place===place)list.push({id:'craft-'+id,label:v.label,x:v.x,y:v.y,kind:'object',action:'craft',craft:id});}
+    for(const [id,v] of Object.entries(gathering(world)))if(v.place===place)list.push({id:'find-'+id,label:goods[id],x:v.x,y:v.y,kind:'object',action:'craft',craft:id});
+    return list;
+  }
+  const has=(bag,needs)=>needs.every((id,i)=>bag.filter(s=>s===id).length>=needs.slice(0,i+1).filter(s=>s===id).length);
+  function exchange(room,needs,adds){
+    if(!has(room.bag,needs))return false;
+    for(const id of needs)room.bag.splice(room.bag.indexOf(id),1);room.bag.push(...adds);return true;
+  }
+  const openAt=(f,w)=>w.hour>=f.start&&w.hour<f.end;
+  function open(id,api,flash='',bookPage=0){
+    const name=facilities[id]?.label||goods[id]||(id==='archive'?'마을 수첩':'내 집에 놓기');
+    const panel=api.subpage('craft',name,'bag');
+    const text=(what,cls='vv-guide')=>{const p=document.createElement('p');p.className=cls;p.textContent=what;panel.append(p);return p;};
+    const btn=(key,label,fn,available=true)=>{const b=api.button('craft-'+key,label,fn,'vv-list-button');b.disabled=!available;panel.append(b);return b;};
+    const tell=message=>{const p=text(message,'vv-memory-voice');p.setAttribute('role','status');};
+    const world=api.world(),room=api.room();
+    function act(label,change){const r=api.change(change);open(id,api,r?label:'주머니에서 재료를 다시 확인해 주세요.',bookPage);}
+    function recipe(kind){
+      const r=recipes[kind];const b=btn(kind,goods[kind]+': '+r.needs.map(k=>goods[k]||flowers[k]).join(' + '),()=>act('주머니에 '+goods[kind]+' 한 개를 담았어요.',s=>exchange(s,r.needs,[kind])),has(room.bag,r.needs));b.prepend(icon(kind));
+    }
+    const point=facilityPoint(id,true)||gathering(world)[id];
+    if(point){
+      const picture=document.createElement('canvas');picture.width=96;picture.height=45;
+      picture.style.cssText='display:block;width:100%;height:auto;max-height:120px;object-fit:cover;image-rendering:pixelated;margin-bottom:12px';picture.setAttribute('aria-hidden','true');
+      const scene=document.createElement('canvas');scene.width=192;scene.height=112;api.preview(scene,point.place);
+      picture.getContext('2d').drawImage(scene,Math.max(0,Math.min(96,point.x-48)),Math.max(0,Math.min(scene.height-45,point.y-28)),96,45,0,0,96,45);panel.append(picture);
+    }
+    if(flash)tell(flash);
+    if(gathering(world)[id]){
+      panel.prepend(icon(id));text(insects.includes(id)?'잎 끝에 잠깐 내려앉았어요.':'발치에 손이 닿는 곳이에요.');
+      btn('collect',insects.includes(id)?'살며시 채집하기':'주머니에 담기',()=>{api.change(r=>{r.bag.push(id);return true;});api.finish('주머니에 '+goods[id]+' 한 개를 담았어요.');});
+      btn('leave','그대로 두기',()=>api.finish(''));return;
+    }
+    if(id==='archive'){
+      for(const [key,f] of Object.entries(facilities))text(f.label+', '+window.KkulWorld.places[f.place]+', '+(key==='bench'?'언제나':f.start+'시부터 '+f.end+'시까지'));
+      btn('excerpt',pages[bookPage][0],()=>open('archive',api,pages[bookPage][1],(bookPage+1)%pages.length));
+      for(const [key,r] of Object.entries(recipes))text(goods[key]+': '+r.needs.map(k=>goods[k]||flowers[k]).join(' + '));
+      return;
+    }
+    const f=facilities[id],openNow=id==='bench'||openAt(f,world);
+    if(!openNow){text(f.start+'시부터 '+f.end+'시까지 문을 열어요.');btn('closed-book','처마에 놓인 마을 수첩',()=>open('archive',api));}
+    if(id==='library'){
+      if(room.craft.book>=0){const ix=room.craft.book;text(pages[ix][0]);text(pages[ix][1]);btn('return','책 반납함에 넣기',()=>act('책을 반납함에 넣었어요.',s=>{s.craft.book=-1;return true;}));}
+      else if(openNow)pages.forEach(([title],ix)=>btn('borrow-'+ix,title+' 빌리기',()=>act('책장을 펼쳤어요.',s=>{s.craft.book=ix;return true;})));
+      return;
+    }
+    if(!openNow)return;
+    if(id==='tailor'){btn('change','거울 앞에서 갈아입기',api.wardrobe);return;}
+    if(id==='florist'){
+      btn('sample','오늘의 꽃 한 송이 받기',()=>act('데이지 한 송이를 종이에 말아 주었어요.',s=>exchange(s,[],['daisy'])));
+      btn('garden','옆 화단에 심기',api.garden);return;
+    }
+    if(id==='market'){
+      btn('paper','남는 포장지 한 장 가져가기',()=>act('접어 둔 종이 한 장을 챙겼어요.',s=>exchange(s,[],['paper'])));
+      if(world.season==='겨울')btn('cocoa','눈꽃송이를 카카오 조각과 바꾸기',()=>act('카카오 향이 종이 밖으로 새어 나와요.',s=>exchange(s,['snowflower'],['cocoa'])),has(room.bag,['snowflower']));
+      btn('trade','조약돌 한 개를 박하 잎으로 바꾸기',()=>act('박하 잎을 건네받았어요.',s=>exchange(s,['pebble'],['mint'])),has(room.bag,['pebble']));
+    }else for(const key of Object.keys(recipes))if(recipes[key].at===id)recipe(key);
+  }
+  function placement(id,api,index=-1,area='home'){
+    if(index>=0)area=api.room().craft.placed[index].area||'home';
+    const panel=api.subpage('craft',area==='garden'?'정원에 놓기':'내 집에 놓기','bag'),c=document.createElement('canvas');
+    c.width=192;c.height=area==='garden'?256:112;c.tabIndex=0;c.setAttribute('aria-label',(area==='garden'?'정원':'집 안')+'에 놓을 자리. 방향키로 옮길 수 있어요.');c.className='vv-preview';c.style.cssText='touch-action:none;max-width:100%;width:100%;image-rendering:pixelated';
+    let x=index>=0?api.room().craft.placed[index].x:96,y=index>=0?api.room().craft.placed[index].y:90;
+    const base=document.createElement('canvas');base.width=c.width;base.height=c.height;api.previewPlacement(base,area,index);
+    ({x,y}=placementPoint(area,x,y));
+    const draw=()=>{const brush=c.getContext('2d');brush.clearRect(0,0,c.width,c.height);brush.drawImage(base,0,0);drawItem(brush,id,x-3,y-6);};draw();
+    function set(nx,ny){({x,y}=placementPoint(area,Math.round(nx),Math.round(ny)));draw();}
+    function move(e){const b=c.getBoundingClientRect();set((e.clientX-b.left)*192/b.width,(e.clientY-b.top)*c.height/b.height);}
+    c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e);};c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))move(e);};
+    c.onkeydown=e=>{const delta={ArrowUp:[0,-2],ArrowDown:[0,2],ArrowLeft:[-2,0],ArrowRight:[2,0]}[e.key];if(delta){e.preventDefault();set(x+delta[0],y+delta[1]);}};
+    const save=api.button('craft-place','이 자리에 놓기',()=>{const ok=api.change(s=>{if(index>=0){if(s.craft.placed[index]?.id!==id)return false;s.craft.placed[index]={id,x,y,area};}else{if(!exchange(s,[id],[]))return false;s.craft.placed.push({id,x,y,area});}return true;});if(ok)api.finish('');else api.bag();},'vv-soft');
+    panel.append(c,save);
+  }
+  function pocket(row,id,api){
+    if(labels[id])row.prepend(icon(id));
+    const push=(key,label,fn)=>row.append(api.button('craft-'+key+'-'+id,label,fn,'vv-chip'));
+    if(wrappable(id)&&api.room().bag.includes('paper'))push('wrap','포장',()=>{api.change(s=>exchange(s,[id,'paper'],['parcel-'+id]));api.bag();});
+    if(id.startsWith('parcel-'))push('unwrap','풀기',()=>{api.change(s=>exchange(s,[id],[id.slice(7),'paper']));api.bag();});
+    if(displayable(id)){push('place','집에 놓기',()=>placement(id,api));push('garden','정원에 놓기',()=>placement(id,api,-1,'garden'));}
+    if(insects.includes(id)||edible.includes(id))push('use',insects.includes(id)?'놓아주기':id==='tea'?'마시기':'맛보기',()=>{
+      if(api.change(s=>exchange(s,[id],[])))api.finish(insects.includes(id)?'펼친 손에서 날아올랐어요.':id==='tea'?'잔에서 박하 향이 올라와요.':'한입 베어 물었어요.');});
+  }
+  function bagFooter(list,api){
+    list.append(api.button('craft-archive','마을 수첩',()=>open('archive',api),'vv-list-button'));
+    const state=api.room().craft;
+    if(state.book>=0)list.append(api.button('craft-read',pages[state.book][0]+' 펼치기',()=>open('archive',api,pages[state.book][1]),'vv-list-button'));
+    state.placed.forEach((p,i)=>{list.append(api.button('craft-move-'+i,(p.area==='garden'?'정원의 ':'집의 ')+goods[p.id]+' 옮기기',()=>placement(p.id,api,i),'vv-list-button'),
+      api.button('craft-reclaim-'+i,goods[p.id]+' 거두기',()=>{api.change(s=>{if(s.craft.placed[i]?.id!==p.id)return false;s.craft.placed.splice(i,1);s.bag.push(p.id);return true;});api.bag();},'vv-chip'));});
+  }
+  window.KkulVillageCraft=Object.freeze({labels,restore,props,paint,drawItem,spots,pocket,bagFooter,open});
+})();

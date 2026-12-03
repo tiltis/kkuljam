@@ -1,0 +1,109 @@
+"""Bake 64-pixel village sprites and the identical exportable local-file assets.
+Run with Python and Pillow whenever the object, terrain or interior masters change.
+The first six rows preserve the 4-column master ordering used by village-art.js.
+"""
+import base64
+import json
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageFilter
+
+HERE = Path(__file__).resolve().parent
+SIZE = 64
+OUTDOORS = ('cottage', 'teashop', 'oak', 'fir', 'cart', 'glasshouse', 'bridge', 'shed', 'bench', 'mail', 'bush', 'stone')
+INDOORS = ('window', 'books', 'oven', 'bed', 'wardrobe', 'sink', 'chair', 'table', 'rug', 'light', 'tray', 'fern')
+LEAVES = ('cottage', 'oak', 'fir', 'bush')
+TEXTILES = ('chair', 'rug', 'light', 'bed')
+COLORS = {'sage': (124, 148, 124), 'clay': (181, 121, 96), 'lake': (104, 148, 157),
+          'plum': (156, 127, 153), 'berry': (166, 115, 135), 'sky': (108, 149, 173)}
+
+# Props meet the residents at a common pixel pitch. Repaint the original
+# silhouettes in four material ramps; do this once, never on a walking frame.
+MATERIALS = (
+    '555149 685950 836952 a78160 c6a17b ddc39a f1deba '
+    '6e5149 946c53 b58364 cb9573 e4b18a '
+    '515f55 68735c 83906d a1a47d bbb78c d6cba2 '
+    '6c7774 899894 a7b3a8 cbd2bc e1e2cc '
+    '785d63 927579 af8884 cfa19a e0bbb0'
+).split()
+
+
+def field_sprite(tile, name):
+    side = 32 if name in ('oak', 'fir', 'bush', 'stone') else 48
+    alpha = tile.getchannel('A').resize((side, side), Image.Resampling.BOX).point(
+        lambda a: 255 if a >= 125 else 0)
+    # Fill the transparent margin before filtering so it cannot tint the edges.
+    color = Image.new('RGB', tile.size, '#837a64')
+    color.paste(tile, mask=tile.getchannel('A'))
+    color = color.filter(ImageFilter.MedianFilter(5)).resize((side, side), Image.Resampling.BOX)
+    palette = Image.new('P', (1, 1))
+    swatches = [bytes.fromhex(h) for h in MATERIALS]
+    palette.putpalette(b''.join(swatches + [swatches[0]] * (256 - len(swatches))))
+    color = color.quantize(palette=palette, dither=Image.Dither.NONE).convert('RGBA')
+    # A single shaded edge anchors each mass. Keep the sunlit top/left planes.
+    shade = Image.new('L', alpha.size)
+    shade.paste(alpha, (-1, -1))
+    rim = ImageChops.subtract(alpha, shade)
+    color.paste('#685c51', (0, 0, side, side), rim)
+    color.putalpha(alpha)
+    return color.resize((SIZE, SIZE), Image.Resampling.NEAREST)
+
+
+def tinted(source, name, color=None, winter=False):
+    result = source.copy()
+    pixels = result.load()
+    for y in range(result.height):
+        for x in range(result.width):
+            r, g, b, alpha = pixels[x, y]
+            if not alpha:
+                continue
+            if color:
+                fabric = (name == 'rug' or name == 'chair' and r > g * 1.12 and g > b and r > 95
+                          or name == 'bed' and g > r * .96 and g > b * 1.03
+                          or name == 'light' and r > 145 and g > 110)
+                if not fabric:
+                    continue
+                offset = (r * .28 + g * .58 + b * .14 - 139) * .84
+                rgb = [ch + offset for ch in color]
+            elif g > r * .85 and g > b * 1.10 and abs(g - r) < 40:
+                rgb = ((r * .70 + 52, g * .76 + 50, b * .70 + 65) if winter
+                       else (r * .79 + 62, g * .77 + 22, b * .74 + 13))
+            else:
+                continue
+            pixels[x, y] = tuple(min(255, max(0, round(ch))) for ch in rgb) + (alpha,)
+    return result
+
+
+def bake():
+    masters = {}
+    atlas = Image.new('RGBA', (4 * SIZE, 14 * SIZE))
+
+    def put(tile, col, row, outdoor=None):
+        sprite = field_sprite(tile, outdoor) if outdoor else tile.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+        atlas.paste(sprite, (col * SIZE, row * SIZE))
+
+    for page, names, start in [('objects', OUTDOORS, 0), ('interior', INDOORS, 3)]:
+        with Image.open(HERE / f'village-{page}.png') as original:
+            original = original.convert('RGBA')
+            for i, name in enumerate(names):
+                x, y = i % 4 * 96, i // 4 * 96
+                masters[name] = original.crop((x, y, x + 96, y + 96))
+                put(masters[name], i % 4, start + i // 4, name if page == 'objects' else None)
+    for row, winter in [(6, False), (7, True)]:
+        for col, name in enumerate(LEAVES):
+            put(tinted(masters[name], name, winter=winter), col, row, name)
+    for row, color in enumerate(COLORS.values(), 8):
+        for col, name in enumerate(TEXTILES):
+            put(tinted(masters[name], name, color), col, row)
+    atlas.save(HERE / 'village-palettes.png', optimize=True)
+    sources = {}
+    for key in ['village-land', 'village-palettes']:
+        data = (HERE / (key + '.png')).read_bytes()
+        sources[key] = 'data:image/png;base64,' + base64.b64encode(data).decode('ascii')
+    (HERE / 'village-local.js').write_text(
+        '/* Generated by bake_atlas.py for direct file-based previews. */\n'
+        + 'window.KkulLocalVillageImages=' + json.dumps(sources, separators=(',', ':')) + ';\n', encoding='ascii')
+
+
+if __name__ == '__main__':
+    bake()

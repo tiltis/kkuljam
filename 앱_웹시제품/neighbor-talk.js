@@ -1,0 +1,577 @@
+/* A private conversation and a shared sighting have different audiences.
+   Only a catalogue object can become a shared sighting. Raw field lines stay in the open chat. */
+(() => {
+  'use strict';
+  const spaces=text=>String(text||'').normalize('NFC').trim();
+  const subject=(word,a,b)=>word+((word.charCodeAt(word.length-1)-44032)%28?a:b);
+  const nameRequest=/별명|애칭|뭐라고\s*부르|뭐로\s*부르/;
+  const tasteRequest=/(?:내가|나는|난|내)\s*.{0,18}(?:취향|좋아한다고|좋아했|좋아하(?:지|더라))|내\s*취향/;
+  const asking=/[?？]|뭐였|뭐더라|뭐랬|뭐라고\s*했|기억나|기억해\s*[?？]|뭔지|다시\s*말해/;
+  const clarify=/아니|정정|말고|아니라|아니고|그\s*뜻|사실은/;
+  const entrust=/기억해\s*(?:줘|둬|줄래)|기억해놔|기억해두|기억해\s*$/;
+  const distress=/속상|힘들|지쳤|지쳐|걱정|불안|우울|짜증|자책|죽고|자해|못\s*자|잠이?\s*안|응급실|입원|수술|쓰러지(?:셔|셨|졌)|중환자|돌아가셨|세상을?\s*떠|사망|장례|해고|잘렸|실직|암(?:이래|이라|이야)|교통사고|이혼|절교|헤어졌/;
+  function statement(text, known=[]) {
+    const t=spaces(text);
+    if(!t || /(?:친구|동생|선배|후배|교수님)(?:의|은|가|이)?\s*(?:별명|이름|취향)|좋아하지\s*않|싫어|안\s*좋아|별로|부르지\s*마|기억하지/.test(t))return null;
+    const corrected=clarify.test(t);
+    let tail=t.split(/(?:말고|아니라|아니고|정확히는|정정하면)/).at(-1).trim();
+    tail=tail.replace(/[,!.]?\s*기억해.*$/,'').trim().replace(/[.!,~]+$/,'');
+    if(asking.test(tail))return null;
+    const value='([가-힣a-zA-Z0-9][가-힣a-zA-Z0-9·-]{0,13}?)';
+    const nick=tail.match(new RegExp('(?:내\\s*(?:별명|애칭|이름)(?:은|는|이|가)?\\s*)'+value+'(?:이야|야|이라고|라고|로|으로|입니다|이에요|예요)$')) ||
+      tail.match(new RegExp('(?:^|\\s)'+value+'(?:이라고|라고|으로|로)\\s*불러(?:줘|줄래|도\\s*돼|달라|주면)'));
+    if(nick)return {kind:'nickname',value:nick[1],corrected};
+    const taste=tail.match(/(?:^|나는\s*|난\s+|내가\s+|취향은\s+)([가-힣a-zA-Z]{1,12}(?:\s+[가-힣a-zA-Z]{1,9})?)(?:을|를|이|가)\s*(?:더\s*|제일\s*)?(?:좋아해|좋아하지|좋더라|좋아|좋아한다)(?:요|고)?$/);
+    if(taste)return {kind:'taste',value:taste[1].replace(/^(?:나는|내가|나는?\s|난\s)\s*/,''),corrected};
+    if(corrected && tail!==t){
+      const old=t.split(/말고|아니라|아니고/)[0].trim();
+      const prior=known.find(f=>f.value&&old.endsWith(f.value));
+      const bare=tail.match(/^([가-힣a-zA-Z0-9]{1,15}?)(?:이야|야|이라고|라고|이에요|예요)$/);
+      if(bare&&prior)return {kind:prior.kind,value:bare[1],corrected:true};
+    }
+    return null;
+  }
+  function facts(history){
+    const latest={};
+    for(const m of history||[]){
+      if(m.from!=='me')continue;
+      const f=statement(m.text,Object.values(latest));
+      if(f)latest[f.kind]={...f,ref:m.id,at:m.at};
+    }
+    return latest;
+  }
+  function factReply(id,text,history,source){
+    const latest=facts(history),book=window.KkulKeepsakes;
+    const stored=book?.policy().personal?book.items(id).filter(i=>i.kind==='topic'&&i.value):[];
+    const asked=asking.test(text);
+    const askingForOther=/(?:너|네|니|친구|동생|선배|후배|교수님)(?:의|가|는)?\s*(?:별명|애칭|이름|취향)/.test(text);
+    const kind=askingForOther?'':nameRequest.test(text)?'nickname':tasteRequest.test(text)?'taste':'';
+    if(asked&&kind && !entrust.test(text)){
+      const memory=stored.find(i=>i.topic===kind),fact=latest[kind];
+      const useMemory=memory && (!fact || Number.isFinite(fact.at)&&memory.at>fact.at);
+      const value=useMemory?memory.value:fact?.value;
+      if(!value)return /(?:내|나를|날)\s*(?:가|별명|애칭|취향|뭐라고|뭐로)/.test(text)?{text:kind==='nickname'?'어떤 별명으로 불러 달랬는지 기억이 안 나.':'그건 아직 잘 모르겠어.',grounded:true}:null;
+      return {text:kind==='nickname'?value+'. 그렇게 불러 달랬지.':subject(value,'을','를')+' 좋아한다고 했어.',grounded:true,references:!useMemory&&fact?.ref?[fact.ref]:[],memoryId:useMemory?memory.id:undefined};
+    }
+    const f=statement(text,[...Object.values(latest),...stored.map(m=>({kind:m.topic,value:m.value}))]);
+    if(!f)return null;
+    const prev=stored.find(i=>i.topic===f.kind);
+    const memory=(entrust.test(text)||(f.corrected&&prev))?book?.rememberValue(id,f.kind,f.value,source):null;
+    const answer=f.kind==='nickname'?(f.corrected?'아, '+f.value+'! 그렇게 부를게.':f.value+'! 응, 그렇게 부를게.') :
+      (f.corrected?'아, '+f.value+' 쪽이구나.':subject(f.value,'을','를')+' 좋아하는구나.');
+    return {text:answer+(entrust.test(text)&&!memory?' 지금 이 대화에서만 기억할게.':''),grounded:true,memoryId:memory?.id};
+  }
+  function sharedLook(id,object,place){
+    const book=window.KkulKeepsakes;
+    if(!book?.policy().keepsakes || !object || !place)return null;
+    // Look up the object again by its ID. A nickname, caption or message can never enter this record.
+    const world=book.world().state;if(!world)return null;
+    const ref=window.KkulWorld.layout(world,place).objects.find(row=>row.id===object.id);
+    if(!ref || ref.action==='travel')return null;
+    const day=world.dayKey;
+    return book.add({kind:'moment',resident:id,title:ref.label,action:'look',from:'together',place,
+      text:'함께 들여다봤어요.',source:['look',day,id,place,ref.id].join('/')});
+  }
+  function lookBack(id,text){
+    // The player's own telling ("조개껍데기 주웠어") is not a question about an earlier telling.
+    if(/(?:주웠|찾았|땄|발견했|샀|만들었|봤)(?:어|다|지|네|는데)?[.!~\s]*$/.test(text)&&!/[?？]|뭐|무슨|어디|누가|기억|했지|랬지|더라/.test(text))return null;
+    if(!/(아까|그때|아까의|저번|지난번|주웠다(?:는|고)|주운\s*(?:게|거|건)|그거|그게|그건|그[\s\S]{0,4}(?:돌|꽃|벤치|나무|물건|조개|잎|열매|도토리|솔방울|깃털|유리)|같이\s*(?:본|봤)|함께\s*본)/.test(text)||
+       !/(?:봤|본|보던|보았|들여다|돌|벤치|꽃|화단|무슨\s*물건|어디서|그거\s*뭐|그게\s*뭐|주웠|찾았|얘기했|말했|뭐\s*(?:주|찾|봤)|조개|열매|도토리|솔방울|깃털|유리|어떻게\s*했)/.test(text))return null;
+    const book=window.KkulKeepsakes;
+    const moments=book?.policy().keepsakes?book.items(id).filter(i=>i.kind==='moment'&&['look','told'].includes(i.action)):[];
+    const m=moments.find(i=>i.action==='told'&&text.replace(/\s/g,'').includes(i.title.replace(/\s*이야기$/,'').replace(/^주운\s*/,'')))||moments[0];
+    if(!m)return null;
+    const where=window.KkulWorld?.places?.[m.place]||'마을';
+    if(m.action==='told')return {text:where+'에서 주웠다던 '+m.title.replace(/\s*이야기$/,'').replace(/^주운\s*/,'')+' 얘기지?',memoryId:m.id,grounded:true};
+    // The place name is already in the object's title ("조약돌 물가" and "햇볕 든 조약돌"): say it once.
+    const doubled=where.split(/\s+/).some(w=>w.length>1&&m.title.includes(w));
+    return {text:(doubled?'같이 본 ':where+'에서 같이 본 ')+m.title+' 얘기지?',memoryId:m.id,grounded:true};
+  }
+  // What the player tells about the scene becomes a short, allowed keepsake: only the object word is kept.
+  function tellMoment(id,text,ctx){
+    const book=window.KkulKeepsakes;
+    if(!book?.policy().keepsakes||!ctx?.place)return null;
+    const m=text.match(/(조약돌|돌멩이|돌|꽃잎|꽃|나뭇잎|낙엽|나뭇가지|씨앗|잎|도토리|솔방울|조개껍데기|조개|열매|깃털|바다유리|유리\s*조각|유리조각|유리|조각)(?:을|를|이|가|도)?\s*(?:하나\s*|두\s*개\s*|세\s*개\s*|한\s*개\s*|한\s*장\s*|두\s*장\s*|한\s*송이\s*|한\s*줌\s*|한\s*톨\s*|한\s*조각\s*)?(?:주웠|찾았|발견했|땄|주웠어)/);
+    if(!m||/[?？]/.test(text))return null;
+    let day='';try{day=book.world().state?.dayKey||'';}catch(_){}
+    return book.add({kind:'moment',resident:id,title:'주운 '+m[1]+' 이야기',action:'told',from:'together',place:ctx.place,
+      text:'함께 이야기 나눈 일이에요.',source:['told',day||new Date().toDateString(),id,ctx.place,m[1]].join('/')});
+  }
+  // Read only explicit quantity repairs from this room's user turns. Keep the
+  // original unit and provenance; a plan, reported speech or estimate is not a fact.
+  const amountUnit='(?:묶음|봉지|상자|조각|마리|자루|송이|장|권|개|잔|쌍|명)';
+  const amountValue='(?:\\d{1,4}|열(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)?|스무|한|두|세|네|다섯|여섯|일곱|여덟|아홉)';
+  const uncertainCount=/[?？“”"'「」『』]|(?:이?라고|라구|냐고|다며|라며).{0,12}(?:말|했|썼|들)|(?:말하길|말하기를|들었는데|라던데|랬대|였대|이래|라더라)|아마|대략|대충|적어도|많아야|쯤|정도|같아|같았|같구|아닐까|만약|모르|있다면|예정|목표|계획|(?:준비|살|사|챙길|늘릴|줄일|보낼)\s*(?:거야|예정)|(?:일|할|될)\s*(?:수도|것)/;
+  const valuesIn=t=>Array.from(t.matchAll(new RegExp('(?<![가-힣a-zA-Z0-9.,])('+amountValue+')\\s*('+amountUnit+')(?!월|국|념|선|어|소)','g')),
+    m=>({number:m[1],unit:m[2],at:m.index,end:m.index+m[0].length,value:m[1]+(/^[0-9]/.test(m[1])?'':' ')+m[2]}));
+  const repaired=(t,values)=>{
+    if(values.length!==2||uncertainCount.test(t)||/(?:로|으로)\s*(?:할|하자|해볼|바꾸자|바꿀까)/.test(t))return false;
+    const [old,next]=values;
+    if(old.value===next.value)return false;
+    return /^(?:(?:이|가|은|는|도)?\s*(?:말고|아니고|아니라|아냐|아니다|아니야)|[,.;!\s]+(?:정확히는|정정하면|아니))[,! .\s]*$/.test(t.slice(old.end,next.at)) &&
+      /^(?:(?:이었|였)(?:어|어요|지|네|다)|이야|야|이에요|예요|이더라|더라|이네|네|이다|다|(?:으로|로)\s*(?:정정할게|정정했어|고쳤어)|[!~.ㅋㅎ\s]*)[.!~ㅋㅎ\s]*$/.test(t.slice(next.end).trimStart());
+  };
+  const sensitiveCount=/자해|자살|죽고\s*싶|복용|투약|처방|수면제|알약|진통제|혈압|심박|비밀번호|주민번호|전화번호/;
+  function amountReply(text,history){
+    if(sensitiveCount.test(text))return null;
+    const own=valuesIn(text);
+    if(own.length===2&&/말고|아니고|아니라/.test(text)&&!/[?？]/.test(text)){
+      if(/[“”「」『』"]|(?:라고|라며|냐고).{0,8}(?:말했|했어|하더라)/.test(text))
+        return {text:'아, 그렇게 말했다는 거구나.',grounded:true};
+      if(/예정|계획|하려고|준비할|바꿀까|(?:로|으로)\s*하자/.test(text))
+        return {text:'그렇게 준비할 생각이구나.',grounded:true};
+      if(/아마|대략|쯤|정도|것\s*같|지도\s*몰라/.test(text))
+        return {text:'아직 확실한 건 아니구나.',grounded:true};
+    }
+    if(repaired(text,own))return {text:'아, '+subject(own[1].value,'이었구나.','였구나.'),grounded:true};
+    const unit=text.match(new RegExp('몇\\s*('+amountUnit+')'))?.[1];
+    if(!unit||!/(?:아까|고쳤|정정|몇.{0,9}(?:였더라|랬지|라고\s*했|이었지|였지))/.test(text))return null;
+    const uncertain={text:'어느 물건 얘기인지 조금만 짚어 줄래?',grounded:true};
+    if(/단톡|다른\s*(?:방|주민)|디엠|DM|한테\s*(?:말|보낸)|한테서|에게\s*(?:말|보낸)/i.test(text))return {text:'그 방에서 한 얘기는 내가 몰라.',grounded:true};
+    const terms=t=>Array.from(t.matchAll(/[가-힣A-Za-z]{2,}/g),m=>m[0].replace(/(?:에는|에서|으로|하고|이나|이랑|(?:이|가|은|는|에|을|를))$/,''))
+      .filter(w=>w.length>1&&!/^(?:아까|사실|그런데|근데|그러고|잠깐|정정|고쳤|고친|정확|말고|아니|그거|이거|내가|방금|어떤|수량|몇개|몇장|있었|였더|원래)/.test(w));
+    const prior=[],confirmed=[];
+    for(const m of history||[]){
+      if(m.from!=='me'||!m.text||sensitiveCount.test(m.text)||uncertainCount.test(m.text))continue;
+      const vs=valuesIn(m.text);
+      if(repaired(m.text,vs)){
+        const [old,next]=vs;
+        const correctionClause=m.text.slice(0,old.at).split(/[.!?…。]/).at(-1);
+        const names=terms(correctionClause);
+        const previous=prior.filter(p=>p.value===old.value&&(!names.length||p.keys.some(k=>names.includes(k))));
+        const anchor=previous.length&&new Set(previous.map(p=>p.group)).size===1?previous.at(-1):null;
+        const keys=names.length?names:anchor?.keys||[],group=anchor?.group||(keys.length?keys.join('/'):m.id||confirmed.length);
+        const refs=Array.from(new Set([...(anchor?.refs||[]),m.id].filter(Boolean)));
+        const fact={value:next.value,unit:next.unit,was:old.unit,keys,group,refs};
+        confirmed.push(fact);prior.push(fact);
+      }else if(vs.length===1){
+        const v=vs[0],keys=terms(m.text.slice(0,v.at));prior.push({value:v.value,keys,group:keys.join('/')||m.id,refs:[m.id].filter(Boolean)});
+      }
+    }
+    const candidates=confirmed.filter(c=>c.unit===unit||c.was===unit);
+    if(!candidates.length)return null;
+    const words=terms(text),hits=candidates.filter(c=>c.keys.some(k=>words.includes(k)));
+    const named=hits.at(-1);
+    const recent=/정정|고쳤|고친|바꿨|고쳐/.test(text);
+    const generic=words.every(w=>new RegExp('^'+amountUnit+'(?:라고|으로|로|이었|였|이더|이라|인|이야|야)?').test(w)||/^(아까|방금|조금전|금방|저번|정확|마지막|최종|정정|고쳤|고친|수정|바꾼|바꿨|말한|말했|수량|개수|기억|도대체|그러고|보니|혹시|결국|하나|대체|그것|그때|그건|그걸|내가|이었|였더|였지)/.test(w));
+    const otherNoun=/(?:다른|딴)\s*(?!거|것|건)[가-힣]{1,15}\s*(?:는|은|이|가|을|를)?\s*몇/.test(text);
+    const hit=named||(recent&&generic&&!otherNoun&&new Set(candidates.map(c=>c.group)).size===1?candidates.at(-1):null);
+    if(!hit)return uncertain;
+    return {text:hit.unit===unit?hit.value+'. 그렇게 고쳤어.':'마지막에 말한 건 '+subject(hit.value,'이야.','야.'),grounded:true,references:hit.refs};
+  }
+
+  // A written/drawn detail belongs to a particular surface, not to the
+  // conversation's last topic. Keep only first-hand clauses from this room.
+  const markKinds=[
+    ['drawing',/그려(?:져|진|졌)/],['writing',/적혀|쓰여|써져|적힌|쓰인/],
+    ['engraving',/새겨(?:져|진|졌)/],['stamp',/찍혀|찍힌/],['attachment',/붙어|붙은/],
+    ['embroidery',/수놓[아인]|수놓여/]
+  ];
+  const surfaces=/([가-힣A-Za-z0-9]+?)(?:의)?\s+(뒷면|뒤쪽|뒷쪽|뒤|앞면|앞쪽|앞|뚜껑|표지|바닥|손잡이|윗면|밑면|안쪽|겉면|옆면|모서리|가운데)(?:에는|에도|에만|엔|에|에선)?(?=\s|[?!.,]|$)/;
+  const side=s=>/^(뒤|뒷)/.test(s)?'뒷면':s.startsWith('앞')?'앞면':s;
+  function surfaceMark(clause){
+    const target=clause.match(surfaces);
+    const kind=markKinds.find(([,re])=>re.test(clause));
+    if(!target||!kind)return null;
+    return {owner:target[1],surface:side(target[2]),kind:kind[0],detail:clause.slice(target.index+target[0].length).trim()};
+  }
+  const uncertainMark=/아마|모르|같아|같았|아닐까|만약|다고\s*(?:했|들)|다더라|없었|아니었|안\s*보|있었나|있었지|있었을/;
+  function observedDetail(mark){
+    return mark.detail.match(/^(.{1,44}?)(?:\s*있더라|\s*있었(?:어|다)|\s*있었더라|\s*있었네)[~ㅋㅎ\s]*$/)?.[1].trim();
+  }
+  function describedMark(text,history){
+    if(sensitiveCount.test(text)||distress.test(text)||/단톡|다른\s*방|한테만|에게만/.test(text))return null;
+    const key=surfaceMark(text);
+    if(!key||!/(?:기억나|말했|있었(?:지|더라)|했(?:더라|지)|뭐였)/.test(text))return null;
+    if(/무슨\s*색|어떤\s*색|색깔|누가|언제|몇\s*개|누구|어느\s*쪽/.test(text))return null;
+    for(const m of [...(history||[])].reverse()){
+      if(m.from!=='me'||sensitiveCount.test(m.text)||distress.test(m.text))continue;
+      for(const clause of spaces(m.text).split(/[.!?？。\n]+/).reverse()){
+        const fact=surfaceMark(clause);
+        if(!fact||fact.surface!==key.surface||fact.kind!==key.kind||fact.owner!==key.owner)continue;
+        if(uncertainMark.test(clause))
+          return {text:'그건 확실히 못 들었어.',grounded:true};
+        const observed=observedDetail(fact);
+        if(observed)return {text:'응. '+observed+' 있었다고 했지.',grounded:true,
+          recalledMark:true,references:m.id?[m.id]:[]};
+      }
+    }
+    return null;
+  }
+  function noticeMark(id,text){
+    const clause=text.trim().replace(/[.!~…]+$/,'');
+    if(/[?？.!“”"]/.test(clause)||uncertainMark.test(clause)||sensitiveCount.test(clause))return null;
+    const fact=surfaceMark(clause),detail=fact&&observedDetail(fact);
+    if(!detail)return null;
+    if(clarify.test(clause))return {text:'아, '+detail+' 있었구나.',grounded:true};
+    return {text:detail+(id==='nabi'?' 있었네.':id==='dori'?' 있었구나!':' 있었구나.'),grounded:true};
+  }
+
+  function contextual(id,text,history,source){
+    if(!/[“”「」"]|라고\s*(?:했|말)/.test(text)&&/(?:약속|일정|모임)(?:은|는|을|도)?\s*(?:지금은?\s*|아직\s*|새로\s*)?(?:잡지|정하지|만들지)\s*(?:마(?:요)?|말자)|(?:초대|제안|권유)(?:는|를|도)?\s*(?:그만|하지\s*마)/.test(text)){
+      return {text:id==='bibi'?'응.':id==='sori'?'으응. 그냥 얘기하자.':'알았어. 지금은 얘기만 하자.',grounded:true};
+    }
+    if(!/[“”「」"]|라고\s*(?:했|말)/.test(text)&&/(?:그냥|잠깐|조용히)\s*(?:내\s*말\s*)?들어\s*(?:만\s*)?줘|(?:해결책|조언).{0,16}(?:안\s*해도\s*돼|필요\s*없어|됐어|말고)/.test(text)){
+      const voices={mugi:'어어. 듣고 있어.',bami:'응. 듣고 있어.',nabi:'엉, 그랬구나.',dori:'응응.',tori:'아, 그랬구나.',nunu:'으응.',bibi:'응.',dot:'그랬구나.',podo:'응, 듣고 있어.',sori:'으응. 듣고 있어.'};
+      return {text:voices[id]||'응.',grounded:true};
+    }
+    if(distress.test(text))return null;
+    const amount=amountReply(text,history);if(amount)return amount;
+    const fact=factReply(id,text,history,source);if(fact)return fact;
+    const mark=describedMark(text,history);if(mark)return mark;
+    // For a two-person loan, keep the speaker's roles and wording together.
+    // A place, a colour, or an earlier question about the item is not evidence of who lent it.
+    const item=text.match(/([가-힣A-Za-z0-9]{1,16}?)(?:을|를)\s*빌(?:렸|린|려준|려\s*줬)/)?.[1];
+    if(item&&/누가|누구/.test(text)&&/했지|했더라|랬지|기억/.test(text)){
+      const own=(history||[]).filter(m=>m.from==='me');
+      for(let i=own.length-1;i>=0;i--){
+        const row=own[i];
+        if(!row.text.includes(item))continue;
+        if(asking.test(row.text)||/누가|누구/.test(row.text))continue;
+        const roles=/빌려\s*(?:준|줬)|빌린\s*(?:사람|건)|(?:한테|에게|한테서|에게서)\s*.{0,20}빌렸/.test(row.text);
+        if(roles&&!/[?？]|만약|모르|일까|하려고|아마/.test(row.text)&&row.text.length<=95&&!own.slice(i+1).some(m=>clarify.test(m.text))){
+          return {text:'“'+row.text.replace(/^(?:그리고|아까)\s+/,'').replace(/[.! ]+$/,'')+'”라고 했어.',grounded:true,references:row.id?[row.id]:[]};
+        }
+        if(roles||clarify.test(row.text))break;
+      }
+      return {text:'누가 누구한테 빌렸는지는 잘 모르겠어.',grounded:true};
+    }
+    // "아까 거 다시 말해줘": the player's own last statement, in their words.
+    if(/^(?:아까|방금|그)\s*(?:거|것|말|얘기)?\s*(?:말이야|말야)?.{0,4}(?:다시|한\s*번\s*더)\s*(?:말해|알려|얘기해|이야기해|들려)\s*(?:줘|봐|줄래|주라)?[.!?~\s]*$/.test(text)){
+      const said=(history||[]).filter(m=>m.from==='me'&&m.text&&m.text!==text&&m.text.length>=6&&!/^(?:ㅇㅇ|ㄴㄴ|응|아니|그거|아까)/.test(m.text));
+      const row=said.findLast(m=>!/[?？]/.test(m.text))||said.at(-1);
+      if(row&&!distress.test(row.text)&&!/약|술|수면제/.test(row.text))return {text:'“'+row.text.replace(/[.!~\s]+$/,'')+'”라고 했어.',grounded:true,references:row.id?[row.id]:[]};
+    }
+    // A pronoun after an unrelated private turn belongs to that turn first.
+    const lastUser=(history||[]).findLast(m=>m.from==='me');
+    if(/그거|그게/.test(text)&&lastUser&&!/아까|같이|함께/.test(text)&&!/보던|같이|봤|돌|벤치|화단|꽃/.test(lastUser.text))return null;
+    return lookBack(id,text);
+  }
+  function tastes(id,text,history){
+    if(!/^(?:근데\s*)?(?:[가-힣]{1,4}(?:야|아),?\s*)?(?:넌|너는|너)?\s*(?:요즘\s*|쉬는\s*날(?:엔|에는)?\s*|쉴\s*때(?:는|엔)?\s*)?(?:뭘|뭐가?|어떤\s*거|어떤\s*걸)\s*(?:제일\s*|좀\s*|더\s*)?좋아(?:해|하니|하냐|함)?(?:[?？!.~ㅋㅎ\s]*)$/.test(text))return null;
+    const sheet=window.KkulSocial?.persona(id);
+    if(!sheet)return null;
+    if(!sheet.tasteLine)return null;
+    const line=String(sheet.tasteLine).replace(/마시(?=면|자|렴)/g,'들이켜');
+    const repeated=history?.slice(-6).some(row=>row.from==='pal'&&row.text===line);
+    return {text:repeated?'나는 '+sheet.hobby+'.':line,grounded:true};
+  }
+  // Both channels read the resident's actual occupation. A mention of an activity
+  // is never itself an instruction to move, order a drink or take somebody's seat.
+  function situated(id,text,history,ctx){
+    if(distress.test(text)||/[“”「」"]|(?:누가|친구가|동생이).{0,16}(?:물었|물어봤|라더라)/.test(text))return null;
+    const s=text.replace(/[\s.,?!？!~ㅋㅋㅎ…]/g,''),field=!!ctx;
+    const visit=ctx?.visit||window.KkulVillage?.visitContext?.(id);
+    const world=window.KkulWorldSocial?.context(id);
+    const activity=visit?.residentActivity||world?.activity;
+    const doing=typeof activity==='string'?activity.replace(/[.!?]+$/,'').replace(/요$/,'').replace(/당신쪽/g,'네 쪽').replace(/당신 쪽/g,'네 쪽'):'';
+    const grounded=(line,extra={})=>({text:line,grounded:true,...extra});
+    const has=(re)=>re.test(s);
+    const recent=(history||[]).slice(-16).filter(m=>m.from==='pal');
+    const last=recent.at(-1)?.text||'';
+    const drink=visit?.recent?.filter(e=>e.kind==='drink').at(-1);
+    const drinkReference=has(/받은|받았|마시|마신|마실|건네준|따라준|우려준|찻잔|차를|차는|이차|이음료|차이름|무슨차|박하차/);
+    const refers=has(/이거|이건|이게|그거|그건|방금|요거|요건/);
+    const namedObject=visit?.objects?.find(o=>o.label&&s.includes(o.label.replace(/\s/g,'')));
+    const asksAboutReceipt=!namedObject&&(drinkReference||(refers&&visit?.recent?.at(-1)===drink));
+    if(drink&&asksAboutReceipt&&has(/누가|네가|니가|너가|직접|네솜씨|니솜씨|만든|만들었|우린거|우렸|우리셨/)){
+      const maker=window.KkuljamCompanions?.list.find(r=>r.id===drink.makerId);
+      if(!maker)return grounded('누가 준비했는지는 모르겠어.');
+      return grounded((maker.id===id?'응, 내가 ':subject(maker.name,'이가 ','가 '))+'우린 '+drink.label+'야.');
+    }
+    if(drink&&asksAboutReceipt&&has(/뭐야|뭔데|무슨|뭐였|이름|어떤차/))
+      return grounded(drink.label+'야.');
+    // Fixtures have no mass or lift affordance. A measurement is different
+    // from the visible kettle, chair or counter the player identified.
+    if(field&&namedObject&&has(/무게|몇킬로|얼마나무거|한손.{0,8}들|혼자.{0,8}들수/))
+      return grounded('얼마나 무거운지는 나도 잘 모르겠어.');
+    if(field&&visit?.workerId===id&&has(/카운터|주문대|조리대/)&&has(/한잔|음료|차를/)&&has(/받아올게|받으러갈게|받아볼게/) && !has(/아니|안받|나중|내일/))
+      return grounded('으응. 카운터는 이쪽이야.');
+    // Resolve a correction to a visible referent only when it is unambiguous.
+    if(field && visit?.objects?.length && (has(/(?:그거|이거|그쪽|그게|거기).{0,5}(?:말고|아니라|아니고)|옆에있는(?:거|것)/)||
+        (namedObject&&has(/말고|아니라|아니고|그게아니고/)))){
+      const labels=visit.objects.map(o=>o.label).filter(Boolean);
+      const named=labels.filter(label=>s.includes(label.replace(/\s/g,'')));
+      if(named.length===1)return grounded(named[0]+' 말이구나.');
+      return grounded(labels.length<2?'어느 쪽 말이야?':labels[0]+' 쪽? 아니면 '+labels[1]+' 쪽?');
+    }
+    const questioning=has(/(?:돼|되나|될까|괜찮|될지|있어도|도되|해도)/);
+    if(has(/구경|보기만|보고만|봐도|보아도|옆에서(?:좀|잠깐)?(?:봐|보)|쳐다(?:봐|보)|지켜(?:봐|보)/) &&
+        (questioning||has(/(?:할게|볼게|있을게|이야|거야|려고|싶어|하는중|하러)/))){
+      if(!field&&questioning)return grounded('응. 나중에 여기 오면 옆에서 봐도 돼.');
+      if(questioning)return grounded(id==='sori'?'으응. 잘 보이는 데서 봐.':id==='bibi'?'응. 여기서 보여.':'응, 옆에서 봐도 돼.');
+      return grounded(id==='bibi'?'그래.':id==='sori'?'으응. 편하게 봐.':'응, 편하게 봐.');
+    }
+    if(has(/(?:손대|만져|해보|주문|따라가|같이가|가자|만나자|마시자|해결해|조언|방법|권유).{0,20}(?:아니|말고|필요없|안해도|됐어)/)){
+      if(has(/해결|조언|방법/))return grounded(has(/ㅋㅋ|웃겨|웃기/)?'말하다 보니 좀 웃기지.':'응. 얘기 마저 들어볼게.');
+      if(has(/같이가|가자|만나자|마시자/))return grounded(has(/갔|쉬었|들렀|지나|다녀|왔/)?'아, 다녀왔다는 얘기였구나.':'아, 지금 가자는 얘긴 아니었구나.');
+      return grounded(/봐|보여|보는|구경/.test(last)?'응. 그냥 구경해.':'아, 그런 뜻이었구나.');
+    }
+    if(has(/(?:오라는|하라는|가라는|달라는|부른다는).{0,7}(?:아니|아냐)/))
+      return grounded(/웃|ㅋㅋ|ㅎㅎ/.test(text)?'아, 그 소리였구나 ㅋㅋ':'아, 하자는 뜻이 아니었구나.');
+    if(has(/(?:그냥|가만히|조용히|지금은|지금|혼자).{0,9}(?:여기|이자리|가만히|곁에|옆에).{0,7}(?:있고싶|있을래|머물|있을게)/))
+      return grounded(id==='nabi'?'엉. 편하게 있어.':'응. 여기 있자.');
+    const completionQuery=asking.test(text)||has(/(?:됐어|했어|끝났어|끝난거야|마쳤어|하고있어|하는중이야)$/);
+    const resumeWork=completionQuery&&!has(/(?:내가|친구가|동생이|선배가).{0,18}던/) &&
+      has(/(?:아까|방금|좀전|아직).{0,16}(?:일|[가-힣]+던|하든|하고있|하는중).{0,13}(?:끝|다했|됐|됬|마쳤|하고|하는|했어|어떻|어때)|(?:하던거|하던일)(?:는|은|도)?(?:끝|다했|됐|어때)/);
+    const asksWork=has(/^(?:(?:[가-힣]{1,5}[야아]|(?:여기|거기|그쪽)(?:서|에서|에선|에선)?|지금(?:은)?|오늘(?:은)?|넌|너는|너|요즘|방금|혹시))*(?:뭐|머|모|무엇을)(?:하고(?:있|계)|하는(?:중|거)|하(?:니|냐|고있)|해|함)/);
+    if(doing&&(resumeWork||asksWork)){
+      const line=doing+(doing.endsWith('중')?'이야.':'.');
+      if(resumeWork&&visit?.workerId===id)
+        return grounded(drink?'네 잔은 아까 따라 줬어.':'지금 카운터에 마실 차가 있어.');
+      return grounded(resumeWork?'지금은 '+line:line);
+    }
+    if(field&&last&&has(/(?:그거|그일|나도|함께|같이).{0,16}(?:해도돼|해봐도|할수있|거들|도와도)/)){
+      if(visit?.workerId===id)return grounded('우리는 건 내가 할게. 옆에서 보는 건 좋아.');
+      return grounded('어느 걸 해 보고 싶어?');
+    }
+    if(asking.test(text)&&field&&has(/(?:이거|그거|그건|이건|요거).{0,14}(?:누가|네가|니가|직접|너가).{0,10}(?:만들|만든|우려|우린|구웠|준거)/))
+      return grounded('어떤 거 말이야?');
+    return null;
+  }
+  // ---- What was done together, mentioned again in a later private chat ------------------------
+  // Only a recorded scrapbook entry (keepsakes on) can be mentioned, once, on an idle greeting.
+  // Nothing is inferred from the bag or from the player's own steps.
+  const mentionKey='kkuljam.dialogue.mentioned.v1',mentionedNow={};
+  const placeLabel=place=>place==='brook'?'물가 찻집':window.KkulWorld?.places?.[place]||'';
+  function mentionedMap(){try{return {...JSON.parse(localStorage.getItem(mentionKey))||{},...mentionedNow};}catch(_){return {...mentionedNow};}}
+  function markMentioned(itemId){
+    mentionedNow[itemId]=Date.now();
+    try{
+      const all=mentionedMap(),keep=Object.fromEntries(Object.entries(all).sort((a,b)=>b[1]-a[1]).slice(0,40));
+      localStorage.setItem(mentionKey,JSON.stringify(keep));
+    }catch(_){}
+  }
+  const greetWord='(?:안녕(?:하세요)?|하이|헬로|ㅎㅇ|왔어|왔다|나\\s*왔어|나\\s*왔다|뭐\\s*해|뭐\\s*하(?:니|고\\s*있어|는\\s*중)|머\\s*해|오늘\\s*뭐\\s*했어|오늘\\s*어땠어|오늘\\s*어때|잘\\s*지내|잘\\s*지냈어|심심해|심심하다|있어|거기\\s*있어|지금\\s*뭐\\s*해)';
+  const greetingOnly=new RegExp('^(?:[가-힣]{1,4}[야아],?\\s*)?'+greetWord+'(?:[\\s,~.!]+'+greetWord+')*[?？!~.\\sㅎㅋ]*$');
+  const opener={mugi:'어, ',bami:'',nabi:'엉. ',dori:'아 맞다! ',tori:'아, ',nunu:'으응, ',bibi:'',dot:'',podo:'',sori:'으응. '};
+  function momentLine(id,item){
+    const age=Date.now()-item.at;
+    const when=age<5*3600000?'아까':age<30*3600000?'어제':'저번에';
+    const pl=placeLabel(item.place),at=pl?pl+'에서 ':'';
+    let line;
+    if(item.kind==='photo')line=when+' '+at+'같이 찍은 사진 생각하고 있었어.';
+    else if(item.action==='told'){
+      const thing=String(item.title||'').replace(/^주운\s*/,'').replace(/\s*이야기$/,'');
+      line=when+' '+at+'주웠다던 '+thing+' 생각하고 있었어.';
+    }
+    else if(item.action==='look')line=when+' '+at+'같이 들여다본 '+item.title+' 생각하고 있었어.';
+    else if(item.action==='pick'){
+      const thing=String(item.title||'물건').replace(/^주운\s*/,'').replace(/\s*이야기$/,'');
+      // The place name can already hold the thing ("솔방울 숲" and "솔방울"): say it once.
+      const twice=pl.split(/\s+/).some(w=>w.length>1&&thing.includes(w));
+      line=when+' '+(twice?'':at)+'같이 주운 '+thing+' 생각하고 있었어.';
+    }
+    else if(item.action==='walk')line=when+' '+at+'같이 걸은 거 생각하고 있었어.';
+    else if(item.action==='sit')line=when+' '+at+'같이 앉아 있던 거 생각하고 있었어.';
+    else if(item.action==='tea')line=when+' '+at+'같이 마신 차 생각하고 있었어.';
+    else if(item.action==='picnic')line=when+' 같이 한 소풍 생각하고 있었어.';
+    else if(item.action==='visit')line=when+' 얼굴 보러 와 준 거 생각하고 있었어.';
+    else line=when+' '+at+'같이 보낸 시간 생각하고 있었어.';
+    return (opener[id]||'')+line;
+  }
+  function togetherMention(id,text,history){
+    const book=window.KkulKeepsakes,d=window.KkulDialogue;
+    if(!greetingOnly.test(spaces(text))||!book?.policy?.().keepsakes||distress.test(text)||d?.strain?.(text,history))return null;
+    if(book.quiet?.())return null;
+    const seen=mentionedMap(),day=Date.now()-3*86400000;
+    // One mention in a while is natural; three in a row is a script.
+    if(Date.now()-(seen['last/'+id]||0)<6*3600000)return null;
+    const item=(book.items?.(id)||[]).find(i=>i.at>day&&!seen[i.id]&&(i.from==='together'||i.kind==='photo'&&i.from==='together')&&['moment','photo'].includes(i.kind)&&!['hug','wave'].includes(i.action));
+    if(!item)return null;
+    markMentioned(item.id);mentionedNow['last/'+id]=Date.now();try{localStorage.setItem(mentionKey,JSON.stringify({...mentionedMap(),['last/'+id]:Date.now()}));}catch(_){}
+    return {text:momentLine(id,item),memoryId:item.id,grounded:true};
+  }
+  // ---- A remark about what is in front of the player ("여기 조개껍데기 되게 예쁘다") ----------
+  const scenery={
+    shore:'물 물결 물빛 조개 조개껍데기 모래 돌 조약돌 갈대 부들 부두 바다 구름',lake:'호수 물 물결 수면 버드나무 나무 다리 잔교 잎 구름',
+    forest:'나무 솔방울 숲 이끼 낙엽 솔잎 길 그늘',hill:'별 언덕 풀 구름 밤하늘',garden:'꽃 꽃밭 화단 화분 잎 흙 나비 벌',
+    square:'나무 느티나무 벤치 바닥 구름 우체통 그늘',cafe:'찻잔 차 테이블 창 의자 향 화분 간판',meadow:'민들레 풀 들판 꽃 구름',homes:'집 지붕 창문 골목 우체통 화분 담',
+    'cafe-room':'찻잔 차 창 의자 테이블 향 조명 조리대 찻주전자 창가',home:'창 창문 의자 침대 방 조명 바닥',brook:'찻집 물 의자 창 찻잔 물결'
+  };
+  const outdoorCommon='하늘 바람 햇살 햇볕 햇빛 볕 공기 날씨 땅 길 냄새 향기 소리 새소리 물소리 풀냄새 온도';
+  const abstractScene=/^(?:경치|풍경|분위기|날씨|동네|마을|곳|장소|하늘|공기)$/;
+  const adjList=[[/예쁘|이쁘|예뻐|이뻐/,'예쁘네','pretty'],[/멋지|멋있/,'멋지네','pretty'],[/귀엽|귀여/,'귀엽네','pretty'],[/신기/,'신기하네','pretty'],[/근사/,'근사하네','pretty'],
+    [/반짝/,'반짝이네','pretty'],[/곱(?:다|네|구나)/,'곱네','pretty'],[/아름답/,'아름답네','pretty'],[/사랑스/,'사랑스럽네','pretty'],
+    [/따뜻/,'따뜻하네','calm'],[/폭신|푹신/,'폭신하네','calm'],[/촉촉/,'촉촉하네','calm'],[/부드럽/,'부드럽네','calm'],[/향긋/,'향긋하네','calm'],[/환하/,'환하네','calm'],[/밝(?:다|네|구나|은데)/,'밝네','calm'],[/시원/,'시원하네','calm'],[/포근/,'포근하네','calm'],[/조용/,'조용하네','calm'],[/잔잔/,'잔잔하네','calm'],[/고요/,'고요하네','calm'],[/맑/,'맑네','calm'],
+    [/깨끗/,'깨끗하네','calm'],[/아늑/,'아늑하네','calm'],[/한적/,'한적하네','calm'],[/평화/,'평화롭네','calm'],[/좋(?:다|네|아|은데|구나)/,'좋네','calm'],[/괜찮/,'괜찮네','calm'],
+    [/동글|둥글|둥그|동그랗|동그란/,'동글동글하네','pretty'],[/납작|평평/,'납작하네','pretty'],[/매끈|반들|매끄/,'매끈하네','pretty'],[/울퉁불퉁/,'울퉁불퉁하네','size'],[/뾰족/,'뾰족하네','size'],
+    [/크(?:다|네|구나|은데)/,'크네','size'],[/작(?:다|네|구나|은데)/,'작네','size'],[/넓/,'넓네','size'],[/높/,'높네','size'],[/길(?:다|구나|네)/,'기네','size'],[/오래/,'오래돼 보이네','size'],[/낡/,'낡았네','size']];
+  const adjAny=/동글|둥글|둥그|동그랗|동그란|납작|평평|매끈|반들|매끄|울퉁불퉁|뾰족|예쁘|이쁘|예뻐|이뻐|멋지|멋있|귀엽|귀여|신기|근사|반짝|곱(?:다|네|구나)|아름답|사랑스|폭신|푹신|촉촉|부드럽|향긋|환하|밝(?:다|네|구나|은데)|따뜻|시원|포근|조용|잔잔|고요|맑|깨끗|아늑|한적|평화|좋(?:다|네|아|은데|구나)|괜찮|크(?:다|네|구나|은데)|작(?:다|네|구나|은데)|넓|높|길(?:다|구나|네)|오래|낡/;
+  // The tail is the resident's own reaction. The head ("{N} {adjective}") repeats what the player said.
+  const sceneVoice={
+    mugi:{pretty:'가까이서 보면 결이 다 달라.',calm:'나 지금 잎이 저절로 펴진다.',size:'나도 한참 봤어.',other:'어, 나도 한번 들여다볼게.',like:[/잎|풀|꽃|화분|이끼|나무|부들|민들레|솔잎/,'잎 뒷면은 더 예뻐.']},
+    bami:{pretty:'한참 보게 돼.',calm:'조용해서 좋다.',size:'나도 봤어.',other:'응, 나도 보고 있어.',like:[/종이|편지|잎/,'접어 두고 싶은 모양이야.']},
+    nabi:{pretty:'오래 보고 있으면 눌러앉고 싶어짐.',calm:'볕 들면 낮잠 자기 딱임.',size:'나도 한 번 더 봄.',other:'응, 나도 봤어.',like:[/볕|햇|벤치|모래|바닥/,'앉아 보고 싶어지네.']},
+    dori:{pretty:'나도 보다가 멈췄어!',calm:'한참 있고 싶어!',size:'나도 다시 봤어!',other:'어디, 나도 볼래!',like:[/물|물결|물빛|호수|부두|배|바다|잔교/,'종이배 띄우기 딱이야!']},
+    tori:{pretty:'모자 벗고 보고 싶은 정도야.',calm:'천천히 보게 돼.',size:'나도 한 번 더 봤어.',other:'음, 나도 봤어.',like:[/솔방울|도토리|열매|조개|조개껍데기|동그/,'이거 내 모자랑 좀 닮지?']},
+    nunu:{pretty:'보다가 눈이 감길 것 같아.',calm:'누우면 잠들 것 같아아.',size:'나도 보고 있어.',other:'나도 볼게.',like:[/구름|하늘|풀|볕|햇|그늘/,'누워서 보면 더 좋아.']},
+    bibi:{pretty:'모양도 좋아.',calm:'나도 좋아.',size:'나도 봤어.',other:'응.',like:[/돌|조약돌|유리|물결|부두/,'평평한지 만져 보고 싶어.']},
+    dot:{pretty:'가까이서 보면 하나가 더 보여.',calm:'한참 봐도 안 질려.',size:'가만히 보니까 더 그래.',other:'가만히 보니까 맞네.',like:[/물|유리|웅덩이|병|반짝|물빛|물결|조개/,'안에 하늘이 작게 들어 있어.']},
+    podo:{pretty:'책에서 본 것 같은 모양이야.',calm:'읽던 데를 잊을 만큼.',size:'나도 한참 봤어.',other:'나도 한참 봤어.',like:[/책|벤치|나무|잎|창|창가/,'여기서 한 장 읽으면 잘 읽히겠다.']},
+    sori:{pretty:'천천히 봐도 돼.',calm:'서두를 필요 없어서 좋아.',size:'나도 천천히 보는 중이야.',other:'나도 보고 있어.',like:[/하늘|구름|차|찻잔|바람|향/,'천천히 보게 돼.']}
+  };
+  function subj(word){return word+((word.charCodeAt(word.length-1)-44032)%28?'이':'가');}
+  // Is the thing the player points at really in view here? Live drawing labels and the plain scenery of the place.
+  function inView(noun,place){
+    let labels=[];
+    try{
+      const state=window.KkulKeepsakes?.world?.().state;
+      labels=(state&&window.KkulWorld?.layout(state,place).objects||[]).map(o=>String(o.label||'').replace(/\s+/g,''));
+    }catch(_){}
+    const outdoors=!/^(?:cafe-room|home|house:)/.test(place);
+    const plain=((scenery[place]||(place?.startsWith('house:')?scenery.home:'')||'')+(outdoors?' '+outdoorCommon:'')).split(/\s+/).filter(Boolean);
+    const known=w=>labels.some(l=>l&&l.includes(w))||plain.includes(w);
+    const bare=noun.replace(/(?:이|가|은|는|도)$/,'');
+    if(bare!==noun&&bare.length>=1&&!known(noun)&&known(bare))noun=bare;
+    const clean=noun.replace(/\s+/g,'');
+    const present=labels.some(l=>l&&(l.includes(clean)||clean.includes(l)))||plain.some(w=>w===clean||clean.includes(w)||(w.length>1&&clean.length>1&&w.includes(clean)));
+    return {present,noun,clean};
+  }
+  function missingLine(id,clean){
+    const quiet=['bami','bibi','nunu','sori','podo'].includes(id);
+    return quiet?clean+'? 나한텐 안 보여.':clean+'? 어디, 나한텐 안 보이는데.';
+  }
+  // "저기 분수대 보여?": a question about seeing something is answered from what is really in view.
+  const sightAsk=/(?:^|\s)(?:여기|저기|저|이|그|거기)\s*([가-힣]{2,8}?)(?:이|가|은|는)?\s*(?:안\s*)?(?:보여|보이니|보이냐|보이지|보이는데)\s*[?？]?$/;
+  function sightQuestion(id,text,ctx){
+    const m=text.match(sightAsk);if(!m)return null;
+    const look=inView(m[1],ctx?.place||'');
+    if(!look.present)return {text:missingLine(id,look.clean),grounded:true};
+    const voice=sceneVoice[id],[likeRe,likeLine]=voice?.like||[];
+    const extra=likeRe&&likeRe.test(look.clean)&&id!=='tori'?' '+likeLine:'';
+    return {text:'응, '+look.clean+(((look.clean.charCodeAt(look.clean.length-1)-44032)%28)?'이':'가')+' 보여.'+extra,grounded:true};
+  }
+  function sceneRemark(id,text,ctx,history){
+    const t=spaces(text);
+    const seen=sightQuestion(id,t,ctx);if(seen)return seen;
+    if(/[?？]/.test(t)&&!/(?:지|네|구나)\s*[?？]$/.test(t))return null;
+    if(!adjAny.test(t))return null;
+    if(/나는|내가|난\s|너는|넌|네가|기분|오늘\s*하루|컨디션|[“”"]/.test(t))return null;
+    const adj=adjList.find(([re])=>re.test(t));
+    if(!adj)return null;
+    const [,adjForm,kind]=adj;
+    const voice=sceneVoice[id];if(!voice)return null;
+    const place=ctx?.place||'';
+    const head=t.match(/(?:여기|저기|이곳|거기|저|이|그)?\s*([가-힣]{1,9}?)(?:이|가|은|는|도)?\s*(?:진짜|되게|너무|참|엄청|꽤|정말|왜\s*이렇게|좀|아주|완전)?\s*(?:동글|둥글|둥그|동그랗|동그란|납작|평평|매끈|반들|매끄|울퉁불퉁|뾰족|예쁘|이쁘|예뻐|이뻐|멋지|멋있|귀엽|귀여|신기|근사|반짝|곱|아름답|사랑스|폭신|푹신|촉촉|부드럽|향긋|환하|밝|조용|따뜻|시원|포근|맑|깨끗|아늑|한적|평화|잔잔|고요|좋|괜찮|크|작|넓|높|길|오래|낡)/);
+    let noun=head?.[1]||'';
+    const adverb=/^(?:되게|진짜|너무|참|엄청|꽤|정말|좀|왜|이렇게|아주|완전|여기|저기|이곳|거기)$/;
+    if(adverb.test(noun))noun='';
+    const pointed=t.match(/(?:^|\s)(?:여기|저기|이곳|거기|저|이|그)\s+([가-힣]{2,8})(?=\s)/)?.[1];
+    if(pointed&&!/^(?:색깔|색|모양|느낌|크기|빛깔)$/.test(pointed)){
+      // The word right after "저 / 여기" is what the player points at; the word before the adjective can be a trimmed or generic one.
+      let pn=pointed;const bare=pn.replace(/(?:이|가|은|는|도)$/,'');
+      if(abstractScene.test(bare))pn=bare;
+      if(!adverb.test(pn))noun=pn;
+    }
+    if(noun.length<2&&!/(?:^|\s)(?:여기|저기|이곳|거기|저|이|그)\s+[가-힣]/.test(t))noun='';
+    const here=/^(?:여기|저기|이곳|거기)/.test(t)&&(!noun||/^(?:경치|풍경|분위기|날씨|동네|마을|곳|장소|하늘|공기)$/.test(noun));
+    const fill=n=>subj(n)+' '+adjForm+'. '+(voice[kind]||voice.other);
+    if(here||abstractScene.test(noun)){
+      const where=placeLabel(place)||'';
+      const n=where&&/^(?:여기|저기|이곳|거기)/.test(t)&&!noun?where:(noun&&!adverb.test(noun)?noun:'여기');
+      return {text:fill(n),grounded:true};
+    }
+    if(!noun)return null;
+    const look=inView(noun,place);
+    noun=look.noun;const clean=look.clean,present=look.present;
+    if(!present){
+      // Only something pointed at ("여기 …", "저 …") can be missing from view; "그 노래 좋다" is not about the scene.
+      if(!/(?:^|\s)(?:여기|저기|이곳|거기|저|이|그)\s+[가-힣]/.test(t))return null;
+      return {text:missingLine(id,clean),grounded:true};
+    }
+    const [likeRe,likeLine]=voice.like||[];
+    const recentHat=(history||[]).slice(-8).some(m=>m.from==='pal'&&/모자/.test(m.text||''));
+    const extra=likeRe&&likeRe.test(clean)&&!(id==='tori'&&(recentHat||(history||[]).length%2))?' '+likeLine:'';
+    return {text:subj(noun)+' '+adjForm+'. '+(voice[kind]||voice.other)+extra,grounded:true};
+  }
+  // A first line for the resident that fits what they are doing or what stands beside the player.
+  // The scene builds its own opening; this is offered for it (see CHANGES.md).
+  function opening(id,ctx={}){
+    const world=window.KkulWorldSocial?.context?.(id);
+    if(!world||world.quiet)return '';
+    const doing=String(ctx.visit?.residentActivity||world.activity||'').replace(/[.!?]+$/,'').replace(/요$/,'');
+    const label=ctx.object?.label;
+    if(label&&window.KkulSocial?.notice){
+      const seen=window.KkulSocial.notice(id,ctx.object,{place:ctx.place,quiet:false,distress:false});
+      if(seen?.text)return seen.text;
+    }
+    const line=world.line;
+    if(line&&!/^(?:여기 조금 더 있다 갈래|네 옆이야|지금 길을 걷는 중이야|잠깐 이웃이랑 얘기 중이야)/.test(line))return line;
+    return doing?'나 지금 '+doing+'.':'';
+  }
+  function dm(id,text,history,source){return contextual(id,text,history,source)||situated(id,text,history)||tastes(id,text,history)||togetherMention(id,text,history);}
+  async function fieldAnswer(id,input,ctx={}){
+    const text=spaces(input).slice(0,240),history=Array.isArray(ctx.history)?ctx.history:[],d=window.KkulDialogue;
+    if(!text)return null;
+    // Medicine, alcohol and heavy news are answered by the shared safety lines before anything else.
+    const guard=d?.safety?.(text,{id,place:ctx.place,quiet:ctx.world?.quiet,channel:'field'});
+    if(guard)return typeof guard==='string'?{text:guard,policy:true}:{policy:true,...guard};
+    const goodbye=d?.polite(id,text);if(goodbye)return {...goodbye,ending:true};
+    const K=window.KkulConversation,bye=K?.farewell?.(text);
+    if(bye==='rest'||bye==='later')return {text:K.line(id,bye==='rest'?'quiet':'later',history.length),ending:true};
+    // Only a plain remark about the scene is kept as a keepsake, never a distressed one.
+    if(!distress.test(text))tellMoment(id,text,ctx);
+    const safe=d?.policyReply(id,text,'field');if(safe)return safe;
+    if(!distress.test(text)){
+      // A place or outing this village does not have is answered as it is, before any acceptance.
+      const gone=d?.absentPlace?.(text,window.KkulWorldSocial?.context?.(id)||{},id,false);
+      if(gone?.text)return {text:gone.text,grounded:true};
+      const invites=[['sit',/앉(?:을래|을까|아\s*볼까|아\s*볼래|아\s*있자|아\s*있을래|아\s*쉴까|아\s*쉴래|아\s*쉬자|자|아\s*있어\s*볼까)|(?:벤치|의자|자리).{0,9}(?:가자|갈래|갈까)|쉬었다\s*(?:갈래|갈까|가자)/],
+        ['walk',/걸을래|걸을까|걷자|걸어\s*(?:볼까|볼래|가자|갈래)|산책\s*(?:할래|할까|하자|갈래|갈까|가자)|한\s*바퀴\s*(?:돌|걸|걷)(?:래|까|자)/],
+        ['photo',/사진.{0,8}(?:찍자|찍을래|찍을까)/],['hug',/안아\s*(?:줘|줄래)|포옹.{0,4}(?:하자|할래)/],
+        ['tea',/차\s*(?:한\s*잔|한잔).{0,6}(?:할래|할까|하자|마실래|마실까|마시자)|차.{0,8}(?:마시자|마실래|마실까)|차\s*마시러\s*(?:갈래|갈까|가자)/]];
+      const plan=!/싫|혼자|말자|말고|나중|다음|안\s*할|내일|이따/.test(text)&&invites.find(([,pattern])=>pattern.test(text));
+      if(plan){
+        const kind=plan[0],V=window.KkulVillage,can=ctx.place==='brook'||ctx.visit?.scene==='brook'?null:V?.proposal?.(kind,/벤치/.test(text)?'bench':'');
+        if(can&&can.reason==='quiet')return {text:'지금은 조용히 쉴 시간이야. 내일 하자.'};
+        if(kind==='tea'){
+          if(can?!can.ok:!['cafe','cafe-room','brook'].includes(ctx.place)&&!ctx.place?.startsWith('house:')&&ctx.object?.action!=='tea')return {text:'여긴 찻상이 없네. 카페에 가면 한 잔 할래?'};
+          return {text:'응. 나도 한 잔.',action:{id:'tea',label:'차 마시기',object:can?.id}};
+        }
+        if(kind==='walk'){
+          if(can&&!can.ok)return {text:'여기선 걷기엔 좁아. 밖에 나가면 같이 걷자.'};
+          return {text:'응, 같이 걷자.',action:{id:'walk',label:'같이 걷기'}};
+        }
+        if(kind==='sit'){
+          const at=can?.label?can.label+'에':'';
+          if(can&&!can.exact)return {text:'벤치는 안 보이네. '+(at?at+' 앉을까?':'그냥 여기 앉을까?'),action:{id:'sit',label:'같이 앉기',object:can.id}};
+          return {text:at?'응. '+at+' 앉자.':'응. 옆에 앉을게.',action:{id:'sit',label:'같이 앉기',object:can?.id}};
+        }
+        return {text:{hug:'이리 와.',photo:'좋아. 여기 서면 둘 다 나오겠다.'}[kind],action:kind};
+      }
+    }
+    const known=contextual(id,text,history)||situated(id,text,history,ctx)||tastes(id,text,history);if(known)return known;
+    if(!distress.test(text)){
+      const remark=sceneRemark(id,text,ctx,history);if(remark)return remark;
+      const named=text.match(/(?:저|이|그)\s*(꽃|돌|화단|벤치)/)?.[1];
+      if(ctx.object&&/이거|이것|이\s*돌|저거|저\s*(꽃|돌|화단|벤치)|이\s*(꽃|화단|벤치)|보여\s*줄게|닮았|들여다|같이\s*보자/.test(text)&&(!named||String(ctx.object.label||'').includes(named))){
+        const seen=window.KkulSocial?.notice(id,ctx.object,{place:ctx.place,quiet:ctx.world?.quiet,distress:false});
+        const m=sharedLook(id,ctx.object,ctx.place);
+        const response=seen||{text:history.some(row=>row.from==='pal'&&row.text?.includes(ctx.object.label))?'':ctx.object.label+'? 응, 보고 있어.',gesture:'ponder'};
+        return {text:response.text||'',gesture:response.gesture,memoryId:m?.id,grounded:true};
+      }
+    }
+    const scope='field/'+id,options={kind:'text',text,history,turn:history.length+1,bond:window.KkulDMStore?.thread(id).bond||0};
+    const fallback=window.KkulDMVoice.reply(id,options);
+    if(d?.canSend(scope)&&d.eligible(text,fallback,scope)){
+      const response=await d.generate(scope,id,text,{bond:options.bond,listen:distress.test(text),visit:ctx.visit});
+      if(response?.cancelled)return null;
+      if(response?.lines?.length)return {text:response.lines.join(' '),model:true};
+    }
+    return noticeMark(id,text)||fallback;
+  }
+  async function field(id,text,ctx={}){
+    const scope='field/'+id,d=window.KkulDialogue;
+    const history=ctx.history||[];
+    // The opening is a visible public line of this encounter. Later facts from a
+    // private keepsake or a policy reply never enter the provider's volatile room.
+    if(history.length&&!history.some(m=>m.from==='me'))d?.openEncounter?.(scope,id,history);
+    let answer=await fieldAnswer(id,text,ctx);
+    if(answer?.text&&!answer.policy)answer=d?.foodReview?.(text,history,answer.text,ctx.visit,!answer.model)||answer;
+    if(answer?.text&&!answer.policy&&!answer.memoryId&&!answer.references?.length&&!answer.recalledMark&&!answer.closing)
+      d?.observe(scope,id,text,[{from:'pal',text:answer.text}]);
+    return answer;
+  }
+  window.KkulNeighborTalk=Object.freeze({field,dm,opening});
+})();

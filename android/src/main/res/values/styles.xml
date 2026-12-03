@@ -1,0 +1,10 @@
+<resources>
+    <style name="KkuljamTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FCF9F0</item>
+        <item name="android:windowSplashScreenBackground">#FCF9F0</item>
+        <item name="android:statusBarColor">#FCF9F0</item>
+        <item name="android:navigationBarColor">#FCF9F0</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

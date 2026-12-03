@@ -1,0 +1,241 @@
+/* The only full-bleed illustration on this page is the place being visited. */
+#villageOv {
+  --v-paper:#faf7e9;
+  --v-ink:#354940;
+  --v-muted:#58685e;
+  --v-leaf:#3e6353;
+  --v-line:#d6d9c6;
+  --v-wash:#e7edde;
+  background:var(--v-paper);
+  color:var(--v-ink);
+  font:400 1rem/1.55 var(--ui-font);
+  padding:0 0 max(16px,env(safe-area-inset-bottom));
+}
+#villageOv>* {flex-shrink:0}
+#villageOv button {cursor:pointer;font:inherit;color:inherit}
+#villageOv button:focus-visible,#villageOv textarea:focus-visible,#villageOv summary:focus-visible {outline:3px solid #52704a;outline-offset:2px}
+#villageOv button:disabled {opacity:.48;cursor:default}
+#villageOv .vv-bar {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:5px 17px 1px;margin-top:env(safe-area-inset-top)}
+#villageOv .vv-back,#villageOv .vv-top,#villageOv .vv-link,#villageOv .vv-return,#villageOv .vv-rest-link {
+  border:0;background:none;min-height:44px;padding:7px 4px;color:var(--v-leaf);font:var(--font-action);
+}
+#villageOv .vv-back {display:inline-flex;align-items:center;gap:8px}
+#villageOv .vv-back::before {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 0 1.7px 1.7px;transform:rotate(45deg)}
+#villageOv .vv-top {display:flex;align-items:center;gap:7px;padding-inline:10px}
+#villageOv .vv-bar:has(+.vv-heading) .vv-top::before {content:"";width:14px;height:12px;border:1.5px solid currentColor;border-radius:2px;transform:skewY(-9deg);background:linear-gradient(90deg,transparent 29%,currentColor 30% 36%,transparent 37% 62%,currentColor 63% 69%,transparent 70%)}
+#villageOv .vv-heading {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;padding:3px 20px 11px}
+#villageOv .vv-title {margin:0;font:400 clamp(1.72rem,6.8vw,2.15rem)/1.15 var(--brand-font);letter-spacing:.005em;color:#374b3c}
+#villageOv>.vv-title {margin:5px 20px 16px}
+#villageOv .vv-atmosphere {margin:0;color:var(--v-muted);font-size:.88rem}
+#villageOv .vv-figure {margin:0;padding:0;overflow:hidden;background:#bfcab6}
+#villageOv .vv-landscape,#villageOv .vv-preview {display:block;width:100%;aspect-ratio:12/7;height:auto;image-rendering:pixelated}
+#villageOv .vv-mat {padding:17px 20px 0}
+#villageOv .vv-presence {display:flex;align-items:flex-start;gap:10px}
+#villageOv canvas.vv-face {width:39px;height:39px;flex:none;image-rendering:pixelated}
+#villageOv .vv-presence-copy {min-width:0}
+#villageOv .vv-resident {display:block;color:var(--v-leaf);font:var(--font-name);margin-bottom:2px}
+#villageOv .vv-note {margin:0;font:400 1.22rem/1.35 var(--brand-font);overflow-wrap:anywhere;white-space:pre-line}
+#villageOv .vv-note:empty {display:none}
+#villageOv .vv-event,#villageOv .vv-guide,#villageOv .vv-photo-caption {color:var(--v-muted);font:var(--font-note);margin:8px 0}
+#villageOv .vv-choices {display:flex;flex-wrap:wrap;align-items:stretch;gap:7px;margin:17px 0 6px}
+#villageOv .vv-main,#villageOv .vv-soft,#villageOv .vv-chip,#villageOv .vv-peer {
+  border:1px solid var(--v-line);min-height:44px;padding:8px 13px;border-radius:9px;font:var(--font-action);overflow-wrap:anywhere;
+}
+#villageOv .vv-main {background:var(--v-leaf);border-color:var(--v-leaf);color:#fffdf0}
+#villageOv .vv-soft {background:var(--v-wash);border-color:transparent;color:#365543}
+#villageOv .vv-choices>button {flex:1 0 auto;text-align:center}
+#villageOv .vv-chevron::after {content:"";display:inline-block;margin:0 2px 2px 9px;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+#villageOv .vv-residents,#villageOv .vv-swatches,#villageOv .vv-gifts {display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+#villageOv .vv-peer,#villageOv .vv-chip {border-radius:18px;background:transparent;color:var(--v-muted);min-height:44px}
+#villageOv .vv-peer[aria-pressed="true"],#villageOv .vv-chip[aria-pressed="true"] {border-color:var(--v-leaf);color:#345442;background:#e4ebd9}
+#villageOv .vv-tools {display:flex;align-items:center;flex-wrap:wrap;gap:3px 18px;border-bottom:1px solid var(--v-line);padding:4px 0 6px}
+#villageOv .vv-tools .vv-link {min-width:44px;padding-inline:0}
+#villageOv .vv-rest-link {color:var(--v-muted);font-weight:500}
+#villageOv .vv-panel {padding:0 20px 18px}
+#villageOv .vv-panel .vv-subhead,#villageOv .vv-label {display:block;font:var(--font-heading);margin:18px 0 7px}
+#villageOv .vv-map-list,#villageOv .vv-activity-list {display:grid}
+#villageOv .vv-map-row,#villageOv .vv-list-button,#villageOv .vv-house-link {
+  width:100%;display:flex;align-items:center;gap:13px;min-height:48px;padding:8px 0;border:0;border-bottom:1px solid var(--v-line);background:none;text-align:left
+}
+#villageOv .vv-map-row::after,#villageOv .vv-list-button::after {content:"";width:7px;height:7px;flex:none;border:solid #849681;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-left:auto;margin-right:3px}
+#villageOv .vv-map-row[aria-current]::after {width:9px;height:9px;border:0;border-radius:50%;background:var(--v-leaf)}
+#villageOv canvas.vv-thumb {width:72px;height:42px;flex:none;border-radius:4px;image-rendering:pixelated}
+#villageOv .vv-map-copy,#villageOv .vv-house-copy {display:flex;flex-direction:column;min-width:0}
+#villageOv .vv-map-copy strong,#villageOv .vv-house-copy strong {font:var(--font-name)}
+#villageOv .vv-map-copy small,#villageOv .vv-house-copy small {font:var(--font-detail);color:var(--v-muted)}
+#villageOv .vv-doors {padding:6px 0}
+#villageOv .vv-doors>summary {color:var(--v-leaf);font:var(--font-action);min-height:44px;padding:12px 0;cursor:pointer}
+#villageOv .vv-houses {display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#villageOv .vv-house-link {gap:5px}
+#villageOv .vv-house-link canvas {width:32px;height:32px}
+#villageOv .vv-list-button {padding:11px 2px}
+#villageOv .vv-preview {border-radius:6px;margin-bottom:12px}
+#villageOv .vv-plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+#villageOv .vv-plot {position:relative;display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:7px;min-height:56px;padding:8px 9px;background:#eee9d5;color:#4d5042;border:1px solid #d1c9a5;border-radius:5px;text-align:left}
+#villageOv .vv-plot strong {font:var(--font-name)}
+#villageOv .vv-plot small {color:var(--v-muted);font:var(--font-caption)}
+#villageOv .vv-sprig {position:relative;width:16px;height:17px;align-self:center;background:linear-gradient(90deg,transparent 7px,#608567 7px 9px,transparent 9px) 0 4px/16px 12px no-repeat}
+#villageOv .vv-sprig::before {content:"";position:absolute;width:5px;height:5px;left:6px;top:2px;background:#e0aa43;box-shadow:0 -3px #fff9de,3px 0 #fff9de,0 3px #fff9de,-3px 0 #fff9de}
+#villageOv [data-flower=violet] .vv-sprig::before {box-shadow:0 -3px #9b88b1,3px 0 #9b88b1,0 3px #9b88b1,-3px 0 #9b88b1}
+#villageOv [data-flower=poppy] .vv-sprig::before {box-shadow:0 -3px #d98270,3px 0 #d98270,0 3px #d98270,-3px 0 #d98270}
+#villageOv [data-flower=soil] .vv-sprig {height:5px;background:#a38663;border-radius:50%}
+#villageOv [data-flower=soil] .vv-sprig::before {display:none}
+#villageOv .vv-field {padding:0;border:0;margin:11px 0}
+#villageOv .vv-field .vv-subhead {margin:3px 0}
+#villageOv .vv-field .vv-swatches {margin:3px 0}
+#villageOv .vv-letter {width:100%;min-height:5.75rem;padding:9px 10px;background:#fffdf4;color:var(--v-ink);font:400 1.05rem/1.55 var(--ui-font);border:1px solid #a3ad96;border-radius:6px;resize:vertical}
+#villageOv .vv-panel>.vv-note {margin:10px 0}
+#villageOv .vv-memory-voice {font:var(--font-dialogue);padding:8px 0;border-top:1px solid var(--v-line)}
+#villageOv .vv-photo-figure {padding:11px 22px 13px;background:#e7e8da}
+#villageOv .vv-print {display:block;width:min(100%,318px);height:auto;margin:auto;border:6px solid #fffef5;border-bottom-width:14px;outline:1px solid #d4d4be;image-rendering:pixelated}
+#villageOv:has(.vv-still) {background:#e3e5d8}
+#villageOv .vv-still {display:grid;place-content:center;justify-items:center;gap:12px;min-height:100%;text-align:center;padding:26px}
+#villageOv .vv-rest-window {width:44px;height:57px;border:4px solid #928b73;background:#7d8e91;box-shadow:inset 0 -7px #6c817e;position:relative;margin-bottom:8px}
+#villageOv .vv-rest-window::before {content:"";position:absolute;left:13px;top:9px;width:8px;height:8px;box-shadow:-2px 2px 0 #e1d9a3;border-radius:50%}
+#villageOv .vv-rest-window::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#a39b80 45% 54%,transparent 54%),linear-gradient(0deg,transparent 43%,#a39b80 43% 51%,transparent 51%)}
+#villageOv .vv-return {color:#536759;font:var(--font-action)}
+@media(max-width:350px) {
+  #villageOv .vv-mat,#villageOv .vv-panel,#villageOv .vv-heading {padding-inline:14px}
+  #villageOv .vv-houses {grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #villageOv .vv-print {animation:vv-print-in .22s ease-out backwards}
+  @keyframes vv-print-in {from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+}
+
+/* The scene is also the walking surface. Text navigation remains available to a keyboard or reader. */
+#villageOv .vv-figure {position:relative}
+#villageOv .vv-figure .vv-ground{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none}
+#villageOv .vv-figure #villageScene{position:relative;z-index:1;display:block;background:transparent}
+#villageOv #villageScene {touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+#villageOv #villageScene:focus-visible {outline:3px solid #3d6653;outline-offset:-3px}
+#villageOv .vv-nearby {margin-top:3px;color:var(--v-muted)}
+#villageOv .vv-nearby>summary {cursor:pointer;min-height:44px;padding:10px 0}
+#villageOv .vv-shortcuts {display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px}
+#villageOv .vv-shortcuts button {display:flex;min-height:44px;align-items:center;gap:5px;padding:6px 2px;font:var(--font-name)}
+#villageOv .vv-shortcuts .vv-face {width:28px;height:28px}
+#villageOv .vv-bar .vv-rest-link {font-weight:400}
+#villageOv .vv-mat {padding-top:13px}
+#villageOv .vv-choices {margin-top:12px}
+#villageOv .vv-chip {min-height:44px}
+#villageOv .vv-choices>button {min-width:0;flex:1 1 7rem}
+#villageOv button:active {transform:translateY(1px)}
+#villageOv .vv-floor {touch-action:none;cursor:grab;user-select:none;outline-offset:2px}
+#villageOv .vv-floor:active {cursor:grabbing}
+#villageOv .vv-floor:focus-visible {outline:3px solid var(--v-leaf)}
+#villageOv .vv-pocket {margin:0 0 1rem}
+#villageOv .vv-pocket-row {display:flex;gap:8px;justify-content:space-between;align-items:center;min-height:46px;border-bottom:1px solid var(--v-line)}
+@media(prefers-reduced-motion:reduce){#villageOv button:active{transform:none}}
+
+/* The sign, landscape and conversation share one vertical sightline. The dock is
+   in normal flow so large fonts, an open drawer and small phones can still scroll. */
+#villageOv:has(>.vv-heading){--v-paper:#f6f1e2;--v-line:#d4cdb8;--v-wash:#e6e8d7;background:var(--v-paper)}
+#villageOv:has(>.vv-heading) .vv-bar{margin:0;padding:env(safe-area-inset-top,0px) 12px 0;gap:0 2px;flex-wrap:wrap;background:var(--v-paper)}
+#villageOv .vv-heading{align-content:center;align-items:baseline;gap:6px 10px;min-height:clamp(60px,11dvh,92px);padding:10px 18px 0;box-sizing:border-box;background:#a4cccc url('art/village-sky.png') 50% 0/100% 600% no-repeat;image-rendering:pixelated}
+#villageOv[data-sky=mist] .vv-heading{background-position-y:20%}
+#villageOv[data-sky=dusk] .vv-heading{background-position-y:40%}
+#villageOv[data-sky=stars] .vv-heading{background-position-y:60%}
+#villageOv[data-sky=timber] .vv-heading{background-position-y:80%}
+#villageOv[data-sky=lamplight] .vv-heading{background-position-y:100%}
+#villageOv .vv-heading .vv-title{font-size:clamp(1.65rem,7vw,2.1rem);letter-spacing:-.02em;color:#2e443e}
+#villageOv .vv-title:focus{outline:none}
+#villageOv .vv-heading .vv-atmosphere{font:var(--font-detail);color:#334b45}
+#villageOv .vv-mat{display:flex;flex-direction:column;flex-grow:1;padding:16px 19px max(6px,env(safe-area-inset-bottom));min-height:min-content}
+#villageOv .vv-presence{align-items:center;min-height:54px;gap:11px}
+#villageOv .vv-presence .vv-face{width:44px;height:44px}
+#villageOv .vv-presence .vv-note{font:var(--font-dialogue)}
+#villageOv .vv-presence .vv-resident{font:var(--font-name);letter-spacing:0}
+#villageOv .vv-presence>.vv-link{flex:none;margin-left:auto;white-space:nowrap}
+#villageOv .vv-choices{justify-content:flex-start;gap:8px;align-items:center;margin:10px 0 20px}
+#villageOv .vv-choices>button{flex:0 1 auto;border-radius:5px;min-width:110px;font:var(--font-action)}
+#villageOv .vv-tools[aria-label]{margin-top:auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;align-items:start;justify-items:stretch;padding:4px 0;border-top:1px solid var(--v-line)}
+#villageOv .vv-tools[aria-label]>.vv-link,#villageOv .vv-drawer>summary{display:flex;align-items:center;justify-content:center;gap:5px;font:var(--font-action);min-height:46px;color:var(--v-leaf);text-align:center;list-style:none;cursor:pointer}
+#villageOv .vv-drawer>summary::-webkit-details-marker,#villageOv .vv-nearby>summary::-webkit-details-marker{display:none}
+#villageOv .vv-drawer>div{display:flex;flex-direction:column;align-items:stretch}
+#villageOv .vv-drawer>div button{font:var(--font-action);text-align:center}
+#villageOv .vv-nearby>summary{display:flex;align-items:center;gap:7px;list-style:none;font:var(--font-action)}
+#villageOv .vv-nearby>summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:rotate(45deg) translateY(-2px)}
+#villageOv .vv-nearby[open]>summary::after{transform:rotate(225deg)}
+#villageOv .vv-back,#villageOv .vv-top,#villageOv .vv-bar .vv-rest-link{font:var(--font-action);padding-inline:6px}
+#villageOv .vv-bar:has(+.vv-heading) .vv-top::before,#villageOv .vv-tools [data-v=dm]::before,#villageOv .vv-tools [data-v=bag]::before,#villageOv .vv-drawer>summary::before,#villageOv .vv-bar:has(+.vv-heading) .vv-rest-link::before{content:"";display:inline-block;width:20px;height:20px;flex:0 0 20px;vertical-align:middle;border:0;border-radius:0;transform:none;background:transparent url('art/village-icons.png') var(--icon-x,0px) 0/240px 20px no-repeat;image-rendering:pixelated}
+#villageOv .vv-bar .vv-rest-link{--icon-x:-40px;display:inline-flex;align-items:center;gap:5px}
+#villageOv .vv-tools [data-v=dm]{--icon-x:-160px}
+#villageOv .vv-tools [data-v=bag]{--icon-x:-20px}
+#villageOv .vv-drawer>summary{--icon-x:-180px}
+#villageOv[data-light=night]:has(>.vv-heading){--v-paper:#dedbcf;--v-wash:#c9cebd;--v-line:#bec2af;--v-ink:#35443c;--v-leaf:#3b594b}
+#villageOv[data-sky=stars] .vv-heading :is(.vv-title,.vv-atmosphere){color:#f4ecda}
+@media(max-height:570px){#villageOv .vv-heading{min-height:42px}#villageOv .vv-mat{padding-top:8px}#villageOv .vv-choices{margin:5px 0 12px}}
+
+#villageOv .vv-drawer{margin:0}
+#villageOv .vv-drawer>summary,#villageOv .vv-nearby>summary{border:0}
+#villageOv .vv-drawer>summary{box-sizing:border-box;padding:0}
+
+/* The camera chooses a portrait or wide crop in whole world pixels. Both
+   layers share one box, so hit targets, footprints and painted edges agree. */
+#villageOv .vv-figure:has(>#villageScene){width:100%;margin:0;flex:none}
+/* Opening a print or drawer may add vertical overflow. Keep the native
+   scrolling surface and its camera width stable when the controls grow. */
+#villageOv:has(#villageScene){scrollbar-width:none}
+#villageOv:has(#villageScene)::-webkit-scrollbar{display:none}
+#villageOv .vv-figure #villageScene{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+#villageOv:has(>.vv-heading) .vv-heading{min-height:40px;padding:5px 16px 8px;background:var(--v-paper);align-items:baseline}
+#villageOv .vv-heading .vv-title{color:var(--v-ink);font:var(--font-title);letter-spacing:0}
+#villageOv .vv-heading .vv-atmosphere{color:var(--v-muted)}
+#villageOv[data-sky=stars] .vv-heading .vv-title{color:var(--v-ink)}
+#villageOv[data-sky=stars] .vv-heading .vv-atmosphere{color:var(--v-muted)}
+#villageOv .vv-mat{padding-top:8px}
+#villageOv .vv-presence{min-height:48px;gap:8px}
+#villageOv .vv-mat .vv-choices{margin:6px 0 10px;gap:6px}
+#villageOv .vv-mat .vv-choices>button{min-width:0}
+#villageOv .vv-photo-thumb{display:inline-flex;align-items:center;align-self:flex-start;gap:9px;width:auto;max-width:100%;min-height:44px;padding:3px 6px 3px 0;border:0;background:transparent;color:var(--v-leaf);font:var(--font-action);text-align:left}
+#villageOv .vv-photo-thumb img{display:block;width:64px;height:auto;max-height:42px;object-fit:contain;image-rendering:pixelated;flex:none;border:2px solid #fff9e9;border-bottom-width:3px}
+#villageOv .vv-tools[aria-label]{margin-top:auto}
+@media(min-width:700px) and (min-height:521px){
+  .app #villageOv.on:has(>.vv-heading){width:min(94vw,620px)}
+}
+
+/* A short, wide display can show both the path and the current conversation. */
+@media(orientation:landscape) and (min-width:600px) and (max-height:520px){
+  .app #villageOv.on:has(>.vv-heading){
+    display:grid;grid-template-columns:minmax(0,min(63vw,calc((100dvh - 90px)*1.71428))) minmax(0,1fr);
+    grid-template-rows:44px 46px minmax(0,1fr);inset:0;width:100%;border-radius:0;padding:0;
+  }
+  #villageOv .vv-bar:has(+.vv-heading){grid-column:1/-1}
+  #villageOv .vv-heading{grid-column:1;grid-row:2;min-height:0;padding:0 14px}
+  #villageOv .vv-heading .vv-title{font-size:1.45rem}
+  #villageOv .vv-figure{grid-column:1;grid-row:3;align-self:start}
+  #villageOv .vv-mat{grid-column:2;grid-row:2/4;min-height:0;overflow-y:auto;padding:7px 12px;border-left:1px solid var(--v-line)}
+  #villageOv .vv-mat .vv-choices{gap:4px;margin-bottom:8px}
+  #villageOv .vv-mat .vv-choices>button{min-width:0;padding:6px 9px}
+}
+
+#villageOv .vv-island-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:min(100%,440px);align-self:center;border:2px solid #aaac93;overflow:hidden;border-radius:3px}
+#villageOv .vv-island-cell{padding:0;display:block;position:relative;border:0;background:#acbfa2;min-width:0;min-height:0;border-radius:0}
+#villageOv .vv-island-cell canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#villageOv .vv-island-cell span{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);color:#473e31;background:#faf3dce8;padding:1px 5px;border-radius:2px;width:max-content;max-width:94%;text-align:center;font:var(--font-caption);line-height:1.2}
+#villageOv .vv-island-cell[aria-current] span{color:#fff9e9;background:#4f7163}
+#villageOv .vv-island-cell:focus-visible{outline-offset:-3px;z-index:1}
+#villageOv .vv-island-pin{position:absolute;width:10px;height:10px;transform:translate(-50%,-50%);border-radius:50%;background:#904f35;border:2px solid #fff8df;box-shadow:0 1px 2px #453c32}
+#villageOv .vv-lens{position:absolute;z-index:3;top:8px;right:8px;display:flex;flex-direction:column;gap:4px}
+#villageOv .vv-lens[hidden]{display:none}
+#villageOv .vv-lens-key{width:32px;height:32px;padding:0;border:1px solid #9a9278;border-radius:3px;background:#f8f2dcf2;color:#35473a;font:600 1.05rem/1 var(--ui-font);cursor:pointer;box-shadow:0 2px 0 #504d3b30}
+#villageOv .vv-lens-key:hover{background:#fffaea}
+#villageOv .vv-lens-key:active{transform:translateY(1px);box-shadow:none}
+@media not all and (any-pointer:fine){#villageOv .vv-lens{display:none}}
+
+/* Choices are plain words with an underline, not pills. The hint and the way back
+   to the usual size are words over the picture, with no box behind them. */
+#villageOv .vv-soft,#villageOv .vv-mat .vv-choices>button{
+  background:none;border:0;border-radius:0;box-shadow:none;padding:8px 2px;min-height:44px;color:var(--v-leaf);
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;
+}
+#villageOv .vv-mat .vv-choices{gap:2px 24px}
+#villageOv .vv-mat .vv-choices>button{flex:0 0 auto;min-width:0}
+#villageOv .vv-choices>button:disabled{text-decoration:none}
+#villageOv .vv-figure .vs-join{background:none;border:0;border-radius:0;padding:0 .3rem;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;color:#2f4636;
+  text-shadow:0 0 3px #f6f1e2,0 0 3px #f6f1e2,0 0 7px #f6f1e2}
+#villageOv .vv-lens-reset{position:absolute;z-index:3;top:0;right:6px;min-height:44px;padding:0 6px;border:0;background:none;color:#2f4636;
+  font:var(--font-caption);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;
+  text-shadow:0 0 3px #f6f1e2,0 0 3px #f6f1e2,0 0 7px #f6f1e2}
+#villageOv .vv-lens-reset[hidden]{display:none}
+@media (any-pointer:fine){#villageOv .vv-lens-reset{right:48px;top:0}}

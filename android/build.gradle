@@ -1,0 +1,54 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+// An operator may build the app for one HTTPS dialogue gateway. The ordinary
+// variant uses HTTPS only for the optional phone language-pack installation.
+def dialogueOrigin = providers.gradleProperty('kkuljamDialogueOrigin').getOrElse('')
+if (dialogueOrigin) {
+    def uri = new URI(dialogueOrigin)
+    if (uri.scheme != 'https' || !uri.host || uri.userInfo || uri.query || uri.fragment ||
+            !(uri.path in ['', '/']) || uri.port == 0 || uri.port > 65535) {
+        throw new GradleException('kkuljamDialogueOrigin must be a single HTTPS origin')
+    }
+    dialogueOrigin = uri.toASCIIString().replaceAll('/$', '')
+}
+android {
+    namespace 'kr.kkuljam'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'kr.kkuljam'
+        minSdk 34
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+        buildConfigField 'String', 'DIALOGUE_ORIGIN', groovy.json.JsonOutput.toJson(dialogueOrigin)
+    }
+    buildFeatures.buildConfig = true
+    if (dialogueOrigin) {
+        sourceSets.debug.manifest.srcFile 'src/gateway/AndroidManifest.xml'
+        sourceSets.release.manifest.srcFile 'src/gateway/AndroidManifest.xml'
+    }
+    packagingOptions { jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/*.so'] } }
+    sourceSets.main.jniLibs.srcDir(layout.buildDirectory.dir('phoneRuntime/jni'))
+    sourceSets.main.assets.srcDirs = ['src/main/assets', layout.buildDirectory.dir('roomAssets').get().asFile,
+                                      layout.buildDirectory.dir('phoneRuntime/assets').get().asFile]
+}
+
+def roomAssets = tasks.register('copyRoomAssets', Sync) {
+    // The whole web app folder is the app. Anything new (three-village/, fonts/, art/ ...) is included
+    // without editing this file. Only test, evidence and editor leftovers are left out.
+    from('../앱_웹시제품') {
+        exclude '**/test*', '**/*test*.js', '**/*.md', '**/*.map', '**/*.py', '**/*.cjs', '**/*.bak', '**/*.orig', '**/*.tmp',
+                '**/*.psd', '**/*.kra', '**/*.zip', '**/__pycache__/**', '**/.*', 'evidence/**', '**/evidence*/**', 'screenshots/**'
+    }
+    into layout.buildDirectory.dir('roomAssets')
+}
+tasks.named('preBuild').configure { dependsOn roomAssets }
+
+def phoneRuntime = tasks.register('preparePhoneRuntime', Exec) {
+    inputs.file('tools/prepare_phone_runtime.py')
+    outputs.dir(layout.buildDirectory.dir('phoneRuntime'))
+    commandLine(System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3',
+                file('tools/prepare_phone_runtime.py'), layout.buildDirectory.dir('phoneRuntime').get().asFile,
+                new File(gradle.gradleUserHomeDir, 'kkuljam-phone-runtime'))
+}
+tasks.named('preBuild').configure { dependsOn phoneRuntime }

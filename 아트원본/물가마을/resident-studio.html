@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>토리와 소리 · 모델 작업대</title>
+<style>
+@font-face{font-family:Village;src:url('../../앱_웹시제품/fonts/Jua-Regular.ttf')}
+*{box-sizing:border-box}body{margin:0;background:#f7f1e3;color:#503f36;font:18px/1.55 Village,sans-serif}
+main{width:min(94vw,1000px);margin:22px auto}h1{font-size:29px;margin:0 0 12px}figure{margin:0}
+img{width:100%;height:auto;display:block;border:1px solid #dbd2ba}a{color:#415c4b}small{color:#695645}
+</style>
+<script src="../../앱_웹시제품/three-village/three.min.js"></script>
+<script src="../../앱_웹시제품/three-village/actor-data.js"></script>
+<script src="../../앱_웹시제품/three-village/actors.js"></script>
+<main><h1>토리와 소리</h1><figure><img id="sheet" alt="토리와 소리의 정면, 옆면, 뒷면, 걷는 모습"><figcaption>도토리 모자의 기울기와 달팽이 껍데기의 나선</figcaption></figure>
+<p><a id="save" download="주민_회전시트.png">회전 시트 저장</a> · <a id="portraits" download="actor-portraits.png">프로필·셀카 원본 저장</a></p></main>
+<script>
+(async function () {
+ const T=window.THREE, w=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+ w.setPixelRatio(1);w.setClearColor(0xffffff,0);
+ const scene=new T.Scene(),sky=new T.HemisphereLight(0xfff6df,0xb3aea4,1.72),light=new T.DirectionalLight(0xfff0da,2.10);
+ light.position.set(-3,5,4);scene.add(sky,light);
+ const fill=new T.DirectionalLight(0xe5edf0,.7);fill.position.set(3,2,-3);scene.add(fill);
+ const camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
+ function cell(out,id,opt,x,y,size) {
+   const model=Kkul3Actors.create(T,id,opt.profile), angle=opt.az*Math.PI/180, pitch=opt.elev*Math.PI/180;
+   const aim=opt.aim??(id==='sori'?.38:.54), frame=opt.frame??1.36;
+   scene.add(model);
+   for(let i=0;i<62;i++)Kkul3Actors.pose(model,{action:opt.action||'idle',time:i/60,speed:1,heading:0,emotion:opt.emotion});
+   camera.left=-frame/2;camera.right=frame/2;camera.top=frame/2;camera.bottom=-frame/2;camera.updateProjectionMatrix();
+   camera.position.set(5*Math.sin(angle)*Math.cos(pitch),aim+5*Math.sin(pitch),5*Math.cos(angle)*Math.cos(pitch));
+   camera.lookAt(0,aim,0);camera.updateMatrixWorld();w.setSize(size,size,false);w.render(scene,camera);
+   out.drawImage(w.domElement,x,y,size,size);scene.remove(model);Kkul3Actors.dispose(model);
+ }
+ const size=248,doc=document.createElement('canvas');doc.width=size*4;doc.height=614;
+ const ctx=doc.getContext('2d');ctx.fillStyle='#eee8d8';ctx.fillRect(0,0,doc.width,doc.height);
+ await document.fonts.load('18px Village');
+ for(let i=0;i<4;i++){
+   ctx.fillStyle='#596053';ctx.font='18px Village';ctx.textAlign='center';
+   ctx.fillText(['정면','옆면','뒷면','걸음'][i],(i+.5)*size,28);
+ }
+ for(const [row,id] of ['tori','sori'].entries()){
+   for(const [i,az] of [0,90,180,-32].entries()){
+     const y=45+row*278;
+     ctx.fillStyle='#e2ddc9';ctx.beginPath();ctx.ellipse((i+.5)*size,y+size*(id==='tori'?.84:.78),63,9,0,0,2*Math.PI);ctx.fill();
+     cell(ctx,id,{az,elev:10,frame:1.35,action:i===3?'walk':'idle'},size*i,y,size);
+   }
+   ctx.fillStyle='#584c43';ctx.font='17px Village';ctx.textAlign='left';ctx.fillText(row?'소리 · 달팽이':'토리 · 도토리',22,59+row*278);
+ }
+ const url=doc.toDataURL();document.querySelector('#sheet').src=url;document.querySelector('#save').href=url;
+ const stamps=document.createElement('canvas');stamps.width=384;stamps.height=256;
+ const brush=stamps.getContext('2d');
+ for(const [row,id] of ['tori','sori'].entries())for(const [col,pose] of ['idle','wave','sleep'].entries()){
+   cell(brush,id,{az:id==='sori'?33:-16,elev:12,frame:id==='sori'?.98:1.12,aim:id==='sori'?.39:.51,action:pose,emotion:pose==='wave'?'happy':undefined},col*128,row*128,128);
+ }
+ document.querySelector('#portraits').href=stamps.toDataURL();
+ document.body.dataset.ready='true';w.dispose();
+}()).catch(e=>{document.body.dataset.error=String(e);});
+</script></html>
