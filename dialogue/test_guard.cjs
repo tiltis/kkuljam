@@ -175,6 +175,10 @@ async function checkSafety() {
   assert(/못 깨워/.test(d.afterGoodbye('nunu','내일 아침에 일찍 깨워줄래?',hist).text));
   assert.notEqual(d.polite('nunu','잘 자',hist).text,bye.text);
   assert.equal(d.afterGoodbye('nunu','근데 내일 같이 산책할래?',[]),null);
+  // a nod after a real goodbye closes the talk; a hello answered with a hello does not
+  assert.equal(d.afterGoodbye('tori','응 너도',[{from:'me',text:'나 이제 가볼게'},{from:'pal',text:'응, 잘 있어.'}])?.closing,true);
+  assert.equal(d.afterGoodbye('tori','안녕',[{from:'pal',text:'안녕.'}]),null);
+  assert.equal(d.afterGoodbye('tori','응 고마워',[{from:'me',text:'오늘 발표 잘 됐어'},{from:'pal',text:'잘 됐네. 푹 쉬어.'}]),null);
   // 5. model output filters: audit failures must be dropped, in character lines kept
   async function model(id,player,lines,history=[]){
     bubbles=lines;return !!(await d.generate('dm/'+id+Math.random(),id,player,{history})).lines;
@@ -298,3 +302,80 @@ async function checkSafety() {
   console.log('PASS safety lines for medicine, alcohol, serious events and crisis; fresh phrasings and negatives; goodbye then request; audit model failures dropped; distress answered with the listening note.');
 }
 checkSafety().catch(error => { console.error(error); process.exitCode = 1; });
+
+// Free conversation with a model connected: which turns go to the model, what is sent with them, and which drafts are sent back.
+async function checkFreeTalk() {
+  const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리'};
+  const list=Object.keys(names).map(id=>({id,name:names[id]}));
+  let reply={bubbles:['응.']};const bodies=[];
+  const win={location:new URL('http://localhost:7777'),addEventListener(){},KkuljamCompanions:{list}};
+  vm.runInNewContext(src,{window:win,localStorage:{getItem:()=>'local',removeItem(){}},URL,AbortController,setTimeout,clearTimeout,
+    fetch:async(url,o)=>{bodies.push(JSON.parse(o.body));return {ok:true,json:async()=>reply};}});
+  const d=win.KkulDialogue;
+  const pal=text=>[{from:'pal',text}];
+  // 1. routing: the conversation itself is the model's to answer, world facts and offers stay with the rules
+  const room='dm/bami';
+  d.observe(room,'bami','낮에 커피를 세 잔 마셨어',pal('세 잔이면 많네.'),'m1');
+  d.observe(room,'bami','아 세 잔 아니고 두 잔이었다',pal('두 잔이구나.'),'m2');
+  const unheard={text:'거기까진 아직 안 들었어.',grounded:true,beat:{act:'unknown'}};
+  assert.equal(d.eligible('아까 내가 커피 몇 잔이랬지?',unheard,room),true);
+  assert.equal(d.eligible('아까 내가 커피 몇 잔이랬지?',unheard,'dm/nobody'),false,'nothing was said in that room');
+  assert.equal(d.eligible('아 그게 아니라 두 잔이야',{text:'아, 두 쪽이구나.',beat:{act:'correct'}},room),true);
+  assert.equal(d.eligible('너 지금 뭐 해?',{text:'나 집이야.',grounded:true},room),false,'world answer stays');
+  assert.equal(d.eligible('같이 갈래?',{text:'응, 같이 가자.',beat:{act:'offer'}},room),false,'offers stay');
+  assert.equal(d.eligible('잘 자',{text:'응. 잘 자.',closing:true},room),false);
+  // 2. what the model is given: the player's earlier words with the right side of the correction, the correction itself, the no-advice wish
+  reply={bubbles:['두 잔이었어.']};
+  const recalled=await d.generate(room,'bami','아까 내가 커피 몇 잔이랬지?',{});
+  assert.equal((recalled.lines||[]).join('|'),'두 잔이었어.');
+  const sent=bodies.at(-1).scene;
+  assert.ok(Array.isArray(sent.recall)&&sent.recall.some(line=>line.includes('“두 잔”가 맞음')),JSON.stringify(sent.recall));
+  assert.ok(!sent.recall.some(line=>/몇 잔이랬지/.test(line)),'an earlier question is not evidence');
+  assert.ok(sent.history.length<=24&&sent.history.some(row=>row.text.includes('세 잔')));
+  reply={bubbles:['그저께였구나.']};
+  await d.generate('dm/tori','tori','아 아니다 어제가 아니라 그저께',{});
+  assert.equal(JSON.stringify(bodies.at(-1).scene.fix),JSON.stringify({wrong:'어제',right:'그저께'}));
+  d.observe('dm/nabi','nabi','조언은 말고 그냥 들어줘',pal('엉. 듣고 있어.'),'m3');
+  reply={bubbles:['아, 무시당했구나. 그건 진짜 속상할 만해.']};
+  const heard=await d.generate('dm/nabi','nabi','회의에서 내 의견 또 무시당했어',{});
+  assert.equal(bodies.at(-1).scene.noAdvice,true);
+  assert.equal((heard.lines||[]).join('|'),'아, 무시당했구나. 그건 진짜 속상할 만해.');
+  await d.generate('dm/podo','podo','조언 말고 그냥 들어줘 팀장이 자꾸 일을 넘겨',{});
+  assert.equal(bodies.at(-1).scene.fix,undefined,'a no-advice wish is not a correction');
+  // 3. drafts that are sent back, by reason; a plain line passes
+  const scene=(resident,player,extra={})=>({v:1,resident,channel:'개인 DM',player,history:[],world:{place:'꽃밭',activity:'햇볕이 남은 돌담에 길게 누워'},...extra});
+  const why=(id,sc,line,strained)=>{const r=d.postFilter({bubbles:[line]},sc,id,strained);return r.lines.length?'':r.drop.code;};
+  assert.equal(why('bibi',scene('비비','나중에 산책이나 할 걸 그랬나 싶다'),'산책 좋지. 나랑 같이 가자.'),'invite');
+  assert.equal(why('nabi',scene('나비','말투가 맨날 비꼬는 투야',{noAdvice:true}),'그쪽은 그냥 무시하고 넘기면 돼.'),'advice');
+  assert.equal(why('bami',scene('밤이','내일 아침 일찍 일어나야 하는데 큰일이다'),'지금 자는 게 더 나을 거야.'),'advice');
+  assert.equal(why('sori',scene('소리','나 아침부터 머리가 좀 아파'),'차 한 잔은 도움이 될 거야.',true),'health');
+  assert.equal(why('podo',scene('포도','나도 책 읽다 맨날 접어놓는데'),'접어놓는 건 책이 싫어서가 아니라, 다음에 다시 읽을 때 그 페이지를 기억하기 좋게 하기 때문이야. 그건 책에 대한 존중이니까.'),'shape');
+  assert.equal(why('bami',scene('밤이','세탁소에 패딩 맡겼어'),'패딩 맡기셨구나.'),'char:polite');
+  const again=scene('토리','주말에 카페나 갈까 싶기도 하고',{history:[{speaker:'토리',text:'그건 구멍 뚫린 양말 같은 하루네.'}]});
+  assert.equal(why('tori',again,'카페도 구멍 뚫린 양말이 될 거야 ㅋㅋ'),'repeat');
+  const twice=scene('토리','보드게임 또 졌어',{history:[{speaker:'토리',text:'다음엔 내가 대신 걸어주면 되겠지.'}]});
+  assert.equal(why('tori',twice,'그럼 다음엔 내가 대신 걸어주면 되겠지.'),'repeat');
+  assert.equal(why('nabi',scene('나비','주말에 카페나 갈까 싶기도 하고'),'돌에 누워서 햇볕 쬐는 게 지금 가장 좋은 일인 것 같아.'),'char:hobby');
+  assert.equal(why('bami',scene('밤이','밤아 너 요즘 뭐 재밌는 거 없어?',{world:{place:'밤이네 집',activity:'불을 낮추고 쉬고 있어'}}),'편지지 접는 거 말고는 딱히 없어.'),'','asked about the resident: the hobby is the answer');
+  assert.equal(why('nabi',scene('나비','오늘 발표했는데 생각보다 잘 됐어 ㅋㅋ'),'잘 됐네! 다행이야 ㅋㅋ'),'');
+  // reassurance is not unasked advice; while the player wants to be heard it is held back too
+  assert.equal(why('bibi',scene('비비','나 오늘 설거지 미뤘어',{world:{place:'버드나무 호수',activity:'유리 조각을 물에 비춰 봐'}}),'그럼 나중에 해도 돼.'),'');
+  assert.equal(why('bibi',scene('비비','나 오늘 설거지 미뤘어',{noAdvice:true,world:{place:'버드나무 호수',activity:'유리 조각을 물에 비춰 봐'}}),'그럼 나중에 해도 돼.'),'advice');
+  // a bare "let's" when the player proposed nothing; a question to the resident may be answered with their own doings
+  assert.equal(why('sori',scene('소리','나도 좀 느긋해지고 싶어',{world:{place:'물가 찻집 안',activity:'조리대에서 박하차를 우려'}}),'그럼 차 한 잔 천천히 마시자.'),'invite');
+  assert.equal(why('nabi',scene('나비','오늘 쿠키 구웠어?',{world:{place:'느티나무 광장',activity:'울퉁불퉁한 쿠키를 식혀'}}),'응, 광장에서 식히고 있어. 비뚤어진 건 다 내 몫이야.'),'');
+  assert.equal(why('tori',scene('토리','우산 집에 두고 왔어'),'아, 그럼 우산은 집에 있네.'),'');
+  // 4. a proposal said in other words is put to the model as a one-letter question
+  reply={bubbles:[],intent:'S'};
+  assert.equal(await d.intent('field/tori','tori','여기 앉아서 좀 쉴까?'),'sit');
+  assert.equal(bodies.at(-1).scene.intentOnly,true);
+  reply={bubbles:[],intent:'N'};
+  assert.equal(await d.intent('field/tori','tori','주말에 산책이나 갈까 싶기도 하고'),'');
+  // 5. closing the talk panel keeps what was said; leaving clears it
+  d.pause(room);
+  assert.equal(d.eligible('아까 내가 커피 몇 잔이랬지?',unheard,room),true);
+  d.cancel(room);
+  assert.equal(d.eligible('아까 내가 커피 몇 잔이랬지?',unheard,room),false);
+  console.log('PASS free talk: recall and corrections routed to the model with evidence, no-advice wish carried, drafts sent back by reason (invite, advice, health, shape, honorific, repeat, own doings), intent question, room memory kept on pause.');
+}
+checkFreeTalk().catch(error => { console.error(error); process.exitCode = 1; });

@@ -78,8 +78,11 @@
   // The player keeps talking after a goodbye. Never invent an appointment or a wake up call.
   function afterGoodbye(id,text,history){
     // "응 너도" after the resident's good night ends the exchange; it is not an opening for a new topic.
-    const lastPal=(Array.isArray(history)?history:[]).findLast(r=>r&&r.from!=='me'&&r.speaker!=='나'&&r.text);
-    const palBye=!!lastPal&&!(lastPal.at&&Date.now()-lastPal.at>20*60000)&&/잘\s*자|잘\s*가|푹\s*(?:쉬어|자)|편히\s*쉬어|쉬어[.!~\s]*$|잘\s*들어가|다음에\s*봐|이따\s*봐|나중에\s*봐|굿나잇|잘\s*있어|안녕[.!~\s]*$/.test(lastPal.text);
+    const rowsAll=Array.isArray(history)?history:[],palAt=rowsAll.findLastIndex(r=>r&&r.from!=='me'&&r.speaker!=='나'&&r.text),lastPal=rowsAll[palAt];
+    // the player said they were leaving, and the resident answered with a goodbye
+    const leaving=rowsAll.slice(0,Math.max(0,palAt)).findLast(r=>r&&(r.from==='me'||r.speaker==='나')&&r.text);
+    const meBye=!!leaving&&/갈게|간다|가볼게|가\s*볼게|가야|잘게|잘래|잘\s*자|자러|쉴게|쉴래|들어갈게|이만|나중에|다음에|굿나잇|굿밤|바이|빠이|눈\s*감|누울/.test(leaving.text);
+    const palBye=meBye&&!!lastPal&&!(lastPal.at&&Date.now()-lastPal.at>20*60000)&&/잘\s*자|잘\s*가|푹\s*(?:쉬어|자)|편히\s*쉬어|쉬어[.!~\s]*$|잘\s*들어가|다음에\s*봐|이따\s*봐|나중에\s*봐|굿나잇|잘\s*있어|안녕[.!~\s]*$/.test(lastPal.text);
     if((palBye||afterFarewell(id,history,true))&&/^(?:(?:응+|ㅇㅇ|웅|그래|너도|고마워|땡큐|바이|빠이|안녕|잘\s*자|굿밤|ㅎㅎ+|ㅋㅋ+)[\s~!.]*){1,4}$/.test(String(text).trim()))return {text:'응.',closing:true,grounded:true,restful:true};
     if(!afterFarewell(id,history,true)||closing(text))return null;
     const wake=wakeRequest(id,text);
@@ -877,7 +880,7 @@
     const hit=[];
     for(let i=0;i<rows.length;i++)if(!recallRequest(rows[i].text)&&stems(rows[i].text).some(w=>query.includes(w)))hit.push(i);
     const picked=hit.slice(-3),last=picked.at(-1);
-    if(last!==undefined&&last+1<rows.length&&corrected.test(rows[last+1].text)&&!recallRequest(rows[last+1].text))picked.push(last+1);
+    if(last!==undefined&&last+1<rows.length&&(corrected.test(rows[last+1].text)||fixOf(rows[last+1].text))&&!recallRequest(rows[last+1].text))picked.push(last+1);
     return picked.slice(-3).map(i=>trim(rows[i].text,160));
   }
   // The player asked to be heard, not advised. The wish holds for the next few turns, not only the line that said it.
@@ -972,7 +975,9 @@
     const heardNow=String(scene.player||''),heardLately=[heardNow,...(scene.history||[]).filter(m=>m.speaker==='나').slice(-2).map(m=>m.text)].join(' ');
     // In a DM the resident's own doings are an answer only when asked. "주말에 카페나 갈까 싶기도 하고" got
     // "돌에 누워서 햇볕 쬐는 게 지금 가장 좋은 일인 것 같아": on record, and nothing to do with what was said.
-    if(scene.v===1&&scene.channel==='개인 DM'&&!relaxed('char:hobby')&&!aboutResident(heardNow,scene.resident)&&!/어디/.test(heardNow)){
+    // A question with no "나/내" in it is put to the resident ("오늘 쿠키 구웠어?"); Korean drops the pronoun.
+    const askedThem=aboutResident(heardNow,scene.resident)||/어디/.test(heardNow)||/[?？]\s*$/.test(heardNow.trim())&&!/(?:^|[\s,])(?:나|난|내|내가|나는|나도|우리)(?=[\s,]|$)/.test(heardNow);
+    if(scene.v===1&&scene.channel==='개인 DM'&&!relaxed('char:hobby')&&!askedThem){
       const stem=t=>(String(t).match(/[가-힣]{2,}/g)||[]).map(x=>x.slice(0,2));
       const said=stem(heardLately);
       for(const line of result)if(onRecord(line,scene)&&!stem(line).some(x=>said.includes(x)))return drop('char:hobby',line);
@@ -981,21 +986,24 @@
       // Free text cannot start an outing (that needs the verified action path), so a draft that invites the player along
       // when the player did not ask is words with nothing behind them: "바다유리 구경하고 싶으면 나랑 같이 가."
       if(!/같이|갈래|가자|갈까|할래|하자|할까|놀러|만나|보러|와도\s*돼|가도\s*돼/.test(heardNow)&&
-        /(?:나랑|나하고|같이|우리|함께)[^.!?]{0,16}(?:가자|갈래|갈까|가\s*볼래|가(?=[.!~\s]*$)|나가|걷자|걸을래|볼래|보자|먹자|앉자|놀자|해도\s*돼\?|말려도\s*돼)|(?:놀러|보러|구경하러|쉬러)\s*(?:와|올래|오면|와도)|자리\s*(?:를\s*)?(?:비워|맡아|남겨)\s*(?:둘게|놓을게|놨어)|기다릴게|들러(?=[.!~\s]*$)|들렀다\s*가/.test(line))return drop('invite',line);
+        /(?:나랑|나하고|같이|우리|함께)[^.!?]{0,16}(?:가자|갈래|갈까|가\s*볼래|가(?=[.!~\s]*$)|나가|걷자|걸을래|볼래|보자|먹자|앉자|놀자|해도\s*돼\?|말려도\s*돼)|(?:놀러|보러|구경하러|쉬러)\s*(?:와|올래|오면|와도)|자리\s*(?:를\s*)?(?:비워|맡아|남겨)\s*(?:둘게|놓을게|놨어)|기다릴게|들러(?=[.!~\s]*$)|들렀다\s*가|(?:마시자|먹자|걷자|앉자|놀자|나가자|가\s*보자)(?=[.!~ㅋㅎ\s]*$)/.test(line))return drop('invite',line);
       // A body complaint is not answered with a remedy or a promise that it will get better ("차 한 잔은 도움이 될 거야").
       if(/아프|아파|두통|체했|체한|배탈|감기|열이\s*나|어지러|기침|몸살|속이\s*안|쓰려|결려|못\s*자|잠이?\s*안/.test(heardLately)&&
         /(?:도움이|효과가)\s*(?:될|돼|있)|(?:나아|편해|괜찮아|가라앉|좋아|풀리|풀릴)[질지]?\s*(?:거야|걸|거니까|거라)|(?:에|엔|에는)\s*좋(?:아|대|지|다더라|을\s*거)|직방|특효/.test(line))return drop('health',line);
       // Advice nobody asked for. Always while the player wants to be heard; otherwise unless the player asked what to do.
       const asked=/어떡|어떻게\s*(?:해|하지|할까|하면)|어쩌지|어쩌면\s*좋|방법|추천|뭐가\s*(?:좋|나)|뭘\s*해야|알려\s*줘|조언\s*(?:좀|해\s*줘)|할까[?？]|[?？]\s*$/.test(heardNow);
-      if((scene.noAdvice||scene.listen||!asked)&&/(?<!말|얘기|이야기)해\s*봐(?!도)|(?:는|은)\s*게\s*(?:더\s*)?(?:나을|좋을|낫|좋아|좋겠|어때)|(?:하면|보면|대면|두면|쉬면|자면|먹으면|마시면|말하면)[^.!?]{0,18}(?:돼|될\s*거|좋아|좋을|괜찮아[질지]|나아[질지]|풀[릴리]|가벼워[질지]|않을\s*거|편해[질지])|어때[?？]|해\s*보는\s*건|(?:하|가|쉬|자|말하)지\s*그래|(?:라고|다고)\s*(?:해|말해|핑계)|[가-힣]면\s*(?:돼|된다|되지|될\s*거)|(?:해도|않아도|안\s*해도|어도|아도)\s*(?:돼|괜찮아|되는\s*거야)|(?:편해|나아|괜찮아|좋아|풀리)지?겠지|무시하고|신경\s*쓰지\s*마/.test(line))return drop('advice',line);
+      // Telling the player what to do. Unasked, that is sent back. Reassurance ("나중에 해도 돼") is only held back while the player wants to be heard.
+      const directive=/(?<!말|얘기|이야기)해\s*봐(?!도)|(?:는|은)\s*게\s*(?:더\s*)?(?:나을|좋을|낫|좋아|좋겠|어때)|해\s*보는\s*건|(?:하|가|쉬|자|말하)지\s*그래|(?:라고|다고)\s*(?:해|말해|핑계)/;
+      const soothing=/(?:하면|보면|대면|두면|쉬면|자면|먹으면|마시면|말하면)[^.!?]{0,18}(?:돼|될\s*거|좋아|좋을|괜찮아[질지]|나아[질지]|풀[릴리]|가벼워[질지]|않을\s*거|편해[질지])|어때[?？]|[가-힣]면\s*(?:돼|된다|되지|될\s*거)|(?:해도|않아도|안\s*해도|어도|아도)\s*(?:돼|괜찮아|되는\s*거야)|(?:편해|나아|괜찮아|좋아|풀리)지?겠지|무시하고|신경\s*쓰지\s*마/;
+      if(scene.noAdvice||scene.listen?directive.test(line)||soothing.test(line):!asked&&directive.test(line))return drop('advice',line);
       // A clause or a coined two-word phrase of the resident's own, used again a turn or two later ("비뚤어진 쿠키" three times).
       const clauses=line.split(/[,.!?~…]+|\s+[ㅋㅎ]+(?=\s|$)/).map(normalized).filter(c=>c.length>=7);
       const past=(scene.history||[]).filter(m=>m.speaker===scene.resident).slice(-6).map(m=>normalized(m.text));
       if(clauses.some(c=>past.some(b=>b.includes(c))))return drop('repeat',line);
-      const words=line.split(/\s+/).map(w=>w.replace(/[^가-힣]/g,'')).filter(Boolean);
-      for(let i=0;i+1<words.length;i++){
-        const pair=words[i]+words[i+1];
-        if(words[i].length>=2&&words[i+1].length>=2&&pair.length>=6&&!normalized(heardLately).includes(pair)&&past.filter(b=>b.includes(pair)).length>=1&&!onRecord(words[i]+' '+words[i+1],scene))return drop('repeat',line);
+      const mine=normalized(line),heardFlat=normalized(heardLately),w=scene.world||{},onFile=normalized([w.place,w.activity,...(w.earlier||[])].filter(Boolean).join(' '));
+      for(let i=0;i+6<=mine.length;i++){
+        const run=mine.slice(i,i+6);
+        if(!heardFlat.includes(run)&&!onFile.includes(run)&&past.some(b=>b.includes(run)))return drop('repeat',line);
       }
     }
     for(const line of result){
