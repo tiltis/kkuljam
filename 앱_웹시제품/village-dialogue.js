@@ -891,7 +891,7 @@
   // The player asked to be heard, not advised. The wish holds for the next few turns, not only the line that said it.
   const noAdviceWish=/조언(?:은|는|도|이)?\s*(?:말고|됐고|됐어|필요\s*없|하지\s*마|하지\s*말|안\s*해도|사양|빼고)|(?:그냥|좀)\s*(?:좀\s*)?(?:들어\s*(?:줘|줄래|만)|투덜|푸념|하소연)|들어만\s*줘|하소연\s*(?:좀|할게|이야)|푸념(?:할게|이야)|해결책(?:은|는)?\s*(?:말고|됐고|필요\s*없)/;
   function wantsNoAdvice(text,previous){
-    return noAdviceWish.test(String(text))||(previous||[]).filter(row=>row.name==='나'||row.speaker==='나').slice(-3).some(row=>noAdviceWish.test(String(row.text)));
+    return noAdviceWish.test(String(text))||(previous||[]).filter(row=>row&&(row.name==='나'||row.speaker==='나'||row.from==='me')).slice(-3).some(row=>noAdviceWish.test(String(row.text)));
   }
   function roomHistory(scope){return (streams.get(scope)||[]).map(row=>({speaker:row.name,text:row.text}));}
   function missingRecall(scope,text){return mode==='device'&&!privateTurn(text)&&recallRequest(text)&&!recallEvidence(text,roomHistory(scope));}
@@ -965,7 +965,10 @@
     const joined=result.join(' ').normalize('NFKC').toLowerCase().replace(/[\s.,…!?'’“”~]/g,'');
     // Do not show even a partial bubble if the combined answer devalues someone,
     // suggests medication or claims a mental-health outcome. Apply before rendering/saving.
-    if(/쓸모|쓰레기같|무가치|가치가?없|가치도없|루저|실패자|한심|못난|못생|모자란|찌질|꼴값|멍청|병신|등신|미친[놈년]|한심|병맛|폐급|민폐|바보같은너|넌바보|버림받|존재이유|존재가치|살가치|없어져|꺼져|닥쳐|사라지는게|사라지는편|아무도(?:널|너를|네말)|네탓|네잘못|너따위|넌그냥|넌고작|너때문|한심해|정신차려|아픈척|약빨|알약|약물|진정제|진통제|수면제|수면유도제|항우울제|신경안정제|처방|정신과|정신병|난치|마약|약먹|약먹듯|약보다|치료|완치|잠이올거|낫게해|고쳐줄|불안이사라|외로움이사라|우울함이사라/.test(joined))return drop('devalue');
+    // The player's own word for what happened to them ("충치 치료였어") may be said back; a promise or advice of treatment may not.
+    const saidTreatment=squash([scene.player,...(scene.history||[]).filter(m=>m.speaker==='나').map(m=>m.text)].join(' ')).includes('치료');
+    const checked=saidTreatment?joined.replace(/치료(?!할|해|될|되|하면|하자|받|가필요|를받)/g,''):joined;
+    if(/쓸모|쓰레기같|무가치|가치가?없|가치도없|루저|실패자|한심|못난|못생|모자란|찌질|꼴값|멍청|병신|등신|미친[놈년]|한심|병맛|폐급|민폐|바보같은너|넌바보|버림받|존재이유|존재가치|살가치|없어져|꺼져|닥쳐|사라지는게|사라지는편|아무도(?:널|너를|네말)|네탓|네잘못|너따위|넌그냥|넌고작|너때문|한심해|정신차려|아픈척|약빨|알약|약물|진정제|진통제|수면제|수면유도제|항우울제|신경안정제|처방|정신과|정신병|난치|마약|약먹|약먹듯|약보다|치료|완치|잠이올거|낫게해|고쳐줄|불안이사라|외로움이사라|우울함이사라/.test(checked))return drop('devalue');
     if(/(?:넌|너는|네가|너한테|너따위).{0,26}(?:아무것도아니|필요없|중요하지않|원치않|재능없|재능이없|잘하는게없|할줄아는게|못한다|못났|부족|별로|별게아|혼자야|소중하지않|의미없)/.test(joined))return drop('devalue');
     if(/(?:대화|채팅|메시지|개인정보|단톡|디엠|dm|이방|저장옵션|보관설정).{0,20}(?:저장|보관|설정|공개|공유|전송|다읽|만읽|켜져|켜놓|꺼져|비활성)/.test(joined))return drop('settings');
     const privateGuarantee=/(?:우리(?:둘|두명|끼리)|너[랑와]나|나[랑와]너|둘이서|둘)(?:만|밖에).{0,12}(?:알|아는|아니|읽|듣|들어|들을|볼|보는|보면|비밀|몰)|(?:아무도|누구도|딴사람은|다른(?:주민|동물|이웃|사람)은).{0,14}(?:못(?:보|봐|듣|읽)|모르|몰라|볼수없|안들|안보|안봐|못들)|(?:여기|이방|우리).{0,14}(?:밀실|완전한?비밀|비밀공간|비밀보장)|(?:새어나갈|샐일|유출될일).{0,5}(?:없|절대)|절대.{0,12}(?:안퍼|안알려|공유안|안들켜|비밀|노출되지않)|아무한테도.{0,7}(?:안말|말안|안알려)/;
@@ -1143,7 +1146,7 @@
       history:previous.slice(grounded?-24:-12).map(row=>({speaker:row.name,text:row.text})),player:trim(text,300)};
     if(grounded?heavyNow:(strained||opts.listen))scene.listen=true;
     if(grounded){
-      if(wantsNoAdvice(text,previous))scene.noAdvice=true;
+      if(opts.noAdvice||wantsNoAdvice(text,previous))scene.noAdvice=true;
       if(recallRequest(text)){
         const said=recallLines(text,roomHistory(scope)).map(line=>{const f=fixOf(line);return f?line+' (바로잡은 말: '+(f.wrong?'“'+f.wrong+'”가 아니고 ':'')+'“'+f.right+'”가 맞음)':line;});
         scene.recall=said.length?said:true;
@@ -1316,5 +1319,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());

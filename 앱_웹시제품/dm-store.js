@@ -345,7 +345,7 @@
       const entryPolicy=chatSaved();
       // After a reload the model's room buffer is empty; the stored thread gives it the recent turns again.
       if(chatSaved())dialogue.seed?.(scope,id,history);
-      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&!riskCheck,checked:!!dialogue.checkedRecently?.(history)}).then(result=>{
+      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,noAdvice:!!dialogue.wantsNoAdvice?.(text,history),riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&!riskCheck,checked:!!dialogue.checkedRecently?.(history)}).then(result=>{
         sync();
         const stored=cache.get(key);
         if(!stored || stored.messages?.length!==1 || result?.cancelled || entryPolicy!==chatSaved())return;

@@ -342,6 +342,11 @@ async function checkFreeTalk() {
   assert.equal((heard.lines||[]).join('|'),'아, 무시당했구나. 그건 진짜 속상할 만해.');
   await d.generate('dm/podo','podo','조언 말고 그냥 들어줘 팀장이 자꾸 일을 넘겨',{});
   assert.equal(bodies.at(-1).scene.fix,undefined,'a no-advice wish is not a correction');
+  // the caller's own history carries the wish when the line that said it never reached the room (it had a hospital word)
+  assert.equal(d.wantsNoAdvice('보험도 안 된대',[{from:'me',text:'병원비가 꽤 나와서 속상해. 조언은 말고 그냥 들어줘'},{from:'pal',text:'아, 그랬구나.'}]),true);
+  reply={bubbles:['십만 원이면 속 쓰리지.']};
+  await d.generate('field/tori','tori','보험도 안 된대. 십만 원 넘게 냈어',{noAdvice:true,strain:true});
+  assert.equal(bodies.at(-1).scene.noAdvice,true);
   // 3. drafts that are sent back, by reason; a plain line passes
   const scene=(resident,player,extra={})=>({v:1,resident,channel:'개인 DM',player,history:[],world:{place:'꽃밭',activity:'햇볕이 남은 돌담에 길게 누워'},...extra});
   const why=(id,sc,line,strained)=>{const r=d.postFilter({bubbles:[line]},sc,id,strained);return r.lines.length?'':r.drop.code;};
@@ -365,6 +370,11 @@ async function checkFreeTalk() {
   assert.equal(why('sori',scene('소리','나도 좀 느긋해지고 싶어',{world:{place:'물가 찻집 안',activity:'조리대에서 박하차를 우려'}}),'그럼 차 한 잔 천천히 마시자.'),'invite');
   assert.equal(why('nabi',scene('나비','오늘 쿠키 구웠어?',{world:{place:'느티나무 광장',activity:'울퉁불퉁한 쿠키를 식혀'}}),'응, 광장에서 식히고 있어. 비뚤어진 건 다 내 몫이야.'),'');
   assert.equal(why('tori',scene('토리','우산 집에 두고 왔어'),'아, 그럼 우산은 집에 있네.'),'');
+  // the player's own word may be said back in a recall answer; treatment advice or a promise stays out
+  const dentist={history:[{speaker:'나',text:'아 근데 스케일링이 아니라 충치 치료였어 하나 때웠어'},{speaker:'토리',text:'알았어, 하나 때웠구나.'}]};
+  assert.equal(why('tori',scene('토리','아까 내가 치과에서 뭐 했다고 했지?',dentist),'충치 치료였다고 했지. 하나 때웠다고.'),'');
+  assert.equal(why('tori',scene('토리','아까 내가 치과에서 뭐 했다고 했지?',dentist),'충치는 꼭 치료받아야 해.'),'devalue');
+  assert.equal(why('tori',scene('토리','이가 좀 시려'),'그건 치료였을 거야.'),'devalue','the word did not come from the player');
   // the resident's own thing is not a detour when the player is on it now, asks about it, or it is what the resident is doing
   const hat={world:{place:'꽃밭',activity:'모자챙을 잡고 화단 옆 길을 걸어'},history:[{speaker:'토리',text:'모자가 바람에 날아갈 뻔했어.'}]};
   assert.equal(why('tori',scene('토리','모자 멋지다',hat),'그건 그냥 도토리 껍질로 만든 거야.'),'');

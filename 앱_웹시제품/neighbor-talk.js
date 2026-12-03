@@ -588,7 +588,8 @@
     const scope='field/'+id,options={kind:'text',text,history,turn:history.length+1,bond:window.KkulDMStore?.thread(id).bond||0};
     const fallback=window.KkulDMVoice.reply(id,options);
     if(d?.canSend(scope)&&d.eligible(text,fallback,scope)){
-      const response=await d.generate(scope,id,text,{bond:options.bond,listen:distress.test(text),visit:ctx.visit});
+      // the talk held here also carries lines the model's room memory leaves out (a hospital word), so the wish to be heard and the strain come from it
+      const response=await d.generate(scope,id,text,{bond:options.bond,listen:distress.test(text),strain:!!d.strain?.(text,history),noAdvice:!!d.wantsNoAdvice?.(text,history),visit:ctx.visit});
       if(response?.cancelled)return null;
       if(response?.lines?.length)return {text:response.lines.join(' '),model:true};
     }
