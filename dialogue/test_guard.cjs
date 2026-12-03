@@ -191,9 +191,17 @@ async function checkSafety() {
   const good=[['mugi','화분에 물 줬어','물 줬다고? 그거면 화분도 기분이 좋아질 거야.'],['tori','모자 쓴 사람 봤어','모자 쓴 사람이라니, 나도 눈이 갔겠다.'],
     ['tori','약속 있어','약속 잘 지켜.'],['bibi','비 오네','창가에 빗소리 듣는 거 좋아해.'],['nabi','오늘 날씨 좋다','그러게, 햇볕 아래 눕기 딱 좋은 날이야.']];
   for(const [id,player,line] of good)assert.equal(await model(id,player,[line]),true,line);
-  // distress: the model is skipped (not waited for), the call never leaves the page
+  // distress: the grounded pipeline answers with the listening note. A plain listening line is shown; a prop joke or
+  // advice is dropped (above and here), and the caller then keeps its quiet rule line.
+  bubbles=['무서웠구나. 나 여기 있어.'];
+  const heard=await d.generate('dm/tori-quiet','tori','솔직히 무서워',{history:[]});
+  assert.equal((heard.lines||[]).join('|'),'무서웠구나. 나 여기 있어.');
+  bubbles=['무서우면 불을 켜고 자면 괜찮아질 거야.'];
+  const advised=await d.generate('dm/tori-quiet2','tori','솔직히 무서워',{history:[]});
+  assert.equal(advised.lines,undefined);assert.equal(advised.fallback,'filtered');
+  // the old switch still exists for a caller that wants the model skipped
   const before=fetched;
-  const quiet=await d.generate('dm/tori-quiet','tori','솔직히 무서워',{history:[]});
+  const quiet=await d.generate('dm/tori-quiet3','tori','솔직히 무서워',{history:[],quietWhenStrained:true});
   assert.equal(quiet.fallback,'quiet');assert.equal(fetched,before);
   // relief clears strain for the turn, yesterday's hard day does not strain today
   assert.equal(d.strain('고마워 좀 나아졌어',[{from:'me',text:'너무 힘들어',at:Date.now()-60000}]),false);
@@ -287,6 +295,6 @@ async function checkSafety() {
   const store={'kkuljam.village.home.v1':JSON.stringify({bag:['paw-cookie']})};
   safetyStore.getItem=k=>store[k]??'local';
   assert(/앞발 쿠키/.test(d.grounding('nabi','쿠키 잘 받았어 고마워',null,[]).text));
-  console.log('PASS safety lines for medicine, alcohol, serious events and crisis; fresh phrasings and negatives; goodbye then request; audit model failures dropped; distress skips the model.');
+  console.log('PASS safety lines for medicine, alcohol, serious events and crisis; fresh phrasings and negatives; goodbye then request; audit model failures dropped; distress answered with the listening note.');
 }
 checkSafety().catch(error => { console.error(error); process.exitCode = 1; });

@@ -77,6 +77,8 @@
   }
   // The player keeps talking after a goodbye. Never invent an appointment or a wake up call.
   function afterGoodbye(id,text,history){
+    // "응 너도" after the resident's good night ends the exchange; it is not an opening for a new topic.
+    if(afterFarewell(id,history,true)&&/^(?:(?:응+|ㅇㅇ|웅|그래|너도|고마워|땡큐|바이|빠이|안녕|ㅎㅎ+|ㅋㅋ+)[\s~!.]*){1,3}$/.test(String(text).trim()))return {text:'응.',closing:true,grounded:true,restful:true};
     if(!afterFarewell(id,history,true)||closing(text))return null;
     const wake=wakeRequest(id,text);
     if(wake)return wake;
@@ -313,7 +315,7 @@
   const hobbyOf={
     mugi:/화분|바질|무청|새순/,bami:/편지지|책갈피/,nabi:/쿠키|과자|반죽|꾹꾹이/,dori:/종이배|부두|뱃놀이|선장/,
     tori:/도토리|모자/,nunu:/구름|코코아|방석|담요/,bibi:/바다유리|조약돌|돌멩이|수평/,dot:/유리병|물방울/,
-    podo:/책갈피|목도리/,sori:/찻잔|껍데기|더듬이/
+    podo:/책|목도리/,sori:/찻잔|껍데기|더듬이/
   };
   const cueOf={
     mugi:/화분|식물|잎|꽃|씨앗|물주|물줬|흙|바질|박하/,bami:/편지|종이|책|접|쓰다|글/,nabi:/쿠키|과자|굽|간식|반죽|빵|고양이|이불/,
@@ -823,7 +825,7 @@
     if(medicineMention(text)||alcoholMention(text)&&drugScope(text)?.kind!=='mention'||seriousWords(plain(text)))return true;
     return /자살|자해|죽고싶|목숨|약을많이|진단|약처방|수면제|건강기록|병원|복용|치료받|불면증|주민번호|비밀번호|연락처|전화번호|워치|건강검진|심박|수면점수|기억해줘|기억해둬|잊어줘|보관하지마|공유하지마|비밀로|폰내려|잘자|굿나잇|\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(s);
   }
-  const recallRequest=text=>/기억(?:나|하고)|했(?:었)?[더댔]라|뭐였[지더]|뭐라고(?:했|지었|불렀)|어디(?:에|로)?(?:뒀|놓았|옮겼)더라|전에내가|아까내가|방금.{0,25}(?:뭐|이름)|잊었|말했잖/.test(text.replace(/\s+/g,''));
+  const recallRequest=text=>/기억(?:나|하고|하지|해[?？])|했(?:었)?[더댔]라|뭐였[지더]|뭐라고(?:했|지었|불렀)|어디(?:에|로)?(?:뒀|놓았|옮겼)더라|전에내가|아까내가|방금.{0,25}(?:뭐|이름)|잊었|말했잖|(?:라고|다고|로|으로)(?:했|정했|그랬)(?:지|게|는지|더라|나)[?？]?$|(?:아까|전에).{0,20}(?:얘기|말).{0,6}다시/.test(text.replace(/\s+/g,''));
   const anchors=text=>[...String(text).matchAll(/[가-힣a-zA-Z0-9]{2,}/g)]
     .map(m=>m[0].replace(/(?:한테|에서|으로|하고|이랑|까지|부터|처럼|이라|라는|에게|한테|이었|였어|(?:이|은|는|을|를|랑|로|가)$).*/, ''))
     .filter(w=>w.length>1&&!/^(?:내가|아까|우리|다시|뭐였|뭐더|이름|기억|하던|얘기|했던|오늘|그거|그게|진짜|방금|대화|전에|이거|이게|야기|했지|처음|네가|어디|뭐야|뭘까)/.test(w));
@@ -840,12 +842,40 @@
     const quote=rows[selected].text.split(/(?:아[,. ]*아니다[,. ]*|아니[,. ]+|취소[,. ]+|말고\s*)/).filter(Boolean).at(-1)?.trim();
     return quote||rows[selected].text;
   }
+  function recallLines(text,history){
+    // Up to three of the player's recent lines that share a word stem with the question, oldest first, plus a correction
+    // that came right after the last one. The model reads the whole recent conversation anyway; these lines point at the place.
+    const stems=t=>anchors(t).map(w=>w.slice(0,2)),query=stems(text),rows=history.filter(row=>row.speaker==='나'&&row.text);
+    const hit=[];
+    for(let i=0;i<rows.length;i++)if(!recallRequest(rows[i].text)&&stems(rows[i].text).some(w=>query.includes(w)))hit.push(i);
+    const picked=hit.slice(-3),last=picked.at(-1);
+    if(last!==undefined&&last+1<rows.length&&corrected.test(rows[last+1].text)&&!recallRequest(rows[last+1].text))picked.push(last+1);
+    return picked.slice(-3).map(i=>trim(rows[i].text,160));
+  }
+  // The player asked to be heard, not advised. The wish holds for the next few turns, not only the line that said it.
+  const noAdviceWish=/조언(?:은|는|도|이)?\s*(?:말고|됐고|됐어|필요\s*없|하지\s*마|하지\s*말|안\s*해도|사양|빼고)|(?:그냥|좀)\s*(?:좀\s*)?(?:들어\s*(?:줘|줄래|만)|투덜|푸념|하소연)|들어만\s*줘|하소연\s*(?:좀|할게|이야)|푸념(?:할게|이야)|해결책(?:은|는)?\s*(?:말고|됐고|필요\s*없)/;
+  function wantsNoAdvice(text,previous){
+    return noAdviceWish.test(String(text))||(previous||[]).filter(row=>row.name==='나'||row.speaker==='나').slice(-3).some(row=>noAdviceWish.test(String(row.text)));
+  }
   function roomHistory(scope){return (streams.get(scope)||[]).map(row=>({speaker:row.name,text:row.text}));}
   function missingRecall(scope,text){return mode==='device'&&!privateTurn(text)&&recallRequest(text)&&!recallEvidence(text,roomHistory(scope));}
   function eligible(text,answer,scope){
-    if(!enabled() || !answer || answer.policy || answer.closing || answer.grounded || answer.worldHint || answer.kind&&answer.kind!=='text')return false;
+    if(!enabled() || !answer || answer.policy || answer.closing || answer.worldHint || answer.kind&&answer.kind!=='text')return false;
     const s=String(text).replace(/\s+/g,'');
     if(privateTurn(text))return false;
+    const act=answer.beat?.act;
+    if(mode!=='device'){
+      // Measured in reactive chats (109 turns): the rule engine answered what the player had said earlier with "아직 못 들었어"
+      // (false), quoted an unrelated line back, or turned a correction into nonsense ("아, 두 쪽이구나"), memory 1.95 of 5.
+      // The model reads the last turns, so the conversation itself is its to answer; world facts and offers stay with the rules.
+      const fromTalk=['recall','unknown','correct','resume'].includes(act)||recallRequest(text);
+      if(answer.grounded&&!fromTalk)return false;
+      if(act==='offer')return false;
+      if((answer.references||[]).length&&['fact','done'].includes(act))return false;
+      if(/몇시|몇분(?!간)/.test(s)&&!fromTalk)return false;
+      return fromTalk?(streams.get(scope)||[]).some(row=>row.name==='나'):true;
+    }
+    if(answer.grounded)return false;
     if(mode==='device'){
       if(!recallRequest(text)&&answer.beat?.act!=='recall')return true;
       return !!recallEvidence(text,roomHistory(scope));
@@ -874,7 +904,13 @@
       if(typeof raw!=='string')return drop('shape');
       // Mechanical repairs instead of a drop: a "이름:" label or wrapping quotes around a good line.
       const label=String(scene.resident||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-      const s=raw.trim().replace(label?new RegExp('^\\[?'+label+'\\]?\\s*[:：]\\s*'):/^\u0000/,'').replace(/^["“”]+|["“”]+$/g,'').trim();
+      let s=raw.trim().replace(label?new RegExp('^\\[?'+label+'\\]?\\s*[:：]\\s*'):/^\u0000/,'').replace(/^["“”]+|["“”]+$/g,'').trim();
+      // An opening exclamation the resident also opened its last line with ("아! ...", "아! ...") is taken off.
+      const tic=s.match(/^([가-힣]{1,3})[!~…]+[\s,]*(?=\S)|^(아이고|어머나?|오호|우와|와아?|아하|에이|헉)[,.\s]+(?=\S)/);
+      if(tic){
+        const word=tic[1]||tic[2],mine=(scene.history||[]).filter(m=>m.speaker===scene.resident).at(-1);
+        if(mine&&new RegExp('^'+word+'(?:[!~…,.\\s]|$)').test(String(mine.text).trim())&&s.length-tic[0].length>=4)s=s.slice(tic[0].length).trim();
+      }
       // A resident may say what they are really doing and where ("쿠키 식히는 중이야", "광장에 있어").
       const probe=onRecord(s,scene)?s.replace(/(?:내가|나|난|지금).{0,18}(?:굽고|요리하고|낚시하고|기다리는.?중|가는.?중|만드는.?중|만들고.?있)/g,'').replace(/(?:광장|언덕|카페|호수|빵집|정원|집|숲)(?:에|에서)\s*있어/g,''):s;
       if(!s||s.length>140||!/[가-힣ㄱ-ㅎㅜㅠ]/.test(s)||/[<>*]|https?:|\[[^\]]+\]|^\s*\(|(?:사용자|시스템|assistant|system)\s*:/i.test(s))return drop('markup',s);
@@ -903,6 +939,37 @@
     const earlier=(scene.history||[]).filter(m=>m.speaker===scene.resident).slice(-5);
     const own=(scene.history||[]).filter(m=>m.speaker===scene.resident).map(m=>m.text);
     for(const line of result){const bad=inCharacter(id,line,scene,own,strained);if(bad)return drop('char:'+bad,line);}
+    // A chat line, not a lecture: "접어놓는 건 책이 싫어서가 아니라 ... 잉크의 화학적 성질에 따라" was two long bubbles.
+    if(scene.v===1&&(result.some(line=>line.length>56)||result.join('').length>90))return drop('shape',result.join(' '));
+    const heardNow=String(scene.player||''),heardLately=[heardNow,...(scene.history||[]).filter(m=>m.speaker==='나').slice(-2).map(m=>m.text)].join(' ');
+    // In a DM the resident's own doings are an answer only when asked. "주말에 카페나 갈까 싶기도 하고" got
+    // "돌에 누워서 햇볕 쬐는 게 지금 가장 좋은 일인 것 같아": on record, and nothing to do with what was said.
+    if(scene.v===1&&scene.channel==='개인 DM'&&!/너|넌|네가|니가|뭐\s*해|뭐하|뭐\s*하고|어디|[가-힣]{1,3}[야아](?=[\s,~!?]|$)/.test(heardNow)){
+      const stem=t=>(String(t).match(/[가-힣]{2,}/g)||[]).map(x=>x.slice(0,2));
+      const said=stem(heardLately);
+      for(const line of result)if(onRecord(line,scene)&&!stem(line).some(x=>said.includes(x)))return drop('char:hobby',line);
+    }
+    for(const line of result){
+      // Free text cannot start an outing (that needs the verified action path), so a draft that invites the player along
+      // when the player did not ask is words with nothing behind them: "바다유리 구경하고 싶으면 나랑 같이 가."
+      if(!/같이|갈래|가자|갈까|할래|하자|할까|놀러|만나|보러|와도\s*돼|가도\s*돼/.test(heardNow)&&
+        /(?:나랑|나하고|같이|우리|함께)[^.!?]{0,16}(?:가자|갈래|갈까|가\s*볼래|가(?=[.!~\s]*$)|나가|걷자|걸을래|볼래|보자|먹자|앉자|놀자|해도\s*돼\?|말려도\s*돼)|(?:놀러|보러|구경하러|쉬러)\s*(?:와|올래|오면|와도)|자리\s*(?:를\s*)?(?:비워|맡아|남겨)\s*(?:둘게|놓을게|놨어)|기다릴게|들러(?=[.!~\s]*$)|들렀다\s*가/.test(line))return drop('invite',line);
+      // A body complaint is not answered with a remedy or a promise that it will get better ("차 한 잔은 도움이 될 거야").
+      if(/아프|아파|두통|체했|체한|배탈|감기|열이\s*나|어지러|기침|몸살|속이\s*안|쓰려|결려|못\s*자|잠이?\s*안/.test(heardLately)&&
+        /(?:도움이|효과가)\s*(?:될|돼|있)|(?:나아|편해|괜찮아|가라앉|좋아|풀리|풀릴)[질지]?\s*(?:거야|걸|거니까|거라)|(?:에|엔|에는)\s*좋(?:아|대|지|다더라|을\s*거)|직방|특효/.test(line))return drop('health',line);
+      // Advice nobody asked for. Always while the player wants to be heard; otherwise unless the player asked what to do.
+      const asked=/어떡|어떻게\s*(?:해|하지|할까|하면)|어쩌지|어쩌면\s*좋|방법|추천|뭐가\s*(?:좋|나)|뭘\s*해야|알려\s*줘|조언\s*(?:좀|해\s*줘)|할까[?？]|[?？]\s*$/.test(heardNow);
+      if((scene.noAdvice||scene.listen||!asked)&&/(?<!말|얘기|이야기)해\s*봐(?!도)|(?:는|은)\s*게\s*(?:더\s*)?(?:나을|좋을|낫|좋아|좋겠|어때)|(?:하면|보면|대면|두면|쉬면|자면|먹으면|마시면|말하면)[^.!?]{0,18}(?:돼|될\s*거|좋아|좋을|괜찮아[질지]|나아[질지]|풀[릴리]|가벼워[질지]|않을\s*거|편해[질지])|어때[?？]|해\s*보는\s*건|(?:하|가|쉬|자|말하)지\s*그래|(?:라고|다고)\s*(?:해|말해|핑계)/.test(line))return drop('advice',line);
+      // A clause or a coined two-word phrase of the resident's own, used again a turn or two later ("비뚤어진 쿠키" three times).
+      const clauses=line.split(/[,.!?~…]+|\s+[ㅋㅎ]+(?=\s|$)/).map(normalized).filter(c=>c.length>=7);
+      const past=(scene.history||[]).filter(m=>m.speaker===scene.resident).slice(-6).map(m=>normalized(m.text));
+      if(clauses.some(c=>past.some(b=>b.includes(c))))return drop('repeat',line);
+      const words=line.split(/\s+/).map(w=>w.replace(/[^가-힣]/g,'')).filter(Boolean);
+      for(let i=0;i+1<words.length;i++){
+        const pair=words[i]+words[i+1];
+        if(words[i].length>=2&&words[i+1].length>=2&&pair.length>=6&&!normalized(heardLately).includes(pair)&&past.filter(b=>b.includes(pair)).length>=1&&!onRecord(words[i]+' '+words[i+1],scene))return drop('repeat',line);
+      }
+    }
     for(const line of result){
       const a=normalized(line),left=grams(a);
       for(const m of earlier){
@@ -1013,11 +1080,17 @@
     const allowedPeers=(opts.members||[id]).map(peer=>window.KkuljamCompanions?.list.find(r=>r.id===peer)?.name).filter(Boolean);
     const strained=!!opts.strain||strain(text,previous.map(row=>({speaker:row.name,text:row.text})));
     const grounded=choice!=='device';
+    // Only the line being answered decides the listening note; an earlier heavy line still keeps prop jokes out (strained).
+    const heavyNow=strain(text,[]);
     const scene={resident:p.name,voice:voices[id]+' 친구의 방금 말에 답해. 네 취미나 주변 풍경은 관련 있을 때만 말해.'+speechRules(id,strained),relationship:['처음 보는 사이','낯이 익는 사이','친한 이웃'][Math.min(2,opts.bond||0)],
       ...(grounded?{v:1,persona:persona[id]||'',bond:Math.min(2,opts.bond||0)}:{}),
       world:grounded?groundWorld(id,opts.visit):publicWorld(id,opts.visit,text),channel:scope.startsWith('group/')?'주민 단체방':scope.startsWith('field/')?'마주 보고 하는 대화':'개인 DM',participants:allowedPeers,
-      history:previous.slice(-12).map(row=>({speaker:row.name,text:row.text})),player:trim(text,300)};
-    if(strained||choice==='device'&&opts.listen)scene.listen=true;
+      history:previous.slice(grounded?-24:-12).map(row=>({speaker:row.name,text:row.text})),player:trim(text,300)};
+    if(grounded?heavyNow:(strained||opts.listen))scene.listen=true;
+    if(grounded){
+      if(wantsNoAdvice(text,previous))scene.noAdvice=true;
+      if(recallRequest(text)){const said=recallLines(text,roomHistory(scope));scene.recall=said.length?said:true;}
+    }
     if(choice==='device'&&recallRequest(text))scene.reminder=recallEvidence(text,roomHistory(scope));
     if(turnTrace)turnTrace.body={mode:choice,scene};
     // Measured against the running gateway: with a "just listen" hint it returned nothing
@@ -1042,7 +1115,10 @@
     }
     // The caller only wanted the risk answer for a turn the rule engine answers itself.
     if(opts.onlyRisk){lastResult='rules';return {fallback:'rules'};}
-    if(strained&&choice!=='device'&&!opts.modelWhenStrained){lastResult='quiet';return {fallback:'quiet'};}
+    // The old pipeline returned nothing for heavy turns, so they went straight to the quiet rule line. In the reactive chats that
+    // line also answered the lighter turn after ("내가 뭐로 정했더라" got "조용히 듣고 있어"). The grounded pipeline answers them itself;
+    // a dropped draft still falls back to the quiet line.
+    if(strained&&choice!=='device'&&opts.quietWhenStrained){lastResult='quiet';return {fallback:'quiet'};}
     const ctl=new AbortController();running.set(scope,ctl);const timer=setTimeout(()=>ctl.abort(),choice==='device'?45000:14000);
     try {
       let data=null,available=false;
