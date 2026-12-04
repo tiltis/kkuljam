@@ -122,6 +122,8 @@ window.Kkul3Village = (() => {
   const faceOf=reply=>faces[reply?.emotion]||faces[reply?.mood]||faces[reply?.gesture]||'plain';
   const paceOf={tori:1.15,sori:.62,mugi:1.05,bami:.95,nabi:1.0,dori:1.2,nunu:.8,bibi:1.25,dot:.9,podo:.85};
   const besidePace={sori:1.0},besideDefault=2.38;
+  /* How wide the soft shadow under each resident is (metres across, metres deep). */
+  const footprint={sori:[.34,.5],tori:[.34,.27],mugi:[.32,.26],dot:[.3,.25],nunu:[.34,.3],bibi:[.3,.34],player:[.3,.25]};
   const headAt={tori:1.27,sori:1.05,mugi:1.3,bami:1.32,nabi:1.17,dori:1.12,nunu:1.08,bibi:1.17,dot:1.14,podo:1.14};
   /* What each resident says when starting to walk with the player, when parting, and when the quiet hours begin. */
   const sayings={
@@ -243,14 +245,14 @@ window.Kkul3Village = (() => {
       this.talkPane=q('.rv-talk');this.faceCanvas=q('.rv-face');this.whoLine=q('.rv-who');this.sayLine=q('.rv-line');this.heading=q('h2');this.hintLine=q('.rv-hint');
       this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:false,powerPreference:'low-power'});
       this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));
-      this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
+      this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.VSMShadowMap;
       /* A negative near plane keeps the ground in front of the camera plane, so the bottom edge is never cut. */
       this.scene=new T.Scene();this.camera=new T.OrthographicCamera(-6,6,6,-6,-60,110);
       this.ray=new T.Raycaster();this.ground=new T.Plane(new T.Vector3(0,1,0),0);this.focus=new T.Vector3();
       this.hemi=new T.HemisphereLight(0xfff5db,0xabc2ae,1.72);
       this.sun=new T.DirectionalLight(0xffefd2,2.02);this.sun.position.set(-7,12,6);this.sun.castShadow=true;
       Object.assign(this.sun.shadow.camera,{left:-12,right:12,top:11,bottom:-11,near:1,far:40});
-      this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.024;this.sun.shadow.bias=-.00035;
+      this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.sun.shadow.bias=-.0004;this.sun.shadow.radius=7;this.sun.shadow.blurSamples=12;
       this.scene.add(this.hemi,this.sun,this.sun.target);
       this.lamps=[];
       this.bgDay=new T.Color(0xb5d6ca);this.bgNight=new T.Color(0x405a70);
@@ -269,8 +271,11 @@ window.Kkul3Village = (() => {
       const body=Kkul3Actors.create(this.T,id,window.KkulAvatar?.get());
       const root=new this.T.Group();root.add(body);root.userData.resident=id;
       root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;}});
+      // a small soft shadow under the feet; it is multiplied onto the ground layers only
+      const blob=new this.T.Mesh(this.blobGeometry(),this.blobMaterial()),size=footprint[id]||[.3,.25];
+      blob.scale.set(size[0],1,size[1]);blob.position.y=.02;blob.renderOrder=-1;blob.frustumCulled=false;root.add(blob);
       this.scene.add(root);root.visible=false;
-      return {id,root,body,x:0,z:0,heading:0,action:'idle',speed:0,path:[],arrive:null,lift:0,zone:null,away:true,sit:null,
+      return {id,root,body,blob,x:0,z:0,heading:0,action:'idle',speed:0,path:[],arrive:null,lift:0,zone:null,away:true,sit:null,
         look:null,gesture:'',gestureAt:-9,face:'plain',faceUntil:0,mind:{what:'away',since:0},lastPath:null,station:null,lastStation:'',trip:null,pres:null,offroad:null};
     }
     acts(id){
@@ -287,6 +292,20 @@ window.Kkul3Village = (() => {
     gestureNow(a,name){
       if(name!=='wave'&&!this.acts(a.id).includes(name))return false;
       a.gesture=name;a.gestureAt=this.sim;return true;
+    }
+    blobGeometry(){
+      if(this.blobGeo)return this.blobGeo;
+      const T=this.T,P=[0,0,0],C=[.70,.69,.66],I=[],n=22,rings=[[.5,.64],[.8,.25],[1,0]];
+      for(const [r,k] of rings)for(let j=0;j<n;j++){const t=j*Math.PI*2/n;P.push(Math.sin(t)*r,0,Math.cos(t)*r);C.push(1-.30*k,1-.31*k,1-.34*k);}
+      for(let j=0;j<n;j++)I.push(0,1+j,1+(j+1)%n);
+      for(let r=0;r<rings.length-1;r++)for(let j=0;j<n;j++){const a=1+r*n+j,b=1+r*n+(j+1)%n,c=a+n,d=b+n;I.push(a,c,d,a,d,b);}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+      g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);
+      return this.blobGeo=g;
+    }
+    blobMaterial(){
+      const T=this.T;
+      return this.blobMat||(this.blobMat=new T.MeshBasicMaterial({vertexColors:true,blending:T.MultiplyBlending,depthTest:false,depthWrite:false,fog:false}));
     }
     setFeet(a,p){a.x=p.x;a.z=p.z;a.root.position.set(p.x,a.lift,p.z);}
     homeLook(){try{return config.home?.()||null;}catch{return null;}}
@@ -1937,6 +1956,8 @@ window.Kkul3Village = (() => {
       this.sun.color.setRGB(1,.92-.23*this.dark,.77+.23*this.dark);
       this.sun.intensity=(1.52-this.dark*1.05)*look[2];this.hemi.intensity=(1.71-this.dark*.74)*look[3];
       this.hemi.color.setRGB(1-.64*this.dark,.96-.43*this.dark,.90+.10*this.dark);
+      // what the ground throws back: warm boards indoors, soft green outside
+      this.hemi.groundColor.set(indoors?0xdcc6a6:0xb6c9ad);
       for(const l of this.lamps)l.intensity=this.zone==='home'?(this.lampOff?0:.55+this.dark*1.9):this.dark*(indoors?1.5:2.1);
       map.night(this.dark,this.still?0:this.sim);overlay.classList.toggle('rv-dark',this.dark>.62);
       this.followFocus(dt);this.cameraAt();this.stepFx(this.still?0:dt);
@@ -1951,6 +1972,7 @@ window.Kkul3Village = (() => {
       for(const a of [this.player,...Object.values(this.people)]){
         if(!a.root.visible)continue;
         a.root.position.set(a.x,a.lift+(a===this.player?lying*.1:0),a.z);
+        if(a.blob){a.blob.visible=a.lift<.05&&!(a===this.player&&lying>.5);a.blob.position.y=.02-a.root.position.y;}
         const wave=a.gesture==='wave'&&this.sim-a.gestureAt<1.3,recent=this.sim-a.gestureAt<2.6;
         const step={action:!this.modern&&wave&&!a.sit&&a.action!=='walk'?'wave':a.action,time:this.still&&a.action==='idle'&&!recent&&!a.look?0:this.sim,speed:a.speed,heading:a.heading,
           emotion:this.emotion(a),phase:a.sit?(a.sit.phase==='down'?'sit':a.sit.phase==='up'?'rise':'hold'):''};
