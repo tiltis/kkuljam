@@ -536,8 +536,9 @@
     }else if(stepping){
       // The feet alternate contact with the path. The upper body stays level
       // during a planted step, and weight transfers by one pixel on the other.
+      // The upper slice takes one more row with it when it rises, so no gap opens above the planted foot.
       const lift=stride===1||stride===3?1:0;
-      ctx.drawImage(tile,0,0,32,23,0,-lift,32,23);
+      ctx.drawImage(tile,0,0,32,23+lift,0,-lift,32,23+lift);
       ctx.drawImage(tile,0,23,16,9,0,23-(stride===1?2:0),16,9);
       ctx.drawImage(tile,16,23,16,9,16,23-(stride===3?2:0),16,9);
     }else if(motion.fidget&&['mugi','bami','nabi','tori','dot','sori'].includes(id)){
