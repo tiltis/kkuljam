@@ -27,6 +27,9 @@ const say=(text,history=[],v=visit())=>T.field('tori',text,{place:'cafe-room',hi
   // Someone else's invitation retold, a refusal and "some day" lead to nothing, however they are worded.
   for(const line of ['친구가 자기 집에서 차 마시자고 했어','옆집에서 차 우리니까 한 잔 하러 오래','벤치엔 너 먼저 앉아 난 안 앉을래','언젠가 저 언덕에 앉아 그림 그려볼까'])
     assert.equal((await say(line))?.action,undefined,line);
+  // "~니까" joins two clauses; it is not a proposing ending.
+  for(const line of ['여기 앉으니까 발이 좀 쉬네','앉아서 보니까 물결이 잘 보인다','걸으니까 덜 춥네'])
+    assert.equal((await say(line))?.action,undefined,line);
   // 3. Asked from the seat we already share: no second seat is offered.
   const seated=await say('우리 좀 앉을까?',[],visit({can:()=>({ok:false,reason:'seated'})}));
   assert.equal(seated.action,undefined);assert.match(seated.text,/앉아 있잖아/);

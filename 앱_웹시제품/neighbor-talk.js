@@ -533,7 +533,7 @@
       if(gone?.text)return {text:gone.text,grounded:true};
       // The shape of a proposal: what to do, then a proposing ending at the end of the clause ("앉아서 좀 쉴까?",
       // "걸으면서 얘기하자"). Measured without a model: "여기 앉아서 좀 쉴까?" got the resident's "모르겠다" line and no button.
-      const ends='(?:까|자|래)(?=[?？.!~ㅋㅎ\\s]|$)';
+      const ends='(?<!니)(?:까|자|래)(?=[.!~ㅋㅎ]*\\s*$|[?？])';
       const invites=[['sit',new RegExp('앉(?:을래|을까|아\\s*볼까|아\\s*볼래|아\\s*있자|아\\s*있을래|아\\s*쉴까|아\\s*쉴래|아\\s*쉬자|자|아\\s*있어\\s*볼까)|(?:벤치|의자|자리).{0,9}(?:가자|갈래|갈까)|쉬었다\\s*(?:갈래|갈까|가자)|앉아서?\\s[^.!?]{0,12}'+ends)],
         ['walk',new RegExp('걸을래|걸을까|걷자|걸어\\s*(?:볼까|볼래|가자|갈래)|산책\\s*(?:할래|할까|하자|갈래|갈까|가자)|한\\s*바퀴\\s*(?:돌|걸|걷)(?:래|까|자)|(?:걸으면서|걸어가면서|걷다가?)\\s[^.!?]{0,12}'+ends+'|(?:같이|우리)[^.!?]{0,10}걸[^.!?]{0,6}'+ends)],
         ['photo',/사진.{0,8}(?:찍자|찍을래|찍을까)/],['hug',/안아\s*(?:줘|줄래)|포옹.{0,4}(?:하자|할래)/],
@@ -550,7 +550,7 @@
       // Any line shaped like a proposal for now is put to the model, whatever words it uses: a proposing ending together with
       // a word for us, here or now. Measured on lines nobody had tuned for: "저 돌턱에 나랑 엉덩이 붙일래?" and
       // "지금 나랑 물가 한 굽이만 돌까?" named no known verb and were never asked about (0 of 6 led to an action).
-      const proposing=/[까자래](?=[?？.!~ㅋㅎ\s]|$)|안\s*돼[?？]|어때[?？~.!\s]*$|고\s*싶/.test(text)&&
+      const proposing=/(?<!니)[까자래](?=[.!~ㅋㅎ]*\s*$|[?？])|안\s*돼[?？]|어때[?？~.!\s]*$|고\s*싶/.test(text)&&
         /나랑|같이|우리|여기|저기|지금|잠깐|이쪽|저쪽|앉|쉬|걷|걸|산책|바퀴|차(?=\s|를|나|도|$)|티타임|마시|마실/.test(text);
       if(!plan&&d?.intent&&proposing&&
         !putOff.test(text)&&!retoldInvite.test(text)&&!/어제|아까|주말|했어|했는데|할\s*걸|랬어|래서|라더라/.test(text)){
