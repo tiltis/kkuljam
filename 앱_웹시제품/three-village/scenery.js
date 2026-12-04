@@ -499,14 +499,15 @@
     }
   }
   // A cheap tree for the far ring: one trunk and two or three rounded crowns.
-  function farTree(p,x,z,s,kind,rand){
-    const pal=leaves[kind%3];
+  function farTree(p,x,z,s,kind,rand,close){
+    const pal=leaves[kind%3],d=close?2:1;
     p.post(x,.5*s,z,.13*s,.09*s,1.0*s,kind===2?'#98775a':'#84664e',4);
-    if(kind===1){conifer(p,x,z,s,pal,10);return;}
+    if(kind===1){conifer(p,x,z,s,pal,close?16:10);return;}
     // two draws, as before, so every later tree of the wood keeps its place and kind
     const k=Math.round(rand()*40+rand()*3);
-    p.lump(x,1.55*s,z,.95*s,.9*s,.85*s,pal[1],k,1);
-    p.lump(x+.42*s,1.95*s,z-.18*s,.62*s,.62*s,.6*s,kind===2?pal[3]:pal[2],k+3,1);
+    p.lump(x,1.55*s,z,.95*s,.9*s,.85*s,[pal[0],pal[1]],k,d);
+    p.lump(x+.42*s,1.95*s,z-.18*s,.62*s,.62*s,.6*s,[pal[1],kind===2?pal[3]:pal[2]],k+3,d);
+    if(close)p.lump(x-.46*s,1.32*s,z+.2*s,.56*s,.5*s,.52*s,[pal[0],pal[1]],k+5,1);
   }
   // A conifer: three soft skirts, each rounded at the hem and drawn in a little under the one above.
   function conifer(p,x,z,s,pal,n=16){
@@ -1077,7 +1078,10 @@
         const a=random()*TAU,d=Math.sqrt(random())*r,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d*.75;
         if(x>bank(z)-2.2)continue;
         if(hidesWalk(x,z,1.25,5.5))continue;
-        farTree(p,x,z,.85+random()*.6,Math.floor(random()*3),random);
+        // trees that stand next to where one can walk are seen large: they get rounder crowns
+        const size=.85+random()*.6,kind=Math.floor(random()*3);
+        let close=false;for(let a=0;a<8&&!close;a++)for(const r of [3,6])if(villageWalk(x+Math.cos(a*Math.PI/4)*r,z+Math.sin(a*Math.PI/4)*r)){close=true;break;}
+        farTree(p,x,z,size,kind,random,close);
       }
     });
   }
