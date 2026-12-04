@@ -116,4 +116,6 @@
 !/dialogue/test_scope.cjs
 !/dialogue/scope_cases.json
 !/dialogue/test_risk.cjs
+!/dialogue/test_field.cjs
+!/dialogue/test_grounding.cjs
 !/dialogue/risk_cases.json
