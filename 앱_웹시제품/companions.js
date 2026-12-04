@@ -538,10 +538,12 @@
     }
     ctx.restore();
   }
-  // Printed from the same GLBs as the live waterfront residents. Keep a print
+  // Printed from the same GLBs as the residents who walk the village. Keep a print
   // accessible even when the WebView cannot create another WebGL context.
+  // One row for each resident (awake, happy, asleep); new rows are only added at the end.
   let clayPrint;
-  function hasModelPortrait(id){return id==='tori'||id==='sori';}
+  const clayRows=['tori','sori','mugi','bami','nabi','dori','nunu','bibi','dot','podo'];
+  function hasModelPortrait(id){return clayRows.includes(id);}
   function drawModelPortrait(ctx,id,x,y,w,h,pose='awake',onReady){
     if(!hasModelPortrait(id)||typeof Image!=='function')return false;
     if(!clayPrint){
@@ -552,8 +554,8 @@
       if(onReady)clayPrint.addEventListener('load',onReady,{once:true});
       return false;
     }
-    if(clayPrint.naturalWidth!==384)return false;
-    const col=pose==='happy'?1:pose==='sleep'?2:0,row=id==='sori'?1:0;
+    const col=pose==='happy'?1:pose==='sleep'?2:0,row=clayRows.indexOf(id);
+    if(clayPrint.naturalWidth!==384||clayPrint.naturalHeight<128*(row+1))return false;
     ctx.drawImage(clayPrint,col*128,row*128,128,128,x,y,w,h);
     return true;
   }
