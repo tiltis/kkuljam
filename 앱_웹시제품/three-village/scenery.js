@@ -1490,7 +1490,8 @@
       canWalk:villageWalk};
   }
   function cafeMeta(){
-    return {id:'cafe-room',bounds:{minX:-2.83,maxX:2.87,minZ:-2.23,maxZ:2.28},areas:[],
+    // the room is wider than it is deep: seen from nearer the corner, counter, seats and door fit a tall phone
+    return {id:'cafe-room',cameraYaw:.70,bounds:{minX:-2.83,maxX:2.87,minZ:-2.23,maxZ:2.28},areas:[],
       doors:[{id:'out',to:'village',toDoor:'cafe',at:{x:.05,z:2.2},inside:{x:.05,z:2.27},arrive:{x:.05,z:2.02,heading:Math.PI},label:'물가로 나가는 문'}],
       exits:[],
       stations:[

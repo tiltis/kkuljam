@@ -376,7 +376,7 @@ window.Kkul3Village = (() => {
       }
       this.tempCompanion=null;
       this.world=worldNow();this.worldAt=Date.now();
-      this.zone=id;this.map=map;this.scene.add(map.group);
+      this.zone=id;this.map=map;this.scene.add(map.group);this.aim(map);
       const p=this.player;
       p.zone=id;p.away=false;p.root.visible=true;p.path=[];p.arrive=null;p.action='idle';p.lift=0;p.speed=0;p.sit=null;p.look=null;
       let spot=null,heading=null,seat=null,mate=null;
@@ -484,6 +484,7 @@ window.Kkul3Village = (() => {
       this.camera.left=-span/2;this.camera.right=span/2;this.camera.top=half;this.camera.bottom=-half;
       this.camera.updateProjectionMatrix();this.cameraAt();
       overlay.classList.toggle('rv-big',parseFloat(getComputedStyle(document.documentElement).fontSize)>=23||overlay.clientWidth<350);
+      overlay.querySelector('[data-rv=zoom-reset]')?.setAttribute('aria-pressed',Math.abs(this.zoom-1)<.012?'true':'false');
       this.sizeFace();
     }
     cameraAt(){
@@ -493,6 +494,12 @@ window.Kkul3Village = (() => {
       if(sx!==this.sunX||sz!==this.sunZ){this.sunX=sx;this.sunZ=sz;this.sun.position.set(sx-7,12,sz+6);this.sun.target.position.set(sx,0,sz);this.sun.target.updateMatrixWorld();}
     }
     /* The camera's own axes on the ground: right, and forward (away from the viewer). */
+    /* Each map may ask for its own view angle: a wide room is seen more from the corner, so that its counter,
+       seats and door fit a tall phone together. The height of the view and its distance stay the same. */
+    aim(map){
+      const yaw=Number.isFinite(map.cameraYaw)?map.cameraYaw:Math.atan2(3.7,12),flat=Math.hypot(3.7,12);
+      this.cameraOffset.set(Math.sin(yaw)*flat,8.3,Math.cos(yaw)*flat);
+    }
     axes(){
       const o=this.cameraOffset,flat=Math.hypot(o.x,o.z),len=Math.hypot(flat,o.y);
       return {rx:o.z/flat,rz:-o.x/flat,fx:-o.x/flat,fz:-o.z/flat,sin:o.y/len,cos:flat/len};
@@ -557,8 +564,12 @@ window.Kkul3Village = (() => {
       }
       this.pinLocked=true;
     }
+    /* The buttons only change the size of the view. Where the camera looks stays with whatever it was doing:
+       following the player, or resting where two fingers left it. */
     zoomStep(factor){
-      const r=this.canvas.getBoundingClientRect();this.zoomAt(this.zoom*factor,r.left+r.width/2,r.top+r.height/2);this.persist();
+      this.zoom=clamp(this.zoom*factor,ZOOM[0],ZOOM[1]);this.resize();
+      if(!this.pinLocked)this.snapCamera();
+      this.persist();
     }
     zoomReset(){this.zoom=1;this.pinLocked=false;this.resize();this.snapCamera();this.persist();}
 
@@ -1741,7 +1752,7 @@ window.Kkul3Village = (() => {
       if(!this.keys.size||this.joint||this.resting||this.passage)return;
       const axis=(a,b)=>Number(this.keys.has(a)||this.keys.has(b));
       const x=axis('ArrowRight','KeyD')-axis('ArrowLeft','KeyA'),z=axis('ArrowDown','KeyS')-axis('ArrowUp','KeyW');
-      if(!x&&!z)return;const h=Math.atan2(3.7,12),len=Math.hypot(x,z),v=(this.companion==='sori'?1.15:2.05)*dt/len,a=this.player;
+      if(!x&&!z)return;const h=Math.atan2(this.cameraOffset.x,this.cameraOffset.z),len=Math.hypot(x,z),v=(this.companion==='sori'?1.15:2.05)*dt/len,a=this.player;
       const dx=v*(x*Math.cos(h)+z*Math.sin(h)),dz=v*(-x*Math.sin(h)+z*Math.cos(h)),walk=this.map.canWalk;
       const next=walk(a.x+dx,a.z+dz)?{x:a.x+dx,z:a.z+dz}:walk(a.x+dx,a.z)?{x:a.x+dx,z:a.z}:walk(a.x,a.z+dz)?{x:a.x,z:a.z+dz}:null;
       if(next&&dist(a,next)>.0001){this.turn(a,toward(a,next),dt);a.speed=dist(a,next)/dt;this.walkedTogether(dist(a,next));a.x=next.x;a.z=next.z;a.action='walk';}
@@ -1893,7 +1904,9 @@ window.Kkul3Village = (() => {
       const choices=overlay.querySelector('.rv-choices');
       const had=document.activeElement&&choices.contains(document.activeElement)?document.activeElement.dataset:null;
       choices.replaceChildren();
-      const button=(k,l,id)=>{const b=element('button',null,l);b.type='button';b.dataset.rv=k;if(id!==undefined)b.dataset.id=id;choices.append(b);return b;};
+      // what a button is for decides how it looks: the main thing to do here, a way to leave, or somewhere to go
+      const role=k=>['talk','act','answer','sleep','talk-seat'].includes(k)?'rv-main':['end-talk','part','rise','cancel','hush'].includes(k)?'rv-leave':'rv-go';
+      const button=(k,l,id)=>{const b=element('button',role(k),l);b.type='button';b.dataset.rv=k;if(id!==undefined)b.dataset.id=id;choices.append(b);return b;};
       let label='';
       if(this.resting)label='오늘은 여기까지.';
       else if(j){
