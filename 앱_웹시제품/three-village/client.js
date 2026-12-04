@@ -4,6 +4,7 @@
    ground right now belong to this file. Zones are a graph: any number of doors between maps and exits to the island. */
 window.Kkul3Village = (() => {
   'use strict';
+  const qualityKey='kkuljam.brook.3d.quality',SLOW_FRAME=.027;
   const storage='kkuljam.brook.3d.v1', names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리'};
   const base=new URL('.',document.currentScript.src);
   const loaded=new Map();
@@ -254,6 +255,9 @@ window.Kkul3Village = (() => {
       Object.assign(this.sun.shadow.camera,{left:-12,right:12,top:11,bottom:-11,near:1,far:40});
       this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.sun.shadow.bias=-.0004;this.sun.shadow.radius=7;this.sun.shadow.blurSamples=12;
       this.scene.add(this.hemi,this.sun,this.sun.target);
+      // a device that needed an easier picture in the last few days starts with it
+      try{const q=JSON.parse(localStorage.getItem(qualityKey)||'null');if(q&&Date.now()-q.at<3*86400000&&q.level>0){this.quality=Math.min(2,q.level|0);
+        this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,[1.65,1.3,1][this.quality]));if(this.quality>=2)this.sun.shadow.mapSize.set(512,512);}}catch{}
       this.lamps=[];
       this.bgDay=new T.Color(0xb5d6ca);this.bgNight=new T.Color(0x405a70);
       this.roomDay=new T.Color(0xdad6bf);this.roomNight=new T.Color(0x44434d);this.tint=new T.Color();
@@ -2012,6 +2016,21 @@ window.Kkul3Village = (() => {
       this.renderer.render(this.scene,this.camera);this.frames++;
       if(this.chat)this.portrait(false);
     }
+    easeQuality(){
+      if((this.quality||0)>=2)return;
+      this.quality=(this.quality||0)+1;this.applyQuality();
+      try{localStorage.setItem(qualityKey,JSON.stringify({level:this.quality,at:Date.now()}));}catch{}
+    }
+    applyQuality(){
+      const q=this.quality||0,shadow=this.sun.shadow,size=q>=2?512:1024;
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,[1.65,1.3,1][q]));
+      if(shadow.mapSize.x!==size){
+        shadow.mapSize.set(size,size);
+        if(shadow.map){shadow.map.dispose();shadow.map=null;}
+        if(shadow.mapPass){shadow.mapPass.dispose();shadow.mapPass=null;}
+      }
+      this.resize();
+    }
     /* A still scene is drawn a few times a second; anything moving gets every frame. */
     busy(){
       if(this.keys.size||this.pointers.size||this.pending||this.speech||this.pinching||this.passage||this.encounter)return true;
@@ -2030,8 +2049,16 @@ window.Kkul3Village = (() => {
     loop(t){
       if(!this.alive)return;this.raf=requestAnimationFrame(stamp=>this.loop(stamp));
       if(document.hidden){this.last=0;return;}
-      if(this.last&&!this.busy()&&t-this.lastPaint<(this.still?240:this.fx?48:this.ambient()?66:100))return;
+      const moving=this.busy();
+      if(this.last&&!moving&&t-this.lastPaint<(this.still?240:this.fx?48:this.ambient()?66:100))return;
       const dt=this.last?clamp((t-this.last)/1000,0,.1):0;this.last=t;this.lastPaint=t;this.sim+=dt;
+      // While something moves every frame is drawn. If those frames keep coming slowly on this device,
+      // the picture is eased once: first a little less sharp, then with a smaller shadow map.
+      if(moving&&this.wasMoving&&dt>0&&dt<.09){
+        this.slowN=(this.slowN||0)+1;this.slowSum=(this.slowSum||0)+dt;
+        if(this.slowN>=48){const mean=this.slowSum/this.slowN;this.slowN=0;this.slowSum=0;this.slowRuns=mean>SLOW_FRAME?(this.slowRuns||0)+1:0;if(this.slowRuns>=2){this.slowRuns=0;this.easeQuality();}}
+      }
+      this.wasMoving=moving;
       if(Date.now()-this.worldAt>4000)this.refreshWorld();
       if(!this.resting){
         const p=this.player;
@@ -2072,7 +2099,7 @@ window.Kkul3Village = (() => {
         seats:map.seats,bounds:map.bounds,camera:{x:this.focus.x,z:this.focus.z,span:this.span,locked:!!this.pinLocked},
         resting:!!this.resting,speech:this.speech?.text||null,line:this.chat?this.sayLine.textContent:null,action:this.chat?.action||null,
         world:{...this.world},fx:this.fx?.kind||null,from:this.state.from||null,met:this.met,modern:this.modern,
-        stats:{calls:info.calls,triangles:info.triangles,frame:info.frame,painted:this.frames,sim:this.sim}};
+        stats:{calls:info.calls,triangles:info.triangles,frame:info.frame,painted:this.frames,sim:this.sim,quality:this.quality||0,ratio:this.renderer.getPixelRatio()}};
     }
     back(){
       if(this.resting)return false;
