@@ -1247,9 +1247,18 @@ function openSos(id){
   KkulSleep.open(typeof id==='string'?id:KkulCollection.activeCompanion());
 }
 function updateVillageHome(){
-  var friend=resident(),portrait=document.getElementById('textPortrait').getContext('2d');
-  portrait.clearRect(0,0,32,32);
-  KkuljamCompanions.draw(portrait,friend.id,0,0,'awake');
+  var friend=resident(),face=document.getElementById('textPortrait');
+  // the same print of the resident as in the message list; the small drawing only where there is no print
+  var paintFace=function(){
+    var printed=KkuljamCompanions.hasModelPortrait(friend.id);
+    face.width=face.height=printed?96:32;face.style.imageRendering=printed?'auto':'';
+    var portrait=face.getContext('2d');
+    if(!printed||!KkuljamCompanions.drawModelPortrait(portrait,friend.id,0,0,96,96,'awake',paintFace)){
+      if(printed){face.width=face.height=32;face.style.imageRendering='';portrait=face.getContext('2d');}
+      KkuljamCompanions.draw(portrait,friend.id,0,0,'awake');
+    }
+  };
+  paintFace();
   document.getElementById('textRecipient').textContent=friend.name+'에게 문자 보내기';
   var visitors=KkulCollection.guests();
   document.getElementById('roomName').textContent=friend.name+'의 방';
