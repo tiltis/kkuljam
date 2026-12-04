@@ -4,7 +4,8 @@
    ground right now belong to this file. Zones are a graph: any number of doors between maps and exits to the island. */
 window.Kkul3Village = (() => {
   'use strict';
-  const qualityKey='kkuljam.brook.3d.quality',SLOW_FRAME=.027;
+  /* Slower than about 26 frames a second while moving counts as slow; a display held at 30 a second does not. */
+  const qualityKey='kkuljam.brook.3d.quality',SLOW_FRAME=.038;
   const storage='kkuljam.brook.3d.v1', names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리'};
   const base=new URL('.',document.currentScript.src);
   const loaded=new Map();
