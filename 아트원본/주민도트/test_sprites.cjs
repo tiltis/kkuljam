@@ -143,6 +143,13 @@ for(const species of ['rabbit','cat','bear','fox']){
     tile(ctx=>A.draw(ctx,0,0,pose,{avatar:{species,fur:'oat',outfit:'overalls'},facing,frame:1})));
   shots.forEach((p,k)=>assert.ok(filled(p)>=200,species+' stamp '+k+' is drawn'));
   assert.ok(!same(shots[0],shots[1])&&!same(shots[0],shots[3])&&!same(shots[0],shots[4]),species+' stamp changes with pose and view');
+  // Turned to the side or walking sideways the face still has both eyes (a single eye read as a broken face).
+  for(const k of [0,3,5]){
+    const cols=new Set();let dark=0;
+    for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(shots[k][i+3]&&hex(shots[k],i)==='#4b3a41'){dark++;cols.add(x);}}
+    assert.equal(dark,10,species+' stamp '+k+' has two eyes of five dark pixels each');
+    assert.equal(cols.size,4,species+' stamp '+k+' eyes are two separate columns pairs');
+  }
   // no pixel of the old flat outline colours remains
   for(let i=0;i<shots[0].length;i+=4)assert.ok(!shots[0][i+3]||!['#594a50','#46374a'].includes(hex(shots[0],i)),species+' keeps no flat ink line');
 }

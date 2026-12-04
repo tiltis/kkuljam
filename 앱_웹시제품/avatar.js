@@ -121,7 +121,7 @@
     }
     c.save();if(side)c.translate(2,0);
     if(!away){
-    if(p.face==='patch'){oval(shade,5,11,8,7);rect(cream,7,11,2);}
+    if(p.face==='patch'){oval(shade,side?7:5,11,8,7);rect(cream,side?9:7,11,2);}
     if(p.species==='fox'){poly(cream,[4,15,9,16,13,18,16,20,19,17,25,15,23,19,18,21,13,21,7,19]);}
     else oval(cream,9,16,13,5);
     function eye(x){
@@ -134,9 +134,11 @@
     }
     // Eyes low and wide, round cheeks under them, and a small mouth between: the residents' face.
     const glad=pose==='happy'||pose==='hug'||pose==='photo'||p.expression==='grin';
-    if(!side)eye(8);eye(20);rect(pink,6,17,3,2);rect(pink,21,17,3,2);
-    if(p.expression==='blush'){rect('#d8948a',5,17,5,2);rect('#d8948a',20,17,5,2);}
-    if(p.face==='freckle'){rect('#946f62',6,17);rect('#946f62',8,18);rect('#946f62',21,18);rect('#946f62',23,17);}
+    // Turned to the side the face keeps both eyes. The near eye moves in toward the nose and its cheek narrows,
+    // so the head reads as turned a little and never as a face that lost an eye.
+    eye(side?10:8);eye(20);rect(pink,side?8:6,17,side?2:3,2);rect(pink,21,17,3,2);
+    if(p.expression==='blush'){rect('#d8948a',side?8:5,17,side?3:5,2);rect('#d8948a',20,17,5,2);}
+    if(p.face==='freckle'){rect('#946f62',side?8:6,17);rect('#946f62',side?9:8,18);rect('#946f62',21,18);rect('#946f62',23,17);}
     if(p.expression==='curious'&&!sleeping){line(shade,[19,11,22,10]);rect(lip,15,18,2,2);}
     else if(glad&&!sleeping){rect(lip,14,18,3);rect('#e9938d',15,19);}
     else{rect(lip,14,18);rect(lip,16,18);rect(lip,15,19);}
