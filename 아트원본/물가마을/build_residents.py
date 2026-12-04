@@ -17,7 +17,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from sculpt import (V, Blend, Skin, above, ball, below, drop, ell, euler, limb, moved, oval, ring, slab,  # noqa: E402
+from sculpt import (V, Blend, Skin, above, ball, below, drop, ell, euler, gradient, limb, moved, oval, ring, slab,  # noqa: E402
                     smooth_path, squeezed, strand, surface, turned)
 
 APP = HERE.parents[1] / '앱_웹시제품' / 'three-village'
@@ -138,6 +138,53 @@ class Clay:
                 a=r*n+j;b=r*n+(j+1)%n;c=a+n;d=b+n
                 tris+=[(a,b,d),(a,d,c)]
         self.raw(P,g,tris,ink)
+    def sticker(self,field,at,ru,rv,ink,lift=.004,rings=5,n=26,toward=(0,0,1),reach=.14):
+        """A round or oval patch laid on any surface (a pale tummy, a spot on a cap). `at` is a point inside
+        the form; the patch sits where the ray from it along `toward` leaves the form, ru wide and rv high,
+        and every point of it is dropped onto the surface, so its edge is clean however coarse the form is."""
+        d=V(toward)/np.linalg.norm(toward); a=V(at); lo,hi=0.0,1.2
+        for _ in range(32):
+            mid=(lo+hi)/2
+            if field((a+d*mid)[None,:])[0]<0:lo=mid
+            else:hi=mid
+        c=a+d*lo; nrm=gradient(field,c[None,:])[0]; nrm/=np.linalg.norm(nrm)
+        u=np.cross(nrm,(0,1,0))
+        if np.linalg.norm(u)<1e-5:u=np.array([1.0,0,0])
+        u/=np.linalg.norm(u); v=np.cross(nrm,u)
+        pts=[c]
+        for i in range(1,rings+1):
+            for j in range(n):
+                th=TAU*j/n; pts.append(c+u*(ru*i/rings*C(th))+v*(rv*i/rings*S(th)))
+        P=np.array(pts); lo=np.full(len(P),-reach); hi=np.full(len(P),.03)
+        for _ in range(28):
+            mid=(lo+hi)/2; inside=field(P+nrm*mid[:,None])<0
+            lo=np.where(inside,mid,lo); hi=np.where(inside,hi,mid)
+        Q=P+nrm*((lo+hi)/2)[:,None]
+        g=gradient(field,Q); g/=np.maximum(np.linalg.norm(g,axis=1),1e-12)[:,None]
+        tris=[(0,1+j,1+(j+1)%n) for j in range(n)]
+        for i in range(1,rings):
+            a0=1+(i-1)*n; b0=a0+n
+            for j in range(n):
+                k=(j+1)%n; tris+=[(a0+j,b0+j,b0+k),(a0+j,b0+k,a0+k)]
+        self.raw(Q+g*lift,g,tris,ink)
+    def cord(self,points,radius,ink,n=8):
+        """A round cord through the points (a strap, a stripe round a scarf); the ring of each section is
+        carried along the path so the cord never twists."""
+        P=[V(q) for q in points]; T=[]
+        for i in range(len(P)):
+            t=P[min(i+1,len(P)-1)]-P[max(i-1,0)]; T.append(t/np.linalg.norm(t))
+        ax=np.cross(T[0],(0,1,0))
+        if np.linalg.norm(ax)<1e-5:ax=np.array([1.0,0,0])
+        pts=[]; nrms=[]; tris=[]
+        for i,c in enumerate(P):
+            ax=ax-T[i]*(ax@T[i]); ax/=np.linalg.norm(ax); bx=np.cross(T[i],ax)
+            for j in range(n):
+                th=TAU*j/n; o=ax*C(th)+bx*S(th); pts.append(c+o*radius); nrms.append(o)
+        for i in range(len(P)-1):
+            for j in range(n):
+                a=i*n+j;b=i*n+(j+1)%n;c=a+n;d=b+n
+                tris+=[(a,d,b),(a,c,d)]
+        self.raw(pts,nrms,tris,ink)
     # ---- hard-surface helpers for hand props ----
     def piece(self,points,triangles,ink,smooth=True):
         if not smooth:
@@ -253,16 +300,32 @@ class Model:
                 shade=np.round(255*(1-depth*(1-open_air))).astype(int)
                 for k,s in enumerate(shade):art.c[a+k][3]=int(s)
 
-FACE_UNIT={'tori':.0148,'sori':.0116,'player':.014}
+# How each face is laid out: k scales the eyes, u is the width of a mouth stroke unit, mouth is its height when
+# it sits on a muzzle or a bill instead of the usual place, cheek is the size of the resting cheek mark.
+FACE_STYLE={
+    'tori':dict(k=1.0,u=.0148,cheek=(.036,.019),cheek_ink='e09a82'),
+    'sori':dict(k=.80,u=.0116),
+    'player':dict(k=.96,u=.014,mouth=-.100),
+    'mugi':dict(k=.98,u=.0142,cheek=(.034,.018),cheek_ink='f0b7a4'),
+    'dot':dict(k=.90,u=.0130,cheek_ink='eba99a'),
+    'bami':dict(k=.94,u=.0136,mouth=-.098,cheek_ink='ee9f93'),
+    'nabi':dict(k=.96,u=.014,mouth=-.102,cheek_ink='c9909a'),
+    'dori':dict(k=.92,u=.013,mouth=-.104,cheek_ink='f3b08c',cheek_at=(.66,-.02)),
+    'nunu':dict(k=.84,u=.012,cheek_ink='e9aa9a',sep=.43),
+    'bibi':dict(k=.92,u=.0136,mouth=-.103,cheek_ink='d99a86',cheek_at=(.64,-.16)),
+    'podo':dict(k=.90,u=.013,mouth=-.112,cheek_ink='efb3a6',cheek_at=(.60,-.14)),
+}
+FACE_UNIT={k:v['u'] for k,v in FACE_STYLE.items()}
 
 def face(model,parent,at,wide,high,style,field):
     """Eyes, cheeks and mouths laid on the real surface of the piece they sit on.
     The face keeps its small dark upright eyes with a warm glint; corners are rounded and every part follows the curve."""
     f=model.joint('Face',parent,at)
     skin=Skin(field,at)
-    k={'tori':1.0,'sori':.80,'player':.96}[style]
+    st=FACE_STYLE[style]; k=st['k']
     eye_w=.050*k; eye_h=.066*k
-    sep=wide*.405; eye_y=high*.07
+    sep=wide*st.get('sep',.405); eye_y=high*st.get('eye_y',.07)
+    cheek_x,cheek_y=st.get('cheek_at',(.60,-.20)); cheek_r=st.get('cheek',(.029,.016))
     u=FACE_UNIT[style]
     def spot(name,x,y,extras=None):
         o=(x,y,skin(x,y)); return model.joint(name,'Face',o,extras=extras),o
@@ -274,11 +337,11 @@ def face(model,parent,at,wide,high,style,field):
         eye.decal(oval(x-eye_w*.15,y+eye_h*.22,eye_w*.17,eye_w*.19),'fff1d5',skin,o,.0065,2)
         lid,o=spot('Lid'+side,x,y)
         lid.stroke([(x-eye_w*.62,y+.003),(x,y-.007),(x+eye_w*.62,y+.003)],.012*k+.002,'56454b',skin,o,.005)
-        cx=wide*.60*sgn; cy=-high*.20
-        f.decal(oval(cx,cy,(.036 if style=='tori' else .029),.019 if style=='tori' else .016),
-                ('d99580' if PLAIN else 'e09a82') if style=='tori' else 'd9a9a2',skin,(0,0,0),.003)
-    # The player's mouth sits on the muzzle, below the nose.
-    mouth=-.100 if style=='player' else -.19*high
+        cx=wide*cheek_x*sgn; cy=high*cheek_y
+        f.decal(oval(cx,cy,cheek_r[0],cheek_r[1]),
+                'd99580' if PLAIN and style=='tori' else st.get('cheek_ink','d9a9a2'),skin,(0,0,0),.003)
+    # On a muzzle or a bill the mouth sits lower, below the nose.
+    mouth=st.get('mouth',-.19*high)
     def part(name,cx,cy,kind):
         return spot(name,cx,cy,{'face':kind})
     M='795650'; D='6b4744'; T='e3918a'
@@ -310,7 +373,7 @@ def face(model,parent,at,wide,high,style,field):
         j,o=part('Squeeze'+side,x,y,'eyes')
         j.stroke([(x+sgn*.75*u,y+1.05*u),(x-sgn*.6*u,y),(x+sgn*.75*u,y-1.05*u)],1.1*u,E,skin,o,.004,per=1)
         line('Brow'+side,[(-1.6,0),(1.6,0)],1.1,B,'brow',x,y+eye_h*.5+u*1.7)
-        cx=wide*.60*sgn; cy=-high*.20
+        cx=wide*cheek_x*sgn; cy=high*cheek_y
         j,o=part('Blush'+side,cx,cy,'blush')
         j.decal(oval(cx,cy,3.3*u,1.75*u),P,skin,o,.0038)
         for dx in (-1.5,0,1.5):
@@ -558,6 +621,281 @@ def player():
             a.sculpt(ell((.15,.199,.117),(.034,.012,.028),(0,0,-.42)),'b1c587',.0085,fine=True)
     return m
 
+# ---- the other eight residents, built the same way: a few rounded forms melted together, then the face laid on ----
+def patch(base,region,grow=.008,edge=.02):
+    """A thin layer of another colour lying on a form where it meets a region (a pale tummy, a face mask)."""
+    return Blend(lambda P:base(P)-grow).keep(region,edge)
+
+def hug(field,pts,lift=0.0):
+    """Points pushed out from the middle axis until they lie on the form (a strap, a cord)."""
+    out=[]
+    for q in pts:
+        d=V((q[0],0,q[2])); d=d/np.linalg.norm(d); lo,hi=0.0,1.2
+        for _ in range(30):
+            mid=(lo+hi)/2
+            if field(np.array([[d[0]*mid,q[1],d[2]*mid]]))[0]<0:lo=mid
+            else:hi=mid
+        out.append((d[0]*(lo+lift),q[1],d[2]*(lo+lift)))
+    return out
+
+def lens(c,normal,r,h=.012):
+    """A shallow round patch: a big ball sunk into a surface so only a cap of radius r stands out by h."""
+    R=(r*r+h*h)/(2*h); n=V(normal)/np.linalg.norm(normal)
+    return ball(tuple(V(c)-n*(R-h)),R)
+
+def paws(m,fur,at,to,size,tip=None,voxel=.0135,flat=None):
+    """Two arms hanging from the shoulders. tip is another ink toward the hand; flat presses them into wings."""
+    for side,s in [('L',-1),('R',1)]:
+        arm=m.joint('Arm'+side,'Body',(s*at[0],at[1],at[2]))
+        hand=V((s*to[0],to[1],to[2]))
+        form=limb((s*.004,-.004,0),tuple(hand),size[0],size[1])
+        if flat:form=squeezed(form,flat)
+        ink=fur if tip is None else (lambda P,N,hand=hand:tint(fur,tip,1-ease(np.linalg.norm(P-hand,axis=1),size[1]*.8,size[1]*1.45)))
+        arm.sculpt(form,ink,voxel)
+
+def soles(m,ink,at,r,voxel=.0135):
+    """Two feet that end flat on the ground."""
+    for side,s in [('L',-1),('R',1)]:
+        leg=m.joint('Foot'+side,'Actor',(s*at[0],at[1],at[2]))
+        leg.sculpt(Blend(ell((0,.003-at[1]+r[1]*.95,.022),r)).keep(above(.003-at[1]),.022),ink,voxel)
+
+def carry(m,k=.85,arm=(.04,-.15,.08),chest=(0,.03,.27)):
+    cup(m,'ArmR',arm,k); pebble(m,'ArmR',(arm[0],arm[1]-.02,arm[2]-.01),k); book(m,'Body',chest,1.0,-.7)
+
+def mugi():
+    m=Model('무기 · 초록 스카프를 두른 무');m.joint('Actor');body=m.joint('Body','Actor',(0,.15,0))
+    # A round bulb that narrows to a short root with a little curl at the tip; the shoulder near the leaves is faintly green.
+    bulb=(Blend(ell((0,.305,0),(.305,.292,.268)))
+          .add(limb((0,.22,0),(0,-.045,.006),.245,.062),.13)
+          .add(strand([(0,-.04,.006),(.022,-.092,.002),(.052,-.118,-.004)],[.05,.03,.013]),.03))
+    body.sculpt(bulb,lambda P,N:tint('fff0d6','e3edc6',ease(P[:,1],.43,.60)),.019)
+    face(m,'Body',(0,.278,.006),.312,.262,'mugi',bulb)
+    scarf=Blend(lambda P:bulb(P)-.020).keep(above(.090),.014).keep(below(.160),.014)
+    knot=(Blend(ball((.128,.122,.178),.046)).add(limb((.128,.112,.182),(.196,.010,.176),.036,.024),.012)
+          .add(limb((.128,.112,.182),(.098,.004,.214),.034,.022),.012))
+    wrap=Blend(scarf).add(knot,.012)
+    body.sculpt(wrap,lambda P,N:tint('76a683','9cc4a2',ease(P[:,1],.105,.150)),.013)
+    # Two leaves of different lengths turn as one piece, the long one to the left.
+    top=m.joint('Cap','Body',(0,.585,0),(0,0,-.03))
+    top.sculpt(ball((0,-.014,0),.058),'a9c08c',.011)
+    for stalk,centre,radii,lean in [([(-.012,-.01,0),(-.05,.085,-.004)],(-.112,.222,-.008),(.084,.186,.030),.46),
+                                    ([(.014,-.01,0),(.056,.064,0)],(.128,.152,0),(.075,.132,.030),-.76)]:
+        blade=Blend(ell(centre,radii,(0,0,lean))).add(strand(stalk,[.024,.019]),.03)
+        c=V(centre)
+        top.sculpt(blade,lambda P,N,c=c:tint('6f9d6c','8bb679',ease(np.linalg.norm(P-c,axis=1),.02,.19)),.012)
+        axis=V((-S(lean),C(lean),0))
+        top.sculpt(limb(tuple(c-axis*radii[1]*.78+V((0,0,.024))),tuple(c+axis*radii[1]*.7+V((0,0,.022))),.009,.005),'a9cf93',.008,fine=True)
+    for side,s in [('L',-1),('R',1)]:
+        arm=m.joint('Arm'+side,'Body',(s*.256,.205,.016)); hand=V((s*.066,-.118,.046))
+        arm.sculpt(Blend(limb((s*.004,-.004,0),(s*.056,-.098,.038),.068,.058)).add(ball(hand,.062),.03),'f8e5c8',.0135)
+        leg=m.joint('Foot'+side,'Actor',(s*.128,.105,.012))
+        leg.sculpt(Blend(ell((0,-.046,.032),(.088,.060,.118))).keep(above(-.102),.022),'e9d3b1',.0135)
+    cup(m,'ArmR',(.05,-.10,.12),1.0); pebble(m,'ArmR',(.06,-.11,.11),1.0); book(m,'Body',(0,.05,.37),1.2,-.75)
+    return m
+
+def dot():
+    m=Model('도트 · 붉은 갓에 크림 점이 앉은 버섯');m.joint('Actor');body=m.joint('Body','Actor',(0,.135,0))
+    stem=Blend(ell((0,.235,0),(.212,.258,.198))).add(ell((0,.115,0),(.236,.150,.216)),.09)
+    body.sculpt(stem,'fbe9cf',.019)
+    face(m,'Body',(0,.208,.006),.300,.246,'dot',stem)
+    # The satchel strap runs over one shoulder and round the back; the little bag rests on the right hip.
+    loop=hug(stem,smooth_path([(-.185,.385,.03),(-.10,.32,.19),(.06,.17,.225),(.215,.05,.10),(.215,.03,-.10),
+                               (.05,.17,-.215),(-.12,.33,-.17),(-.185,.385,.03)],5),.004)
+    body.cord(loop,.0150,'8d6b50')
+    body.sculpt(slab((.236,.056,.050),(.056,.064,.044),.022,(0,.5,0)),'b98c62',.011)
+    body.sculpt(slab((.248,.090,.056),(.058,.030,.046),.02,(0,.5,0)),'a3764f',.011)
+    cap=m.joint('Cap','Body',(0,.472,0),(-.13,-.05,.06))
+    A,Bv,Cz=.378,.262,.352
+    dome=(Blend(ell((0,.05,0),(A,Bv,Cz))).keep(above(-.035),.05)
+          .add(squeezed(ring((0,-.018,0),A-.05,.050),(1,1,Cz/A)),.045))
+    cap.sculpt(dome,lambda P,N:tint('dc9186','c47c74',1-ease(P[:,1],-.07,.0)),.0155)
+    cap.oval(0,-.045,0,A-.08,.028,Cz-.08,'f1d6bd',26,6)
+    for az,el,r in [(.15,1.02,.082),(1.25,.55,.066),(-1.15,.62,.072),(2.45,.6,.064),(-2.5,.5,.06),(.35,.28,.05),(-.5,.33,.044),(3.3,1.0,.05)]:
+        cap.sticker(dome,(0,.05,0),r*.9,r*.9,'fcebd4',rings=3,n=20,toward=(A*C(el)*S(az),Bv*S(el),Cz*C(el)*C(az)),reach=.06)
+    for side,s in [('L',-1),('R',1)]:
+        arm=m.joint('Arm'+side,'Body',(s*.214,.200,.016)); hand=V((s*.056,-.108,.040))
+        arm.sculpt(Blend(limb((s*.004,-.004,0),(s*.048,-.092,.034),.058,.050)).add(ball(hand,.054),.03),'f7e2c5',.0135)
+        leg=m.joint('Foot'+side,'Actor',(s*.115,.100,.012))
+        leg.sculpt(Blend(ell((0,-.044,.030),(.082,.058,.112))).keep(above(-.097),.022),'ead4b3',.0135)
+    cup(m,'ArmR',(.045,-.095,.11),.95); pebble(m,'ArmR',(.05,-.105,.10),.95); book(m,'Body',(0,.06,.32),1.1,-.75)
+    return m
+
+def bami():
+    m=Model('밤이 · 한쪽 귀가 늘어진 살구빛 토끼');m.joint('Actor');body=m.joint('Body','Actor',(0,.226,0))
+    F='f9cbb1'; PALE='fdeadb'; INNER='eea796'
+    torso=Blend(ell((0,0,0),(.198,.222,.178))).add(ell((0,.15,0),(.152,.128,.140)),.10)
+    body.sculpt(torso,F,.0175)
+    body.sticker(torso,(0,-.03,0),.104,.142,PALE)
+    body.sculpt(ball((0,.0,-.2),.088),PALE,.012)
+    head=m.joint('Head','Body',(0,.345,.015))
+    skull=(Blend(ell((0,0,0),(.274,.246,.232)))
+           .add(ell((-.172,-.086,.060),(.116,.098,.110)),.11).add(ell((.172,-.086,.060),(.116,.098,.110)),.11))
+    head.sculpt(skull,F,.0175)
+    muzzle=ell((0,-.078,.166),(.112,.076,.080))
+    head.sculpt(muzzle,PALE,.011)
+    snout=Blend(skull).add(muzzle)
+    face(m,'Head',(0,.014,.002),.282,.234,'bami',snout)
+    head.decal(oval(0,-.040,.020,.013,2.4),'cf877c',Skin(snout,(0,0,0)),(0,0,0),.004)
+    # One ear stands; the other folds over halfway and hangs beside the cheek.
+    root=(-.120,.185,-.014)
+    head.sculpt(moved(turned(ell((0,.150,-.012),(.064,.212,.045)),(0,0,.10)),root),F,.0135)
+    head.sculpt(moved(turned(ell((0,.158,.021),(.033,.152,.021)),(0,0,.10)),root),INNER,.0135,fine=True)
+    fold=squeezed(strand([(0,-.03,0),(.018,.085,-.004),(.052,.165,-.004),(.118,.205,.008),(.182,.170,.022),(.212,.095,.030)],
+                         [.060,.062,.062,.060,.056,.048]),(1,1,.74))
+    head.sculpt(moved(fold,(.120,.185,-.014)),F,.0135)
+    head.sculpt(moved(ell((.016,.072,.036),(.030,.078,.016),(0,0,-.2)),(.120,.185,-.014)),INNER,.0135,fine=True)
+    paws(m,F,(.186,.115,0),(.038,-.140,.018),(.062,.066))
+    soles(m,F,(.106,.140,0),(.088,.082,.122))
+    carry(m,.85,(.04,-.145,.08),(0,.03,.265))
+    return m
+
+def nabi():
+    m=Model('나비 · 꼬리 끝이 밝은 회보랏빛 고양이');m.joint('Actor');body=m.joint('Body','Actor',(0,.226,0))
+    F='958793'; CREAMY='f3e6d4'; INNER='d9a8a2'
+    torso=Blend(ell((0,0,0),(.206,.220,.182))).add(ell((0,.15,0),(.160,.130,.146)),.10)
+    body.sculpt(torso,F,.0175)
+    body.sticker(torso,(0,.075,0),.094,.108,CREAMY)
+    # The tail curls up beside her and ends in a pale tip.
+    tail=strand([(0,-.01,-.17),(.090,-.02,-.300),(.196,.050,-.340),(.226,.150,-.338),(.204,.200,-.310)],[.046,.056,.054,.047,.041])
+    body.sculpt(tail,F,.012); body.sculpt(ball((.202,.203,-.309),.048),CREAMY,.011)
+    head=m.joint('Head','Body',(0,.345,.016))
+    skull=(Blend(ell((0,0,0),(.296,.238,.236)))
+           .add(ell((-.190,-.082,.056),(.120,.100,.112)),.11).add(ell((.190,-.082,.056),(.120,.100,.112)),.11)
+           .add(limb((-.262,-.074,.03),(-.318,-.066,.014),.046,.017),.03).add(limb((.262,-.074,.03),(.318,-.066,.014),.046,.017),.03))
+    head.sculpt(skull,F,.0175)
+    muzzle=ell((0,-.082,.170),(.128,.082,.082))
+    head.sculpt(muzzle,CREAMY,.011)
+    snout=Blend(skull).add(muzzle)
+    face(m,'Head',(0,.014,.002),.300,.234,'nabi',snout)
+    head.decal(oval(0,-.042,.021,.013,2.4),'c98a86',Skin(snout,(0,0,0)),(0,0,0),.004)
+    for s in (-1,1):
+        at=(s*.158,.172,-.014)
+        head.sculpt(moved(squeezed(limb((0,-.02,0),(s*.060,.152,-.008),.110,.022),(1,1,.62)),at),F,.0135)
+        head.sculpt(moved(squeezed(limb((s*.012,.022,.046),(s*.052,.108,.030),.054,.012),(1,1,.34),(0,0,.04)),at),INNER,.0135,fine=True)
+    paws(m,F,(.194,.117,0),(.040,-.144,.018),(.064,.069),tip=CREAMY)
+    soles(m,CREAMY,(.110,.142,0),(.090,.084,.124))
+    carry(m,.85,(.04,-.15,.08),(0,.03,.27))
+    return m
+
+def dori():
+    m=Model('도리 · 파란 손수건을 맨 버터빛 오리');m.joint('Actor');body=m.joint('Body','Actor',(0,.226,0))
+    Y='ffe3a1'; ORANGE='f0a35f'
+    # A pear of a body with a small tail turned up behind.
+    torso=(Blend(ell((0,-.005,0),(.226,.216,.202))).add(ell((0,.15,0),(.152,.126,.142)),.10)
+           .add(limb((0,.0,-.16),(0,.125,-.285),.088,.022),.06))
+    body.sculpt(torso,Y,.0175)
+    body.sticker(torso,(0,-.035,0),.112,.132,'fff2cc')
+    scarf=squeezed(ring((0,.186,.004),.168,.044),(1,1,.95))
+    knot=(Blend(ball((.085,.185,.150),.044)).add(limb((.085,.175,.152),(.135,.065,.168),.034,.022),.012)
+          .add(limb((.085,.175,.152),(.045,.075,.186),.032,.020),.012))
+    body.sculpt(Blend(scarf).add(knot,.01),'6d94b5',.012)
+    head=m.joint('Head','Body',(0,.335,.02))
+    skull=(Blend(ell((0,0,0),(.262,.238,.230)))
+           .add(ell((-.160,-.080,.058),(.108,.094,.104)),.10).add(ell((.160,-.080,.058),(.108,.094,.104)),.10)
+           .add(strand([(0,.21,.01),(.01,.275,-.01),(.04,.31,-.04)],[.05,.032,.012]),.03)
+           .add(strand([(-.03,.205,.0),(-.05,.262,-.03),(-.045,.292,-.07)],[.045,.028,.010]),.03))
+    head.sculpt(skull,Y,.0175)
+    bill=Blend(ell((0,-.066,.205),(.116,.046,.090))).add(ell((0,-.100,.190),(.092,.030,.072)),.012)
+    head.sculpt(bill,ORANGE,.0105)
+    front=Blend(skull).add(bill)
+    face(m,'Head',(0,.016,.002),.270,.230,'dori',front)
+    paws(m,Y,(.205,.130,0),(.052,-.150,-.010),(.072,.046),tip='f6d68e',flat=(.62,1,1.25))
+    soles(m,ORANGE,(.115,.100,.020),(.105,.046,.150))
+    carry(m,.85,(.05,-.15,.07),(0,.03,.28))
+    return m
+
+def nunu():
+    m=Model('누누 · 이마에 곱슬 털이 난 크림빛 양');m.joint('Actor');body=m.joint('Body','Actor',(0,.205,0))
+    WOOL='fff1d4'; SKIN='ecd0b4'; HOOF='6e5a52'
+    # Wool is a cloud: one soft mass with rounds of puffs pressed into it.
+    wool=Blend(ell((0,.02,0),(.232,.212,.204)))
+    for i in range(10):
+        a=TAU*i/10
+        wool.add(ball((.205*S(a),.045+.085*S(a*2+.6),.178*C(a)),.094),.03)
+    for i in range(7):
+        a=TAU*i/7+.3
+        wool.add(ball((.150*S(a),-.105,.130*C(a)),.092),.03)
+    wool.add(ball((0,.02,-.215),.085),.03)
+    body.sculpt(wool,WOOL,.016)
+    head=m.joint('Head','Body',(0,.335,.03))
+    skull=ell((0,-.015,.02),(.218,.198,.200))
+    head.sculpt(skull,SKIN,.016)
+    cap=Blend(ell((0,.035,-.07),(.250,.215,.215)))
+    for i in range(9):
+        a=-.62+(PI+1.24)*i/8
+        cap.add(ball((.212*C(a),.015+.185*S(a),.055),.086),.028)
+    cap.add(ball((0,.170,.150),.066),.03).add(ball((.052,.195,.118),.058),.03).add(ball((-.050,.192,.112),.058),.03)
+    head.sculpt(cap,WOOL,.0145)
+    for s in (-1,1):
+        head.sculpt(squeezed(limb((s*.205,-.02,.03),(s*.305,-.075,.02),.052,.034),(1,1,.6),(0,0,.03)),SKIN,.011)
+    face(m,'Head',(0,-.012,.003),.226,.196,'nunu',skull)
+    head.decal(oval(0,-.036,.017,.011,2.4),'b9857a',Skin(skull,(0,0,0)),(0,0,0),.004)
+    paws(m,WOOL,(.236,.100,.020),(.046,-.112,.034),(.072,.064))
+    for side,s in [('L',-1),('R',1)]:m.art[m.lookup['Arm'+side]].sculpt(ball((s*.056,-.150,.044),.040),HOOF,.011)
+    soles(m,HOOF,(.108,.105,.030),(.082,.070,.108))
+    carry(m,.8,(.04,-.13,.085),(0,.03,.29))
+    return m
+
+def bibi():
+    m=Model('비비 · 바다유리를 쥔 황갈색 수달');m.joint('Actor');body=m.joint('Body','Actor',(0,.235,0))
+    F='d3af90'; CREAMY='f0ddc6'; DARK='b98f77'
+    # A longer body than the others and a thick tail that rests on the ground behind.
+    torso=(Blend(ell((0,.02,0),(.200,.246,.180))).add(ell((0,.185,0),(.158,.130,.146)),.10)
+           .add(strand([(0,-.06,-.13),(.045,-.125,-.285),(.125,-.165,-.405)],[.088,.070,.034]),.06))
+    body.sculpt(torso,F,.0175)
+    body.sticker(torso,(0,.03,0),.110,.190,CREAMY,rings=7)
+    head=m.joint('Head','Body',(0,.385,.015))
+    skull=(Blend(ell((0,0,0),(.290,.224,.232)))
+           .add(ell((-.182,-.074,.066),(.118,.094,.110)),.11).add(ell((.182,-.074,.066),(.118,.094,.110)),.11)
+           .add(ball((-.222,.150,-.02),.060),.03).add(ball((.222,.150,-.02),.060),.03))
+    head.sculpt(skull,F,.0175)
+    for s in (-1,1):head.sculpt(ell((s*.226,.152,.024),(.030,.030,.018)),DARK,.0095,fine=True)
+    muzzle=ell((0,-.078,.172),(.150,.084,.086))
+    head.sculpt(muzzle,CREAMY,.011)
+    snout=Blend(skull).add(muzzle)
+    face(m,'Head',(0,.016,.002),.292,.222,'bibi',snout)
+    head.decal(oval(0,-.036,.028,.018,2.6),'6b4f48',Skin(snout,(0,0,0)),(0,0,0),.004)
+    for s in (-1,1):
+        for x,y in [(.076,-.070),(.098,-.094)]:head.decal(oval(s*x,y,.0062,.0062),'a5806c',Skin(snout,(0,0,0)),(0,0,0),.004,2)
+    paws(m,F,(.190,.150,0),(.040,-.146,.022),(.064,.068))
+    # the green sea glass kept in the left paw
+    m.art[m.lookup['ArmL']].sculpt(ell((-.034,-.152,.076),(.046,.036,.020),(.2,0,.3)),'86c2a8',.0095,fine=True)
+    soles(m,'c8a283',(.108,.125,.005),(.090,.078,.120))
+    carry(m,.85,(.04,-.15,.08),(0,.06,.27))
+    return m
+
+def podo():
+    m=Model('포도 · 푸른 목도리를 두른 회보랏빛 펭귄');m.joint('Actor');body=m.joint('Body','Actor',(0,.225,0))
+    G='a39bad'; CREAMY='f8ecd9'; ORANGE='e9a15f'; STRIPE='a9c8de'
+    torso=Blend(ell((0,.03,0),(.214,.250,.194))).add(ell((0,.205,0),(.166,.130,.150)),.10)
+    body.sculpt(torso,G,.0175)
+    body.sticker(torso,(0,.0,0),.128,.212,CREAMY,rings=7)
+    # The scarf goes once round the neck and one end hangs down the front, with pale stripes across it.
+    wrap=(Blend(squeezed(ring((0,.262,.006),.150,.050),(1,1,.94)))
+          .add(squeezed(limb((-.075,.235,.150),(-.105,.075,.176),.050,.046),(1,1,.5),(0,0,.165)),.012))
+    body.sculpt(wrap,'6d94b5',.012)
+    for yy in (.104,.160):
+        t=(.235-yy)/.160
+        body.sculpt(slab((-.075-.030*t,yy,.165+(.150+.026*t-.165)*.5),(.057,.0125,.031),.0105,(0,0,.18)),STRIPE,.011,fine=True)
+    body.cord([(.198*S(TAU*i/36),.262,.006+.186*C(TAU*i/36)) for i in range(37)],.0095,STRIPE)
+    head=m.joint('Head','Body',(0,.385,.012))
+    skull=(Blend(ell((0,0,0),(.262,.232,.226)))
+           .add(ell((-.158,-.080,.056),(.106,.092,.102)),.10).add(ell((.158,-.080,.056),(.106,.092,.102)),.10))
+    head.sculpt(skull,G,.0175)
+    # A pale face in the shape of a heart, and a small beak.
+    for x,y,ru,rv in [(-.086,-.004,.116,.120),(.086,-.004,.116,.120),(0,-.082,.150,.088)]:
+        head.sticker(skull,(x,y,0),ru,rv,CREAMY,lift=.0045)
+    beak=squeezed(limb((0,-.050,.205),(0,-.060,.268),.042,.012),(1,.72,1),(0,-.055,.2))
+    head.sculpt(beak,ORANGE,.0095,fine=True)
+    front=Blend(lambda P:skull(P)-.0055).add(beak)
+    face(m,'Head',(0,.018,.002),.262,.226,'podo',front)
+    paws(m,G,(.205,.165,0),(.066,-.185,-.005),(.070,.040),flat=(.58,1,1.2))
+    soles(m,ORANGE,(.105,.085,.030),(.100,.042,.140))
+    carry(m,.85,(.06,-.18,.07),(0,.05,.28))
+    return m
+
+RESIDENTS=[('mugi',mugi),('bami',bami),('nabi',nabi),('dori',dori),('tori',tori),('nunu',nunu),('bibi',bibi),('dot',dot),('podo',podo),('sori',sori)]
+
 def animate(m):
     """Named, editable sample clips in the exported GLB. Runtime blends the same joints."""
     is_snail='Shell' in m.lookup; acorn='Cap' in m.lookup; head='Head' in m.lookup
@@ -785,7 +1123,9 @@ def export(m):
 
 def main():
     data={}
-    for id,make in [('tori',tori),('sori',sori),('player',player)]:
+    only=set(sys.argv[sys.argv.index('--only')+1].split(',')) if '--only' in sys.argv else None
+    for id,make in RESIDENTS+[('player',player)]:
+        if only and id not in only:continue
         m=make()
         if not PLAIN:m.bake()
         animate(m);payload=export(m)

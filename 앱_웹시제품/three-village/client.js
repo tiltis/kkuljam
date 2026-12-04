@@ -4,7 +4,7 @@
    ground right now belong to this file. Zones are a graph: any number of doors between maps and exits to the island. */
 window.Kkul3Village = (() => {
   'use strict';
-  const storage='kkuljam.brook.3d.v1', names={tori:'토리',sori:'소리'};
+  const storage='kkuljam.brook.3d.v1', names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리'};
   const base=new URL('.',document.currentScript.src);
   const loaded=new Map();
   let config,overlay,game,serial=0,webgl,entry=null;
@@ -108,7 +108,7 @@ window.Kkul3Village = (() => {
     return '어, '+name+((end-0xac00)%28?'이다!':'다!');
   }
   /* Local fallback for the meeting rules, used only when KkulRhythm.meet is absent. */
-  const meetStyle={tori:'bound',sori:'beside'};
+  const meetStyle={tori:'bound',sori:'beside',mugi:'bound',dori:'bound',bibi:'bound',bami:'beside',nabi:'beside',nunu:'beside',dot:'beside',podo:'beside'};
   const meetChance={bound:[.24,.35,.51],beside:[.39,.51,.76]};
   const meetGap={bound:8*60000,beside:13*60000},meetGlobal=55000;
   const weatherLine={
@@ -120,8 +120,22 @@ window.Kkul3Village = (() => {
     surprised:'surprised',thoughtful:'thinking',tired:'sleepy',sleepy:'sleepy',joy:'joy',laugh:'laugh',worried:'worried',thinking:'thinking',plain:'plain',
     wave:'happy',dancing:'joy',tears:'sad',huddle:'sad',stamp:'worried',turn:'worried',hide:'shy',startle:'surprised',ponder:'thinking',yawn:'sleepy',nod:'plain',cheer:'joy'};
   const faceOf=reply=>faces[reply?.emotion]||faces[reply?.mood]||faces[reply?.gesture]||'plain';
-  const paceOf={tori:1.15,sori:.62},besidePace={tori:2.38,sori:1.0};
-  const headAt={tori:1.27,sori:1.05};
+  const paceOf={tori:1.15,sori:.62,mugi:1.05,bami:.95,nabi:1.0,dori:1.2,nunu:.8,bibi:1.25,dot:.9,podo:.85};
+  const besidePace={sori:1.0},besideDefault=2.38;
+  const headAt={tori:1.27,sori:1.05,mugi:1.3,bami:1.32,nabi:1.17,dori:1.12,nunu:1.08,bibi:1.17,dot:1.14,podo:1.14};
+  /* What each resident says when starting to walk with the player, when parting, and when the quiet hours begin. */
+  const sayings={
+    mugi:{join:'같이 가자. 가다가 화분 보이면 잠깐만 볼게.',part:'난 저기 좀 들여다보고 갈게.',night:'이제 잎 접을 시간이야. 잘 자.'},
+    bami:{join:'응. 천천히 가자.',part:'응. 나중에 봐.',night:'이제 들어갈게. 잘 자.'},
+    nabi:{join:'그래. 내 걸음은 원래 이 속도야.',part:'난 여기 좀 더 있을래.',night:'난 자러 간다. 잘 자.'},
+    dori:{join:'좋아, 같이 가자. 아, 물가 쪽으로 돌아가도 돼?',part:'난 배 좀 보고 갈게. 이따 봐!',night:'오늘 항해는 여기까지. 잘 자!'},
+    tori:{join:'내 모자 따라와. 아, 내가 따라가는 거지.',part:'난 이쪽 조금 더 볼게.',night:'이제 들어가서 쉴게. 좋은 밤.'},
+    nunu:{join:'응. 느리게 가도 되지.',part:'난 여기 좀 앉을게.',night:'나 누우러 가. 잘 자.'},
+    bibi:{join:'가자.',part:'난 이쪽.',night:'들어갈게. 잘 자.'},
+    dot:{join:'응. 가다가 뭐 보이면 말해 줄게.',part:'난 저거 좀 더 볼게.',night:'불빛이 물에 비칠 시간이네. 잘 자.'},
+    podo:{join:'응, 같이.',part:'그럼 이따.',night:'책 덮을 시간이야. 잘 자.'},
+    sori:{join:'옆에서 갈게.',part:'응. 이따 봐.',night:'슬슬 불 낮출 시간이야. 좋은 밤.'}
+  };
   /* Where each neighbouring part of the island lies, for residents whose day takes them out of this stretch. */
   const wayOut={hill:'north',forest:'north',lake:'north',garden:'east',meadow:'south',cafe:'west',homes:'west',shore:'shore'};
   const stayLength={sit:[34,58],read:[34,58],sip:[30,52],tend:[26,48],look:[20,38],stand:[20,30]};
@@ -1257,7 +1271,7 @@ window.Kkul3Village = (() => {
       const mode=roll<pass?'keep':roll<glance?'look':roll<wave||a.id==='sori'?'wave':'call';
       this.met[a.id]={at:now,next:now+meetGap[style]};this.metNext=now+meetGlobal;this.persist();
       if(mode==='keep'||mode==='look')return {mode,line:''};
-      const line=weatherLine[a.id][spec.weather]||weatherLine[a.id].맑음;
+      const line=weatherLine[a.id]?.[spec.weather]||weatherLine[a.id]?.맑음||'';
       return {mode,line:mode==='call'?nameCall()+' '+line:line};
     }
     /* A place beside the player, on the side the resident comes from, never in the way the player is heading. */
@@ -1414,7 +1428,8 @@ window.Kkul3Village = (() => {
       if(line)return line;
       const wet=this.world.weather;
       if(this.map.indoor){
-        if(id!=='sori')return '저 찻잔, 위에서 보면 딱 동그라미야.';
+        if(id==='tori')return '저 찻잔, 위에서 보면 딱 동그라미야.';
+        if(id!=='sori')return wet==='비'?'비 오는 날엔 여기가 좋아.':'여기 창가가 좋네.';
         if(wet==='비')return '빗소리가 찻잔에 닿아.';
         if(wet==='눈')return '창에 눈이 붙었어. 천천히 녹아.';
         return this.dark>.6?'창에 우리 둘이 비쳐.':'창가 자리에 볕이 들었네.';
@@ -1446,7 +1461,7 @@ window.Kkul3Village = (() => {
       this.companion=part?null:id;this.repath=0;this.walked=0;
       if(!part){this.release(a,'walk');this.stop(a);a.mind={what:'with',since:this.sim,zone:this.zone,pose:'walk',shown:'walk',why:'플레이어와 걷기'};}
       this.shareCompanion();this.persist();
-      this.say(id,part?(id==='tori'?'난 이쪽 조금 더 볼게.':'응. 이따 봐.'):(id==='tori'?'내 모자 따라와. 아, 내가 따라가는 거지.':'옆에서 갈게.'),3);
+      this.say(id,(sayings[id]||sayings.sori)[part?'part':'join'],3);
       this.gestureNow(a,part?'wave':'nod');this.busyAt=this.sim;this.interface();
     }
     /* The resident I am sitting with: the one who sat down with me, or one already seated right beside my seat. */
@@ -1799,7 +1814,7 @@ window.Kkul3Village = (() => {
       let said=false;
       for(const a of Object.values(this.people)){
         if(a.away)continue;
-        if(!said&&a.zone===this.zone&&!this.chat){said=true;this.say(a.id,a.id==='tori'?'이제 들어가서 쉴게. 좋은 밤.':'슬슬 불 낮출 시간이야. 좋은 밤.',3.4);this.gestureNow(a,'wave');}
+        if(!said&&a.zone===this.zone&&!this.chat){said=true;this.say(a.id,(sayings[a.id]||sayings.sori).night,3.4);this.gestureNow(a,'wave');}
       }
       if(this.companion){const a=this.people[this.companion];this.companion=null;this.shareCompanion();if(a&&!a.away&&!this.joint?.actors.includes(a))this.free(a);}
       this.persist();this.interface();
@@ -1991,7 +2006,7 @@ window.Kkul3Village = (() => {
         for(const a of Object.values(this.people)){
           if(a.away||a.zone!==this.zone)continue;
           if(a.offroad)this.offroadStep(a,dt);
-          else if(!a.sit)this.step(a,dt,a.id===this.companion||a.id===this.tempCompanion||a.mind.what==='come'?(besidePace[a.id]||1.6)*(a.mind.what==='come'?.62:1):paceOf[a.id]||1);
+          else if(!a.sit)this.step(a,dt,a.id===this.companion||a.id===this.tempCompanion||a.mind.what==='come'?(besidePace[a.id]||besideDefault)*(a.mind.what==='come'?.62:1):paceOf[a.id]||1);
           this.seatStep(a,dt);
         }
         this.seatStep(p,dt);this.jointTick();this.encounterTick(dt);

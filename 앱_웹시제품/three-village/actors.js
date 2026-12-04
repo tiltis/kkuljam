@@ -505,7 +505,8 @@
 
   /* ---- portraits: the same model, head and shoulders, drawn into a 2D canvas through the main renderer ---- */
   const studios=new WeakMap();
-  const FRAME={tori:{bottom:.13,height:.8},sori:{bottom:.14,height:.72},player:{bottom:null,height:.8}};
+  const FRAME={tori:{bottom:.13,height:.8},sori:{bottom:.14,height:.72},player:{bottom:null,height:.8},
+    mugi:{bottom:.2,height:.96},dot:{bottom:.16,height:.86},bami:{bottom:null,height:.96}};
   function studioFor(T,renderer){
     let s=studios.get(renderer);
     if(s&&s.T===T)return s;
