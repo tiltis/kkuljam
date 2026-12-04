@@ -1515,6 +1515,8 @@ Kkul3Village.mount({open:function(){brookFromVillage=brookOpenedFrom||!!(opened&
   openWardrobe:function(){resume3d=true;KkulAvatar.open(changedPlayer)},
   openBoard:function(){resume3d=true;KkulBoard.open()},
   home:function(){return KkulVillage.homeLook()},setHome:function(change){return KkulVillage.setHome(change)}});
+/* While the walkable 3D village is switched off the picture already opens the island, so the second link is put away. */
+document.getElementById('openIsland').hidden=!Kkul3Village.supported();
 document.getElementById('openIsland').onclick=function(){KkulVillage.show(porchPlace,porchPal)};
 function changedPlayer(){drawMyResident();refreshPorch();refreshScene(false);}
 document.getElementById('myResident').onclick=function(){KkulAvatar.open(changedPlayer)};

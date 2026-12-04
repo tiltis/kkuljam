@@ -229,8 +229,8 @@ body{background:#eae9df;padding:16px 0}
 /* P7: the tea house is a quiet text link, the header survives large text, and small print stays readable. */
 .porch-caption{flex-direction:column;align-items:flex-start;gap:0}
 .porch-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}
-#villagePorch #open-3d-village{display:inline-flex;width:auto;min-height:44px;padding:0;background:transparent;color:var(--muted);border:0;border-radius:0;font:var(--font-action);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
-#villagePorch #open-3d-village[hidden]{display:none}
+#villagePorch #open-3d-village,#villagePorch #openIsland{display:inline-flex;width:auto;min-height:44px;padding:0;background:transparent;color:var(--muted);border:0;border-radius:0;font:var(--font-action);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
+#villagePorch #open-3d-village[hidden],#villagePorch #openIsland[hidden]{display:none}
 #homeHeader{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px}
 #homeHeader h1{flex:0 0 auto}
 #homeHeader .room-header-tools{flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
