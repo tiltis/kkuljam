@@ -17,8 +17,12 @@ window.Kkul3Village = (() => {
     }));
     return loaded.get(name);
   }
+  /* The village is drawn in pixel art again (decided 2026-12-04): the 3D scene stays in the code but is switched off,
+     so every caller takes its pixel path. Set this to true to walk the 3D village again. */
+  const VILLAGE_3D_ON=false;
   /* WebGL probe, made once. The throwaway context is released at once. */
   function supported(){
+    if(!VILLAGE_3D_ON)return false;
     if(webgl!==undefined)return webgl;
     try{
       const probe=document.createElement('canvas'),gl=probe.getContext('webgl2')||probe.getContext('webgl');
@@ -2140,7 +2144,7 @@ window.Kkul3Village = (() => {
   function leave(){serial++;game?.dispose();game=null;}
   function reset(){try{localStorage.removeItem(storage);return true;}catch{return false;}}
   return {mount(c){config=c;overlay=document.querySelector('#threeVillageOv');},
-    open,leave,reset,supported,residents:()=>Object.keys(names),origin:()=>game?.state.from||read().from||null,
+    open,leave,reset,supported,residents:()=>VILLAGE_3D_ON?Object.keys(names):[],origin:()=>game?.state.from||read().from||null,
     back:()=>game?.back()||false,inspect:()=>game?.inspect()||null,project:(x,z,y=0)=>game?.project(x,z,y),walkable:(x,z)=>!!game?.map?.canWalk(x,z),
     /* what a press at this screen point would land on (for checks; it does nothing) */
     hit:(x,y)=>{const t=game?.pick(x,y),f=game?.floor(x,y);return t?{kind:t.kind,id:t.id??null,index:t.index??null,x:f?.x??null,z:f?.z??null}:null;}};

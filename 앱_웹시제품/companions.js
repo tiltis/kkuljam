@@ -543,7 +543,7 @@
   // One row for each resident (awake, happy, asleep); new rows are only added at the end.
   let clayPrint;
   const clayRows=['tori','sori','mugi','bami','nabi','dori','nunu','bibi','dot','podo'];
-  function hasModelPortrait(id){return clayRows.includes(id);}
+  function hasModelPortrait(id){return window.Kkul3Village?.supported?.()===true&&clayRows.includes(id);}
   function drawModelPortrait(ctx,id,x,y,w,h,pose='awake',onReady){
     if(!hasModelPortrait(id)||typeof Image!=='function')return false;
     if(!clayPrint){

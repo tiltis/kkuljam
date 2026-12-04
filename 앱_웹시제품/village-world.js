@@ -79,6 +79,8 @@
   };
   // Only residents with a 3D model may be scheduled inside; anyone else would vanish from both worlds.
   const brookModelled=()=>{
+    // the tea house by the water only exists as the 3D scene: where that scene is off, nobody is sent there
+    if(window.Kkul3Village?.supported?.()===false)return [];
     const list=window.Kkul3Village?.residents?.();
     return Array.isArray(list)&&list.length?list:['tori','sori'];
   };

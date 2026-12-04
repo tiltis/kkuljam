@@ -465,7 +465,8 @@
   const made=new Map();
   function features(place){
     let list=made.get(place);if(list)return list;
-    list=(things[place]||[]).map(([key,x,y,width,height,more={}],i)=>{
+    // the sign to the waterside tea house stands only where that 3D scene can be opened
+    list=(things[place]||[]).filter(([key])=>key!=='brookSign'||window.Kkul3Village?.supported?.()===true).map(([key,x,y,width,height,more={}],i)=>{
       const variant=more.v||(key==='cottage'&&more.who)||'';
       const f=feet[key+':'+variant]||feet[key],foot=f?[Math.round(x+width*f[0]),Math.round(y+height*f[2]),Math.round(x+width*f[1]),Math.round(y+height*f[3])]:null;
       const feature={id:more.id||place+'-'+key+'-'+i,key,variant,x,y,width,height,foot,depth:foot?foot[3]:y+height,label:more.label||'',action:more.action||'',dest:more.dest,who:more.who};
