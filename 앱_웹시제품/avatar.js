@@ -52,7 +52,7 @@
   function isNew(){if(!profile)read();return !known;}
   function paint(c,p,pose,step,view){
     const {rect,oval,poly,line}=window.KkuljamCompanions.pixelBrush(c);
-    const [fur,shade,cream]=palette[p.fur], ink='#50424a', pink='#dda59b';
+    const [fur,shade,cream]=palette[p.fur], ink='#4b3a41', pink='#dda59b', lip='#8f6468';
     const [cloth,trim]=fabric[p.outfit], sleeping=['sleep','bed','lying','nap','loaf'].includes(pose);
     const walking=['move','walk','run'].includes(pose), seated=['sit','seat','crouch','tea','read','picnic','fish','listen','rain'].includes(pose);
     // 'seat' is a lap and knees on a seat; 'crouch' is the moment between standing and sitting.
@@ -121,22 +121,25 @@
     }
     c.save();if(side)c.translate(2,0);
     if(!away){
-    if(p.face==='patch'){oval(shade,6,10,8,7);rect(cream,8,10,2);}
+    if(p.face==='patch'){oval(shade,5,11,8,7);rect(cream,7,11,2);}
     if(p.species==='fox'){poly(cream,[4,15,9,16,13,18,16,20,19,17,25,15,23,19,18,21,13,21,7,19]);}
     else oval(cream,9,16,13,5);
     function eye(x){
-      if(sleeping||pose==='wash'){line(ink,[x-1,14,x,15,x+2,15,x+3,14]);}
-      else if(pose==='blink')line(ink,[x-1,14,x+2,14]);
-      else if(pose==='happy'||pose==='hug'||pose==='photo'||p.expression==='grin'){line(ink,[x-1,15,x,14,x+1,14,x+2,15]);}
-      else if(p.eyes==='sleepy'){rect(ink,x-1,13,4);rect(ink,x+1,14);}
-      else if(p.eyes==='bright'){oval(ink,x-1,12,4,4);rect('#fff6df',x,12);}
-      else {rect(ink,x,13,2,3);rect('#fff5dd',x+1,13);}
+      if(sleeping||pose==='wash'){line(ink,[x-1,15,x,16,x+1,16,x+2,15]);}
+      else if(pose==='blink')line(ink,[x-1,15,x+2,15]);
+      else if(glad){line(ink,[x-1,16,x,15,x+1,15,x+2,16]);}
+      else if(p.eyes==='sleepy'){rect(ink,x-1,14,4);rect(ink,x+1,15);}
+      else if(p.eyes==='bright'){oval(ink,x-1,13,4,4);rect('#fff6df',x,13);}
+      else {rect(ink,x,14,2,3);rect('#fff5dd',x+1,14);}
     }
-    if(!side)eye(9);eye(19);rect(pink,6,16,3);rect(pink,22,16,3);
-    if(p.face==='freckle'){rect('#946f62',5,17);rect('#946f62',8,18);rect('#946f62',23,17);rect('#946f62',25,18);}
-    rect(ink,14,16,3,1);rect(ink,15,17);rect('#a57570',16,18);
-    if(p.expression==='blush'){rect('#cc897f',5,16,5,2);rect('#cc897f',21,16,5,2);}
-    if(p.expression==='curious'&&!sleeping){line(shade,[18,10,21,9]);rect(ink,16,18,2,2);}
+    // Eyes low and wide, round cheeks under them, and a small mouth between: the residents' face.
+    const glad=pose==='happy'||pose==='hug'||pose==='photo'||p.expression==='grin';
+    if(!side)eye(8);eye(20);rect(pink,6,17,3,2);rect(pink,21,17,3,2);
+    if(p.expression==='blush'){rect('#d8948a',5,17,5,2);rect('#d8948a',20,17,5,2);}
+    if(p.face==='freckle'){rect('#946f62',6,17);rect('#946f62',8,18);rect('#946f62',21,18);rect('#946f62',23,17);}
+    if(p.expression==='curious'&&!sleeping){line(shade,[19,11,22,10]);rect(lip,15,18,2,2);}
+    else if(glad&&!sleeping){rect(lip,14,18,3);rect('#e9938d',15,19);}
+    else{rect(lip,14,18);rect(lip,16,18);rect(lip,15,19);}
     if(p.species==='cat'){rect(shade,2,16,4);rect(shade,25,17,4);}
     }else{
       line(shade,[8,16,10,18,13,19]);rect(shade,21,17,2);
@@ -159,14 +162,8 @@
     if(pose==='tea'){rect('#bf8973',22,19,5,4);rect('#f5dfae',23,19,3);}
     if(sleeping){poly('#b9c8b2',[2,24,8,22,21,23,27,25,27,29,4,29]);line('#eef0d3',[4,25,10,24,18,25,25,26]);}
   }
-  function outlined(paint){
-    const mask=document.createElement('canvas');mask.width=mask.height=32;
-    const m=mask.getContext('2d');m.drawImage(paint,0,0);m.globalCompositeOperation='source-in';
-    m.fillStyle='#594a50';m.fillRect(0,0,32,32);
-    const result=document.createElement('canvas');result.width=result.height=32;const c=result.getContext('2d');
-    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])c.drawImage(mask,dx,dy);
-    c.drawImage(paint,0,0);return result;
-  }
+  // The same soft, fill-tinted outline as the residents.
+  function outlined(paint){return window.KkuljamCompanions.softEdge(paint);}
   let lastAppearance='',stamps=new Map();
   function draw(ctx,x,y,pose='idle',options={}){
     const p=options.avatar?sanitize(options.avatar):get();
