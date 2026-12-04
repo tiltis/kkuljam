@@ -72,8 +72,19 @@
   // A short landscape phone keeps its own wide strip and is not widened.
   const phoneFrame=92;
   let widen=1;
-  const reach=()=>Math.min(bounds.width,Math.round(W/zoom*widen));
+  // Whole pixels. The view is painted at two canvas pixels for each world pixel and stretched to the figure.
+  // Unless one world pixel covers a whole number of screen pixels, neighbouring columns come out one and two
+  // screen pixels wide (or three and four) and a resident's two eyes look unequal. So at rest the view is as
+  // many world pixels wide as gives a whole number. While two fingers pinch it moves freely and settles on release.
+  let screenWidth=0,sized=null;
+  function crisp(width){
+    if(!screenWidth||frozen)return width;
+    const per=Math.max(1,Math.round(screenWidth/width));
+    return Math.max(1,Math.round(screenWidth/per));
+  }
+  const reach=()=>Math.min(bounds.width,crisp(Math.round(W/zoom*widen)));
   function size(canvas){
+    sized=canvas;
     viewWidth=out?reach():frameWidth;
     viewHeight=viewWidth*H/frameWidth;
     backingHeight=2*Math.ceil(viewHeight/2);
@@ -92,7 +103,8 @@
     const isOut=outdoor(id),next=isOut?clamp(Math.round(available*H/targetHeight),84,W):W;
     const shortLandscape=window.innerWidth>window.innerHeight&&screenH<530;
     const spread=isOut&&!shortLandscape?Math.max(1,next/phoneFrame):1;
-    const width=isOut?Math.min(bounds.width,Math.round(W/zoom*spread)):next;
+    screenWidth=available*(window.devicePixelRatio||1);
+    const width=isOut?Math.min(bounds.width,crisp(Math.round(W/zoom*spread))):next;
     const aspect=next+' / '+H;
     if(!pendingFrame&&frameWidth===next&&out===isOut&&canvas.width===width*2&&figure.style.aspectRatio===aspect)return;
     const centre={x:cameraX+viewWidth/2,y:cameraY+viewHeight/2};
@@ -123,10 +135,33 @@
   function holdLens(hold){
     frozen=hold;
     if(!hold){
+      // The fingers let go: settle on the nearest width with whole pixels, around the same centre,
+      // and remember that width as the zoom so the next pinch starts from what is on screen.
+      if(out&&sized?.isConnected&&viewWidth!==reach()){
+        const centre={x:cameraX+viewWidth/2,y:cameraY+viewHeight/2};
+        size(sized);boundCamera(centre.x-viewWidth/2,centre.y-viewHeight/2);
+      }
+      if(out&&screenWidth&&viewWidth<bounds.width)zoom=clamp(W*widen/viewWidth,minZoom,maxZoom);
       try{localStorage.setItem('kkuljam.village.lens.v1',String(zoom));}catch(_){}
       if(offscreen())following=true;
     }
   }
+  // One step closer (1) or farther (-1) for buttons, keys and the wheel: the next width with whole pixels.
+  function stepLens(canvas,dir,u=.5,v=.5){
+    if(!out)return;
+    const anchor=worldPoint(u,v);
+    if(screenWidth){
+      const per=Math.max(1,Math.round(screenWidth/viewWidth)+dir);
+      zoom=clamp(W*widen/(screenWidth/per),minZoom,maxZoom);
+    }else zoom=clamp(zoom*(dir>0?1.25:.8),minZoom,maxZoom);
+    following=false;
+    if(viewWidth!==reach())size(canvas);
+    boundCamera(anchor.x-u*viewWidth,anchor.y-v*viewHeight);
+    try{localStorage.setItem('kkuljam.village.lens.v1',String(zoom));}catch(_){}
+    if(offscreen())following=true;
+  }
+  // Is the view at its usual size? (The zoom number itself differs a little once it is snapped to whole pixels.)
+  const usualLens=()=>!out||viewWidth===Math.min(bounds.width,crisp(Math.round(W/defaultZoom*widen)));
   // Back to the usual size, with the walker in the middle again.
   function resetLens(canvas){
     if(!out)return;
@@ -238,5 +273,5 @@
     return route;
   }
   window.KkulJourney=Object.freeze({order,rows,bounds,outdoor,neighbours,global,project,locate,worldPoint,reset,track,paint,route,makeTrail,frame,
-    origin:id=>global(id,0,0).x,camera,lens,holdLens,resetLens,defaultZoom,minZoom,maxZoom,settling:()=>out&&following&&!frozen});
+    origin:id=>global(id,0,0).x,camera,lens,holdLens,resetLens,stepLens,usualLens,defaultZoom,minZoom,maxZoom,settling:()=>out&&following&&!frozen});
 })();

@@ -497,7 +497,7 @@
     c.setAttribute('aria-label',placeName()+' 산책. 방향키로 이동, 엔터로 만나기, 두 손가락이나 휠과 더하기 빼기 키로 확대와 축소');
     let pointer=null,dragged=false,hold=0,keys=new Set();
     const contacts=new Map();
-    let pinch=null,suppress=false;
+    let pinch=null,suppress=false,wheel=0;
     function relative(x,y){const r=c.getBoundingClientRect();return {u:(x-r.left)/r.width,v:(y-r.top)/r.height};}
     function fingers(){
       const [a,b]=[...contacts.values()];
@@ -508,19 +508,21 @@
       if(pinch&&contacts.size<2){pinch=null;KkulJourney.holdLens(false);settleCamera();syncLens();}
       if(!contacts.size)suppress=false;
     }
-    function changeZoom(value,u,v){
-      KkulJourney.holdLens(true);KkulJourney.lens(c,value,u,v);KkulJourney.holdLens(false);paintWalk(false);settleCamera();syncLens();
+    // Buttons, keys and the wheel move one step at a time, each step a size at which every pixel of the
+    // drawing covers a whole number of screen pixels. Two fingers move freely and settle on such a size.
+    function stepZoom(dir,u=.5,v=.5){
+      KkulJourney.stepLens(c,dir,u,v);paintWalk(false);settleCamera();syncLens();
     }
     // The way back shows only while the view differs from the usual size.
     function syncLens(){
       const reset=c.parentElement.querySelector('.vv-lens-reset');
-      if(reset)reset.hidden=!KkulJourney.outdoor(place)||Math.abs(KkulJourney.camera().zoom-KkulJourney.defaultZoom)<.03;
+      if(reset)reset.hidden=!KkulJourney.outdoor(place)||KkulJourney.usualLens();
     }
     // Mouse and trackpad users get the same lens as two fingers on a phone.
     if(!c.parentElement.querySelector('.vv-lens')){
       const lens=el('div','vv-lens');lens.setAttribute('role','group');lens.setAttribute('aria-label','마을 확대와 축소');
       for(const [id,sign,label,factor] of [['zoom-in','+','확대',1.25],['zoom-out','−','축소',.8]]){
-        const b=button(id,sign,()=>{changeZoom(KkulJourney.camera().zoom*factor,.5,.5);c.focus({preventScroll:true});},'vv-lens-key');
+        const b=button(id,sign,()=>{stepZoom(factor>1?1:-1);c.focus({preventScroll:true});},'vv-lens-key');
         b.setAttribute('aria-label',label);lens.append(b);
       }
       c.parentElement.append(lens);
@@ -645,13 +647,15 @@
       if(!KkulJourney.outdoor(place))return;
       e.preventDefault();const anchor=relative(e.clientX,e.clientY);
       const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?300:1);
-      changeZoom(KkulJourney.camera().zoom*Math.exp(-dy*.002),anchor.u,anchor.v);
+      // A trackpad sends many small moves: they add up to one step.
+      wheel=Math.sign(dy)===Math.sign(wheel)?wheel+dy:dy;
+      if(Math.abs(wheel)>=60){stepZoom(wheel<0?1:-1,anchor.u,anchor.v);wheel=0;}
     };
     c.onkeydown=e=>{
       if(KkulJourney.outdoor(place)&&['+','=','-','_','0'].includes(e.key)){
-        e.preventDefault();const zoom=KkulJourney.camera().zoom;
+        e.preventDefault();
         if(e.key==='0'){KkulJourney.resetLens(c);paintWalk(false);settleCamera();syncLens();return;}
-        changeZoom(zoom*(['+','='].includes(e.key)?1.15:1/1.15),.5,.5);return;
+        stepZoom(['+','='].includes(e.key)?1:-1);return;
       }
       if(e.key==='Enter'||e.key===' '){
         e.preventDefault();endSteer();
@@ -1223,6 +1227,8 @@
     window.KkulJourney?.frame(c,place,position.x,position.y);
     window.KkulJourney?.track(place,position.x,position.y);
     const lensKeys=scene.querySelector('.vv-lens');if(lensKeys)lensKeys.hidden=!window.KkulJourney?.outdoor(place);
+    // Framing can settle the view on another width, so the way back to the usual size is checked after it.
+    const lensBack=scene.querySelector('.vv-lens-reset');if(lensBack)lensBack.hidden=!window.KkulJourney?.outdoor(place)||KkulJourney.usualLens();
     paintWalk();
     window.KkulVillageArt?.dress?.(overlay,world,place);
     const drawer=overlay.querySelector('.vv-drawer');
