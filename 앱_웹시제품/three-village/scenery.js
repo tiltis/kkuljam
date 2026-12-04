@@ -1149,7 +1149,7 @@
         if(hidesWalk(x,z,1.25,5.5))continue;
         // trees that stand next to where one can walk are seen large: they get rounder crowns
         const size=.85+random()*.6,kind=Math.floor(random()*3);
-        const close=corridors.some(c=>segDist(x,z,c.pts)<9.5)||(x>-9.5&&x<7&&z>-9&&z<9)||Math.hypot(x-HOME.x,z-HOME.z)<8;
+        const close=corridors.some(c=>segDist(x,z,c.pts)<9.5)||(x>-10.5&&x<8.5&&z>-10.5&&z<13)||Math.hypot(x-HOME.x,z-HOME.z)<8;
         farTree(p,x,z,size,kind,random,close);
       }
     });
