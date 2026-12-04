@@ -711,7 +711,8 @@
     const person = selected();
     if (action !== 'idle' && note) return note;
     if(trail&&action==='walk'&&(!person||person.id===trail.id))return pair(pronouns.get(trail.id).name)+' 걷는 중이에요.';
-    if (person) return person.activity;
+    // What the resident is doing on the scene right now comes first; the day's plan only fills in when nobody is drawn.
+    if (person) {const live=window.KkulSocial?.state(person.id);return live?.place===place&&live.activity||person.activity;}
     if (place.startsWith('house:')) {
       const owner = world.residents.find(r => r.id === place.slice(6));
       if (owner) return owner.name + '의 쪽지. “' + placeName(owner.place) + '에 잠깐 다녀올게.”';
@@ -1106,7 +1107,9 @@
     if (p) status.append(face(p.id));
     const words = el('div','vv-presence-copy');
     if (p) {
-      const friend = residents.find(r => r.id === p.partner);
+      // Two names only when the two are together on the scene now, not merely paired in the day's plan.
+      const live = window.KkulSocial?.state(p.id);
+      const friend = residents.find(r => r.id === (live ? live.partner : p.partner));
       words.append(el('strong','vv-resident',!greeter&&friend && action==='idle' ? nameWith(p.name,'과','와') + ' ' + friend.name : p.name));
     }
     if(!greeter)words.append(line(note || whoIsHere()));
