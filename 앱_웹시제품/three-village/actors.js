@@ -90,10 +90,15 @@
     });
     const geometries=doc.meshes.map(mesh=>{
       const primitive=mesh.primitives[0], geo=new THREE.BufferGeometry();
-      for (const [gltf,name] of [['POSITION','position'],['NORMAL','normal'],['COLOR_0','color']]) {
+      for (const [gltf,name] of [['POSITION','position'],['NORMAL','normal']]) {
         const i=primitive.attributes[gltf], a=doc.accessors[i];
         geo.setAttribute(name,new THREE.BufferAttribute(arrays[i],types[a.type],!!a.normalized));
       }
+      // Colour bytes are pigment (r,g,b) and a baked soft shade (a): how open that spot is to the air around it.
+      // The pigment is kept apart so the player's dyes can be matched exactly; what is drawn is pigment x shade.
+      const ink=arrays[primitive.attributes.COLOR_0];
+      geo.userData.ink=ink;
+      geo.setAttribute('color',new THREE.BufferAttribute(shaded(ink),4,true));
       geo.setIndex(new THREE.BufferAttribute(arrays[primitive.indices],1));
       geo.computeBoundingSphere();
       return geo;
@@ -125,15 +130,24 @@
       return Math.round(255*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4));
     });
   }
+  function shaded(ink){
+    const out=new Uint8Array(ink.length);
+    for(let i=0;i<ink.length;i+=4){
+      const k=ink[i+3]/255;
+      out[i]=Math.round(ink[i]*k);out[i+1]=Math.round(ink[i+1]*k);out[i+2]=Math.round(ink[i+2]*k);out[i+3]=255;
+    }
+    return out;
+  }
   function dye(geometry, replacements) {
     if(!replacements.size) return geometry;
-    const attr=geometry.attributes.color, src=attr.array;
+    const attr=geometry.attributes.color, src=geometry.userData.ink||attr.array;
     let dest;
     for(let i=0;i<src.length;i+=4){
       const rgb=replacements.get((src[i]<<16)|(src[i+1]<<8)|src[i+2]);
       if(rgb){
-        if(!dest)dest=src.slice();
-        dest.set(rgb,i);
+        if(!dest)dest=attr.array.slice();
+        const k=src[i+3]/255;
+        dest[i]=Math.round(rgb[0]*k);dest[i+1]=Math.round(rgb[1]*k);dest[i+2]=Math.round(rgb[2]*k);
       }
     }
     if(!dest)return geometry;

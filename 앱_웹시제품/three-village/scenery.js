@@ -84,7 +84,16 @@
     ],
     spots:{tori:{x:.15,z:.95},sori:{x:-.3,z:1.6}}
   };
-  const edge = [[-64,-.7],[-42,2.8],[-28,3.4],[-22,4.9],[-17,5.1],[-14,4.8],[-9,4.5],[-7,4.9],[-5.3,4.45],[-3.85,3.73],[-2.8,3.58],[-1.5,3.92],[-.5,3.81],[.7,3.45],[1.8,3.50],[2.8,3.79],[4.1,3.49],[5.15,3.04],[6.7,2.88],[9,3.33],[12,3.26],[15,2.44],[19,1.6],[26,2.22],[39,5.29],[64,3.05]];
+  // The shore as surveyed, and the same shore as a curve: every stretch is rounded between its points.
+  const edge = (pts=>{
+    const m=pts.map((q,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];return (b[1]-a[1])/(b[0]-a[0]);}),out=[];
+    for(let i=0;i<pts.length-1;i++){
+      const [z0,x0]=pts[i],[z1,x1]=pts[i+1],h=z1-z0,n=Math.max(1,Math.min(10,Math.ceil(h/.3)));
+      for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;
+        out.push([z0+h*t,(2*t3-3*t2+1)*x0+(t3-2*t2+t)*h*m[i]+(3*t2-2*t3)*x1+(t3-t2)*h*m[i+1]]);}
+    }
+    out.push(pts[pts.length-1]);return out;
+  })([[-64,-.7],[-42,2.8],[-28,3.4],[-22,4.9],[-17,5.1],[-14,4.8],[-9,4.5],[-7,4.9],[-5.3,4.45],[-3.85,3.73],[-2.8,3.58],[-1.5,3.92],[-.5,3.81],[.7,3.45],[1.8,3.50],[2.8,3.79],[4.1,3.49],[5.15,3.04],[6.7,2.88],[9,3.33],[12,3.26],[15,2.44],[19,1.6],[26,2.22],[39,5.29],[64,3.05]]);
   const farBank=z=>10.1+1.23*Math.sin(z*.19)+.81*Math.cos(z*.11);
   function bank(z) {
     const i=edge.findIndex(p=>p[0]>=z);
@@ -200,6 +209,17 @@
     if(gradeSeason==='가을')return mixHex(hex,'#c99d4c',.58);
     return mixHex(hex,'#c3dba5',.26);
   }
+  // A curve through the points (open), and a closed outline through the points.
+  function curve(pts,per=5,closed=false){
+    const n=pts.length,at=i=>closed?pts[(i%n+n)%n]:pts[Math.max(0,Math.min(n-1,i))],out=[],last=closed?n:n-1;
+    for(let i=0;i<last;i++){
+      const a=at(i-1),b=at(i),c=at(i+1),d=at(i+2);
+      for(let k=0;k<per;k++){const t=k/per,t2=t*t,t3=t2*t;
+        out.push(b.map((_,j)=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(3*b[j]-a[j]-3*c[j]+d[j])*t3)));}
+    }
+    if(!closed)out.push(pts[n-1].slice());
+    return out;
+  }
   function rng(seed){let a=seed>>>0;return()=>((a=(Math.imul(a,1664525)+1013904223)>>>0)/4294967296);}
   function painter(T,inks={}) {
     const group=new T.Group(), batches=new Map(), shared=new Map();
@@ -212,10 +232,14 @@
     // Draw in a turned local frame (a building, a cart); everything stays in the same merged batches.
     function place(x,z,yaw,fn){const old=frame,m=new T.Matrix4().makeRotationY(yaw).setPosition(x,0,z);frame=old?old.clone().multiply(m):m;fn();frame=old;}
     function color(v){if(!colors.has(v))colors.set(v,new T.Color(seasonal(v)));return colors.get(v);}
+    // A colour may be one ink, or [low, high]: the low ink where the surface faces down, the high ink where it faces up,
+    // so a round form carries its own soft light (leaves, bushes, cushions).
+    const tone=new T.Color();
     function put(g,c,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,q=null){
       const key=tag+'|'+ink;
       if(!batches.has(key))batches.set(key,{tag,ink,p:[],n:[],c:[],idx:[]});
-      const m=batches.get(key), p=g.attributes.position,n=g.attributes.normal, cc=color(c);
+      const m=batches.get(key), p=g.attributes.position,n=g.attributes.normal;
+      const two=Array.isArray(c), cc=two?color(c[0]):color(c), hi=two?color(c[1]):null;
       node.position.set(x,y,z);node.scale.set(sx,sy,sz);
       if(q)node.quaternion.copy(q);else node.rotation.set(rx,ry,rz);
       node.updateMatrix();if(frame)node.matrix.premultiply(frame);normalMatrix.getNormalMatrix(node.matrix);
@@ -223,30 +247,170 @@
       for(let i=0;i<p.count;i++){
         positions.fromBufferAttribute(p,i).applyMatrix4(node.matrix);m.p.push(positions.x,positions.y,positions.z);
         direction.fromBufferAttribute(n,i).applyMatrix3(normalMatrix).normalize();m.n.push(direction.x,direction.y,direction.z);
-        m.c.push(cc.r,cc.g,cc.b);
+        if(two){const t=Math.min(1,Math.max(0,.46+.62*direction.y));tone.copy(cc).lerp(hi,t*t*(3-2*t));m.c.push(tone.r,tone.g,tone.b);}
+        else m.c.push(cc.r,cc.g,cc.b);
       }
       if(g.index)for(let i=0;i<g.index.count;i++)m.idx.push(off+g.index.getX(i));
       else for(let i=0;i<p.count;i++)m.idx.push(off+i);
     }
-    function box(x,y,z,w,h,d,c,rx=0,ry=0,rz=0){put(unitBox,c,x,y,z,w,h,d,rx,ry,rz);}
+    // A box whose edges are eased. Each face keeps its own flat normal and the narrow strips between faces blend
+    // them, so the edge catches light as a rounded edge does. Thin plates and tiny bits stay plain.
+    function easedBox(w,h,d,r){
+      const half=[w/2,h/2,d/2],P=[],N=[],I=[],id=(a,s,su,sv)=>a*8+(s>0?4:0)+(su>0?2:0)+(sv>0?1:0);
+      for(let a=0;a<3;a++)for(const s of [-1,1])for(const su of [-1,1])for(const sv of [-1,1]){
+        const u=(a+1)%3,v=(a+2)%3,q=[0,0,0],n=[0,0,0];
+        q[a]=s*half[a];q[u]=su*(half[u]-r);q[v]=sv*(half[v]-r);n[a]=s;
+        const k=id(a,s,su,sv)*3;P[k]=q[0];P[k+1]=q[1];P[k+2]=q[2];N[k]=n[0];N[k+1]=n[1];N[k+2]=n[2];
+      }
+      const tri=(i,j,k)=>{
+        // wind every triangle so that it faces the way its corners' normals point
+        const ax=P[j*3]-P[i*3],ay=P[j*3+1]-P[i*3+1],az=P[j*3+2]-P[i*3+2],bx=P[k*3]-P[i*3],by=P[k*3+1]-P[i*3+1],bz=P[k*3+2]-P[i*3+2];
+        const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+        const sx=N[i*3]+N[j*3]+N[k*3],sy=N[i*3+1]+N[j*3+1]+N[k*3+1],sz=N[i*3+2]+N[j*3+2]+N[k*3+2];
+        if(nx*sx+ny*sy+nz*sz>=0)I.push(i,j,k);else I.push(i,k,j);
+      };
+      const quad=(a,b,c,e)=>{tri(a,b,c);tri(a,c,e);};
+      for(let a=0;a<3;a++)for(const s of [-1,1])quad(id(a,s,-1,-1),id(a,s,1,-1),id(a,s,1,1),id(a,s,-1,1));
+      // the corner of face a that lies towards sign sb on axis b and sign sc on axis c
+      const at=(a,sa,b,sb,c,sc)=>{const u=(a+1)%3;return u===b?id(a,sa,sb,sc):id(a,sa,sc,sb);};
+      for(let a=0;a<3;a++)for(let b=a+1;b<3;b++){const c=3-a-b;
+        for(const sa of [-1,1])for(const sb of [-1,1])quad(at(a,sa,b,sb,c,-1),at(a,sa,b,sb,c,1),at(b,sb,a,sa,c,1),at(b,sb,a,sa,c,-1));}
+      for(const sx of [-1,1])for(const sy of [-1,1])for(const sz of [-1,1])tri(at(0,sx,1,sy,2,sz),at(1,sy,0,sx,2,sz),at(2,sz,0,sx,1,sy));
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);
+      return g;
+    }
+    function box(x,y,z,w,h,d,c,rx=0,ry=0,rz=0,ease,q=null){
+      const least=Math.min(w,h,d);
+      const r=ease===undefined?(least<.045?0:Math.min(.026,least*.17)):Math.min(ease,least*.49);
+      if(!(r>0)){put(unitBox,c,x,y,z,w,h,d,rx,ry,rz,q);return;}
+      const g=easedBox(w,h,d,r);put(g,c,x,y,z,1,1,1,rx,ry,rz,q);g.dispose();
+    }
+    // Roof tiles on a slope. a to b is the eave, d the ridge end above a. Each course is tipped so its lower
+    // edge rides on the course below, courses are laid half a tile apart, and every tile has its own thickness.
+    function tiles(a,b,d,rows,cols,inks,thick=.062){
+      const A=new T.Vector3(...a),u=new T.Vector3(...b).sub(A),v=new T.Vector3(...d).sub(A);
+      const w=u.length()/cols,l=v.length()/rows;u.normalize();v.normalize();
+      const n=new T.Vector3().crossVectors(u,v).normalize();if(n.y<0)n.negate();
+      const tip=Math.atan2(thick*.8,l),vt=v.clone().multiplyScalar(Math.cos(tip)).addScaledVector(n,-Math.sin(tip));
+      const nt=n.clone().multiplyScalar(Math.cos(tip)).addScaledVector(v,Math.sin(tip));
+      const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(u,nt,new T.Vector3().crossVectors(u,nt)));
+      const c=new T.Vector3();
+      for(let i=0;i<rows;i++){
+        const odd=i%2,count=cols+odd;
+        for(let j=0;j<count;j++){
+          // an odd course starts and ends with a half tile
+          let lo=odd?j-.5:j,hi=lo+1;lo=Math.max(0,lo);hi=Math.min(cols,hi);
+          const mid=(lo+hi)/2,wide=(hi-lo)*w;
+          c.copy(A).addScaledVector(u,mid*w).addScaledVector(v,(i+.46)*l).addScaledVector(n,thick*.62);
+          box(c.x,c.y,c.z,wide-.012,thick,l*1.2,inks[(i*2+j+Math.floor(j/2)+odd)%inks.length],0,0,0,.019,q);
+        }
+      }
+    }
+    // Round forms get as many segments as their size on screen needs.
     function orb(x,y,z,w,h,d,c,rot=0,steps=9){
-      const g=cached('orb'+steps,()=>new T.SphereGeometry(1,steps,6));
+      const size=Math.max(w,h,d),seg=size<.07?[7,5]:size<.3?[12,8]:size<1.2?[18,10]:[26,10];
+      const g=cached('orb'+seg[0],()=>new T.SphereGeometry(1,seg[0],seg[1]));
       put(g,c,x,y,z,w,h,d,0,rot,0);
     }
     function dome(x,y,z,w,h,d,c,rot=0){
-      const g=cached('dome',()=>{const d=new T.SphereGeometry(1,16,6,0,TAU,0,Math.PI/2).toNonIndexed();d.computeVertexNormals();return d;});
+      const g=cached('dome',()=>new T.SphereGeometry(1,24,10,0,TAU,0,Math.PI/2));
       put(g,c,x,y,z,w,h,d,0,rot,0);
     }
     function post(x,y,z,rb,rt,h,c,n=8,ry=0){
+      // four and three sided posts are meant to be square or pointed; anything rounder is made really round
+      const wide=Math.max(rb,rt);
+      if(n>=5)n=Math.max(n,wide<.04?8:wide<.16?16:wide<.5?28:36);
       const key=['post',rb,rt,h,n].join(':');
       put(cached(key,()=>new T.CylinderGeometry(rt,rb,h,n)),c,x,y,z,1,1,1,0,ry);
     }
-    function disc(x,y,z,rx,rz,h,c,n=16,ry=0){put(cached('disc'+n,()=>new T.CylinderGeometry(1,1,1,n)),c,x,y,z,rx,h,rz,0,ry);}
+    function disc(x,y,z,rx,rz,h,c,n=16,ry=0){n=Math.max(n,24);put(cached('disc'+n,()=>new T.CylinderGeometry(1,1,1,n)),c,x,y,z,rx,h,rz,0,ry);}
     function beam(a,b,r,c,rt=r,n=6){
       const av=new T.Vector3(...a),bv=new T.Vector3(...b),v=bv.clone().sub(av);
       const len=v.length();if(!len)return;const mid=av.add(bv).multiplyScalar(.5);
       const q=new T.Quaternion().setFromUnitVectors(up,v.normalize());
+      if(n>=5)n=Math.max(n,Math.max(r,rt)<.03?7:Math.max(r,rt)<.12?10:16);
       put(cached('stick'+[r,rt,n],()=>new T.CylinderGeometry(rt,r,1,n)),c,mid.x,mid.y,mid.z,1,len,1,0,0,0,q);
+    }
+    // A turned shape (table top, pot, basin): a profile [[radius, height], ...] spun round, smooth along the profile.
+    // A profile point may carry a third value 1 to keep a crisp edge there.
+    function turned(x,y,z,profile,c,n=24,sx=1,sz=1,ry=0){
+      const key='turn'+n+JSON.stringify(profile);
+      const g=cached(key,()=>{
+        const pts=[],rows=[];
+        profile.forEach(([r,h,crisp],i)=>{rows.push(i);if(crisp&&i>0&&i<profile.length-1)rows.push(i);});
+        const P=[],N=[],I=[];
+        rows.forEach((pi,row)=>{
+          const [r,h]=profile[pi],prev=profile[Math.max(0,pi-1)],next=profile[Math.min(profile.length-1,pi+1)];
+          const dup=rows[row-1]===pi?1:rows[row+1]===pi?-1:0;
+          // slope from the neighbours on the side this row belongs to
+          const a=dup===1?profile[pi]:prev,b=dup===-1?profile[pi]:next;
+          let dr=b[0]-a[0],dh=b[1]-a[1];const len=Math.hypot(dr,dh)||1;const nr=dh/len,nh=-dr/len;
+          for(let j=0;j<=n;j++){const t=j/n*TAU;P.push(r*Math.sin(t),h,r*Math.cos(t));N.push(nr*Math.sin(t),nh,nr*Math.cos(t));}
+        });
+        for(let row=0;row<rows.length-1;row++){
+          if(rows[row]===rows[row+1])continue;
+          for(let j=0;j<n;j++){const a=row*(n+1)+j,b=a+1,cc=a+n+1,d=cc+1;I.push(a,b,d,a,d,cc);}
+        }
+        const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setIndex(I);
+        return geo;
+      });
+      put(g,c,x,y,z,sx,1,sz,0,ry,0);
+    }
+    // A soft lump: a ball with a few slow swells, smooth all over. Leaves, bushes, clouds of flowers.
+    const lumps=new Map();
+    function lumpGeometry(detail,variant,swell,squareness){
+      const key=[detail,variant,swell,squareness].join(':');
+      if(lumps.has(key))return lumps.get(key);
+      const base=new T.IcosahedronGeometry(1,detail),src=base.attributes.position,P=[],N=[];
+      const f=[1.7+variant*.37,2.3+variant*.21,2.9-variant*.17,1.3+variant*.29],ph=[variant*1.7,variant*2.9+1,variant*.83+2,variant*2.1];
+      const shape=(x,y,z)=>{
+        if(squareness){const e=1-squareness;x=Math.sign(x)*Math.abs(x)**e;y=Math.sign(y)*Math.abs(y)**e;z=Math.sign(z)*Math.abs(z)**e;const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;}
+        const k=1+swell*(Math.sin(f[0]*x+ph[0])*Math.sin(f[1]*y+ph[1])+.6*Math.sin(f[2]*z+ph[2])*Math.cos(f[3]*x+f[1]*y+ph[3]));
+        return [x*k,y*k,z*k];
+      };
+      const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),e=.004;
+      for(let i=0;i<src.count;i++){
+        a.fromBufferAttribute(src,i).normalize();
+        // two directions on the sphere next to this one give the true normal of the swollen surface
+        u.set(a.y,-a.x,0);if(u.lengthSq()<.01)u.set(0,a.z,-a.y);u.normalize();v.crossVectors(a,u);
+        const p0=shape(a.x,a.y,a.z);
+        b.copy(a).addScaledVector(u,e).normalize();c.copy(a).addScaledVector(v,e).normalize();
+        const p1=shape(b.x,b.y,b.z),p2=shape(c.x,c.y,c.z);
+        u.set(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]);v.set(p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2]);
+        b.crossVectors(u,v).normalize();if(b.dot(a)<0)b.negate();
+        P.push(p0[0],p0[1],p0[2]);N.push(b.x,b.y,b.z);
+      }
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));
+      base.dispose();lumps.set(key,g);return g;
+    }
+    function lump(x,y,z,rx,ry,rz,c,seed=0,detail,swell=.085){
+      const size=Math.max(rx,ry,rz);if(detail===undefined)detail=size<.2?1:size<.75?2:3;
+      put(lumpGeometry(detail,Math.abs(Math.round(seed))%7,swell,0),c,x,y,z,rx,ry,rz,0,(seed*1.37)%TAU,0);
+    }
+    // A stone: rounded but firm, squarer than a lump and without swells that read as soft.
+    function stone(x,y,z,rx,ry,rz,c,seed=0){
+      put(lumpGeometry(Math.max(rx,ry,rz)<.14?1:2,Math.abs(Math.round(seed))%7,.035,.28),c,x,y,z,rx,ry,rz,0,(seed*2.11)%TAU,0);
+    }
+    // A cushion or mattress: a box blown up from inside, with round corners and a fuller middle.
+    function pillow(x,y,z,w,h,d,c,ry=0,puff=.5,rx=0,rz=0){
+      const key='pillow'+puff;
+      const g=cached(key,()=>{
+        const src=new T.SphereGeometry(1,26,16),a=src.attributes.position,P=[],N=[],e=2/(2+puff*5);
+        const shape=(x,y,z)=>{const pw=t=>Math.sign(t)*Math.abs(t)**e;return [pw(x),Math.sign(y)*Math.abs(y)**(e*1.25+.2),pw(z)];};
+        const q=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),b=new T.Vector3(),c2=new T.Vector3(),d=.01;
+        for(let i=0;i<a.count;i++){
+          q.fromBufferAttribute(a,i).normalize();
+          u.set(q.z,0,-q.x);if(u.lengthSq()<.0004)u.set(1,0,0);u.normalize();v.crossVectors(q,u);
+          const p0=shape(q.x,q.y,q.z);b.copy(q).addScaledVector(u,d).normalize();c2.copy(q).addScaledVector(v,d).normalize();
+          const p1=shape(b.x,b.y,b.z),p2=shape(c2.x,c2.y,c2.z);
+          u.set(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]);v.set(p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2]);
+          b.crossVectors(u,v);if(b.lengthSq()<1e-12)b.copy(q);b.normalize();if(b.dot(q)<0)b.negate();
+          P.push(p0[0],p0[1],p0[2]);N.push(b.x,b.y,b.z);
+        }
+        const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(src.index.clone());
+        src.dispose();return g;
+      });
+      put(g,c,x,y,z,w/2,h/2,d/2,rx,ry,rz);
     }
     function face(points,c) {
       const coords=[];
@@ -255,15 +419,17 @@
       put(g,c,0,0,0);g.dispose();
     }
     function path(points,width,c,y){
+      points=curve(points,6);
       const rails=points.map((v,i)=>{
         const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
         const dx=next[0]-prev[0],dz=next[1]-prev[1],k=width/2/Math.hypot(dx,dz);
         return [[v[0]-dz*k,y,v[1]+dx*k],[v[0]+dz*k,y,v[1]-dx*k]];
       });
       rails.forEach((r,i)=>{if(i)face([rails[i-1][0],r[0],r[1],rails[i-1][1]],c);});
-      for(const v of [points[0],points[points.length-1]])post(v[0],y-.004,v[1],width/2,width/2,.008,c,12);
+      for(const v of [points[0],points[points.length-1]])post(v[0],y-.004,v[1],width/2,width/2,.008,c,28);
     }
     function finalize(){
+      for(const g of lumps.values())g.dispose();
       for(const b of batches.values()){
         const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
         g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));g.setIndex(b.idx);g.computeBoundingSphere();
@@ -277,9 +443,9 @@
       unitBox.dispose();for(const g of cache.values())g.dispose();
       return {group,shared};
     }
-    return {T,box,orb,dome,post,disc,beam,face,path,put,scoped,place,finalize};
+    return {T,box,orb,dome,post,disc,beam,face,path,put,scoped,place,finalize,turned,lump,stone,pillow,tiles};
   }
-  function ellipse(p,x,z,rx,rz,color,y=.012,n=12){
+  function ellipse(p,x,z,rx,rz,color,y=.012,n=30){
     const points=[];
     for(let i=0;i<n;i++){
       const a=-i*TAU/n, wiggle=1+.06*Math.sin(a*3+x);
@@ -287,36 +453,43 @@
     }
     p.face(points,color);
   }
-  function bush(p,x,z,r,c,h=.64){p.orb(x,h*r,z,r,h*r,r*.76,c,.27);}
+  function bush(p,x,z,r,c,h=.64){
+    // two or three lumps that lean on each other
+    const k=Math.round(x*7+z*13);
+    p.lump(x,h*r*.92,z,r,h*r,r*.8,c,k,2);
+    p.lump(x+r*.52,h*r*.62,z+r*.2,r*.56,h*r*.66,r*.5,c,k+3,1);
+    p.lump(x-r*.46,h*r*.55,z-r*.24,r*.5,h*r*.58,r*.46,c,k+5,1);
+  }
   function leaf(p,x,y,z,l,w,ang,c){
     const dx=Math.cos(ang),dz=Math.sin(ang);
     const end=[x+dx*l,y+l*.63,z+dz*l],mid=[x+dx*l*.47,y+l*.48,z+dz*l*.47];
     p.face([[x,y,z],[mid[0]-dz*w,mid[1]-.025,mid[2]+dx*w],end,mid],c);
     p.face([[x,y,z],mid,end,[mid[0]+dz*w,mid[1]-.025,mid[2]-dx*w]],c);
   }
+  // A crown is a handful of soft lumps of different sizes leaning on each other; each is deeper underneath and paler on top.
   function foliage(p,x,y,z,rx,ry,rz,seed,pal){
-    const k=rng(seed),rings=[],n=9,angle=k()*.4;
-    const sg=Array.from({length:n},()=>.91+k()*.17);
-    for(const [h,r,twist] of [[0,.36,0],[.14,.76,.08],[.39,1,0],[.66,.88,.17],[.89,.48,.08],[1,.10,.1]]){
-      const ring=[];
-      for(let i=0;i<n;i++){const t=i*TAU/n+twist+angle,dr=r*(sg[i]+.045*k());
-        ring.push([x+rx*dr*Math.cos(t)+rx*.105*h,y+(h+(i%2?.015:0))*ry,z+rz*dr*Math.sin(t)]);}
-      rings.push(ring);
+    const k=rng(seed),low=pal[0],mid=pal[1],hi=pal[2],top=pal[3];
+    p.lump(x,y+ry*.50,z,rx*.98,ry*.52,rz*.98,[low,hi],seed,rx>1.1?3:2);
+    const n=3;
+    for(let i=0;i<n;i++){
+      const a=i*TAU/n+k()*1.4,d=.50+k()*.2,s=.50+k()*.18,up=.30+k()*.40;
+      p.lump(x+Math.cos(a)*rx*d,y+ry*up,z+Math.sin(a)*rz*d,rx*s,ry*s*.56,rz*s,[i%2?low:mid,i%3?hi:top],seed+i*5+1,rx>1.1?2:1);
     }
-    for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){
-      const a=rings[j-1],b=rings[j],ix=(i+1)%n;const f=Math.cos(i*TAU/n+angle)*-.4+Math.sin(i*TAU/n+angle)*.25+j*.21;
-      const pi=f<.13?0:f<.57?1:f<.99?2:3;p.face([a[ix],a[i],b[i],b[ix]],pal[pi]);
-    }
-    p.face(rings.at(-1),pal[3]);
+    p.lump(x+rx*.10,y+ry*.86,z-rz*.06,rx*.56,ry*.30,rz*.56,[mid,top],seed+31,rx>1.1?2:1);
   }
   const leaves=[['#607f71','#709579','#88a57d','#a4b687'],['#63866b','#75966e','#8faa77','#aab883'],['#788b69','#8e9c6c','#a7ac70','#b8b77c']];
+  // A trunk that is thicker at the foot, with a slight lean, and two boughs.
+  function trunk(p,x,z,r,h,bark){
+    p.turned(x,0,z,[[r*.34,0],[r*.25,r*.08],[r*.19,r*.30],[r*.165,r*.9]],bark,14);
+    p.beam([x,r*.8,z],[x-.04*r,h*.66,z],r*.168,bark,r*.10,10);
+    p.beam([x,h*.36,z],[x-.48*r,h*.70,z+.12*r],.091*r,bark,.058*r,8);
+    p.beam([x-.02,h*.4,z],[x+.43*r,h*.68,z-.13*r],.091*r,bark,.05*r,8);
+    p.beam([x-.09*r,h*.18,z+.07*r],[x-.22*r,h*.32,z+.095*r],.048*r,bark,.032*r,7);
+  }
   function tree(p,x,z,r,kind,seed){
     const h=(kind===2?2.34:2.95)*r, bark=kind===2?'#98775a':'#84664e';
     ellipse(p,x+.19*r,z+.06*r,1.05*r,.57*r,'#7f9d72');
-    p.beam([x,.02,z],[x-.04*r,h*.63,z],r*.17,bark,r*.096,7);
-    p.beam([x,h*.36,z],[x-.48*r,h*.70,z+.12*r],.091*r,bark,.058*r);
-    p.beam([x-.02,h*.4,z],[x+.43*r,h*.68,z-.13*r],.091*r,bark,.05*r);
-    p.beam([x-.09*r,h*.18,z+.07*r],[x-.22*r,h*.32,z+.095*r],.048*r,bark,.032*r);
+    trunk(p,x,z,r,h,bark);
     const pal=leaves[kind];
     foliage(p,x-.34*r,h*.45,z+.13*r,r*.82,r*1.36,r*.72,seed,pal);
     foliage(p,x+.37*r,h*.49,z-.10*r,r*.79,r*1.45,r*.72,seed+11,pal);
@@ -328,13 +501,17 @@
   // A cheap tree for the far ring: one trunk and two or three rounded crowns.
   function farTree(p,x,z,s,kind,rand){
     const pal=leaves[kind%3];
-    p.post(x,.5*s,z,.13*s,.09*s,1.0*s,kind===2?'#98775a':'#84664e',5);
-    if(kind===1){// a dark conifer
-      for(const [y,r,h] of [[.7,.95,1.3],[1.45,.72,1.15],[2.1,.45,.9]])p.post(x,y*s+h*s/2,z,r*s,.05*s,h*s,i2c(pal,y),6);
-      return;
-    }
-    p.orb(x,1.55*s,z,.95*s,.9*s,.85*s,pal[1],rand()*3,6);
-    p.orb(x+.42*s,1.95*s,z-.18*s,.62*s,.62*s,.6*s,kind===2?pal[3]:pal[2],rand()*3,6);
+    p.post(x,.5*s,z,.13*s,.09*s,1.0*s,kind===2?'#98775a':'#84664e',4);
+    if(kind===1){conifer(p,x,z,s,pal,10);return;}
+    // two draws, as before, so every later tree of the wood keeps its place and kind
+    const k=Math.round(rand()*40+rand()*3);
+    p.lump(x,1.55*s,z,.95*s,.9*s,.85*s,pal[1],k,1);
+    p.lump(x+.42*s,1.95*s,z-.18*s,.62*s,.62*s,.6*s,kind===2?pal[3]:pal[2],k+3,1);
+  }
+  // A conifer: three soft skirts, each rounded at the hem and drawn in a little under the one above.
+  function conifer(p,x,z,s,pal,n=16){
+    const tier=(y,r,h,c)=>p.turned(x,y*s,z,n<12?[[.02*s,h*s],[r*.5*s,h*.5*s],[r*s,h*.05*s],[r*.7*s,-.04*s]]:[[.02*s,h*s],[r*.22*s,h*.82*s],[r*.55*s,h*.46*s],[r*.86*s,h*.16*s],[r*s,h*.04*s],[r*.94*s,-.03*s],[r*.62*s,-.05*s]],c,n);
+    tier(.62,.98,1.36,pal[0]);tier(1.38,.76,1.2,pal[1]);tier(2.06,.5,1.0,pal[2]);
   }
   function i2c(pal,y){return y<1?pal[0]:y<2?pal[1]:pal[2];}
   function flowerBed(p,x,z,r,seed,count=11,tint,cheap=false){
@@ -367,9 +544,10 @@
     const g=new p.T.TorusGeometry(s*.30,s*.095,5,9);p.put(g,c,x+Math.cos(angle)*s*.41,y+s*.48,z-Math.sin(angle)*s*.41,1,1,1,0,angle);g.dispose();
   }
   function tabletop(p,x,z,sz=.56){
-    p.post(x,.41,z,.051,.075,.70,'#87684f',7);
-    p.post(x,.088,z,.22,.09,.09,'#76624e',8);
-    p.post(x,.76,z,sz,sz,.072,'#c79d72',10);p.post(x,.806,z,sz*.91,sz*.91,.022,'#dfb788',10);
+    // a turned pedestal that swells at the foot, and a top whose rim is rounded where a hand rests on it
+    p.turned(x,0,z,[[.215,0],[.225,.03],[.20,.07],[.10,.115],[.062,.18],[.052,.44],[.062,.66],[.10,.725]],'#87684f',18);
+    p.turned(x,0,z,[[0,.724],[sz*.9,.724],[sz*.985,.74],[sz,.762],[sz*.985,.786],[sz*.93,.797],[0,.797]],'#c79d72',30);
+    p.turned(x,0,z,[[0,.798],[sz*.86,.798],[sz*.90,.806],[sz*.86,.816],[0,.816]],'#dfb788',30);
   }
   function chair(p,x,z,heading,c=paint){
     const d=[Math.sin(heading),Math.cos(heading)],r=[d[1],-d[0]],pt=(a,b)=>[x+r[0]*a+d[0]*b,z+r[1]*a+d[1]*b];
@@ -378,7 +556,7 @@
       p.beam([c2[0],.015,c2[1]],[c1[0],.34,c1[1]],.036,'#866a56',.031);
     }
     p.box(x,.31,z,.44,.067,.40,'#a07d61',0,heading);
-    p.box(x,.37,z,.413,.079,.374,c,0,heading);
+    p.pillow(x,.372,z,.42,.095,.38,c,heading,.6);
     for(const a of [-.169,.169]){
       const f=pt(a,-.162),t=pt(a*1.10,-.244);
       p.beam([f[0],.31,f[1]],[t[0],.71,t[1]],.032,'#8e755a');}
@@ -442,17 +620,13 @@
         p.face([[lo,ly,near],[hi,hy,near],[hi,hy,far],[lo,ly,far]],tile[1]);
         p.face([[lo,ly,near],[hi,hy,near],[hi,hy-.12,near],[lo,ly-.12,near]],tile[0]);
         p.face([[lo,ly,near],[lo,ly,far],[lo,ly-.12,far],[lo,ly-.12,near]],tile[0]);
-        const count=5;
-        for(let i=0;i<count;i++){
-          const f=i/count,g=(i+1)/count,px=lo+(hi-lo)*f,qx=lo+(hi-lo)*g,py=ly+(hy-ly)*f,qy=ly+(hy-ly)*g;
-          for(let j=0;j<6;j++){
-            const zz=near-(near-far)*j/6, next=near-(near-far)*(j+1)/6;
-            p.face([[px,py+.018,zz-.014],[qx,qy+.018,zz-.014],[qx,qy+.018,next+.015],[px,py+.018,next+.015]],tile[1+((i*2+j+Math.floor(j/2))%3)]);
-          }
-          const e=lo===ap?g:f;p.beam([lo+(hi-lo)*e,ly+(hy-ly)*e+.024,far],[lo+(hi-lo)*e,ly+(hy-ly)*e+.024,near],.023,tile[1],.023,5);
-        }
+        // the eave end of this slope, and the ridge end above it
+        const ex=lo===ap?hi:lo,ey=lo===ap?hy:ly;
+        p.tiles([ex,ey,near],[ex,ey,far],[ap,tip,near],5,6,tile.slice(1));
+        p.beam([ex,ey-.035,near+.02],[ex,ey-.035,far-.02],.05,tile[0],.05,8);
       }
-      p.beam([ap,tip+.035,near],[ap,tip+.035,far],.105,'#a45f5f',.105,7);
+      p.beam([ap,tip+.05,near+.03],[ap,tip+.05,far-.03],.115,'#a45f5f',.115,7);
+      for(const zz of [near+.03,far-.03])p.orb(ap,tip+.05,zz,.115,.115,.115,'#a45f5f');
       p.beam([l,2.01,near],[ap,3.105,near],.065,'#765345',.065,4);
       p.beam([ap,3.105,near],[rr,2.01,near],.065,'#765345',.065,4);
       for(const s of [-1,1])p.beam([ap,2.13,front+.06],[ap+s*.68,2.65,front+.06],.042,cedar,.042,4);
@@ -479,6 +653,7 @@
     });
     p.scoped('door',()=>{
       archFront(p,-3,front+.11,.87,1.69,'#765c4b');
+      archTrim(p,-3,front+.125,.84,1.675,.04,'#765c4b');
       archFront(p,-3,front+.136,.71,1.58,paint);
       for(let i=0;i<4;i++)p.box(-3.27+i*.18,.60,front+.168,.012,.77,.02,'#466e69');
       archFront(p,-3,front+.17,.47,.59,'#c4ac85',.82);
@@ -499,9 +674,17 @@
     });
   }
   function archFront(p,x,z,w,h,c,y=.14){
-    const r=w/2,n=10,shape=[[x-r,y,z],[x+r,y,z],[x+r,y+h-r,z]];
+    const r=w/2,n=22,shape=[[x-r,y,z],[x+r,y,z],[x+r,y+h-r,z]];
     for(let i=1;i<=n;i++){const a=Math.PI*i/n;shape.push([x+r*Math.cos(a),y+h-r+r*Math.sin(a),z]);}
     p.face(shape,c);
+  }
+  // A rounded moulding that follows the same arch: two jambs and the curve over them.
+  function archTrim(p,x,z,w,h,thick,c,y=.14){
+    const r=w/2,n=14,pts=[[x+r,y,z],[x+r,y+h-r,z]];
+    for(let i=1;i<=n;i++){const a=Math.PI*i/n;pts.push([x+r*Math.cos(a),y+h-r+r*Math.sin(a),z]);}
+    pts.push([x-r,y,z]);
+    for(let i=1;i<pts.length;i++)p.beam(pts[i-1],pts[i],thick,c,thick,8);
+    for(const q of pts.slice(1,-1))p.orb(q[0],q[1],q[2],thick,thick,thick,c);
   }
 
   function landscape(p){
@@ -558,7 +741,7 @@
     p.scoped('path',()=>{
       tracks.forEach((points,i)=>p.path(points,[1.25,.96,.68,.61][i],['#d7be92','#ddc69a','#cdbc91','#c3b68b'][i],.032+i*.003));
       const terrace=[[-4.02,-1.12],[-.44,-1.12],[-.25,-.64],[-.53,-.18],[-1.28,.12],[-2.52,.06],[-3.13,-.06],[-3.76,-.32]];
-      p.face(terrace.map(([x,z])=>[x,.055,z]),'#d3b899');
+      p.face(curve([[-4.02,-1.12],[-.44,-1.12]],1).concat(curve(terrace.slice(1),5)).map(([x,z])=>[x,.055,z]),'#d3b899');
       for(let i=0;i<23;i++){
         const x=-4+(i%8)*.46+Math.floor(i/8)%2*.2,z=-.95+Math.floor(i/8)*.25;
         p.box(x,.058,z,.265,.012,.021,'#bea98c',0,(random()-.5)*.18);
@@ -572,7 +755,7 @@
       }
       ellipse(p,-.93,5.62,.96,.55,'#d7be92',.045);
       for(const [xx,zz,s] of [[-1.88,5.46,.26],[-1.56,5.89,.23],[.02,5.71,.17]])
-        p.orb(xx,.055,zz,s,.13,s*.70,'#b4ad91',.22,7);
+        p.stone(xx,.055,zz,s,.13,s*.70,'#b4ad91',xx*9);
     });
     p.scoped('grove',()=>grove.forEach(([x,z,r,k],i)=>tree(p,x,z,r,k,i*33+4)));
     p.scoped('waterfront',()=>{
@@ -584,8 +767,8 @@
       p.beam([3.48,-.12,1.21],[5.18,-.12,1.21],.087,cedar,.087,4);
       p.beam([3.48,-.12,2.23],[5.18,-.12,2.23],.084,cedar,.084,4);
       for(const [x,z,r] of [[3.86,-.34,.23],[4.23,-1.95,.32],[3.49,3.83,.22],[4.29,2.97,.29],[3.66,-3.61,.28]]){
-        p.orb(x,-.22,z,r,r*.70,r*.67,'#9ca89b',.56,7);
-        p.orb(x+.15,-.265,z+.19,r*.5,r*.34,r*.4,'#bec1ac',.3,7);
+        p.stone(x,-.22,z,r,r*.70,r*.67,'#9ca89b',x*7);
+        p.stone(x+.15,-.265,z+.19,r*.5,r*.34,r*.4,'#bec1ac',z*5);
       }
       for(const [z,s] of [[-.32,1],[-2.04,.8],[2.92,.68],[4.00,.72]]){
         const x=bank(z)+.07;
@@ -640,7 +823,7 @@
       // broad tone patches so the open ground is not one flat sheet
       for(const [x,z,rx,rz,c] of [[-17.5,8.8,6.5,3.2,'#a3bb84'],[-26.5,7.5,4.5,2.6,'#94af7a'],[-12,-3.2,3.6,2.4,'#a1b983'],
         [-23.5,-7.2,6,2.6,'#93ae79'],[-34,1,3.5,5,'#a0b883'],[-9.5,8.6,3.2,1.8,'#97b17c'],[-27.5,12.5,6,3,'#a3ba86'],
-        [-17,-11.5,7,2.8,'#a2b984'],[-4.5,10.5,4,2.2,'#a0b883']])ellipse(p,x,z,rx,rz,c,.006,10);
+        [-17,-11.5,7,2.8,'#a2b984'],[-4.5,10.5,4,2.2,'#a0b883']])ellipse(p,x,z,rx,rz,c,.006);
       // a slightly warmer lawn ring around the paving
       ellipse(p,SQ.x,SQ.z,SQ.rx+.2,SQ.rz+.2,'#a7bd87',.009,20);
       // grass tufts, kept off the paths
@@ -667,11 +850,11 @@
           p.box(xx+(random()-.5)*.36,.05,zz+(random()-.5)*.24,.06+random()*.08,.011,.03,'#c4ad88',0,random()*.6);}
       }
       // the yard: stepping stones from the door to the gate, then a short gravel tongue to the square
-      p.path(YARDP.slice(2),.5,'#cfba90',.036);ellipse(p,...YARDP[3],.5,.4,'#cfba90',.037,10);
+      p.path(YARDP.slice(2),.5,'#cfba90',.036);ellipse(p,...YARDP[3],.5,.4,'#cfba90',.037);
       for(let i=0;i<5;i++){const t=i/4,[x,z]=hp(.55+(1.05-.55)*t,1.85+(3.55-1.85)*t);
         p.disc(x,.03,z,.24+(i%2)*.04,.19,.05,stone[i%5],8,i);}
       // path ends: a worn round patch where each exit path stops
-      for(const pts of [EASTP,NORTHP,SOUTHP,WESTP]){const [x,z]=pts.at(-1);ellipse(p,x,z,.55,.42,'#c9b58c',.03,10);}
+      for(const pts of [EASTP,NORTHP,SOUTHP,WESTP]){const [x,z]=pts.at(-1);ellipse(p,x,z,.55,.42,'#c9b58c',.03);}
     });
     p.scoped('paving',()=>{
       // the square: warm flagstones in rings, a darker ring around the fountain basin (as in the island square)
@@ -1053,24 +1236,26 @@
     p.scoped('bed',()=>{
       const x=-1.33,z=-2.15;
       p.box(x,.2,z,1.1,.3,2.0,'#9b7454');
-      p.box(x,.4,z+.02,1.02,.16,1.94,'#f4ead2');
+      // a mattress with a soft edge, and a pillow full enough to hold a head
+      p.pillow(x,.43,z+.02,1.03,.21,1.93,'#f4ead2',0,.82);
       p.box(x,.8,back+.06,1.16,.9,.08,'#8a6a50');p.box(x,1.27,back+.06,1.22,.06,.1,'#a7805e');
       p.box(x,.36,z+1.0,1.16,.5,.07,'#8a6a50');
-      p.orb(x,.53,back+.38,.38,.1,.17,'#fbf3e0',0,8);
+      p.pillow(x,.575,back+.40,.74,.17,.40,'#fbf3e0',0,.52);
       // the quilt folded back, the player's chosen colour (its own piece: it is hidden while someone lies under the pulled-up one)
       p.scoped('bed-quilt',()=>{
-        p.box(x,.5,z+.45,1.06,.08,1.18,look.quilt);
-        p.box(x,.545,z-.18,1.07,.07,.18,look.quilt);
-        p.box(x,.505,z+1.0,1.08,.09,.06,look.quilt);
-        for(let i=0;i<3;i++)p.box(x,.545,z+.15+i*.35,1.07,.005,.04,'#f4ead2');
+        p.pillow(x,.545,z+.47,1.06,.13,1.16,look.quilt,0,.78);
+        p.pillow(x,.61,z-.13,1.07,.13,.24,look.quilt,0,.45);
+        p.pillow(x,.555,z-.30,1.0,.07,.16,'#f4ead2',0,.6);
+        for(let i=0;i<3;i++)p.box(x,.612,z+.2+i*.33,1.0,.006,.035,'#f4ead2');
       });
-      // the same quilt pulled up to the chin, rounded over whoever lies there; shown by the client while lying
+      // the same quilt pulled up to the chin: it rises over the body, dips at the sides and folds back white under the chin
       p.scoped('bed-cover',()=>{
-        p.box(x,.5,z+.3,1.06,.08,1.5,look.quilt);
-        p.orb(x,.56,z+.22,.36,.2,.62,look.quilt,0,10);
-        p.box(x,.555,z-.47,1.07,.06,.14,'#f4ead2');
-        p.box(x,.505,z+1.0,1.08,.09,.06,look.quilt);
-        for(let i=0;i<3;i++)p.box(x,.545,z+.35+i*.3,1.07,.005,.04,'#f4ead2');
+        p.pillow(x,.545,z+.36,1.06,.13,1.42,look.quilt,0,.78);
+        p.pillow(x,.64,z+.20,.70,.34,.98,look.quilt,0,.22);
+        p.pillow(x,.60,z+.56,.52,.26,.50,look.quilt,0,.2);
+        p.pillow(x,.705,z-.04,.62,.27,.38,look.quilt,0,.3);
+        p.pillow(x,.775,z-.01,.60,.085,.15,'#f4ead2',0,.42);
+        for(let i=0;i<2;i++)p.box(x,.612,z+.72+i*.26,1.0,.006,.035,'#f4ead2');
       });
       // a wall shelf over the bed: books, a jar and a little plant
       p.box(x,1.75,back+.14,1.0,.05,.24,'#a7805e');
@@ -1110,13 +1295,14 @@
     // window bench pair and the armchair are separate meshes for taps
     den.seats.forEach((s,i)=>p.scoped('seat-'+i,()=>{
       if(s.look==='bench'){benchHalf(p,s,.86,['#a98866','#e9d7b4','#977656','#7b604d'],i===0?-1:1);
-        p.place(s.x,s.z,s.heading,()=>p.box(0,.32,-.02,.74,.07,.32,i?'#c9a77c':'#b9c3a6'));}
+        p.place(s.x,s.z,s.heading,()=>p.pillow(0,.325,-.02,.76,.1,.33,i?'#c9a77c':'#b9c3a6',0,.62));}
       else p.place(s.x,s.z,s.heading,()=>{
-        p.box(0,.22,0,.7,.24,.66,look.chair);p.box(0,.37,.02,.6,.12,.56,'#efe0c2');
-        p.box(0,.65,-.28,.72,.6,.16,look.chair);p.orb(0,.95,-.29,.36,.08,.09,look.chair,0,7);
-        for(const s2 of [-1,1]){p.box(s2*.33,.46,0,.12,.26,.62,look.chair);p.orb(s2*.33,.6,0,.07,.04,.31,look.chair,0,7);}
+        // an armchair made of cushions: a low base, a seat pad, a back that rounds over the top and two rolled arms
+        p.pillow(0,.23,0,.74,.3,.70,look.chair,0,.72);p.pillow(0,.40,.035,.56,.15,.52,'#efe0c2',0,.5);
+        p.pillow(0,.68,-.275,.74,.66,.22,look.chair,0,.6);
+        for(const s2 of [-1,1])p.pillow(s2*.335,.47,.0,.17,.34,.66,look.chair,0,.5);
         for(const [dx,dz] of [[-.28,-.26],[.28,-.26],[-.28,.26],[.28,.26]])p.post(dx,.05,dz,.03,.025,.1,'#7b604d',5);
-        p.box(.05,.47,.1,.34,.08,.3,'#e8b48c');
+        p.pillow(.05,.515,.09,.32,.13,.28,'#e8b48c',.3,.34);
       });
     }));
     p.scoped('floor-lamp',()=>{

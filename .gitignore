@@ -104,6 +104,7 @@
 !/아트원본/
 !/아트원본/물가마을/
 !/아트원본/물가마을/build_residents.py
+!/아트원본/물가마을/sculpt.py
 !/아트원본/물가마을/*.glb
 !/아트원본/물가마을/resident-studio.html
 !/아트원본/물가마을/제작기준.md

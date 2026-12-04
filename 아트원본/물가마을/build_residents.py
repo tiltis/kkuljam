@@ -1,16 +1,25 @@
-"""Original metre-scale models for Kkuljam. Run with Python 3: no DCC or network required.
+"""Original metre-scale models for Kkuljam. Run with Python 3 (numpy and scikit-image): no DCC or network required.
 The GLBs use standard glTF meshes, vertex colours, articulated node hierarchies and
 editable animation channels. Z is forward, Y is up, both feet rest at Y=0.
+
+Bodies are soft clay (see sculpt.py): rounded forms that melt into each other, so a cheek runs into the
+head and a shoulder into the body. The colour's fourth byte is a baked soft shade (how open the surface is
+to the air around it); the app multiplies it into the colour after the player's own dyes are applied.
 """
 import base64
 import json
 import math
 import struct
 import sys
-from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from sculpt import (V, Blend, Skin, above, ball, below, drop, ell, euler, limb, moved, oval, ring, slab,  # noqa: E402
+                    smooth_path, squeezed, strand, surface, turned)
+
 APP = HERE.parents[1] / '앱_웹시제품' / 'three-village'
 # `python build_residents.py --out DIR` writes the GLBs and actor-data.js into DIR instead (for checking a build first).
 if '--out' in sys.argv:
@@ -33,6 +42,22 @@ def rgb(ink):
         return round(255*(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4))
     return [channel(i) for i in (0,2,4)]
 
+def tint(a,b,w):
+    """Two inks mixed per vertex, w=0 is a and w=1 is b."""
+    w=np.clip(np.asarray(w,float),0,1)[:,None]
+    return np.round(np.array(rgb(a))*(1-w)+np.array(rgb(b))*w).astype(int)
+
+# `--plain` builds the forms with the flat inks the sprites were drawn in and no baked shade, to compare form alone.
+PLAIN='--plain' in sys.argv
+def soft(a,b,w,plain=None):
+    """A gentle shift of colour across a form. In a plain build it is the single original ink."""
+    if PLAIN:return np.tile(np.array(rgb(plain or a)),(len(w),1))
+    return tint(a,b,w)
+
+def ease(x,lo,hi):
+    t=np.clip((np.asarray(x,float)-lo)/(hi-lo),0,1)
+    return t*t*(3-2*t)
+
 def quat(x=0,y=0,z=0):
     a,b,c=[v*.5 for v in (x,y,z)]
     return [S(a)*C(b)*C(c)+C(a)*S(b)*S(c), C(a)*S(b)*C(c)-S(a)*C(b)*S(c),
@@ -43,22 +68,88 @@ def qmul(a,b):
     q=[aw*bx+ax*bw+ay*bz-az*by, aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw, aw*bw-ax*bx-ay*by-az*bz]
     k=math.sqrt(sum(v*v for v in q)); return [v/k for v in q]
 
+DETAIL=2.0
+
 class Clay:
+    """One joint's mesh. Colours are [r,g,b,shade]; shade 255 means untouched."""
     def __init__(self):
-        self.p=[]; self.n=[]; self.c=[]; self.idx=[]
+        self.p=[]; self.n=[]; self.c=[]; self.idx=[]; self.fields=[]; self.spans=[]
+    def raw(self,points,normals,triangles,ink):
+        offset=len(self.p)
+        self.p.extend([list(map(float,q)) for q in points]); self.n.extend([list(map(float,q)) for q in normals])
+        cols=ink if not isinstance(ink,str) else [rgb(ink)]*len(points)
+        self.c.extend([[int(c[0]),int(c[1]),int(c[2]),255] for c in cols])
+        self.idx.extend(int(offset+i) for t in triangles for i in t)
+        return offset
+    def sculpt(self,field,ink,voxel=.016,lo=None,hi=None,fine=False):
+        """A soft form. ink is a colour or a function (points, normals) -> colours.
+        The mesh is as coarse as the form allows: every vertex lies on the true surface and carries the true
+        normal, so large round forms need few triangles. Thin leaves and trims pass fine=True."""
+        v,nrm,tris=surface(field,voxel if fine else voxel*DETAIL,lo,hi)
+        offset=self.raw(v,nrm,tris,ink(v,nrm) if callable(ink) else ink)
+        self.fields.append(field); self.spans.append((offset,offset+len(v)))
+        return field
+    def decal(self,outline,ink,skin,origin=(0,0,0),lift=.004,rings=3):
+        """A flat shape laid on the skin; it follows the curve underneath."""
+        pts=np.array(outline,float); c=pts.mean(0); m=len(pts)
+        xy=np.vstack([c[None,:]]+[c+(pts-c)*(k/rings) for k in range(1,rings+1)])
+        P,N=skin.points(xy,lift); tris=[(0,1+i,1+(i+1)%m) for i in range(m)]
+        for k in range(rings-1):
+            a=1+k*m; b=a+m
+            for i in range(m):
+                j=(i+1)%m; tris+=[(a+i,b+i,b+j),(a+i,b+j,a+j)]
+        self.raw(P-V(origin),N,tris,ink)
+    def stroke(self,points,width,ink,skin,origin=(0,0,0),lift=.004,per=6,cap=5):
+        """A round-ended line drawn on the skin through the points."""
+        path=np.array(smooth_path(points,per),float); n=len(path)
+        tang=np.gradient(path,axis=0); tang/=np.maximum(np.linalg.norm(tang,axis=1),1e-9)[:,None]
+        side=np.column_stack([-tang[:,1],tang[:,0]])*width/2
+        xy=[]; tris=[]
+        for i in range(n): xy+=[path[i]+side[i],path[i],path[i]-side[i]]
+        for i in range(n-1):
+            a=3*i; b=a+3
+            tris+=[(a,b,b+1),(a,b+1,a+1),(a+1,b+1,b+2),(a+1,b+2,a+2)]
+        for i,sign in ((0,-1),(n-1,1)):
+            base=len(xy); xy.append(path[i])
+            for ang in np.linspace(0,PI,cap+2):
+                xy.append(path[i]+side[i]*math.cos(ang)+tang[i]*sign*width/2*math.sin(ang))
+            tris+=[(base,base+1+k,base+2+k) for k in range(cap+1)]
+        P,N=skin.points(np.array(xy),lift)
+        self.raw(P-V(origin),N,tris,ink)
+    def band(self,field,y0,y1,ink,lift=.003,puff=0.0,n=56,rows=3):
+        """A ring of trim lying on a form between two heights (a stripe, a ribbed hem): a few rows of vertices
+        found on the surface all the way round, lifted a little, fuller in the middle when puff is set."""
+        pts=[]
+        for r in range(rows):
+            y=y0+(y1-y0)*r/(rows-1)
+            for j in range(n):
+                th=TAU*j/n; pts.append((S(th),y,C(th)))
+        D=np.array(pts); lo=np.zeros(len(D)); hi=np.full(len(D),.7)
+        for _ in range(30):
+            mid=(lo+hi)/2; P=np.column_stack([D[:,0]*mid,D[:,1],D[:,2]*mid])
+            inside=field(P)<0; lo=np.where(inside,mid,lo); hi=np.where(inside,hi,mid)
+        rad=(lo+hi)/2; P=np.column_stack([D[:,0]*rad,D[:,1],D[:,2]*rad])
+        from sculpt import gradient
+        g=gradient(field,P); g/=np.maximum(np.linalg.norm(g,axis=1),1e-12)[:,None]
+        rise=np.array([lift+puff*math.sin(PI*(r/(rows-1))) for r in range(rows) for _ in range(n)])
+        P=P+g*rise[:,None]; tris=[]
+        for r in range(rows-1):
+            for j in range(n):
+                a=r*n+j;b=r*n+(j+1)%n;c=a+n;d=b+n
+                tris+=[(a,b,d),(a,d,c)]
+        self.raw(P,g,tris,ink)
+    # ---- hard-surface helpers for hand props ----
     def piece(self,points,triangles,ink,smooth=True):
         if not smooth:
             for a,b,c in triangles:
                 self.piece([points[j] for j in (a,b,c)],[(0,1,2)],ink)
             return
-        offset=len(self.p); normals=[[0,0,0] for _ in points]
+        normals=[[0,0,0] for _ in points]
         for a,b,c in triangles:
             face=cross(sub(points[b],points[a]),sub(points[c],points[a]))
             for i in (a,b,c): normals[i]=add(normals[i],face)
-            self.idx.extend(offset+i for i in (a,b,c))
-        self.p.extend(points); self.n.extend(map(norm,normals))
-        self.c.extend([rgb(ink)]*len(points))
-    def rings(self,sections,ink,n=16,smooth=True):
+        self.raw(points,list(map(norm,normals)),triangles,ink)
+    def rings(self,sections,ink,n=20,smooth=True):
         # Each ring is (height, width, depth, lateral offset, forward offset).
         points=[]; triangles=[]
         for y,rx,rz,x,z in sections:
@@ -70,7 +161,7 @@ class Clay:
                 a=i*n+j;b=i*n+(j+1)%n;c=a+n;d=b+n
                 triangles.extend([(a,b,d),(a,d,c)])
         self.piece(points,triangles,ink,smooth)
-    def oval(self,x,y,z,rx,ry,rz,ink,n=14,r=8,tilt=0):
+    def oval(self,x,y,z,rx,ry,rz,ink,n=16,r=10,tilt=0):
         points=[]; tris=[]
         for i in range(r+1):
             ph=-PI*.5+PI*i/r
@@ -84,7 +175,7 @@ class Clay:
                 if i>0: tris.append((a,b,d))
                 if i<r-1: tris.append((a,d,c))
         self.piece(points,tris,ink)
-    def tube(self,centres,radii,ink,n=7):
+    def tube(self,centres,radii,ink,n=10):
         points=[]; tris=[]
         for i,c in enumerate(centres):
             tangent=norm(sub(centres[min(i+1,len(centres)-1)],centres[max(i-1,0)]))
@@ -98,13 +189,6 @@ class Clay:
                 a=i*n+j;b=i*n+(j+1)%n;c=a+n;d=b+n
                 tris.extend([(a,b,d),(a,d,c)])
         self.piece(points,tris,ink)
-    def patch(self,pts,ink):
-        self.piece(pts,[(0,i,i+1) for i in range(1,len(pts)-1)],ink,False)
-    def stamp(self,x,y,z,w,h,ink,slant=0,pitch=0):
-        # Cut-paper pixels lie tangent to the surface rather than float in front of it.
-        corners=[(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]
-        # A stamp is planar, so its four corners share one normal and can share vertices.
-        self.piece([[x+u*w,y+v*h,z+u*w*slant+v*h*pitch] for u,v in corners],[(0,1,2),(0,2,3)],ink)
     def slab(self,corners,thick,ink,edge=None):
         # A thin flat board (book cover, page) from four corners, thickness along the face normal.
         n=norm(cross(sub(corners[1],corners[0]),sub(corners[3],corners[0])))
@@ -115,88 +199,137 @@ class Clay:
     def quad(self,pts,ink):
         self.piece(pts,[(0,1,2),(0,2,3)],ink)
 
+DEFAULT_LOOK={'species':'rabbit','outfit':'overalls','face':'round','hair':'smooth','accessory':'none'}
+
 class Model:
     def __init__(self,name):
-        self.name=name; self.nodes=[]; self.art=[]; self.lookup={}; self.clips=[]
+        self.name=name; self.nodes=[]; self.art=[]; self.lookup={}; self.clips=[]; self.rest={}
     def joint(self,name,parent=None,at=(0,0,0),rot=None,when=None,extras=None):
         n={'name':name,'translation':list(at)}
         if rot:n['rotation']=quat(*rot)
         if when:n['extras']={'when':when}
         if extras:n.setdefault('extras',{}).update(extras)
         i=len(self.nodes)
-        self.lookup[name]=i;self.nodes.append(n);self.art.append(Clay())
+        self.lookup[name]=i;self.nodes.append(n);self.art.append(Clay());self.rest[name]=(at,rot,parent)
         if parent is not None:self.nodes[self.lookup[parent]].setdefault('children',[]).append(i)
         return self.art[i]
     def add_clip(self,name,duration,tracks):
         self.clips.append((name,duration,tracks))
+    def placed(self,name):
+        """Where a joint stands at rest: (rotation matrix, position) in the actor's own space."""
+        at,rot,parent=self.rest[name]
+        R=euler(*rot) if rot else np.eye(3); t=V(at)
+        if parent is not None:
+            Rp,tp=self.placed(parent); t=tp+Rp@t; R=Rp@R
+        return R,t
+    def choice(self,name):
+        """The avatar choices a joint depends on, gathered up the tree."""
+        out={}
+        while name is not None:
+            out.update(self.nodes[self.lookup[name]].get('extras',{}).get('when',{}))
+            name=self.rest[name][2]
+        return out
+    def bake(self,depth=.34):
+        """Soft shade where forms come close: under a brim, in the fold of an arm, between two whorls."""
+        solid=[]
+        for node,art in zip(self.nodes,self.art):
+            if not art.fields:continue
+            R,t=self.placed(node['name'])
+            for f in art.fields:solid.append((R,t,f,self.choice(node['name'])))
+        for node,art in zip(self.nodes,self.art):
+            if not art.spans:continue
+            R,t=self.placed(node['name']); mine=self.choice(node['name'])
+            # Seen with: everything that is always there, the default choices, and this piece's own alternatives.
+            def near(when):
+                return all(mine.get(k,DEFAULT_LOOK.get(k))==v for k,v in when.items())
+            others=[(Ro,to,f) for Ro,to,f,when in solid if near(when)]
+            for a,b in art.spans:
+                P=V(art.p[a:b])@R.T+t; N=V(art.n[a:b])@R.T
+                open_air=np.zeros(len(P))
+                for h in (.03,.085):
+                    Q=P+N*h; d=np.full(len(Q),9.0)
+                    for Ro,to,f in others:d=np.minimum(d,f((Q-to)@Ro))
+                    open_air+=.5*np.clip(d/(h*.9),0,1)
+                shade=np.round(255*(1-depth*(1-open_air))).astype(int)
+                for k,s in enumerate(shade):art.c[a+k][3]=int(s)
 
-def face(model,parent,at,wide,high,depth,style='tori'):
-    # A different cheek shape, eye size and mouth spacing on each resident.
+FACE_UNIT={'tori':.0148,'sori':.0116,'player':.014}
+
+def face(model,parent,at,wide,high,style,field):
+    """Eyes, cheeks and mouths laid on the real surface of the piece they sit on.
+    The face keeps its small dark upright eyes with a warm glint; corners are rounded and every part follows the curve."""
     f=model.joint('Face',parent,at)
-    eye_w=.034 if style=='sori' else .044
-    eye_h=.044 if style=='sori' else .056
-    sep=wide*.405; eye_y=high*.11
-    def z(x,y):return depth*math.sqrt(max(.02,1-(x/wide)**2-(y/high)**2))+.004
-    def px(g,x,y,w,h,ink):
-        g.stamp(x,y,z(x,y),w,h,ink,-x*depth/(wide*wide),-y*depth/(high*high))
+    skin=Skin(field,at)
+    k={'tori':1.0,'sori':.80,'player':.96}[style]
+    eye_w=.050*k; eye_h=.066*k
+    sep=wide*.405; eye_y=high*.07
+    u=FACE_UNIT[style]
+    def spot(name,x,y,extras=None):
+        o=(x,y,skin(x,y)); return model.joint(name,'Face',o,extras=extras),o
     for side,sgn in [('L',-1),('R',1)]:
         x=sep*sgn; y=eye_y
-        eye=model.joint('Eye'+side,'Face',(x,y,z(x,y)))
-        # The eyes have a tiny warm reflected square and softly stepped corners.
-        eye.stamp(0,0,.003,eye_w,eye_h,'493d43',-sgn*.22)
-        eye.stamp(-sgn*.003,eye_h*.18,.006,eye_w*.68,eye_h*.54,'594047',-sgn*.22)
-        eye.stamp(-eye_w*.17,eye_h*.27,.009,eye_w*.28,eye_w*.25,'fff1d5',-sgn*.22)
-        lid=model.joint('Lid'+side,'Face',(x,y,z(x,y)))
-        lid.stamp(0,0,.006,eye_w*1.28,.014,'56454b',-sgn*.22)
-        lid.stamp(sgn*eye_w*.56,.009,.007,.014,.014,'56454b',-sgn*.22)
-        cx=wide*.62*sgn; cy=-high*.20
-        px(f,cx,cy,.061 if style=='tori' else .048,.029,'d99580' if style=='tori' else 'd9a9a2')
-        px(f,cx-.023*sgn,cy+.014,.026,.018,'e7b29c')
-    # Expression parts. Each is a separate node of flat pixels on the same surface; the runtime
-    # shows one mouth and one eye shape at a time. Only the plain mouth is visible in the file.
-    u=FACE_UNIT[style]; mouth=-.19*high
-    def part(name,cx,cy,cells,lift=.006,unit=u,kind='face'):
-        zc=z(cx,cy); j=model.joint(name,'Face',(cx,cy,zc),extras={'face':kind})
-        for gx,gy,gw,gh,ink,*more in cells:
-            x=cx+gx*unit; y=cy+gy*unit
-            j.stamp(gx*unit,gy*unit,z(x,y)-zc+lift+(more[0] if more else 0),gw*unit,gh*unit,ink,
-                    -x*depth/(wide*wide),-y*depth/(high*high))
-    # The original three-pixel squiggle stays exactly where it was.
-    part('Mouth_plain',0,mouth,[(-.013,0,.025,.014,'795650'),(.008,-.006,.018,.014,'795650'),
-                                (.023,.004,.014,.012,'795650')],0,1,'mouth')
+        eye,o=spot('Eye'+side,x,y)
+        eye.decal(oval(x,y,eye_w/2,eye_h/2,3.0),'493d43',skin,o,.0035)
+        eye.decal(oval(x-sgn*.003,y+eye_h*.10,eye_w*.30,eye_h*.30,2.6),'594047',skin,o,.0050,2)
+        eye.decal(oval(x-eye_w*.15,y+eye_h*.22,eye_w*.17,eye_w*.19),'fff1d5',skin,o,.0065,2)
+        lid,o=spot('Lid'+side,x,y)
+        lid.stroke([(x-eye_w*.62,y+.003),(x,y-.007),(x+eye_w*.62,y+.003)],.012*k+.002,'56454b',skin,o,.005)
+        cx=wide*.60*sgn; cy=-high*.20
+        f.decal(oval(cx,cy,(.036 if style=='tori' else .029),.019 if style=='tori' else .016),
+                ('d99580' if PLAIN else 'e09a82') if style=='tori' else 'd9a9a2',skin,(0,0,0),.003)
+    # The player's mouth sits on the muzzle, below the nose.
+    mouth=-.100 if style=='player' else -.19*high
+    def part(name,cx,cy,kind):
+        return spot(name,cx,cy,{'face':kind})
     M='795650'; D='6b4744'; T='e3918a'
-    mouths={
-        'smile':[(-2,.5,1,1,M),(-1,-.4,1,1,M),(0,-.6,1,1,M),(1,-.4,1,1,M),(2,.5,1,1,M)],
-        'open':[(0,.5,5,1,D),(0,-.4,5,1,D),(0,-1.3,3,1,D),(0,-.9,3,1,T,.001)],
-        'laugh':[(0,1,7,1,D),(0,0,7,1,D),(0,-1,5,1,D),(0,-1.9,3,1,D),(0,-1.2,3,1.4,T,.001)],
-        'o':[(0,0,2,3,D),(0,0,3,2,D)],
-        'frown':[(-2,-.5,1,1,M),(-1,.4,1,1,M),(0,.6,1,1,M),(1,.4,1,1,M),(2,-.5,1,1,M)],
-        'wobble':[(-2,-.3,1,1,M),(-1,.4,1,1,M),(0,-.3,1,1,M),(1,.4,1,1,M),(2,-.3,1,1,M)],
-        'hmm':[(.6,0,3,1,M),(2.6,.6,1,1,M)],
-        'small':[(0,0,2,1,M)],
-    }
-    for key,cells in mouths.items():part('Mouth_'+key,0,mouth,cells,.002,kind='mouth')
+    # The resting mouth is the same small wavy line as the sprite.
+    j,o=part('Mouth_plain',0,mouth,'mouth')
+    j.stroke([(-.021*k,mouth+.003),(-.010*k,mouth-.004),(.001,mouth+.003),(.012*k,mouth-.004),(.022*k,mouth+.002)],.0105*k,M,skin,o,.004)
+    def line(name,pts,width=1.0,ink=M,kind='mouth',cx=0,cy=mouth):
+        j,o=part(name,cx,cy,kind)
+        j.stroke([(cx+x*u,cy+y*u) for x,y in pts],width*u,ink,skin,o,.004)
+        return j,o
+    line('Mouth_smile',[(-2.4,.55),(-1.3,-.35),(0,-.65),(1.3,-.35),(2.4,.55)])
+    line('Mouth_frown',[(-2.4,-.55),(-1.3,.35),(0,.65),(1.3,.35),(2.4,-.55)])
+    line('Mouth_wobble',[(-2.4,-.25),(-1.2,.4),(0,-.3),(1.2,.4),(2.4,-.25)])
+    line('Mouth_hmm',[(-.9,0),(1.6,0),(2.7,.55)])
+    line('Mouth_small',[(-.9,0),(.9,0)])
+    def shut(name,w,h):
+        # An open mouth: flat above, round below, with a tongue.
+        j,o=part(name,0,mouth,'mouth')
+        outline=[(x*u,mouth+y*u) for x,y in [(-w,.9),(w,.9)]+[(w*C(a),.9-.35-h*S(a)) for a in np.linspace(0,PI,14)[1:-1]]]
+        j.decal(outline[::-1],D,skin,o,.004)
+        j.decal(oval(0,mouth+(.9-.35-h*.62)*u,w*.52*u,h*.33*u),T,skin,o,.0055,2)
+    shut('Mouth_open',2.5,1.9); shut('Mouth_laugh',3.5,2.7)
+    j,o=part('Mouth_o',0,mouth,'mouth'); j.decal(oval(0,mouth,1.25*u,1.6*u),D,skin,o,.004)
     E='493d43'; B='5b4649'; P='ea998d'; H='cd7b72'; W='9fcde3'; L='f4fbff'
     for side,sgn in [('L',-1),('R',1)]:
         x=sep*sgn; y=eye_y
-        # ^ ^ for a happy face, > < when laughing, a short brow bar that tilts for worry or surprise.
-        part('Arc'+side,x,y,[(-1.6,-.6,1.1,1.1,E),(-.55,.4,1.1,1.1,E),(.55,.4,1.1,1.1,E),(1.6,-.6,1.1,1.1,E)],kind='eyes')
-        part('Squeeze'+side,x,y,[(-.6*sgn,1,1.2,1.1,E),(.5*sgn,0,1.2,1.1,E),(-.6*sgn,-1,1.2,1.1,E)],kind='eyes')
-        part('Brow'+side,x,y+eye_h*.5+u*1.6,[(0,0,3.2,1.15,B)],kind='brow')
-        cx=wide*.62*sgn; cy=-high*.20
-        part('Blush'+side,cx,cy,[(0,0,6.4,2.6,P),(0,0,4.8,3.6,P)]+
-             [(k+.35,.55,.75,.8,H,.001) for k in (-1.7,0,1.7)]+[(k-.35,-.45,.75,.8,H,.001) for k in (-1.7,0,1.7)],.003,kind='blush')
-    part('Tear',-sep,eye_y-eye_h*.95,[(0,0,1.5,2.2,W),(0,-1.4,1,1,W),(-.25,.3,.6,.7,L,.001)],kind='drop')
-    part('Sweat',wide*.70,eye_y+eye_h*.75,[(0,0,1.7,2.1,W),(0,1.5,1,1.2,W),(-.3,-.1,.6,.8,L,.001)],kind='drop')
-
-FACE_UNIT={'tori':.0148,'sori':.0116,'player':.014}
+        # A rounded arch for a happy face, pinched eyes when laughing, a short brow that tilts for worry or surprise.
+        line('Arc'+side,[(-1.75,-.6),(-.9,.35),(0,.62),(.9,.35),(1.75,-.6)],1.1,E,'eyes',x,y)
+        j,o=part('Squeeze'+side,x,y,'eyes')
+        j.stroke([(x+sgn*.75*u,y+1.05*u),(x-sgn*.6*u,y),(x+sgn*.75*u,y-1.05*u)],1.1*u,E,skin,o,.004,per=1)
+        line('Brow'+side,[(-1.6,0),(1.6,0)],1.1,B,'brow',x,y+eye_h*.5+u*1.7)
+        cx=wide*.60*sgn; cy=-high*.20
+        j,o=part('Blush'+side,cx,cy,'blush')
+        j.decal(oval(cx,cy,3.3*u,1.75*u),P,skin,o,.0038)
+        for dx in (-1.5,0,1.5):
+            j.stroke([(cx+(dx-.35)*u,cy-.6*u),(cx+(dx+.35)*u,cy+.6*u)],.5*u,H,skin,o,.005,per=1,cap=3)
+    j,o=part('Tear',-sep,eye_y-eye_h*.95,'drop')
+    j.decal(drop(-sep,eye_y-eye_h*.95,1.9*u,2.9*u),W,skin,o,.005)
+    j.decal(oval(-sep-.3*u,eye_y-eye_h*.95-.2*u,.3*u,.5*u),L,skin,o,.0062,2)
+    j,o=part('Sweat',wide*.70,eye_y+eye_h*.75,'drop')
+    j.decal(drop(wide*.70,eye_y+eye_h*.75,1.9*u,2.9*u),W,skin,o,.005)
+    j.decal(oval(wide*.70-.3*u,eye_y+eye_h*.75-.2*u,.3*u,.5*u),L,skin,o,.0062,2)
+    return skin
 
 def cup(model,parent,at,k):
     # A small glazed tea cup held in the right hand, hidden until an action uses it.
     c=model.joint('Cup',parent,at,extras={'prop':'cup'})
-    c.rings([(-.03*k,.026*k,.026*k,0,0),(-.02*k,.034*k,.034*k,0,0),(.02*k,.04*k,.04*k,0,0),(.03*k,.041*k,.041*k,0,0)],'7fa59a',12)
-    c.rings([(.027*k,.035*k,.035*k,0,0),(.022*k,.0,.0,0,0)],'a8724a',12)
-    c.tube([[.038*k,.012*k,0],[.058*k,.004*k,0],[.056*k,-.016*k,0],[.035*k,-.02*k,0]],[.008*k]*4,'6f948a',5)
+    c.rings([(-.03*k,.026*k,.026*k,0,0),(-.026*k,.031*k,.031*k,0,0),(-.016*k,.036*k,.036*k,0,0),(0,.039*k,.039*k,0,0),
+             (.02*k,.0405*k,.0405*k,0,0),(.03*k,.041*k,.041*k,0,0),(.0325*k,.039*k,.039*k,0,0)],'7fa59a',18)
+    c.rings([(.027*k,.036*k,.036*k,0,0),(.022*k,.0,.0,0,0)],'a8724a',18)
+    c.tube([[.038*k,.014*k,0],[.052*k,.012*k,0],[.060*k,.002*k,0],[.058*k,-.012*k,0],[.048*k,-.02*k,0],[.035*k,-.021*k,0]],[.0075*k]*6,'6f948a',8)
 
 def book(model,parent,at,k,tilt):
     # An open book held in front of the chest, pages facing the reader.
@@ -211,179 +344,218 @@ def book(model,parent,at,k,tilt):
 
 def pebble(model,parent,at,k):
     p=model.joint('Pebble',parent,at,extras={'prop':'pebble'})
-    p.oval(0,0,0,.034*k,.028*k,.03*k,'a07a5c',10,5)
-    p.oval(0,.018*k,0,.035*k,.014*k,.031*k,'7b5a47',10,4)
-    p.tube([[0,.028*k,0],[.006*k,.042*k,-.003*k]],[.005*k,.003*k],'6a4d3c',5)
+    p.oval(0,0,0,.034*k,.028*k,.03*k,'a07a5c',14,8)
+    p.oval(0,.018*k,0,.035*k,.014*k,.031*k,'7b5a47',14,6)
+    p.tube([[0,.028*k,0],[.006*k,.042*k,-.003*k]],[.005*k,.003*k],'6a4d3c',6)
 
 def tori():
     m=Model('토리 · 기울어진 도토리 모자');m.joint('Actor');body=m.joint('Body','Actor',(0,.15,0))
-    body.rings([(-.092,.025,.025,0,.012),(-.032,.14,.13,0,.012),(.07,.255,.21,0,.008),
-      (.20,.316,.261,0,0),(.34,.326,.272,0,0),(.46,.31,.26,0,0),(.56,.27,.22,0,0),
-      (.625,.12,.12,0,0),(.638,.005,.005,0,0)],'e5ae77',20)
+    # A nut that is full at the cheeks and comes to a soft point between the feet.
+    nut=(Blend(ell((0,.315,0),(.322,.305,.268)))
+         .add(limb((0,.24,0),(0,-.055,.008),.262,.07),.14)
+         .add(ell((-.178,.165,.150),(.105,.092,.098)),.10).add(ell((.178,.165,.150),(.105,.092,.098)),.10)
+         .add(ball((-.262,.212,.016),.078),.08).add(ball((.262,.212,.016),.078),.08))
+    body.sculpt(nut,lambda P,N:soft('e9b47d','dba06c',ease(-P[:,1],-.26,.06),'e5ae77'),.019)
+    skin=face(m,'Body',(0,.262,.007),.326,.27,'tori',nut)
     # The leaf pinned to the left side of the coat is present in the original sprite.
-    leaf=[[-.27,.175,.166],[-.228,.098,.193],[-.153,.075,.226],[-.165,.129,.233],[-.212,.168,.209]]
-    body.patch(leaf,'739982');body.tube([[-.257,.165,.18],[-.222,.132,.208],[-.17,.092,.231]],[.006,.007,.002],'4f7969',5)
-    face(m,'Body',(0,.275,.007),.326,.27,.272)
-    # The cap rotates as one piece. Its shallow lip, two woven rings and bent woody
-    # stalk are visible around the entire head, including from the rear.
+    belly=Skin(nut,(0,0,0))
+    body.decal(oval(-.215,.135,.058,.026,2.0,22,.9),'739982',belly,(0,0,0),.006)
+    body.stroke([(-.25,.168),(-.215,.135),(-.182,.102)],.008,'4f7969',belly,(0,0,0),.0085,per=3,cap=3)
+    # The cap turns as one piece: a thick rolled rim, a low dome of overlapping seed scales and a bent woody stalk.
     hat=m.joint('Cap','Body',(0,.508,0),(.015,-.04,.105))
-    hat.rings([(-.049,.27,.238,0,0),(-.036,.342,.278,0,0),(-.012,.376,.307,0,0),
-               (.033,.377,.31,0,0),(.055,.348,.286,0,0)],'916657',20)
-    hat.rings([(.015,.36,.29,0,0),(.070,.369,.30,-.005,0),(.132,.321,.267,-.003,0),
-               (.197,.219,.193,-.002,-.01),(.224,.075,.069,0,-.013),(.227,.002,.002,0,-.015)],'b38a65',20)
-    for height,rx,rz,count,offset,ink in [(.078,.363,.294,14,0,'c99e76'),(.134,.307,.254,12,.14,'986f56')]:
-        for i in range(count):
-            a=TAU*i/count+offset; wid=.20
-            p=[]
-            for ang,dy in [(a-wid*.55,0),(a+.02,-.011),(a+wid*.60,.006),(a+.025,.017)]:
-                p.append([(rx-1.18*dy)*S(ang)-.003,height+dy,(rz-1.04*dy)*C(ang)])
-            hat.patch(p,ink)
-    # Tiny staggered seed scales are integral to the acorn cup. In side light
-    # they read as a few caramel-coloured pixels, with a darker seam below.
-    for height,rx,rz,count,offset in [(.094,.352,.287,14,0),(.157,.287,.239,10,.16)]:
+    rim=squeezed(ring((0,-.014,0),.352,.050),(1,1,.82))
+    dome=Blend(ell((0,.03,0),(.372,.212,.305))).keep(above(-.05),.035).add(rim,.045)
+    seeds=[]
+    for height,count,offset,size in [(.062,16,0,.043),(.116,14,.22,.042),(.164,10,.45,.040),(.204,6,.1,.036)]:
+        rho=math.sqrt(max(.02,1-((height-.03)/.212)**2))
         for i in range(count):
             a=TAU*i/count+offset
-            x=rx*S(a)-.004;z=rz*C(a)-.003
-            hat.oval(x,height,z,.020,.012,.018,'c79a72',8,4,-.2*S(a))
-    hat.tube([[.017,.198,-.024],[.029,.26,-.04],[.065,.31,-.045],[.117,.342,-.047],[.14,.355,-.048]],
-             [.047,.041,.037,.031,.017],'835f4e',8)
-    hat.oval(.126,.344,-.046,.032,.024,.027,'b58d65',8,4,-.4)
+            seeds.append((V([.372*rho*S(a)*.928,height-.016,.305*rho*C(a)*.928]),size))
+    for c,size in seeds:dome.add(ball(c,size),.012)
+    centres=np.array([c for c,_ in seeds])
+    def cap_ink(P,N):
+        nearest=np.min(np.linalg.norm(P[:,None,:]-centres[None,:,:],axis=2),axis=1)
+        cols=tint('b38a65','c79a72',1-ease(nearest,.026,.05))
+        low=1-ease(P[:,1],-.03,.022)
+        return np.round(cols*(1-low[:,None])+np.array(rgb('916657'))*low[:,None]).astype(int)
+    hat.sculpt(dome,cap_ink,.0118)
+    stalk=Blend(strand([(.017,.19,-.024),(.029,.26,-.04),(.065,.31,-.045),(.117,.342,-.047),(.14,.355,-.048)],[.05,.041,.037,.031,.026])).add(ball((.132,.349,-.047),.034),.02)
+    hat.sculpt(stalk,lambda P,N:tint('835f4e','b58d65',ease(P[:,0],.09,.15)),.0095)
     for side,s in [('L',-1),('R',1)]:
         arm=m.joint('Arm'+side,'Body',(s*.265,.218,.016))
-        arm.oval(s*.045,-.037,.02,.087,.129,.086,'dc9d6d',12,7,s*.28)
-        arm.oval(s*.058,-.095,.056,.065,.065,.068,'edbc85',12,6)
+        hand=V((s*.072,-.128,.052))
+        arm.sculpt(Blend(limb((s*.004,-.004,0),(s*.062,-.108,.042),.074,.064)).add(ball(hand,.069),.03),
+                   lambda P,N,hand=hand:tint('dc9d6d','edbc85',1-ease(np.linalg.norm(P-hand,axis=1),.058,.092)),.0135)
         leg=m.joint('Foot'+side,'Actor',(s*.134,.112,.01))
-        leg.oval(0,-.052,.033,.088,.058,.117,'ab775f',12,6)
+        leg.sculpt(Blend(ell((0,-.05,.034),(.094,.066,.128))).keep(above(-.108),.022),'ab775f',.0135)
     cup(m,'ArmR',(.05,-.10,.12),1.0); pebble(m,'ArmR',(.06,-.11,.11),1.0); book(m,'Body',(0,.05,.37),1.2,-.75)
     return m
 
 def sori():
     m=Model('소리 · 찻집의 장밋빛 나선');m.joint('Actor');body=m.joint('Body','Actor',(0,.075,0))
-    body.oval(0,.05,-.07,.248,.112,.434,'adbd9f',16,7)
-    body.oval(0,.10,.117,.248,.137,.335,'c6cbad',18,8)
-    # Wide flat foot tapers into a single rear tip.
+    # One slug form: a low back, a neck that rises into the head and a tail that thins away.
+    slug=(Blend(ell((0,.04,-.09),(.212,.118,.40)))
+          .add(limb((0,.03,.11),(0,.215,.236),.195,.178),.13)
+          .add(limb((0,.0,-.36),(0,-.03,-.52),.115,.034),.09)
+          .add(ell((0,.11,-.13),(.185,.13,.24)),.10)
+          .keep(above(-.058),.02))
+    body.sculpt(slug,lambda P,N:tint('c6cbad','adbd9f',ease(-P[:,2],.05,.5)),.019)
+    # The wide foot shows as a paler skirt all the way round and tapers into a single rear tip.
     sole=m.joint('Sole','Body')
-    sole.rings([(-.071,.04,.07,0,-.18),(-.050,.165,.36,0,-.08),(-.020,.249,.465,0,-.07),
-                (.016,.249,.46,0,-.07),(.035,.225,.368,0,-.06)],'d9d8b6',20)
+    skirt=Blend(ell((0,-.040,-.075),(.250,.052,.468))).keep(above(-.0725),.02)
+    sole.sculpt(skirt,'d9d8b6',.019)
     head=m.joint('Head','Body',(0,.282,.249))
-    head.oval(0,0,0,.235,.236,.21,'d7d9b7',18,9)
-    face(m,'Head',(0,.012,.001),.235,.224,.212,'sori')
+    skull=(Blend(ell((0,0,0),(.236,.232,.212)))
+           .add(ell((-.138,-.078,.085),(.098,.088,.092)),.09).add(ell((.138,-.078,.085),(.098,.088,.092)),.09))
+    head.sculpt(skull,'d7d9b7',.017)
+    face(m,'Head',(0,.012,.001),.235,.224,'sori',skull)
     for side,s in [('L',-1),('R',1)]:
         antenna=m.joint('Antenna'+side,'Head',(s*.099,.154,.007))
-        antenna.tube([[0,0,0],[s*.024,.074,.009],[s*.049,.153,.016],[s*.074,.21,.033]],
-                     [.033,.029,.024,.028],'a5b496',8)
-        antenna.oval(s*.074,.214,.033,.051,.052,.048,'c4cbaa',12,6)
-        antenna.oval(s*.069,.232,.057,.022,.016,.018,'e9d7b5',9,5)
+        tip=V((s*.074,.214,.033))
+        antenna.sculpt(Blend(strand([(0,-.03,0),(s*.024,.074,.009),(s*.049,.153,.016),tuple(tip)],[.04,.031,.027,.03])).add(ball(tip,.053),.03),
+                       lambda P,N,tip=tip:tint('a5b496','c4cbaa',1-ease(np.linalg.norm(P-tip,axis=1),.04,.095)),.0115)
+    # The shell is one tube wound two and a half times; the groove between the turns is the spiral on each flank.
     shell=m.joint('Shell','Body',(0,.355,-.148),(-.08,.035,0))
-    shell.oval(0,0,0,.241,.317,.312,'bc949e',20,11)
-    # Paired raised spirals run over the shell's flanks, following its ellipsoid.
+    # A full round shell with the spiral pressed into each flank as a soft groove; round from behind, a swirl from the side.
+    bun=Blend(ell((0,0,0),(.236,.312,.308)))
+    grooves=[]
     for s in (-1,1):
-        pts=[];radii=[]
-        for i in range(58):
-            k=i/57; a=TAU*(1.64*k+.03);r=.024+.261*k
-            y=r*S(a);z=r*C(a)
-            x=.241*math.sqrt(max(.02,1-(y/.317)**2-(z/.312)**2))
-            pts.append([s*(x+.002),y,z]);radii.append(.012+.010*k)
-        shell.tube(pts,radii,'93747f',6)
-        for k in range(5):
-            a=.5+k*.32;r=.267;y=r*S(a);z=r*C(a);x=.244*math.sqrt(1-(y/.317)**2-(z/.312)**2)
-            shell.oval(s*x,y,z,.012,.020,.021,'dab4b3',8,4)
+        pts=[]
+        for i in range(64):
+            k=i/63; a=TAU*(1.86*k+.02)-.5; r=.020+.262*k
+            y=r*S(a); z=r*C(a)
+            x=.236*math.sqrt(max(.03,1-(y/.312)**2-(z/.308)**2))
+            pts.append((s*x,y,z))
+        groove=strand(pts,[(.022+.010*(i/63))*(1-.86*float(ease(np.array([i/63]),.70,1.0)[0])) for i in range(64)])
+        bun.cut(groove,.05); grooves.append(groove)
+    wound=bun
+    def shell_ink(P,N):
+        deep=np.minimum(grooves[0](P),grooves[1](P))
+        base=soft('c69ca6','b88e9a',ease(np.hypot(P[:,1],P[:,2]),.05,.30),'bc949e')
+        w=(1-ease(deep,-.012,.04))[:,None]
+        return np.round(base*(1-w)+np.array(rgb('93747f'))*w).astype(int)
+    shell.sculpt(wound,shell_ink,.0128)
     # Quiet resting hands; the right hand can rise while her foot stays grounded.
     for side,s in [('L',-1),('R',1)]:
         arm=m.joint('Arm'+side,'Body',(s*.174,.20,.245))
-        arm.oval(s*.035,-.056,.036,.061,.091,.072,'c5c9a8',12,6,s*.35)
+        arm.sculpt(limb((s*.002,-.004,0),(s*.046,-.092,.05),.06,.052),'c5c9a8',.0125)
     cup(m,'ArmR',(.035,-.05,.09),.8); pebble(m,'ArmR',(.04,-.07,.08),.8); book(m,'Body',(0,.11,.50),.9,-.8)
     return m
 
-# Player meshes share exactly the species, fur and clothing keys in KkulAvatar.
+# Player meshes share exactly the species, fur and clothing keys in KkulAvatar. These five inks stay pure so the
+# app can dye them; shading lives in the fourth colour byte.
 FUR='dec4a0'; SHADE='bd9b79'; CREAM='f8e5c3'; CLOTH='668e9e'; TRIM='abc4bd'
 def player():
     m=Model('내 동물 주민');m.joint('Actor');body=m.joint('Body','Actor',(0,.23,0))
-    body.oval(0,.037,0,.223,.24,.19,FUR,16,8)
+    torso=Blend(ell((0,.0,0),(.214,.226,.188))).add(ell((0,.15,.0),(.168,.135,.152)),.10)
+    body.sculpt(torso,FUR,.0175)
     head=m.joint('Head','Body',(0,.355,.017))
-    head.oval(0,0,0,.293,.259,.243,FUR,18,9)
-    head.oval(0,-.072,.180,.142,.096,.078,CREAM,14,7)
-    face(m,'Head',(0,.015,.002),.296,.24,.247,'player')
-    head.stamp(0,-.049,.26,.040,.02,'73584d')
+    skull=(Blend(ell((0,0,0),(.290,.252,.240)))
+           .add(ell((-.182,-.088,.062),(.122,.102,.116)),.11).add(ell((.182,-.088,.062),(.122,.102,.116)),.11))
+    head.sculpt(skull,FUR,.0175)
+    muzzle=ell((0,-.080,.170),(.132,.086,.086))
+    head.sculpt(muzzle,CREAM,.011)
+    snout=Blend(skull).add(muzzle)
+    face(m,'Head',(0,.015,.002),.296,.24,'player',snout)
+    head.decal(oval(0,-.040,.022,.014,2.4),'73584d',Skin(snout,(0,0,0)),(0,0,0),.004)
     for side,s in [('L',-1),('R',1)]:
         arm=m.joint('Arm'+side,'Body',(s*.197,.119,0))
-        arm.oval(s*.03,-.075,.013,.079,.125,.077,FUR,12,7,s*.17)
+        arm.sculpt(limb((s*.004,-.004,0),(s*.040,-.146,.018),.066,.071),FUR,.0135)
         leg=m.joint('Foot'+side,'Actor',(s*.112,.145,0))
-        leg.oval(0,-.057,.019,.089,.085,.122,FUR,12,6)
+        leg.sculpt(Blend(ell((0,-.060,.022),(.092,.086,.126))).keep(above(-.142),.022),FUR,.0135)
     cup(m,'ArmR',(.04,-.15,.08),.85); pebble(m,'ArmR',(.04,-.17,.07),.85); book(m,'Body',(0,.03,.27),1.0,-.7)
     # All optional parts live in the source GLB. The renderer selects only the saved choices.
     for species in ('rabbit','cat','bear','fox'):
         for side,s in [('L',-1),('R',1)]:
             ear=m.joint('Ear_'+species+'_'+side,'Head',(s*.154,.19,-.014),when={'species':species})
             if species=='rabbit':
-                ear.oval(0,.132,-.013,.072,.206,.070,FUR,14,8,-s*.08)
-                ear.oval(0,.151,.027,.038,.151,.034,'dea895',12,7,-s*.08)
+                ear.sculpt(turned(ell((0,.136,-.012),(.070,.205,.047)),(0,0,-s*.08)),FUR,.0135)
+                ear.sculpt(turned(ell((0,.150,.021),(.037,.148,.021)),(0,0,-s*.08)),'dea895',.0105,fine=True)
             elif species=='bear':
-                ear.oval(s*.035,.036,-.013,.103,.105,.076,FUR,14,7)
-                ear.oval(s*.035,.040,.040,.061,.060,.023,'d9a49b',12,6)
+                ear.sculpt(ell((s*.035,.040,-.013),(.102,.100,.062)),FUR,.0135)
+                ear.sculpt(ell((s*.035,.043,.034),(.059,.057,.019)),'d9a49b',.0105,fine=True)
             else:
                 height=.207 if species=='fox' else .153
-                ear.rings([(-.03,.111,.072,0,0),(.03,.102,.067,s*.012,0),
-                           (height*.71,.054,.041,s*.045,-.004),(height,.008,.009,s*.065,-.01)],FUR,9)
-                ear.patch([[s*.01,.018,.059],[s*.083,.010,.024],[s*.065,height*.78,.021]],'d8a197')
+                ear.sculpt(squeezed(limb((0,-.02,0),(s*.062,height,-.008),.108,.020),(1,1,.62)),FUR,.0135)
+                ear.sculpt(squeezed(limb((s*.012,.022,.046),(s*.054,height*.72,.030),.056,.012),(1,1,.34),(0,0,.04)),'d8a197',.0105,fine=True)
         tail=m.joint('Tail_'+species,'Body',(0,-.01,-.142),when={'species':species})
         if species=='fox':
-            tail.tube([[.041,.006,-.028],[.146,.078,-.178],[.231,.149,-.24],[.274,.235,-.249]],
-                      [.037,.085,.107,.070],FUR,12)
-            tail.tube([[.253,.192,-.246],[.274,.239,-.252],[.274,.31,-.235],[.26,.35,-.232]],[.092,.072,.032,.006],CREAM,12)
+            tail.sculpt(strand([(.041,.006,-.028),(.146,.078,-.178),(.231,.149,-.24),(.274,.235,-.249)],[.04,.086,.106,.076]),FUR,.014)
+            tail.sculpt(strand([(.253,.192,-.246),(.274,.25,-.252),(.272,.31,-.235),(.26,.35,-.232)],[.095,.076,.036,.010]),CREAM,.012)
         elif species=='cat':
-            tail.tube([[0,0,-.038],[.096,.00,-.17],[.203,.075,-.203],[.225,.17,-.201],[.201,.206,-.172]],
-                      [.045,.057,.054,.045,.037],FUR,9)
-            tail.oval(.20,.208,-.172,.042,.041,.038,CREAM,10,5)
-        else: tail.oval(.052,.008,-.062,.089,.096,.092,CREAM if species=='rabbit' else FUR,12,6)
+            tail.sculpt(strand([(0,0,-.038),(.096,.00,-.17),(.203,.075,-.203),(.225,.17,-.201),(.201,.206,-.172)],[.046,.056,.053,.046,.040]),FUR,.012)
+            tail.sculpt(ball((.20,.208,-.172),.045),CREAM,.011)
+        else:tail.sculpt(ball((0,.012,-.068),.096) if species=='rabbit' else ball((0,.010,-.050),.076),CREAM if species=='rabbit' else FUR,.012)
+    def garment(lo,hi,thick=.016,edge=.012):
+        """Cloth that lies on the body: the torso grown by the cloth's thickness and cut to a band of heights."""
+        g=Blend(lambda P:torso(P)-thick)
+        if lo>-.3:g.keep(above(lo),edge)
+        if hi<.3:g.keep(below(hi),edge)
+        return g
     for outfit in ('overalls','knit','dress','raincoat','pajamas'):
         f=m.joint('Clothes_'+outfit,'Body',when={'outfit':outfit})
-        f.rings([(-.186,.088,.076,0,0),(-.142,.194,.16,0,0),
-                 (-.067,.25 if outfit in ('dress','raincoat') else .222,.189,0,0),
-                 (.060,.222,.194,0,0),(.125,.194,.168,0,0),(.153,.143,.129,0,0)],CLOTH,18)
         if outfit=='overalls':
-            f.stamp(0,.11,.177,.193,.105,'ebd9bb',0,-.35)
-            for s in [-1,1]:
-                f.tube([[s*.089,.16,-.095],[s*.095,.171,.015],[s*.088,.15,.105],[s*.079,.094,.184]],[.019]*4,CLOTH,5)
-                f.stamp(s*.08,.079,.191,.028,.031,'ecc88f')
-            f.stamp(0,-.003,.197,.093,.062,TRIM);f.stamp(0,.001,.20,.067,.034,CLOTH)
-        elif outfit in ('knit','pajamas'):
-            for yy in ([-.104,.104] if outfit=='knit' else [-.096,-.033,.030,.095]):
-                rx=.224 if yy<.07 else .202
-                rz=.192 if yy<.07 else .174
-                f.rings([(yy,rx,rz,0,0),(yy+.017,rx,rz,0,0)],TRIM,18)
+            trousers=garment(-.5,.045)
+            bib=Blend(lambda P:torso(P)-.017).keep(slab((0,.115,.2),(.098,.085,.2),.035),.012)
+            straps=Blend(lambda P:torso(P)-.018).keep(strand([(-.082,.15,.14),(-.105,.235,.02),(-.09,.15,-.13),(-.085,.03,-.175)],[.027]*4))
+            straps2=Blend(lambda P:torso(P)-.018).keep(strand([(.082,.15,.14),(.105,.235,.02),(.09,.15,-.13),(.085,.03,-.175)],[.027]*4))
+            wear=Blend(trousers).add(bib,.006).add(straps).add(straps2)
+            f.sculpt(wear,CLOTH,.015)
+            cloth=Skin(wear,(0,0,0))
+            f.decal(oval(0,-.005,.050,.034,3.4),TRIM,cloth,(0,0,0),.004)
+            f.decal(oval(0,-.001,.036,.019,3.4),CLOTH,cloth,(0,0,0),.0058,2)
+            for s in (-1,1):f.decal(oval(s*.078,.150,.015,.015),'ecc88f',cloth,(0,0,0),.005,2)
+        elif outfit=='knit':
+            knit=f.sculpt(garment(-.118,.205,.019),CLOTH,.016)
+            f.band(knit,-.112,-.070,TRIM,.002,.010); f.band(knit,.158,.200,TRIM,.002,.010)
+        elif outfit=='pajamas':
+            pj=f.sculpt(garment(-.5,.212),CLOTH,.016)
+            for yy in (-.110,-.040,.030,.100):f.band(pj,yy,yy+.024,TRIM,.0022)
         elif outfit=='dress':
-            for x,y,z in [(-.107,-.081,.17),(.106,-.11,.16),(.01,.06,.193)]:
-                for i in range(4):f.oval(x+.012*C(i*PI/2),y+.014*S(i*PI/2),z,.011,.012,.007,TRIM,6,4)
-                f.stamp(x,y,z+.009,.013,.014,'e9cb87')
+            wear=Blend(garment(-.02,.20)).add(Blend(limb((0,.03,0),(0,-.19,0),.196,.282)).keep(above(-.166),.012),.05)
+            f.sculpt(wear,CLOTH,.0165)
+            cloth=Skin(wear,(0,0,0))
+            for x,y in [(-.107,-.081),(.106,-.11),(.01,.06)]:
+                for i in range(5):f.decal(oval(x+.013*C(i*TAU/5),y+.013*S(i*TAU/5),.0085,.0085),TRIM,cloth,(0,0,0),.004,2)
+                f.decal(oval(x,y,.0065,.0065),'e9cb87',cloth,(0,0,0),.0055,2)
         else:
-            f.stamp(0,-.006,.197,.012,.147,TRIM)
-            for yy in [-.061,.016,.083]:f.stamp(.022,yy,.199,.018,.018,'ebcd91')
+            wear=Blend(garment(-.02,.21,.018)).add(Blend(limb((0,.03,0),(0,-.17,0),.20,.262)).keep(above(-.150),.012),.05)
+            f.sculpt(wear,CLOTH,.015)
+            cloth=Skin(wear,(0,0,0))
+            f.stroke([(0,.19),(0,.05),(0,-.13)],.014,TRIM,cloth,(0,0,0),.004,per=5)
+            for yy in (-.061,.016,.090):f.decal(oval(.024,yy,.010,.010),'ebcd91',cloth,(0,0,0),.0055,2)
     for key in ('tuft','wave'):
         part=m.joint('Hair_'+key,'Head',when={'hair':key})
-        if key=='wave':part.oval(-.022,.176,.10,.158,.078,.099,SHADE,14,7,.25)
+        if key=='wave':part.sculpt(ell((-.022,.176,.10),(.158,.078,.099),(0,0,.25)),SHADE,.012)
         else:
-            for s in [-1,0,1]:
-                part.tube([[s*.049,.199,.068],[s*.050+.018,.244,.077],[s*.052+.035,.285-.014*abs(s),.058]],[.048,.038,.005],FUR,7)
+            tuft=None
+            for s in (-1,0,1):
+                lock=strand([(s*.049,.185,.068),(s*.050+.018,.244,.077),(s*.052+.035,.288-.014*abs(s),.058)],[.052,.040,.010])
+                tuft=Blend(lock) if tuft is None else tuft.add(lock,.02)
+            part.sculpt(tuft,FUR,.0105)
+    crown=Skin(skull,(0,0,0))
     marks=m.joint('Freckles','Head',when={'face':'freckle'})
     for sign in (-1,1):
         for x,y in [(.183,-.056),(.206,-.072),(.154,-.083)]:
-            marks.stamp(sign*x,y,.245*math.sqrt(1-(x/.293)**2-(y/.259)**2)+.012,.014,.012,'966e5d',-sign*.56)
+            marks.decal(oval(sign*x,y,.0075,.0068),'966e5d',crown,(0,0,0),.004,2)
     patch=m.joint('FacePatch','Head',when={'face':'patch'})
-    patch.oval(-.116,.038,.19,.083,.095,.045,SHADE,12,6,.32)
+    patch.sculpt(ell((-.116,.038,.192),(.086,.097,.050),(0,0,.32)),SHADE,.011)
     for key in ('ribbon','sprig','acorn'):
         a=m.joint('Accessory_'+key,'Body' if key=='acorn' else 'Head',when={'accessory':key})
         if key=='acorn':
-            a.tube([[-.149,.155,.111],[0,.029,.197],[.141,-.090,.157]],[.014]*3,'8d6b50',6)
-            a.oval(.139,-.085,.16,.075,.085,.042,'c28e5f',12,6)
-            a.oval(.139,-.048,.165,.082,.043,.047,'855f4e',12,6)
+            a.sculpt(Blend(lambda P:torso(P)-.021).keep(strand([(-.149,.165,.111),(0,.035,.197),(.141,-.080,.157)],[.016]*3)),'8d6b50',.010,fine=True)
+            a.sculpt(ell((.139,-.090,.170),(.062,.072,.045)),'c28e5f',.0095)
+            a.sculpt(Blend(ell((.139,-.052,.172),(.070,.040,.052))).add(ball((.139,-.012,.172),.014),.012),'855f4e',.0095)
         elif key=='ribbon':
-            for s in [-1,1]:a.oval(.157+.044*s,.169,.125,.051,.037,.031,'b17278',12,6,-s*.48)
-            a.oval(.157,.169,.149,.027,.024,.018,'e3a29c',10,5)
+            bow=None
+            for s in (-1,1):
+                loop=ell((.157+.046*s,.169,.125),(.053,.038,.030),(0,0,-s*.48))
+                bow=Blend(loop) if bow is None else bow.add(loop,.012)
+            a.sculpt(bow,'b17278',.011,fine=True); a.sculpt(ell((.157,.169,.148),(.027,.025,.019)),'e3a29c',.009,fine=True)
         else:
-            a.tube([[.159,.12,.151],[.177,.192,.119],[.192,.241,.083]],[.011,.009,.004],'587a63')
-            a.oval(.213,.204,.113,.048,.023,.024,'8ca46c',10,5,.57)
-            a.oval(.15,.199,.117,.032,.02,.028,'b1c587',10,5,-.42)
+            a.sculpt(strand([(.159,.12,.151),(.177,.192,.119),(.192,.241,.083)],[.012,.010,.006]),'587a63',.0075,fine=True)
+            a.sculpt(ell((.213,.204,.113),(.048,.014,.026),(0,0,.57)),'8ca46c',.0085,fine=True)
+            a.sculpt(ell((.15,.199,.117),(.034,.012,.028),(0,0,-.42)),'b1c587',.0085,fine=True)
     return m
 
 def animate(m):
@@ -556,7 +728,8 @@ def export(m):
     for node,art in zip(m.nodes,m.art):
         if not art.p:continue
         pa=acc(art.p,'VEC3',5126,'f',34962,True);na=acc(art.n,'VEC3',5126,'f',34962)
-        ca=acc([c+[255] for c in art.c],'VEC4',5121,'B',34962)
+        assert len(art.p)<65536,(node['name'],len(art.p))
+        ca=acc(art.c,'VEC4',5121,'B',34962)
         ia=acc(art.idx,'SCALAR',5123,'H',34963)
         node['mesh']=len(meshes);meshes.append({'name':node['name'],'primitives':[{'attributes':{'POSITION':pa,'NORMAL':na,'COLOR_0':ca},'indices':ia,'material':0}]})
     # Animation keys share one buffer view, and tracks with the same key times share one input accessor.
@@ -613,7 +786,9 @@ def export(m):
 def main():
     data={}
     for id,make in [('tori',tori),('sori',sori),('player',player)]:
-        m=make();animate(m);payload=export(m)
+        m=make()
+        if not PLAIN:m.bake()
+        animate(m);payload=export(m)
         (HERE/(id+'.glb')).write_bytes(payload);data[id]=base64.b64encode(payload).decode()
         print(id,len(payload),'bytes',sum(len(c.idx)//3 for c in m.art),'triangles')
     APP.mkdir(parents=True,exist_ok=True)
