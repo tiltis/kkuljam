@@ -290,11 +290,11 @@
     const book=window.KkulKeepsakes;
     // Medicine, alcohol, crisis wording and serious events are answered first, by a
     // fixed line, before any rule or model stage (and also when the line quotes another).
-    const riskCheck=input.kind==='text' && dialogue?.riskLevel?.(text)==='ambiguous' && dialogue.canSend?.(scope);
+    const riskCheck=input.kind==='text' && dialogue?.riskLevel?.(text,history)==='ambiguous' && dialogue.canSend?.(scope);
     const safeAnswer=input.kind==='text' && dialogue?.safety?.(text,{id,modelCheck:!!riskCheck,place:window.KkulKeepsakes?.world?.().state?.residents?.find(p=>p.id===id)?.place,
       quiet:!!window.KkulKeepsakes?.quiet?.(),channel:'dm',history});
     const strained=input.kind==='text' && !!dialogue?.strain?.(text,history);
-    const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm');
+    const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm',{modelCheck:!!riskCheck,history});
     const contextual = !policyAnswer && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me'));
     const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
     const remembered=wantsMemory && book.remember(id,text,key+'/me');
@@ -310,6 +310,11 @@
     if(input.kind==='text'&&!policyAnswer){
       const check=dialogue?.foodReview?.(text,history,pal.text,window.KkulVillage?.visitContext?.(id),true);
       if(check){answer=check;pal=incoming(palId,now,answer);}
+    }
+    // A correction the rule engine only nodded at is said back ("아, 작업실이구나."); with a model connected the model answers it.
+    if(input.kind==='text'&&!policyAnswer&&!answer.closing&&!answer.grounded&&!answer.worldHint&&!answer.memoryId&&/^(?:응+|으응|그러게|접수|어어+|엉|음|아|그렇구나)[.!~… ]*$/u.test(pal.text.trim())){
+      const echo=dialogue?.fixEcho?.(text);
+      if(echo){answer={...answer,text:echo};pal=incoming(palId,now,answer)||pal;}
     }
     if(input.kind==='text'&&!policyAnswer&&strained&&!answer.closing&&!answer.grounded&&!answer.worldHint&&!answer.memoryId){
       // Someone who is struggling gets no hobby prop line from the rule engine either.
@@ -337,7 +342,7 @@
     const modelTurn=input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint &&
       dialogue?.eligible(text,answer,scope) && dialogue.canSend(scope);
     // With a model connected, every real message is asked about risk first, also when the rule engine answers it.
-    const askRisk=input.kind==='text' && !safeAnswer && !!dialogue?.riskAsk?.(text) && !!dialogue.canSend?.(scope);
+    const askRisk=input.kind==='text' && !safeAnswer && !!dialogue?.riskAsk?.(text,history) && !!dialogue.canSend?.(scope);
     const generate=(riskCheck||askRisk) && !policyAnswer || modelTurn;
     if(generate)row.messages=[me];
     save(key, row);
@@ -345,7 +350,8 @@
       const entryPolicy=chatSaved();
       // After a reload the model's room buffer is empty; the stored thread gives it the recent turns again.
       if(chatSaved())dialogue.seed?.(scope,id,history);
-      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,noAdvice:!!dialogue.wantsNoAdvice?.(text,history),riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&!riskCheck,checked:!!dialogue.checkedRecently?.(history)}).then(result=>{
+      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,noAdvice:!!dialogue.wantsNoAdvice?.(text,history),riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&(!riskCheck||!!answer.closing),checked:!!dialogue.checkedRecently?.(history),
+        said:history.filter(m=>m.from==='me'&&m.kind!=='sticker').slice(-4).map(m=>m.text)}).then(result=>{
         sync();
         const stored=cache.get(key);
         if(!stored || stored.messages?.length!==1 || result?.cancelled || entryPolicy!==chatSaved())return;

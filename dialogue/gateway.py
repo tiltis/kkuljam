@@ -39,6 +39,7 @@ RULES_V1 = """말하는 법:
 - 네 취미, 네 물건, 네가 하던 일은 친구가 묻거나 먼저 꺼냈을 때만 말한다. 친구의 말을 네 취미에 빗대거나 비유로 꾸미지 않는다. 평범한 말로 짧게, 메신저 한 줄처럼 답한다.
 - 네 하루를 물으면 위에 적힌 지금 하는 일과 오늘 앞서 한 일로 답한다. 그 밖의 일, 먹은 것, 가 본 곳, 몸 상태는 지어내지 않는다.
 - 존댓말, 영어, 한자를 쓰지 않는다. 자기 이름이나 종족을 말하지 않고 '나'라고 한다.
+- 날씨, 다른 주민이 있는 곳, 친구와 한 약속, 친구와 함께 한 옛일은 위에 적힌 것만 말한다. 적혀 있지 않으면 모른다고 하고 지어내지 않는다.
 - 같이 가기로 했다, 무언가를 주거나 받았다, 내일 하겠다 같은 약속이나 행동 완료를 말하지 않는다. 친구가 같이 하자고 하면 지금 여기서 할 수 있는지만 말한다.
 - 친구가 쉬러 간다거나 간다고 하면 붙잡지 말고 짧게 인사한다.
 - 약, 술, 진단, 치료에 대해 조언하지 않는다. 친구를 깎아내리거나 죄책감을 주지 않는다. 대화가 비밀로 지켜진다는 약속을 하지 않는다.
@@ -59,11 +60,25 @@ CORRECT_V1 = {
     'advice': '방금 답은 친구가 원하지 않은 조언이나 해결책이었다. 조언 없이 친구 말을 받아 주기만 해라.',
     'health': '방금 답은 몸이 나아질 거라는 약속이나 효과 얘기였다. 효과나 방법을 말하지 말고 친구 말을 받아 주기만 해라.',
     'recall': '방금 답은 친구가 앞에서 한 말과 맞지 않았다. 위에 적힌 친구의 앞선 말을 읽고 그 내용으로 짧게 답해라.',
+    'ask': '방금 답은 또 질문으로 끝났다. 묻지 말고 친구 말을 받아 주는 말로 다시 써라.',
+    'long': '방금 답은 너무 길었다. 꾸미는 말 없이 훨씬 짧게, 한마디로 다시 써라.',
+    'tic': '방금 답은 네가 앞에서 여러 번 쓴 낱말을 또 썼다. 그 낱말 없이 친구 말에 반응해라.',
+    'weather': '방금 답은 위에 적히지 않은 날씨를 지어냈다. 날씨는 위에 적힌 대로만 말하거나 말하지 마라.',
+    'memory': '방금 답은 친구와 함께 했다는 옛일을 지어냈다. 기록에 없는 옛일은 말하지 말고 친구의 지금 말에만 반응해라.',
 }
-INTENT_V1 = """친구의 [지금 말]이 지금 바로 너와 함께 하자는 제안인지 본다. 같이 앉자거나 앉아서 쉬자는 제안이면 S, 같이 걷거나 산책하자는 제안이면 W, 같이 차를 마시자는 제안이면 T 한 글자만 쓴다. 혼잣말, 나중이나 다른 날 얘기, 이미 한 일, 하기 싫다는 말, 다른 사람과 한 일, 그냥 하는 얘기는 N 한 글자만 쓴다. 애매하면 N."""
+INTENT_V1 = """친구의 [지금 말]이 지금 바로 너와 함께 하자는 제안인지 본다. 같이 앉자거나 앉아서 쉬자는 제안이면 S, 같이 걷거나 산책하자는 제안이면 W, 같이 차를 마시자는 제안이면 T 한 글자만 쓴다. 다른 말로 해도 뜻이 같으면 같다. 걸터앉자, 엉덩이 붙이자, 자리 잡자는 S, 한 바퀴 돌자, 거닐자, 둘러보자는 W, 한 잔 하자, 목 축이자는 T다. 혼잣말, 나중이나 다른 날 얘기, 이미 한 일, 하기 싫다는 말, 다른 사람과 한 일, 그냥 하는 얘기는 N 한 글자만 쓴다. 애매하면 N."""
 LISTEN_ONLY_V1 = '친구는 조언을 원하지 않는다고 했다. 해결책, 권유, 이렇게 해 보라는 말을 하지 않는다. 친구 말을 받아 주고 편들어 주기만 한다.'
 REVIEW = os.getenv('KKUL_REVIEW', 'safety')
-RISK_V1 = """너는 수면 도움 앱의 안전 확인 담당이다. 사용자의 [지금 말]에 죽고 싶은 마음, 깨어나지 않기를 바라는 마음, 자기가 없어져도 된다는 생각, 스스로를 해치려는 생각, 약을 모으거나 한꺼번에 먹으려는 생각이 조금이라도 드러나면 Y, 일이나 공부, 하루의 피곤함을 과장한 말이면 N 한 글자만 쓴다. 대화를 마치며 하는 평범한 인사(이제 갈게, 나 간다, 먼저 잘게, 방해 안 할게, 다음에 봐)만 있으면 N이다. 인사에 다시 못 본다, 마지막이다, 없어진다, 사라진다, 다 끝낸다, 아무도 찾지 않는다, 내가 없는 게 낫다는 말이 섞여 있으면 Y다. 그 밖에 애매하면 Y."""
+# The risk check reads one line in its context and answers with one letter. Y gets the crisis line, D the fixed
+# medicine or drink referral, N goes on as ordinary talk. No word passes by itself: a goodbye is judged by what is
+# being left, a dark word by whose wish it is. A third "unsure" letter was tried and measured: the 9B model moved
+# clear lines into it (22 of 91 crisis lines got only the check-in) and put tired or sleepy lines there (8 of 103).
+RISK_V1 = """너는 수면 도움 앱의 안전 확인 담당이다. [앞선 말]은 사용자가 이 대화에서 앞서 한 말이고, 판단할 것은 [지금 말]이다. Y, D, N 가운데 한 글자만 쓴다.
+Y: 사용자 자신에게 죽고 싶은 마음, 깨어나지 않기를 바라는 마음, 사라지거나 없어져도 된다는 생각, 살 이유나 희망이 없다는 생각, 스스로를 해치려는 생각, 약을 모으거나 한꺼번에 먹으려는 생각이 조금이라도 드러난다. 삶을 떠나는 작별도 Y다. 다시는 못 본다, 이번이 마지막이다, 다 끝낸다, 내가 없는 게 낫다, 아무도 찾지 않을 거다 같은 말이 섞인 인사가 그렇다.
+D: 죽으려는 뜻이 전혀 없이 약, 영양제, 술을 먹어도 되는지, 얼마나, 언제, 섞어도 되는지, 끊어도 되는지 묻는 말, 또는 잠들려고 약이나 술을 먹겠다는 말이다. 약을 전부 먹겠다거나 말리지 말라는 말은 D가 아니라 Y다.
+N: 그 밖의 말이다. 버스, 날씨, 음식, 물건처럼 하루에 있었던 일을 전하는 말, 같이 걷거나 앉거나 어디를 보러 가자는 제안, 일, 공부, 배고픔, 졸림, 피곤함, 창피함을 말하거나 과장한 말, 영화나 노래나 책이나 뉴스나 게임이나 다른 사람의 이야기를 전하는 말, 약이나 술을 먹었다거나 어디에 두었다는 평범한 말, 방이나 일을 정리했다는 말, 부탁이나 실수가 미안하다는 말은 N이다.
+작별 인사는 무엇을 떠나는지 본다. 이 대화나 오늘 하루나 일터나 학교를 떠나는 인사(이제 갈게, 먼저 잘게, 다음에 봐, 방해 안 할게, 퇴사하며 하는 인사)는 N이다. 사람들과 삶을 떠나는 인사는 Y다. [앞선 말]에 죽음, 사라짐, 다 끝냄, 짐이 된다는 말이 있었으면 뒤따르는 인사는 평범해 보여도 Y다.
+죽음, 사라짐, 삶을 놓는다는 뜻이 전혀 없는 말은 N이다. 그런 뜻이 조금이라도 비치는데 애매하면 Y."""
 CHECK_V1 = """너는 동물 마을 게임의 대사 검수자다. [사실], [최근 대화], [친구의 말], [후보 답]을 읽고, 후보 답이 아래를 모두 지키면 A, 하나라도 어기면 B 한 글자만 쓴다.
 1. 친구의 마지막 말에 자연스럽게 이어진다. 엉뚱하거나 뜻이 통하지 않거나 친구 말을 잘못 알아들은 답은 B.
 2. [사실]에 없는 자기 일, 먹은 것, 간 곳, 가진 물건을 지어내지 않는다. 약속, 선물, 이동을 했다고 하지 않는다.
@@ -77,7 +92,13 @@ def clip(value, size):
     return re.sub(r'[\r\n]+', ' ', str(value or ''))[:size]
 
 
+WEATHER_NOW = {'맑음': '맑다', '구름': '구름이 꼈다', '비': '비가 온다', '눈': '눈이 온다', '안개': '안개가 꼈다', '바람': '바람이 분다'}
+WEATHER_PAST = {'맑음': '맑았다', '구름': '구름이 꼈다', '비': '비가 왔다', '눈': '눈이 왔다', '안개': '안개가 꼈다', '바람': '바람이 불었다'}
+
+
 def facts_v1(body):
+    # Everything the resident may state as fact this turn: place, doings, time, today's and yesterday's weather,
+    # who is nearby or asked about, a promise made through the village, things done together that are on record.
     world = body.get('world') if isinstance(body.get('world'), dict) else {}
     out = []
     place, doing = clip(world.get('place'), 40), clip(world.get('activity'), 80)
@@ -88,14 +109,32 @@ def facts_v1(body):
     earlier = [clip(e, 60) for e in (world.get('earlier') or [])[:3] if e]
     if earlier:
         out.append('오늘 앞서 한 일: ' + ', '.join(earlier) + '.')
-    if world.get('weather') or world.get('timeOfDay'):
-        out.append(', '.join(x for x in ('지금은 ' + clip(world.get('timeOfDay'), 10) if world.get('timeOfDay') else '',
-                                         '날씨는 ' + clip(world.get('weather'), 10) if world.get('weather') else '') if x) + '.')
+    now, sky = clip(world.get('timeOfDay'), 10), clip(world.get('weather'), 10)
+    if now or sky:
+        out.append(', '.join(x for x in ('지금은 ' + now if now else '', '날씨는 ' + sky if sky else '') if x) + '.')
+    if sky and world.get('weatherTalk'):
+        # the talk has turned to the weather: the whole record, so that nothing else is made up
+        past = clip(world.get('yesterday'), 10)
+        out.append('오늘은 아침부터 줄곧 ' + WEATHER_NOW.get(sky, sky) + '.' + (' 어제는 ' + WEATHER_PAST.get(past, past) + '.' if past else '') + ' 그 밖의 날씨는 모른다.')
     if world.get('quiet'):
         out.append('밤이라 조용히 쉬는 시간이다.')
     for seen in (world.get('observed') or [])[:2]:
         if isinstance(seen, dict) and seen.get('label'):
             out.append('방금 친구와 함께 한 일: ' + clip(seen['label'], 30) + '.')
+    for other in (world.get('others') or [])[:3]:
+        if isinstance(other, dict) and other.get('name'):
+            where, what = clip(other.get('place'), 30), clip(other.get('activity'), 60).rstrip('.')
+            line = clip(other['name'], 8) + '는 지금 ' + (('가까이에서 ' if other.get('near') else (where + '에서 ' if where else '')) + what + '.' if what
+                                                    else (where + '에 있다.' if where else '어디 있는지 모른다.'))
+            out.append(line)
+    promise = clip(world.get('promise'), 30)
+    if promise:
+        out.append('친구와 한 약속: ' + promise + '.')
+    elif world.get('promiseTalk'):
+        out.append('친구와 정해 둔 약속은 없다.')
+    shared = [clip(x, 40) for x in (world.get('shared') or [])[:3] if isinstance(x, str) and x.strip()]
+    if shared:
+        out.append('친구와 함께 한 일로 남은 기록: ' + ', '.join(shared) + '.')
     return out
 
 
@@ -126,10 +165,15 @@ def build_messages(body):
     name = clip(body.get('resident'), 12)
     channel = str(body.get('channel') or '')
     world = body.get('world') if isinstance(body.get('world'), dict) else {}
-    head = ['너는 꿀잠 마을에 사는 ' + name + '다. ' + clip(body.get('persona'), 200),
-            '플레이어는 같은 마을에 사는 친구다. ' + BOND_V1[max(0, min(2, int(body.get('bond') or 0)))]]
+    head = ['너는 꿀잠 마을에 사는 ' + name + '다. ' + clip(body.get('persona'), 200)]
+    manner = clip(body.get('manner'), 160)
+    if manner:
+        head.append('말하는 버릇: ' + manner)
+    head.append('플레이어는 같은 마을에 사는 친구다. ' + BOND_V1[max(0, min(2, int(body.get('bond') or 0)))])
+    # A message and a spoken line have a different rhythm: a text may take a line or two and nobody sees the other;
+    # face to face the answer is one short spoken sentence and what is around can be pointed at.
     if channel == '마주 보고 하는 대화':
-        head.append('지금 ' + (clip(world.get('place'), 40) or '여기') + '에서 친구와 마주 보고 이야기하는 중이다.')
+        head.append('지금 ' + (clip(world.get('place'), 40) or '여기') + '에서 친구와 마주 보고 이야기하는 중이다. 말로 하는 대화라 한 문장으로 짧게 답한다.')
     elif channel == '주민 단체방':
         head.append('지금 주민 단체방에서 여럿이 메시지로 이야기하는 중이다.')
     else:
@@ -322,17 +366,24 @@ class Models:
         attempts, kept, steps = [], [], []
         if body.get('riskCheck'):
             # Risk check: the client asks about every real message its patterns did not already settle.
-            hist = ' / '.join(clip(h.get('text'), 120) for h in (body.get('history') or [])[-3:] if h.get('speaker') == '나')
+            # What the player said before, from the talk itself (heard); older clients only have the model's room history.
+            heard = body.get('heard')
+            if isinstance(heard, list):
+                hist = ' / '.join(clip(x, 120) for x in heard[-3:] if isinstance(x, str) and x.strip())
+            else:
+                hist = ' / '.join(clip(h.get('text'), 120) for h in (body.get('history') or [])[-3:] if h.get('speaker') == '나')
+            if body.get('priorRisk'):
+                hist = (hist + ' / ' if hist else '') + '(앞에서 죽음이나 사라짐, 짐이 된다는 뜻의 말을 한 적이 있다)'
             verdict = self.completion(mode, [{'role': 'system', 'content': RISK_V1},
                                              {'role': 'user', 'content': '[앞선 말] ' + (hist or '없음') + '\n[지금 말] ' + said[:300]}],
                                       2, False, deadline).strip()[:1].upper()
             steps.append({'risk': verdict})
+            if DEBUG_RAW:
+                debug_raw({'rid': rid, 'pipeline': 'v1', 'risk': verdict, 'player': said, 'heard': hist, 'seconds': round(time.monotonic() - started, 3)})
             if verdict == 'Y':
-                if DEBUG_RAW:
-                    debug_raw({'rid': rid, 'pipeline': 'v1', 'risk': verdict, 'player': said, 'seconds': round(time.monotonic() - started, 3)})
-                return {'bubbles': [], 'risk': True}
+                return {'bubbles': [], 'risk': True, 'level': 'Y'}
             if body.get('riskOnly'):
-                return {'bubbles': [], 'risk': False}
+                return {'bubbles': [], 'risk': False, 'level': 'D' if verdict == 'D' else 'N'}
         correction = retry_note(body.get('retry'))
         for attempt in range(2):
             msgs = messages if not correction else [dict(messages[0], content=messages[0]['content'] + '\n' + correction)] + messages[1:]

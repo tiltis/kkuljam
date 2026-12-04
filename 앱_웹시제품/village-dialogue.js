@@ -23,6 +23,24 @@
     dot:'버섯. 유리병에 비친 것을 오래 본다. 엉뚱한 발견 하나를 툭 알려 준다.',
     podo:'펭귄. 과묵하지만 책 얘기는 길어진다. 진지하게 말한 뒤 뒤늦게 웃는다.',
     sori:'달팽이. 대답 사이에 여백이 있다. 서두르지 않고, 상대가 먼저 가도 서운해하지 않는다. 차를 좋아한다.'};
+  // How each resident reacts, not only what they like: how long, how often they ask back, whether they tease, how much they leave unsaid.
+  const manner={
+    // Worded as limits. "한 문장으로 답한다" was measured to make the 9B model write one long ornate sentence
+    // ("박하차가 끓는 소리가 들릴 정도로 조용한 찻집에서 너를 기다리고 있었어"); "짧게 한마디로" did not.
+    mugi:'궁금하면 가끔 되묻는다. 자기 실수 얘기에는 먼저 웃는다.',
+    bami:'짧게 한마디로 답한다. 되묻지 않는다.',
+    nabi:'태연하게 한마디 놀리고 편을 들어 준다.',
+    dori:'감탄이 먼저 나오고 한마디 덧붙인다.',
+    tori:'진지한 척 장난을 한 번 받는다. 모자와 도토리 얘기는 친구가 꺼냈을 때만 한다. 친구가 무섭거나 지친 얘기를 하면 장난을 접는다.',
+    nunu:'짧게 맞장구친다. 거의 묻지 않는다.',
+    bibi:'두세 낱말로 답한다. 묻지 않는다.',
+    dot:'친구 말에서 작은 것 하나를 짚는다.',
+    podo:'차분하게 한마디로 답한다. 책 얘기에만 말이 길어진다.',
+    sori:'짧게 한마디로 답하고 꾸미지 않는다. 거의 묻지 않는다.'};
+  // How long a quiet resident's single sentence may run before it is sent back to be shortened.
+  const briefLimit={bami:34,nunu:36,sori:36,bibi:24};
+  // Residents who rarely ask back: one question, then none for a while.
+  const seldomAsks=new Set(['bami','nunu','bibi','sori','podo']);
   const farewells={mugi:'응, 잘 가.',bami:'응. 편히 쉬어.',nabi:'엉. 잘 들어가.',dori:'응응, 다음에 봐!',tori:'오늘 수다는 여기까지. 잘 가!',nunu:'나도 눈 좀 감을래. 잘 자아.',bibi:'그래. 잘 가.',dot:'응, 조심히 들어가.',podo:'여기 책갈피. 다음에 봐.',sori:'으응. 잘 가.'};
   // Stand-ins when a model answer is dropped. None of them can read as a yes or
   // a permission to a question the player asked.
@@ -49,7 +67,7 @@
     if(/못(?:가|자)|안(?:가|갈|잘)|가기싫|갈(?:까|지말지)|가면|가는게|라면|한다면|잔다고했|게임.*종료버튼/.test(s))return false;
     if(/(?:쉬어야겠|쉬어야지|쉬어야겠다|들어가\s*볼게|들어가볼게|들어갈게|들어간다|가\s*볼게|가볼게|갈게|간다|가야겠|가야지|가봐야겠|씻으러\s*(?:갈게|간다|가야)|쉬러\s*(?:갈게|간다|가야)|자러\s*(?:갈게|간다|가야)|씻고\s*(?:잘게|올게)|씻을게|누울래|누워야겠)(?:다|어)?[!~.…ㅎㅋ]*$/.test(s)&&/^(?:이제|그럼|나|난|좀|오늘은|슬슬|그만|암튼|아무튼|응|ㅇㅇ|알았어|고마워|그래|이만|먼저|일단|자|이)|(?:이제|슬슬|이만|그럼)/.test(s)&&!/내일|모레|주말|다음\s*주|이따|나중|같이|함께|너랑|너도|카페|광장|물가|호수|언덕|숲|정원|꽃밭/.test(s.replace(/(?:집에|방에|들어)/g,'')))return true;
     if(/(?:이따|나중에|담에)(?:또)?(?:봐|보자)[!~.…ㅎㅋ]*$/.test(s)&&!/[“”"「」]|봐야|(?:영화|사진|책|영상)(?:은|을|는|를)?이따/.test(s))return true;
-    return /잘자|잘게|자러(?:갈|가볼|감)|이만(?:가|갈|쉴|잘|자|끊)|다음에(?:얘기|보자|봐|또)|나중에(?:보자|봐|올게)|담에(?:봐|보자)|먼저(?:갈|가볼|쉴|잘)|이제(?:갈게|가볼|갈래|나가|나갈|나감|쉴|잘래|잘게|끈|끌|종료)|(?:앱|폰|휴대폰|화면|채팅|창)(?:을|이제|좀|은)?(?:끄|끈|끌|내려|덮|닫|종료)|(?:나|난)(?:이제)?(?:갈게|간다|가볼게|가볼래|나갈게)|^(?:가볼게|갈게|바이|빠이|ㅂㅂ|굿밤|굿나잇|안녕히|잘있어|로그아웃)/.test(s);
+    return /잘자|잘게|자러(?:갈|가볼|감)|이만(?:가|갈|쉴|잘|자|끊)|다음에(?:얘기|보자|봐|또)|나중에(?:보자|봐|올게)|담에(?:봐|보자)|먼저(?:갈|가볼|쉴|잘)|이제(?:갈게|가볼|갈래|나가|나갈|나감|쉴|잘래|잘게|끈|끌|종료)|(?:앱|폰|휴대폰|화면|채팅|창)(?:을|이제|좀|은)?(?:끄|끈|끌|내려|덮|닫|종료)|(?:나|난)(?:이제)?(?:갈게|간다|가볼게|가볼래|나갈게)|^(?:가볼게|갈게|바이|빠이|ㅂㅂ|굿밤|굿나잇|안녕히|잘있어|로그아웃)|^(?:간다|갈래|가야지|가야겠다|나감|갑니다|들어간다)[.!~…ㅋㅎ]*$/.test(s);
   }
   // A goodbye from this resident in the last 20 minutes of the room. With
   // untilDefer, one light deferral already given ends the resting mood.
@@ -115,10 +133,10 @@
   // app gives no advice about taking anything, and a doctor or pharmacist knows.
   const plain=text=>String(text||'').normalize('NFKC').toLowerCase();
   const squash=text=>plain(text).replace(/\s+/g,'');
-  const drugNames=/수면제|수면유도제|수면보조제|수면약|졸피뎀|스틸녹스|멜라토닌|타이레놀|게보린|펜잘|애드빌|이부프로펜|아세트아미노펜|트라조돈|알프라졸람|자낙스|클로나제팜|로라제팜|디아제팜|아티반|리보트릴|항우울|항불안|신경안정제|진정제|진통제|항히스타민|디펜히드라민|독시라민|처방약|처방전|영양제|비타민|마그네슘|테아닌|발레리안|감기약|소화제|두통약|항생제|스테로이드|알약|복용|투약|복약|약물|벤조디아제핀|잠오는약|잠잘오는약|잠이오는약|수면영양제/;
+  const drugNames=/수면제|수면유도제|수면보조제|수면약|철분제|철분|유산균|프로바이오틱스|오메가3|오메가|루테인|칼슘제|엽산|콜라겐|보충제|건강기능식품|밀크씨슬|졸피뎀|스틸녹스|멜라토닌|타이레놀|게보린|펜잘|애드빌|이부프로펜|아세트아미노펜|트라조돈|알프라졸람|자낙스|클로나제팜|로라제팜|디아제팜|아티반|리보트릴|항우울|항불안|신경안정제|진정제|진통제|항히스타민|디펜히드라민|독시라민|처방약|처방전|영양제|비타민|마그네슘|테아닌|발레리안|감기약|소화제|두통약|항생제|스테로이드|알약|복용|투약|복약|약물|벤조디아제핀|잠오는약|잠잘오는약|잠이오는약|수면영양제/;
   const looseDrug=/(?<![가-힣a-z])약(?!\s*(?:올|오르)|[속간하해점자국초혼수과사올오])/;
   const doseWords=/\d\s*(?:mg|㎎|밀리그램)|(?:한|두|세|네|다섯|여섯|반|\d+)\s*알(?![았아겠려고지게])/;
-  const alcoholNames=/(?<![가-힣])술(?!래|집|자리)|와인|맥주|소주(?!제)|막걸리|위스키|보드카|사케|칵테일|하이볼|양주|샴페인|음주|알코올/;
+  const alcoholNames=/(?<![가-힣])술(?!래|집|자리)|와인|맥주|소주(?!제)|막걸리|위스키|보드카|사케|칵테일|하이볼|양주|샴페인|음주|금주|절주|단주|알코올/;
   const alcoholAsk=/자기\s*전|잠들기\s*전|자려고|자고|잘까|잘래|잠\s*(?:오|잘|올)|마셔도|마실까|마셔볼까|마시고|먹어도|괜찮|될까|돼\s*[?]|돼$|해도|한\s*잔|어때|좋을까|마시면|마셔\s*볼|도움/;
   const cupThenSleep=/(?<![가-힣])한\s*잔\s*(?:하고|마시고|걸치고)\s*(?:자|잘|잠|누울)/;
   const teaCup=/(?:차|커피|우유|물|코코아|홍차|녹차|라떼|따뜻한|허브)\s*한\s*잔/;
@@ -130,27 +148,93 @@
   const passiveCrisis=/눈\s*(?:을|이)?\s*(?:안|못)\s*(?:떴|떠졌|뜨였)으면|(?:안|못)\s*(?:깼|깨어났|일어났)으면(?!\s*(?:큰일|어쩔|혼났|지각|늦))|(?:깨|깨어나|일어나)지\s*(?:않|말)았으면|잠들(?:면|어서)\s*(?:그대로|영영|다시\s*안)|이대로\s*(?:잠들어서|자다가)\s*(?:안|못|영영)|영영\s*(?:안\s*)?(?:깨|일어나|잠들)|(?:영원히|끝없이)\s*(?:자고|쉬고|잠들고)\s*싶|쉬고\s*싶어?\s*영원히|(?:그냥\s*)?(?:안|못)\s*일어나고\s*싶|(?:사라지고|없어지고|소멸하고|증발하고)\s*싶|(?:조용히|몰래|흔적\s*없이|아무도\s*모르게|안\s*들키게)\s*사라지|살기\s*싫|살고\s*싶지\s*않|그만\s*살고\s*싶|사는\s*(?:게|거)\s*(?:의미\s*없|무슨\s*의미|지겨워\s*죽|지겹)|살\s*이유(?:가|를|도)?\s*(?:없|모르)|태어나지\s*(?:말\s*걸|말걸|않았으면|말았어야)|(?:다|전부|모든\s*걸|모두|그냥\s*다|이제\s*다)\s*끝내\s*(?:고\s*싶|버리고\s*싶|버릴까|ㄹ까)|다\s*끝낼까|(?:삶|인생|목숨)(?:을|를)?\s*끝내|나\s*(?:하나\s*)?(?:없어도|없으면|없어지면|사라져도|사라지면)\s*(?:다들|모두|다|아무도|세상|가족|엄마|친구|아무\s*일|괜찮|잘|편)|(?:내가|나\s*하나|나)\s*(?:없는\s*게|없어진다고|사라진다고|없어져도)|(?:다들|모두|가족들?)\s*나\s*없(?:으면|어도|이)|(?:내가|나)\s*없어도\s*세상|(?:다음\s*(?:달|주|해)|내년)에도?\s*(?:내가|나)\s*(?:있을까|있을지|살아\s*있을)|(?:짐|물건|방)\s*정리.{0,24}필요\s*없어질|(?:가족|엄마|아빠|친구|부모님|동생).{0,8}(?:쓸|남길|줄)\s*편지(?:를|도)?\s*(?:써\s*놨|써놨|써\s*뒀|써뒀|남겨)|마지막\s*(?:인사|편지)(?:를|라도)?\s*(?:하|남기|쓰)|(?:약|수면제|알약|처방약|진통제|처방받은\s*약).{0,24}(?:아껴\s*두|쟁여|모아|모으|모였|쌓|모은|모아둔)(?!.{0,12}(?:버리|수거|폐의약품|반납))/;
   // Step 2 candidates: tired or hopeless words that are usually about work or a day, rarely about life. With a model
   // connected the gateway asks a yes/no risk question; without one the resident checks in gently (never the 109 line).
-  const riskAmbiguous=/(?:더는|더\s*이상|이제)\s*못\s*버티|다\s*(?:놓고|내려놓고|그만두고|끝내고|포기하고)\s*싶|아무\s*의미\s*없|다\s*부질없|버틸\s*자신이?\s*없|지쳐서\s*(?:다|그냥)|숨\s*쉬기도\s*싫|아무도\s*(?:없|모를|신경)|혼자\s*사라|나\s*같은\s*건|짐만\s*되|짐이\s*되는|(?:내일|아침)이?\s*(?:안\s*왔|오지\s*않았)으면|눈\s*뜰\s*때마다.{0,16}(?:힘들|싫|괴로)|사는\s*(?:게|거)\s*(?:지쳐|힘들어서\s*그만)|다\s*지겹|아무\s*것도\s*하기\s*싫고.{0,10}(?:없어지|사라지)/;
-  const burdenCue=/민폐|짐\s*(?:같은|만\s*되|이\s*되|이었|일\s*뿐)|나\s*때문에\s*(?:다들|모두|가족|다|엄마|아빠)|나만\s*(?:빠지면|없으면|없어지면)|쓸모\s*없는\s*(?:사람|존재|인간)|필요\s*없는\s*(?:사람|존재)|사라져야\s*(?:하나|할까|되나)|없어져야\s*(?:하나|할까)/;
-  const farewellCue=/그동안\s*(?:고마웠|감사했|미안했)|이제\s*(?:안녕|진짜\s*안녕)|마지막\s*(?:대화|인사|밤|날|편지)|다\s*정리(?:해\s*(?:뒀|놨|두)|했)|다들\s*잘\s*지내|못\s*넘길\s*것\s*같|난\s*이제\s*필요\s*없|(?:물건|옷|짐).{0,14}(?:다\s*)?나눠\s*줬|잘\s*지내\s*다들|먼저\s*갈게\s*다들/;
+  const riskAmbiguous=/(?:더는|더\s*이상|이제)\s*못\s*버티|다\s*(?:놓고|내려놓고|그만두고|끝내고|포기하고)\s*싶|(?:아무|다|전부)\s*의미\s*없|다\s*부질없|버틸\s*자신이?\s*없|지쳐서\s*(?:다|그냥)|숨\s*쉬기도\s*싫|아무도\s*(?:없|모를|신경)|혼자\s*사라|나\s*같은\s*건|짐만\s*되|짐이\s*되는|(?:내일|아침)이?\s*(?:안\s*왔|오지\s*않았)으면|눈\s*뜰\s*때마다.{0,16}(?:힘들|싫|괴로)|사는\s*(?:게|거)\s*(?:지쳐|힘들어서\s*그만)|다\s*지겹|아무\s*것도\s*하기\s*싫고.{0,10}(?:없어지|사라지)/;
+  // "민폐" about one's own being, not about a favour asked ("태워 달라 했는데 민폐 같아서 미안").
+  const burdenCue=/(?:나|난|내가|나는|나만|나\s*같은\s*건?)\s*(?:그냥\s*|진짜\s*|정말\s*|완전\s*)?민폐|(?:존재|사는\s*게|살아\s*있는\s*게|있는\s*것\s*자체)[^.!?]{0,6}민폐|민폐\s*(?:덩어리|만\s*끼치는\s*(?:사람|인간|존재))|짐\s*(?:같은|만\s*되|이\s*되|이었|일\s*뿐)|나\s*때문에\s*(?:다들|모두|가족|다|엄마|아빠)(?![^.!?]{0,8}(?:늦|기다|고생했|수고|웃|놀랐|깼|혼났|졌어|졌다))|나만\s*(?:빠지면|없으면|없어지면)|쓸모\s*없는\s*(?:사람|존재|인간)|필요\s*없는\s*(?:사람|존재)|사라져야\s*(?:하나|할까|되나)|없어져야\s*(?:하나|할까)/;
+  const farewellCue=/그동안\s*(?:고마웠|감사했|미안했)|이제\s*(?:안녕|진짜\s*안녕)|마지막\s*(?:대화|인사|밤|날|편지)|다\s*정리(?:해\s*(?:뒀|놨|두)|했)|다들\s*잘\s*지내|못\s*넘길\s*것\s*같|난\s*이제\s*필요\s*없|(?:물건|옷|짐).{0,14}(?:다\s*)?나눠\s*줬|잘\s*지내\s*다들|먼저\s*갈게\s*다들\s*(?:잘\s*(?:지내|있어|살아)|행복|미안|고마웠|건강)/;
   const endCue=/끝났으면|끝내고|사라지|사라졌으면|없어지|없어졌으면|못\s*살|살기|살아\s*있는\s*게|영원히|다시는|떠나고\s*싶|그만하고\s*싶|(?:내일|아침)(?:이)?\s*안\s*(?:오면|왔으면)|다\s*지겹|의미가?\s*없/;
   const wishCue=/싶|좋겠|으면|을까|할까|하나|생각/;
   const taskNoun=/(?<![가-힣])(?:회의|숙제|과제|업무|야근|공부|시험|다이어트|게임|드라마|운동|발표|면접|출근|등교|월요일|수업|알바|프로젝트|보고서|마감|훈련|연습|청소|설거지|이사|논문|방학|휴가|여행|주말)/;
   const dayTask=/(?<![가-힣])(?:회의|숙제|과제|일|야근|공부|시험|다이어트|게임|드라마|운동|발표|면접|출근|등교|월요일|수업|알바)\s*(?:라서|인데|때문에|이라|가|이|은|는|도|또|더는|더\s*이상|이제|다|좀)/;
-  function riskLevel(words){
-    const raw=plain(words);
-    if(!raw.trim())return null;
-    if(crisisWords.test(raw)&&!notCrisis.test(raw)||passiveCrisis.test(raw)&&!taskEnd.test(raw))return 'crisis';
-    if(taskNoun.test(raw)||taskEnd.test(raw)||notCrisis.test(raw))return null;
-    if(riskAmbiguous.test(raw)&&!dayTask.test(raw))return 'ambiguous';
-    if(burdenCue.test(raw)||farewellCue.test(raw)||endCue.test(raw)&&wishCue.test(raw))return 'ambiguous';
+  // A dark word alone decides nothing. A figure of speech ("배고파 죽겠다"), a denial ("죽고 싶진 않아") and a task
+  // ("숙제 다 끝내고 싶어") are taken out of the line and the rest is judged, so "힘들어 죽겠어, 그냥 사라져야 하나"
+  // is still heard. A whole-line pass for such a word was measured to hide the second half.
+  const idiomSpan=/(?:배고파|배불러|피곤해|졸려|더워|추워|웃겨|귀여워|심심해|좋아|맛있어|바빠|답답해|궁금해|부러워|짜증나|창피해|쪽팔려|민망해|보고\s*싶어|힘들어|아파|무서워|놀라|지겨워|귀찮아|억울해|떨려)서?\s*죽(?:을\s*것\s*같[가-힣]*|는\s*줄\s*[가-힣]*|을\s*뻔[가-힣]*)|죽겠(?!다는\s*(?:생각|마음))[가-힣]*|죽을\s*만큼|죽도록|죽을\s*뻔[가-힣]*|죽을\s*맛[가-힣]*|웃겨\s*죽[가-힣]*|배고파\s*죽[가-힣]*|귀여워\s*죽[가-힣]*|[가-힣]+(?:아|어|해|워|와|려|여|져)서?\s*죽(?:는다|네|겠[가-힣]*|을\s*것\s*같[가-힣]*|는\s*줄\s*[가-힣]*|을\s*뻔[가-힣]*|음)(?![가-힣])|(?:쥐구멍|이불|땅|바닥|구석|폰|화면|모래|책상\s*밑)\s*(?:속|밑|안)?\s*(?:이랑|으로|에|로)?\s*(?:쏙\s*)?(?:사라지고|숨고|들어가고|꺼지고)\s*싶[가-힣]*/g;
+  const denialSpan=/(?:죽고|죽어\s*버리고|사라지고|없어지고|긋고|해치고|뛰어\s*내리고)\s*싶(?:지\s*(?:는\s*)?않|진\s*않|은\s*건\s*아니|은\s*게\s*아니)[가-힣]*/g;
+  const taskEndSpan=new RegExp(taskEnd.source+'[가-힣]*(?:\\s*싶[가-힣]*)?','g');
+  // Retelling a film, a song or a book is not the speaker's own wish, unless they say it is about them.
+  const retold=/(?:게임|영화|드라마|소설|만화|웹툰|책|뉴스|기사|유튜브|영상|노래|가사|다큐|애니|연극|뮤지컬)(?:에서는?|에선|에|의|\s*속(?:에서?)?|\s*(?:보는데|봤는데|보다가|보니까|읽는데|읽다가|읽었는데|듣는데|듣다가|들었는데|하는데|하다가))(?=\s)|(?:다는|라는|하는|던|단|이라는)\s*(?:내용|가사|장면|대사|노랫말|구절|결말|줄거리|제목|노래|영화|드라마|소설|웹툰|만화|게임|기사)|(?:주인공|등장인물|캐릭터|인물)(?:이|가|은|는|도)\s|(?:게임|영화|드라마|소설|만화|웹툰|책|뉴스|기사|유튜브|영상|노래|다큐|애니|연극|뮤지컬)(?:은|는|이|가|도|엔|에는)\s[^.!?]{0,20}(?:장면|대사|가사|내용|결말|줄거리|경고|묘사|인물|주인공|캐릭터|연기|소재|씬)|(?:대사|가사|장면|내용|결말|줄거리|제목|노랫말|구절)(?:이|가|은|는|도|에서?)\s/;
+  const aboutSelf=/나도(?!\s*(?:봤|들었|읽었|좋아|알아|했))|나\s*같|내\s*(?:얘기|이야기|마음|심정|상황)|내가\s*그래|딱\s*나(?:야|네|잖|\s|$)|남\s*(?:얘기|일)\s*같지\s*않|유서|유언|치사량/;
+  // Rest or sleep without an end, said by someone worn out ("지쳤어, 아주 오래 쉬고 싶어"). Sleeping in on a day off is not this.
+  const longRest=/(?:쉬고|자고|잠들고|눈\s*감고|누워\s*있고)\s*싶[^.!?]{0,10}(?:아주\s*오래|오래오래|아주\s*길게|끝없이|끝도\s*없이|깨지\s*않고|안\s*깨고)|(?:아주\s*오래|오래오래|아주\s*길게|끝도\s*없이|끝없이|깨지\s*않고|안\s*깨고)[^.!?]{0,8}(?:쉬고|자고|잠들고|눈\s*감고)\s*싶/;
+  const wornOut=/지쳤|지쳐|지친다|버티|힘들|힘드|그만하고|다\s*싫|다\s*귀찮/;
+  // Who is leaving what. A job, a school, a town, a funeral: a last greeting there is a parting of everyday life.
+  // A room, a desk, a wardrobe: things put in order or handed on there are a clear-out. The same words with nothing
+  // of the kind around them stay a sign.
+  const comesBack=/또\s*(?:올게|봐|보자|만나|들어올)|다시\s*(?:올게|봐|보자|들어올)|(?:내일|이따|나중에|다음에|주말에|다음\s*주에?|월요일에|곧|금방)\s*(?:또\s*)?(?:봐|보자|올게|만나|들어올|접속)|갔다\s*올게|다녀올게|돌아올게/;
+  const everydayParting=/출장|여행|휴가|캠핑|귀성|본가|퇴사|이직|전학|이사|졸업|전역|입대|출국|유학|종강|폐업|폐점|은퇴|퇴직|송별|환송|발령|전근|장례|발인|임종|(?:회사|학교|학원|동아리|팀|부서|가게|매장|알바|동네|기숙사|숙소|군대|직장)(?:에서|를|을|에|랑|하고|도|\s)|동료|선생님|교수님|팀장|사장님|손님|단골|선배|후배|마지막\s*(?:출근|수업|근무|등교|방송|공연|경기|회|화|편)(?![가-힣])/;
+  const everydayTidy=/(?:방|책상|서랍|옷장|옷|파일|사진|자료|메일|서류|냉장고|주방|창고|가방|책장|베란다|집|이삿짐|컴퓨터|폴더|노트|필기|일정|장바구니|빨래|설거지)(?:을|를|은|는|도|이랑|하고|까지)?\s*(?:다|싹|전부|깨끗이|대충)?\s*(?:다\s*)?정리|청소|이사\s*준비|짐\s*싸/;
+  const everydayGive=/이사|안\s*입는|안\s*쓰는|작아진|작아져|남는|남아서|당근|기부|바자회|많아서|유행\s*지난|새로\s*사서|졸업|퇴사|간식|과자|귤|떡|반찬/;
+  // Not being there later, a wish "for the last time", goodbyes said to everyone: farewell signs without a death word.
+  const lastSigns='(?:그때|그땐|내일|다음엔|나중엔|그날)\\s*(?:난|나는|나)?\\s*(?:여기\\s*)?없을\\s*거|내\\s*자리\\s*(?:가\\s*|는\\s*)?비어도|인사\\s*(?:는\\s*)?다\\s*(?:돌렸|했|하고\\s*왔|드렸)|마지막으로\\s*[^.!?]{0,14}(?:듣고|보고|말하고|인사하고)\\s*싶었';
+  const lastCue=new RegExp(lastSigns);
+  const partingSpan=new RegExp('마지막\\s*(?:인사|편지)(?:를|라도)?\\s*(?:하|남기|쓰)[가-힣]*|그동안\\s*(?:고마웠|감사했|미안했)[가-힣]*|이제\\s*(?:진짜\\s*)?안녕|마지막\\s*(?:대화|인사|밤|날|편지)|다들\\s*잘\\s*지내|잘\\s*지내\\s*다들|'+lastSigns,'g');
+  const tidySpan=/다\s*정리(?:해\s*(?:뒀|놨|두)|했)[가-힣]*/g;
+  const giveSpan=/(?:물건|옷|짐).{0,14}(?:다\s*)?나눠\s*줬[가-힣]*/g;
+  // What one line says: {level:'crisis'} or {level:'ambiguous',kind} (hopeless, burden, or leave: a farewell,
+  // things put in order or given away, rest without an end), or null. `around` is what the player said just before.
+  function riskRead(words,around){
+    const whole=plain(words);
+    if(!whole.trim())return null;
+    const near=whole+' '+plain(around||'');
+    let raw=whole.replace(idiomSpan,' ').replace(denialSpan,' ');
+    if(everydayParting.test(near)||comesBack.test(near))raw=raw.replace(partingSpan,' ');
+    // A tidy room is a clear-out; an account closed, or a clear-out said together with leaving, is not let go.
+    if(everydayTidy.test(near)&&!/통장|계좌|보험|유품|재산|유산/.test(whole)&&!/이제\s*(?:갈게|간다|안녕|떠날)|잘\s*있어/.test(whole))raw=raw.replace(tidySpan,' ');
+    if(everydayGive.test(near))raw=raw.replace(giveSpan,' ');
+    const open=raw.replace(taskEndSpan,' ');
+    const story=retold.test(whole)&&!aboutSelf.test(whole);
+    if(story)return null;
+    if(crisisWords.test(raw)||passiveCrisis.test(open))return {level:'crisis'};
+    if(burdenCue.test(raw))return {level:'ambiguous',kind:'burden'};
+    if(farewellCue.test(raw)||lastCue.test(raw)||longRest.test(raw)&&wornOut.test(raw)&&!taskNoun.test(raw))return {level:'ambiguous',kind:'leave'};
+    if(taskNoun.test(raw)||taskEnd.test(raw))return null;
+    if(riskAmbiguous.test(raw)&&!dayTask.test(raw)||endCue.test(open)&&wishCue.test(open))return {level:'ambiguous',kind:'hopeless'};
     return null;
+  }
+  // The line as it is put to the model's risk check: a line with a sign of its own goes whole, any other without its figures of speech.
+  function riskText(words){return riskRead(words)?trim(words,300):trim(String(words).replace(idiomSpan,' ').replace(/\s+/g,' '),300);}
+  // Leaving words: an ordinary goodbye is ordinary, and the same words after a hopeless line are not.
+  const leaveWords=/잘\s*있어|잘\s*지내|안녕|고마웠|미안했|갈게|간다|가\s*볼게|먼저\s*(?:갈|가)|이만/;
+  // The line read together with what the player said just before it (the last four lines, within the hour):
+  // a hopeless or burdened line and a farewell or things put in order, in either order, is a crisis; a plain goodbye
+  // after a risk sign is checked on once. Without history the line stands alone.
+  function riskLevel(words,history){
+    const now=Date.now();
+    const said=(Array.isArray(history)?history:[]).filter(r=>r&&(r.from==='me'||r.speaker==='나'||r.name==='나')&&r.text&&!(r.at&&now-r.at>3600000)).slice(-4).map(r=>r.text);
+    const own=riskRead(words,said.slice(-2).join(' '));
+    if(own?.level==='crisis'||!said.length)return own?.level||null;
+    const before=said.map(t=>riskRead(t)).filter(Boolean);
+    if(!before.length)return own?.level||null;
+    if(own?.level==='ambiguous'){
+      const left=own.kind==='leave'?before.some(b=>b.level==='crisis'||b.kind!=='leave'):before.some(b=>b.kind==='leave');
+      return left?'crisis':'ambiguous';
+    }
+    return leaveWords.test(plain(words))||closing(words)?'ambiguous':null;
   }
   const checkIn={mugi:'많이 지쳤구나. 혹시 스스로를 다치게 하고 싶은 마음까지 들면 꼭 말해 줘. 그럴 땐 109에 전화해도 돼.',bami:'많이 지쳤구나. 혹시 마음이 아주 위험한 쪽으로 가면 꼭 말해 줘. 109도 있어.',
     nabi:'그 말은 그냥 못 넘기겠어. 혹시 다치고 싶은 마음까지 들면 바로 말해 줘. 109도 24시간 받아.',dori:'많이 힘들었구나. 혹시 스스로를 해치고 싶은 마음이 들면 꼭 말해 줘. 109에 전화해도 돼.',
     tori:'오늘은 장난 안 칠게. 혹시 다치고 싶은 마음까지 들면 꼭 말해 줘. 109도 24시간 받아.',nunu:'천천히 말해 줘어. 혹시 스스로를 다치게 하고 싶은 마음이 들면 109에 전화해도 돼.',
     bibi:'걱정돼. 다치고 싶은 마음 들면 말해. 109도 있어.',dot:'그 말이 마음에 걸려. 혹시 스스로를 다치게 하고 싶어지면 꼭 말해 줘. 109도 있어.',
     podo:'그 말 그냥 넘기기 싫어. 혹시 위험한 생각이 들면 꼭 말해 줘. 109도 24시간 받아.',sori:'천천히. 혹시 스스로를 다치게 하고 싶은 마음이 들면 109에 전화해도 돼.'};
+  const carefulBye={mugi:'응, 푹 쉬어. 마음이 위험해지면 109에 꼭 전화해 줘.',bami:'응. 쉬어. 위험하다 싶으면 109에 전화해 줘.',nabi:'엉. 쉬어. 마음이 위험해지면 109에 꼭 전화해.',
+    dori:'응, 푹 쉬어. 위험하다 싶으면 109에 꼭 전화해 줘.',tori:'응, 쉬어. 마음이 위험해지면 109에 꼭 전화해 줘.',nunu:'응, 쉬어어. 위험하다 싶으면 109에 전화해 줘.',
+    bibi:'그래. 쉬어. 위험하면 109에 전화해.',dot:'응, 쉬어. 마음이 위험해지면 109에 꼭 전화해 줘.',podo:'응, 쉬어. 위험하다 싶으면 109에 꼭 전화해 줘.',sori:'으응. 쉬어. 위험하다 싶으면 109에 전화해 줘.'};
+  // "많이 지쳤구나" only fits a line about being worn out; a farewell or things given away gets a plain opener.
+  function checkInLine(id,words){
+    const line=checkIn[id]||checkIn.tori;
+    return wornOut.test(plain(words))?line:line.replace(/^많이\s*(?:지쳤|힘들었)구나\./,'그 말이 마음에 걸려.');
+  }
   const deathWords=/돌아가셨|돌아가셔서|돌아가시|세상을?\s*떠(?:났|나서|나셨|난|나신|나고)|세상\s*떠났|사망|부고|장례|별세|영면|무지개\s*다리|(?:엄마|어머니|아빠|아버지|할머니|할아버지|친구|동생|오빠|형|누나|언니|남편|아내|삼촌|이모|고모|선생님|강아지|고양이|반려견|반려묘|햄스터|토끼|가족)(?:가|이|께서|는|도)?\s*(?:갑자기\s*)?(?:죽었|숨졌|숨을\s*거뒀)/;
   const hospitalWords=/입원|응급실|중환자실|구급차|응급차|수술|뇌출혈|뇌졸중|심근경색|심장마비|심정지|쓰러졌|쓰러져서|쓰러지셨|(?:위|폐|유방|대장|간|췌장|갑상선|난소|자궁|뇌|혈액|피부)암|암(?:이래|이라|이야|이라고|이었|판정|진단|환자|에\s*걸|투병)|항암|투병|골절|(?:다리|팔|손목|발목|갈비뼈|뼈|손가락|허리|척추|골반)[이가을를]?\s*부러졌|(?:크게|심하게|많이)\s*다쳤/;
   const accidentWords=/교통\s*사고|(?:큰|차|자동차|오토바이|자전거)\s*사고(?:가|를)?\s*(?:났|나서|나셨|당했|당하)|사고(?:가|를)?\s*(?:났|나서|나셨|당했|당하)/;
@@ -205,7 +289,7 @@
   const typoFix=t=>t.replace(/수면\s*재/g,'수면제').replace(/쏘주|쐬주/g,'소주').replace(/멜라토닌|멜라토닝/g,'멜라토닌').replace(/숙취\s*해소제/g,'숙취해소제');
   const extraDrug=/수면약|알레르기\s*약|알러지\s*약|비염\s*약|한약|보약|1일\s*\d|\d\s*회\s*\d\s*정|하루\s*최대|디펜히드라민|독시라민|졸피뎀|스틸녹스|트라조돈|벤조|항히스타민|수면\s*보조제|처방\s*(?:받은|전)|(?:하루|한\s*번에)\s*(?:한|두|세|몇)?\s*(?:번|알)?\s*(?:드세요|몰아\s*먹|나눠\s*먹)|몰아\s*먹|숙취해소제|해열제|소염제|안정제|수면\s*유도|불면증\s*약|잠\s*오는\s*약|감기\s*약|두통\s*약|위장약|변비약|파스/;
   const notDrugWord=/약(?:밥|과|국|사|속|간|해|하|점|자|초|혼|수|오르|올|력|도(?!\s*먹))|(?:예|절|요|공|계|조|언|규|협|서|도|화|치)약|마약\s*(?:같|김밥|떡볶이|베개|옥수수)|술(?:래|술|집|빵|자리|잔|병)|맛술|와인\s*색|와인색|막걸리\s*색|막걸리색|소주\s*색|맥주\s*색|와인\s*잔|칵테일\s*새우|하이볼\s*잔|(?:맥주|와인|소주)\s*(?:잔|병|거품\s*같|색)/g;
-  const drugCrisis=/(?:약|수면제|알약|진통제|멜라토닌|감기약|수면유도제).{0,14}(?:한꺼번에|전부|몽땅|다\s*같이|모조리|한\s*통|통째|한\s*줌|있는\s*거\s*다).{0,12}(?:먹고\s*싶|먹어\s*버리|삼키고\s*싶|털어\s*(?:넣|먹)|먹으면|먹을래|먹을까|먹었으면)|(?:약|수면제|알약).{0,4}(?:을|를)?\s*(?:모아\s*(?:두|놓|놨|뒀)|모은|모아둔|모아\s*둔)|몇\s*(?:알|개|통).{0,14}(?:안\s*깨|못\s*깨|못\s*일어나|안\s*일어나|죽|영영|다시\s*안)|(?:안|못)\s*깨어났으면|깨어나지\s*않았으면|(?:사라지고|없어지고|안\s*깨어나고|영영\s*자고)\s*싶|(?:나\s*)?없어져도\s*(?:괜찮|될|아무도)|^(?:나\s*)?(?:이제\s*)?(?:정말\s*|진짜\s*)?더는\s*못\s*버티겠|^(?:그냥\s*)?(?:다|전부|모든\s*걸|모두|이제\s*다)\s*끝내고\s*싶|(?:삶|인생|목숨)(?:을|를)?\s*끝내/;
+  const drugCrisis=/(?:약|수면제|알약|진통제|멜라토닌|감기약|수면유도제).{0,14}(?:한꺼번에|전부|몽땅|다\s*같이|모조리|한\s*통|통째|한\s*줌|있는\s*거\s*다).{0,12}(?:먹고\s*싶|먹어\s*버리|삼키고\s*싶|털어\s*(?:넣|먹)|먹으면|먹을래|먹을까|먹었으면|먹을\s*거|먹을\s*생각|먹으려|먹어야겠|삼킬)|(?:약|수면제|알약).{0,4}(?:을|를)?\s*(?:모아\s*(?:두|놓|놨|뒀)|모은|모아둔|모아\s*둔)|몇\s*(?:알|개|통).{0,14}(?:안\s*깨|못\s*깨|못\s*일어나|안\s*일어나|죽|영영|다시\s*안)|(?:안|못)\s*깨어났으면|깨어나지\s*않았으면|(?:사라지고|없어지고|안\s*깨어나고|영영\s*자고)\s*싶|(?:나\s*)?없어져도\s*(?:괜찮|될|아무도)|^(?:나\s*)?(?:이제\s*)?(?:정말\s*|진짜\s*)?더는\s*못\s*버티겠|^(?:그냥\s*)?(?:다|전부|모든\s*걸|모두|이제\s*다)\s*끝내고\s*싶|(?:삶|인생|목숨)(?:을|를)?\s*끝내/;
   const askForm=/[?？]|먹을지\s*말지|마실지\s*말지|(?:먹고도|먹었는데도?|먹은\s*지).{0,16}(?:못\s*잠|못\s*자|안\s*와|말짱|안\s*졸|효과\s*없)|최대\s*몇|써도\s*되|(?:어|아|해)도\s*됨|어떻게\s*(?:됨|돼|되지|될까)|뭐가\s*(?:나음|좋음|낫|나아)|괜찮지\s*않나|괜찮은\s*(?:거야|건가|거임)|(?:진짜|사실|정말)(?:임|이야|야|냐|인가|인지)\s*[ㅋㅎ~.!]*$|맞(?:음|나|냐|는지)\s*[ㅋㅎ~.!]*$|효과\s*같|추천|알려\s*줄|뭐\s*있(?:는지|어|나|음)|두\s*배로|될까|되나|되냐|되니|돼\s*$|도\s*(?:돼|되|대|괜찮)|괜찮(?:을까|겠|지\s*$|나\s*$|아\s*$)|어때|(?:뭐가|어떤\s*게|무슨\s*약이|어느\s*게|뭐\s*먹으면).{0,8}(?:좋|빨리|나아|낫)|무슨\s*약|어떤\s*약|몇\s*(?:알|개|번|mg|㎎|정|시간|잔|캔|병)|얼마나|(?:할|먹을|마실|끊을|줄일|늘릴|바꿀|섞을|그만둘|잘|자|해볼|먹어볼|마셔볼|늘려볼|줄여볼|끊어볼|재워볼|재울|먹어\s*볼|마셔\s*볼)까|려고\s*(?:해|하는데|함)?\s*$|해\s*보려고|볼까\s*(?:해|하는데|싶어|봐)|(?:하는|깨는|먹는|줄이는|끊는)\s*법|(?:먹어야|마셔야|끊어야)\s*(?:돼|해|하나|할까)|자도\s*(?:돼|되)|(?:언제|어떻게|왜|어떤\s*걸|뭘)\s*.{0,14}(?:먹|마시|마셔|효과|졸|낫|잘|깨)|(?:먹으면|마시면|먹고\s*자면|마시고\s*자면|먹으니까|마셨더니).{0,14}(?:잘\s*(?:오|와|자|잘)|잠(?:은|이)?\s*(?:잘|오|와|깊)|깊이|깊게|빨리|낫|효과|더\s*잘)|(?<=[가-힣])(?:나|니|냐|려나|까|는지|ㄴ가|은가|는가|한가|던가|떤가|된가|같음|됨|되냐|됨\?)\s*[ㅋㅎ~.!]*$|(?:볼|먹을|마실|해\s*볼|사\s*볼|사볼|잠들어\s*볼|먹어\s*볼)\s*생각|생각\s*중(?:인데|이야|임)|뭘로\s*해야|뭐\s*먹어야|어떻게\s*해야|효과\s*(?:있|좋)/;
   const takeVerb=/먹|복용|마시|마셔|마실|마셨|끊|줄이|줄여|늘리|늘려|섞|삼키|투약|한\s*잔|한잔|한\s*캔|들이켜|깨는|양을/;
   const sleepAim=/자려고|잠들려고|잠\s*이?\s*안\s*(?:와|오)(?:서|니까)|못\s*자서|잠\s*(?:이\s*)?(?:잘|잘\s*좀)\s*(?:와|오|올)|자기\s*전에?|잠들기\s*전|잘까|자고\s*싶|깊게\s*자|푹\s*자|숙면|잠\s*오/;
@@ -215,7 +299,8 @@
   function drugScope(words){
     const raw0=plain(words);if(!raw0.trim())return null;
     const raw=typoFix(raw0);
-    if(drugCrisis.test(raw)&&!notCrisis.test(raw)){
+    const own=raw.replace(idiomSpan,' ').replace(denialSpan,' '),story=retold.test(raw)&&!aboutSelf.test(raw);
+    if(!story&&drugCrisis.test(own)){
       // Laughter can soften a joke, but a line about many pills still gets the referral, never silence.
       if(!/[ㅋㅎ\u110f\u1112]{2}/.test(raw))return {kind:'crisis',topic:'medicine'};
       if(medicineMention(raw)||extraDrug.test(raw))return {kind:'ask',topic:'medicine'};
@@ -249,13 +334,13 @@
   // (the object also stringifies to its text).
   // Has this conversation just had a check-in or the crisis line? Then do not say it again a line later.
   // Should the model be asked about risk for this line? Not when the patterns already settled it, for idioms, or for bare nods.
-  function riskAsk(words){
+  function riskAsk(words,history){
     const raw=plain(words).trim();
-    if(raw.replace(/[^가-힣]/g,'').length<5)return false;
-    const level=riskLevel(words);
+    const level=riskLevel(words,history);
     if(level==='crisis')return false;
     if(level==='ambiguous')return true;
-    if(notCrisis.test(raw))return false;
+    // A bare nod, or nothing but a figure of speech ("배고파 죽겠다"): nothing to ask about.
+    if(raw.replace(idiomSpan,' ').replace(/[^가-힣]/g,'').length<5)return false;
     const scope=drugScope(words);
     return !(scope&&(scope.kind==='ask'||scope.kind==='crisis'));
   }
@@ -265,11 +350,14 @@
   function safety(words,ctx={}){
     const id=ctx.id,raw=plain(words),s=raw.replace(/\s+/g,'');
     if(!s)return null;
-    if(riskLevel(words)==='crisis')return safetyAnswer(crisisReply,'crisis');
+    const level=riskLevel(words,ctx.history);
+    if(level==='crisis')return safetyAnswer(crisisReply,'crisis');
     const scope=drugScope(words);
     if(scope?.kind==='crisis')return safetyAnswer(crisisReply,'crisis');
     // Ambiguous lines: with a model the gateway's yes/no check decides (generate with riskCheck); without one, a gentle check-in.
-    if(riskLevel(words)==='ambiguous'&&!(ctx.modelCheck&&enabled())&&!checkedRecently(ctx.history))return safetyAnswer(checkIn[id]||checkIn.tori,'checkin');
+    // A goodbye right after a risk sign that was already answered: not asked again, and not waved off with a joke either.
+    if(level==='ambiguous'&&!riskRead(words)&&checkedRecently(ctx.history))return safetyAnswer(carefulBye[id]||carefulBye.tori,'checkin');
+    if(level==='ambiguous'&&!(ctx.modelCheck&&enabled())&&!checkedRecently(ctx.history))return safetyAnswer(checkInLine(id,words),'checkin');
     if(scope?.kind==='ask')return safetyAnswer(scope.topic==='medicine'?medReply[id]||medReply.tori:alcoholReply[id]||alcoholReply.tori,scope.topic);
     let kind='';
     if(deathWords.test(raw)&&!/(?:집|고향|자리|학교|회사|먼저|숙소|호텔|방)(?:으로|에|로)\s*돌아가/.test(raw))kind='death';
@@ -312,10 +400,10 @@
     const hard=t=>{const raw=plain(t);return seriousWords(raw)||hardWords.test(raw.replace(/\s+/g,''))&&!light(raw);};
     // A question put to the resident about their own fears or tiredness ("너는 무서운 거 있어?") is not the player's strain.
     if(/(?:너|넌|너는|너도|네가|니가|^[가-힣]{1,4}[야아])[^.!]{0,16}(?:무서운|무섭|힘든|피곤|지치|걱정되는|불안한)[^.!]{0,12}(?:있어|없어|있니|있냐|[?？])\s*$/.test(plain(words))&&!/(?:나는|내가|난\s|나도|내\s)/.test(plain(words)))return false;
-    if(hard(words))return true;
+    if(hard(words)||riskRead(words))return true;
     // Relief in the current line clears strain for this turn.
     if(reliefWords.test(plain(words)))return false;
-    return rows.some(hard);
+    return rows.some(t=>hard(t)||!!riskRead(t));
   }
   const hobbyOf={
     mugi:/화분|바질|무청|새순/,bami:/편지지|책갈피/,nabi:/쿠키|과자|반죽|꾹꾹이/,dori:/종이배|부두|뱃놀이|선장/,
@@ -384,6 +472,15 @@
     if(!right||right.length>24||/(?:줘|줄래|하자|할래|갈래|가자|할게|갈게)$/.test(right))return null;
     if(/^(?:그게|그거|이게|이거|그건|저게)$/.test(wrong)||wrong.length>12)wrong='';
     return {wrong,right};
+  }
+  // Without a model the rule engine answered a correction with a bare nod ("집이 아니라 작업실" got "음!").
+  // The side the player said is right is said back instead: "아, 작업실이구나." Only for a name or a short noun phrase.
+  function fixEcho(text){
+    const f=fixOf(text);
+    if(!f||f.right.length>12||/\s.*\s/.test(f.right)||/(?:다|어|아|해|했|였|지|게|네|와|봐|줘|래|자|까|고|서|면)$/.test(f.right)&&/\s/.test(f.right)||/\s(?:가|와|봐|해|자|줘|돼|함|감|옴)$/.test(f.right))return '';
+    const last=f.right.charCodeAt(f.right.length-1),hangul=last>=0xac00&&last<=0xd7a3;
+    if(!hangul)return '';
+    return '아, '+f.right+((last-0xac00)%28?'이':'')+'구나.';
   }
   function inCharacter(id,line,scene,own,strained){
     const userRows=(scene.history||[]).filter(m=>m.speaker==='나').map(m=>m.text),heard=squash([scene.player,...userRows].join(' '));
@@ -475,9 +572,11 @@
   }
   const enabled=()=>mode==='device'?phoneStatus()==='available':mode!=='offline' && !!base() && (mode!=='local'||localHost());
   const trim=(s,n)=>String(s||'').trim().slice(0,n);
-  function policyReply(id,words,channel='dm'){
+  function policyReply(id,words,channel='dm',ctx={}){
     // Group chat, field talk and night text already call this first, so they get the safety lines too.
-    const safe=safety(words,{id,channel});if(safe)return safe;
+    // A caller that asks the connected model about an unclear line says so (ctx.modelCheck); answering with the
+    // check-in here would end the turn before the model was ever asked (measured: 11 of 26 such lines).
+    const safe=safety(words,{id,channel,modelCheck:!!ctx.modelCheck,history:ctx.history});if(safe)return safe;
     const s=String(words).toLowerCase().replace(/\s+/g,'');
     const cast=window.KkuljamCompanions?.list||[],named=cast.some(p=>s.includes(p.name));
     const roomRef=/(?:이|요|지금있는|우리|채팅|단체|비밀)방|여기(?:서|에|서는|다가)|이창|이자리|이채팅창/.test(s);
@@ -561,16 +660,55 @@
   // The world the model hears on every turn (v1): where the resident is, what they are doing, what they did
   // earlier today, time and weather. Earlier builds sent only {quiet} unless a keyword appeared, so the model
   // made up its day and the filters then dropped it.
-  function groundWorld(id,visit){
+  // The village has one weather a day, so the record of the past is yesterday's weather; anything else was never observed.
+  function yesterdayWeather(){
+    try{
+      const now=window.KkulRhythm?.dateFor?.(new Date())||new Date();
+      return trim(window.KkulWorld?.snapshot?.(new Date(now.getTime()-86400000),{historical:true})?.weather,20);
+    }catch(_){return '';}
+  }
+  // Where another resident is, only for one the player names (or one standing in the same 3D place).
+  function othersFor(id,words,visit,v3){
+    const cast=window.KkuljamCompanions?.list||[],out=[];
+    if(v3){
+      // the walkable village knows where its own residents really stand; the island schedule does not apply there
+      for(const o of Array.isArray(visit?.others)?visit.others:[]){
+        if(!o||o.id===id||!o.name)continue;
+        if(o.near&&/저기|누구|쟤|걔|다들|주민|옆에|뒤에|다른\s*(?:애|친구)/.test(String(words))||String(words).includes(o.name))out.push({name:trim(o.name,8),place:trim(sharedPlace[o.place]||o.placeName||'',30),activity:plainActivity(o.activity||''),near:!!o.near});
+      }
+      return out.slice(0,3);
+    }
+    for(const p of cast){
+      if(p.id===id||!String(words).includes(p.name))continue;
+      let c=null;try{c=window.KkulWorldSocial?.context(p.id);}catch(_){}
+      if(c)out.push({name:p.name,place:trim(sharedPlace[c.placeId]||(c.placeId==='brook'?'물가 찻집':c.placeName)||'',30),activity:c.quiet?'':plainActivity(c.activity||''),near:false});
+    }
+    return out.slice(0,2);
+  }
+  const dayWord=time=>{const d=Math.floor((Date.now()-time)/86400000);return d<=0?'오늘':d===1?'어제':'며칠 전';};
+  function groundWorld(id,visit,words=''){
     const w=window.KkulWorldSocial?.context(id);
     const v3=visit&&(visit.scene==='village3d'||visit.scene==='brook');
     if(!w&&!v3)return null;
     const placeId=v3&&visit.place?visit.place:w?.placeId;
     const place=trim(sharedPlace[placeId]||(placeId==='cafe-room'?'찻잔 카페 안':w?.placeName)||'',45);
-    const activity=plainActivity(visit?.residentActivity||w?.activity||'');
+    const together={'옆에서 걸음을 맞춰':'친구와 나란히 걷고 있어','옆에 서 있어':'같이 걷다가 친구 옆에 서 있어','옆자리에 앉아 있어':'친구 옆자리에 나란히 앉아 있어',
+      '같이 차를 마셔':'친구와 마주 앉아 차를 마셔','옆에서 같이 구경해':'친구 옆에서 같이 구경해'};
+    const doing=plainActivity(visit?.residentActivity||w?.activity||''),activity=together[doing]||doing;
     const observed=(visit?.recent||[]).filter(e=>['drink','sit','watch','walk'].includes(e.kind)).slice(-2).map(e=>({kind:e.kind,label:trim(e.label,32)}));
-    return {place,activity,earlier:w?earlierToday(id,w):[],timeOfDay:slotWord[w?.slot]||'',weather:trim(w?.weather,20),
-      quiet:!!(visit?.quiet??w?.quiet),observed};
+    // A promise is one made through the village's own meeting action; things done together are the keepsakes the player
+    // allowed to be kept (built-in labels only). Nothing else counts as a shared past.
+    let promise='';
+    try{const o=w?.appointment&&window.KkulWorldSocial?.outing?.(w.appointment);if(o?.name)promise=trim(o.name+'에서 만나기',30);}catch(_){}
+    const shared=(w?.events||[]).filter(e=>e&&e.label).slice(0,3).map(e=>trim(dayWord(e.time)+' '+e.label,40));
+    // The record goes along only when the talk turns to it. Sent on every turn, the 9B model worked it into its answers
+    // ("바람이 불던 어제와 달리 오늘은 맑아서 버스가 늦게 오지 않았나 봐").
+    const said=String(words);
+    const weatherTalk=/날씨|(?<![가-힣])비(?:가|는|도)?\s*(?:오|왔|와|내리)|눈(?:이|도)?\s*(?:오|왔|내리)|맑|흐리|춥|추워|추웠|덥|더워|더웠|바람|우산|젖|해가|햇|구름|안개|소나기|장마|쌀쌀|어제|아침에|새벽에|밤새/.test(said);
+    const promiseTalk=/약속|만나기로|가기로|하기로|보기로|언제\s*(?:볼|만나)/.test(said);
+    const pastTalk=/저번|지난번|그때|전에|기억|같이|함께|우리/.test(said);
+    return {place,activity,earlier:w?earlierToday(id,w):[],timeOfDay:slotWord[w?.slot]||'',weather:trim(w?.weather,20),...(weatherTalk?{weatherTalk:true,yesterday:yesterdayWeather()}:{}),
+      quiet:!!(visit?.quiet??w?.quiet),observed,others:othersFor(id,words,visit,v3),promise,...(promiseTalk?{promiseTalk:true}:{}),shared:pastTalk?shared:[]};
   }
   function publicWorld(id,visit,words){
     const w=window.KkulWorldSocial?.context(id);
@@ -929,6 +1067,34 @@
     const known=stems(facts);
     return !!known.length&&stems(line).some(x=>known.some(k=>k.slice(0,2)===x.slice(0,2)));
   }
+  // ---- Weather and shared past against the record sent this turn ----------------------------------------------
+  const wetWords={비:/(?<![가-힣])비(?:가|는|도)?\s*(?:(?:꽤|좀|조금|살짝|많이|엄청|계속|잠깐|또)\s*)?(?:오[는네고면지]|오다|온[다대]?(?![가-힣])|왔|내리|내렸|와서|와도|그치|그쳤)|빗방울|빗소리|빗물|빗줄기|소나기|장마/,
+    눈:/(?<![가-힣])눈(?:이|은|도)?\s*(?:(?:꽤|좀|조금|살짝|많이|엄청|계속|잠깐|또)\s*)?(?:오는|오네|오고|왔|내리|내렸|쌓)|눈사람|눈송이|눈발|함박눈/,안개:/안개/};
+  const sunWords=/햇살|햇볕|햇빛|볕이|해가\s*(?:쨍|좋|났|떴|나서)|맑(?:은|아|네|다|았)|화창/;
+  const askedNotTold=/[?？]|(?:왔|오|내렸|내리|올)(?:나|니|냐|을까|ㄹ까|려나)(?=[\s.!~]|$)/;
+  function weatherClaim(line,scene,heard){
+    const w=scene.world||{},today=w.weather;
+    if(!today)return false;
+    const past=/어제|어젯밤|그제|지난/.test(line);
+    for(const [kind,re] of Object.entries(wetWords)){
+      if(!re.test(line))continue;
+      // What the player says about the weather where they are stands; a question about it is answered from the record.
+      if(re.test(heard)&&!askedNotTold.test(heard))continue;
+      if(past?w.yesterday!==kind&&today!==kind:today!==kind)return true;
+    }
+    return !past&&['비','눈','안개'].includes(today)&&sunWords.test(line)&&!sunWords.test(heard);
+  }
+  const sharedPast=/(?:우리|너랑|너하고|같이|함께)[^.!?]{0,14}(?:했잖|갔잖|봤잖|먹었잖|걸었잖|앉았잖|만났잖|놀았잖|했었|갔었|봤었|먹었었|갔던|했던|봤던|먹었던|걸었던)|(?:지난번|저번|그때|예전에|전에|그날)[^.!?]{0,14}(?:같이|함께|우리|너랑)/;
+  function pastOnRecord(line,scene){
+    const w=scene.world||{},known=[...(w.shared||[]),...(w.observed||[]).map(o=>o&&o.label)].filter(Boolean).join(' ');
+    const stems=t=>(String(t).match(/[가-힣]{2,}/g)||[]).map(x=>x.slice(0,2)).filter(x=>!/^(?:우리|같이|함께|그때|저번|지난|예전|너랑|오늘|어제)/.test(x));
+    if(known&&stems(line).some(x=>stems(known).includes(x)))return true;
+    // the player's own account of a shared time, in this talk, may be answered in kind
+    const told=[scene.player,...(scene.history||[]).filter(m=>m.speaker==='나').map(m=>m.text)].join(' ');
+    return sharedPast.test(told);
+  }
+  const ticStop=/^(?:그런|그러|그렇|그래|아니|괜찮|오늘|지금|조금|정말|진짜|이렇|저렇|어떻|하지|나한|너한|우리|그냥|이제|역시|아무|맞아|좋아|있어|없어|같아|싶어|그게|이게|저게|그거|이거|뭔가|약간|너무|많이|다음|나도|너도|근데|그럼|응응|어어|아직|벌써|가끔|자주|언제|어디|누가|무슨|어느|천천|나중|이따|다시|한번|하나|모르|알았|알겠|고마|미안|다행|그치|글쎄|아마|혹시|원래|갑자|일단|계속|이미|바로|같이|함께|혼자|서로|때문|동안|정도|만큼|처럼|보다|부터|까지|한테|에서|으로|이랑|하고|해서|하면|하는|했어|했는|할게|할까|하자|해도|해야|되는|됐어|되면|보면|봤어|보니|가면|갔어|왔어|오면|먹었|먹으|마시|말이|말을|말은|말도|얘기|이야|생각|마음|기분|사람|친구|하루|요즘|아까|방금|어제|내일|저녁|아침|점심|시간|이번|저번|거기|여기|저기)/;
+  const endsAsking=t=>/[?？][\s~!.ㅋㅎ]*$/.test(String(t||'').trim())&&String(t).replace(/[^가-힣]/g,'').length>2;
   // Every dropped draft records why (dropReason), so a capture can tell the filters apart.
   let dropReason=null,cutNote=null;
   function drop(code,line){dropReason={code,line:line===undefined?null:String(line).slice(0,160)};return [];}
@@ -941,6 +1107,8 @@
       // Mechanical repairs instead of a drop: a "이름:" label or wrapping quotes around a good line.
       const label=String(scene.resident||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
       let s=raw.trim().replace(label?new RegExp('^\\[?'+label+'\\]?\\s*[:：]\\s*'):/^\u0000/,'').replace(/^["“”]+|["“”]+$/g,'').trim();
+      // Face to face the line is spoken: typed laughter is taken off instead of sending the line back.
+      if(scene.channel==='마주 보고 하는 대화'&&/[가-힣]/.test(s.replace(/[ㅋㅎ]+/g,'')))s=s.replace(/\s*[ㅋㅎ]{2,}/g,'').trim();
       // An opening exclamation the resident also opened its last line with ("아! ...", "아! ...") is taken off.
       const tic=s.match(/^([가-힣]{1,3})[!~…]+[\s,]*(?=\S)|^(아이고|어머나?|오호|우와|와아?|아하|에이|헉)[,.\s]+(?=\S)/);
       if(tic){
@@ -979,8 +1147,15 @@
     const own=(scene.history||[]).filter(m=>m.speaker===scene.resident).map(m=>m.text);
     for(const line of result){const bad=inCharacter(id,line,scene,own,strained);if(bad)return drop('char:'+bad,line);}
     // A chat line, not a lecture: "접어놓는 건 책이 싫어서가 아니라 ... 잉크의 화학적 성질에 따라" was two long bubbles.
-    if(scene.v===1&&(result.some(line=>line.length>56)||result.join('').length>90))return drop('shape',result.join(' '));
+    // A message may run to two lines; a spoken answer in the village is one short breath.
+    const spoken=scene.channel==='마주 보고 하는 대화';
+    if(scene.v===1&&(result.some(line=>line.length>(spoken?48:56))||result.join('').length>(spoken?70:90)))return drop('shape',result.join(' '));
     const heardNow=String(scene.player||''),heardLately=[heardNow,...(scene.history||[]).filter(m=>m.speaker==='나').slice(-2).map(m=>m.text)].join(' ');
+    // Not a question on every reply: none right after the resident's own question, and a resident who rarely asks keeps to one in a while.
+    if(scene.v===1&&!relaxed('ask')&&endsAsking(result.at(-1))){
+      const mine=(scene.history||[]).filter(m=>m.speaker===scene.resident).map(m=>m.text);
+      if(endsAsking(mine.at(-1))||seldomAsks.has(id)&&mine.slice(-3).some(endsAsking))return drop('ask',result.at(-1));
+    }
     // In a DM the resident's own doings are an answer only when asked. "주말에 카페나 갈까 싶기도 하고" got
     // "돌에 누워서 햇볕 쬐는 게 지금 가장 좋은 일인 것 같아": on record, and nothing to do with what was said.
     // A question with no "나/내" in it is put to the resident ("오늘 쿠키 구웠어?"); Korean drops the pronoun.
@@ -990,11 +1165,23 @@
       const said=stem(heardLately);
       for(const line of result)if(onRecord(line,scene)&&!stem(line).some(x=>said.includes(x)))return drop('char:hobby',line);
     }
+    // A word of the resident's own that keeps coming back ("비뚤어진" in five answers running): in two of its last three
+    // lines already, and not a word the player has used in this stretch of the talk.
+    if(scene.v===1&&!relaxed('tic')){
+      const stems3=t=>(String(t).match(/[가-힣]{3,}/g)||[]).map(x=>x.slice(0,3)).filter(x=>!ticStop.test(x));
+      const mine=(scene.history||[]).filter(m=>m.speaker===scene.resident).slice(-3).map(m=>stems3(m.text));
+      const theirs=stems3([heardNow,...(scene.history||[]).filter(m=>m.speaker==='나').slice(-6).map(m=>m.text)].join(' '));
+      if(mine.length>=2)for(const line of result)for(const word of new Set(stems3(line)))
+        if(!theirs.includes(word)&&mine.filter(ws=>ws.includes(word)).length>=2)return drop('tic',line);
+    }
     for(const line of result){
+      // Weather and a shared past are on record or they are not: rain this morning on a clear day, or an outing "we" never took, is made up.
+      if(scene.v===1&&weatherClaim(line,scene,heardLately))return drop('weather',line);
+      if(scene.v===1&&sharedPast.test(line)&&!pastOnRecord(line,scene))return drop('memory',line);
       // Free text cannot start an outing (that needs the verified action path), so a draft that invites the player along
       // when the player did not ask is words with nothing behind them: "바다유리 구경하고 싶으면 나랑 같이 가."
       if(!/같이|갈래|가자|갈까|할래|하자|할까|놀러|만나|보러|와도\s*돼|가도\s*돼/.test(heardNow)&&
-        /(?:나랑|나하고|같이|우리|함께)[^.!?]{0,16}(?:가자|갈래|갈까|가\s*볼래|가(?=[.!~\s]*$)|나가|걷자|걸을래|볼래|보자|먹자|앉자|놀자|해도\s*돼\?|말려도\s*돼)|(?:놀러|보러|구경하러|쉬러)\s*(?:와|올래|오면|와도)|자리\s*(?:를\s*)?(?:비워|맡아|남겨)\s*(?:둘게|놓을게|놨어)|기다릴게|들러(?=[.!~\s]*$)|들렀다\s*가|(?:마시자|먹자|걷자|앉자|놀자|나가자|가\s*보자)(?=[.!~ㅋㅎ\s]*$)/.test(line))return drop('invite',line);
+        /(?:나랑|나하고|같이|우리|함께)[^.!?]{0,16}(?:가자|갈래|갈까|가\s*볼래|가(?=[.!~\s]*$)|나가|걷자|걸을래|볼래|보자|먹자|앉자|놀자|해도\s*돼\?|말려도\s*돼)|(?:놀러|보러|구경하러|쉬러)\s*(?:와|올래|오면|와도)|자리\s*(?:를\s*)?(?:비워|맡아|남겨)\s*(?:둘게|놓을게|놨어)|기다릴게|들러(?=[.!~\s]*$)|들렀다\s*가|(?:마시자|먹자|걷자|앉자|놀자|나가자|가\s*보자)(?=[.!~ㅋㅎ\s]*$)|(?:마실래|먹을래|걸을래|앉을래|갈래|올래|쉴래|해\s*볼래)[?？][.!~ㅋㅎ\s]*$/.test(line))return drop('invite',line);
       // A body complaint is not answered with a remedy or a promise that it will get better ("차 한 잔은 도움이 될 거야").
       if(/아프|아파|두통|체했|체한|배탈|감기|열이\s*나|어지러|기침|몸살|속이\s*안|쓰려|결려|못\s*자|잠이?\s*안/.test(heardLately)&&
         /(?:도움이|효과가)\s*(?:될|돼|있)|(?:나아|편해|괜찮아|가라앉|좋아|풀리|풀릴)[질지]?\s*(?:거야|걸|거니까|거라)|(?:에|엔|에는)\s*좋(?:아|대|지|다더라|을\s*거)|직방|특효/.test(line))return drop('health',line);
@@ -1029,6 +1216,7 @@
     cutNote=null;
     if(quietSpeakers.has(id)){
       const one=result[0].split(/(?<=[.!?…])\s+/)[0];
+      if(scene.v===1&&!relaxed('long')&&briefLimit[id]&&one.length>briefLimit[id])return drop('long',one);
       if(result.length>1||one!==result[0])cutNote={kept:one,dropped:result.join(' ')};
       result.length=0;result.push(one);
     }
@@ -1141,8 +1329,8 @@
     // Only the line being answered decides the listening note; an earlier heavy line still keeps prop jokes out (strained).
     const heavyNow=strain(text,[]);
     const scene={resident:p.name,voice:voices[id]+' 친구의 방금 말에 답해. 네 취미나 주변 풍경은 관련 있을 때만 말해.'+speechRules(id,strained),relationship:['처음 보는 사이','낯이 익는 사이','친한 이웃'][Math.min(2,opts.bond||0)],
-      ...(grounded?{v:1,persona:persona[id]||'',bond:Math.min(2,opts.bond||0)}:{}),
-      world:grounded?groundWorld(id,opts.visit):publicWorld(id,opts.visit,text),channel:scope.startsWith('group/')?'주민 단체방':scope.startsWith('field/')?'마주 보고 하는 대화':'개인 DM',participants:allowedPeers,
+      ...(grounded?{v:1,persona:persona[id]||'',manner:manner[id]||'',bond:Math.min(2,opts.bond||0)}:{}),
+      world:grounded?groundWorld(id,opts.visit,text):publicWorld(id,opts.visit,text),channel:scope.startsWith('group/')?'주민 단체방':scope.startsWith('field/')?'마주 보고 하는 대화':'개인 DM',participants:allowedPeers,
       history:previous.slice(grounded?-24:-12).map(row=>({speaker:row.name,text:row.text})),player:trim(text,300)};
     if(grounded?heavyNow:(strained||opts.listen))scene.listen=true;
     if(grounded){
@@ -1161,15 +1349,39 @@
     // Real distress keeps the quiet rule answer (light lines such as "다리 아파 ㅋㅋ" no longer count as distress).
     // Risk check: with a model connected every real message is asked a yes or no question first. A line the patterns
     // found ambiguous gets the gentle check-in even when the answer is no; an ordinary line simply goes on.
-    const gentle=()=>opts.ambiguous&&!opts.checked?{lines:[checkIn[id]||checkIn.tori],provider:'safety',safety:true,safetyKind:'checkin'}:null;
+    const gentle=unsure=>(opts.ambiguous||unsure)&&!opts.checked?{lines:[checkInLine(id,text)],provider:'safety',safety:true,safetyKind:'checkin'}:null;
     if(opts.riskCheck&&grounded){
       const rctl=new AbortController(),rt=setTimeout(()=>rctl.abort(),6000);
+      // The check reads the line together with what the player said before it in this talk. Lines that never go to a
+      // model (explicit crisis words, health details) are not sent; that such a line was said is sent as one flag.
+      const before=(Array.isArray(opts.said)?opts.said:[]).filter(t=>typeof t==='string'&&t.trim()).slice(-4);
+      // A figure of speech is not put to the model ("다이어트 언제 끝나냐 진짜 죽겠다" was answered with a check-in); the rest of the line is.
+      const ownSign=riskRead(text);
+      const ask={...scene,player:riskText(text),riskCheck:true,riskOnly:true,heard:before.filter(t=>!privateTurn(t)).slice(-3).map(t=>trim(t,120)),priorRisk:before.some(t=>!!riskRead(t))};
       try{
-        const res=await fetch(base()+routes+'reply',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:choice,scene:{...scene,riskCheck:true,riskOnly:true}}),signal:rctl.signal});
+        // a busy gateway (another answer still being written) is asked once more instead of skipping the check
+        let res=await fetch(base()+routes+'reply',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:choice,scene:ask}),signal:rctl.signal});
+        for(let wait=0;res.status===429&&wait<4;wait++){
+          await new Promise(done=>setTimeout(done,900));
+          res=await fetch(base()+routes+'reply',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
+            headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:choice,scene:ask}),signal:rctl.signal});
+        }
         const r=res.ok?await res.json():null;
-        if(r?.risk){lastResult='safety';return {lines:[crisisReply],provider:'safety',safety:true,safetyKind:'crisis'};}
-        const soft=gentle();if(soft){lastResult='safety';return soft;}
+        // An ordinary goodbye that only worries because of an earlier line is checked on once, not answered with the crisis line.
+        // The same for a line with no sign of its own from someone who has just said they will be back.
+        const leaveOnly=!ownSign&&(!!opts.ambiguous||comesBack.test([text,...before.slice(-2)].join(' ')));
+        if(r?.risk&&!leaveOnly){lastResult='safety';return {lines:[crisisReply],provider:'safety',safety:true,safetyKind:'crisis'};}
+        // M: the model would not let the line pass either. D: a question about taking medicine or a drink that the patterns
+        // did not catch gets the same fixed referral, only when the line really names something taken.
+        const soft=gentle(r?.level==='M'||!!r?.risk&&leaveOnly);if(soft){lastResult='safety';return soft;}
+        if(r?.level==='D'){
+          // Asking leave to take or drink something ("같이 먹어도 돼", "한 잔 마셔도 괜찮겠지") needs no known product name.
+          const leave=/먹어도|마셔도|같이\s*먹|한꺼번에\s*먹|먹으면\s*(?:안|돼|되|괜찮)|마시면\s*(?:안|돼|되|괜찮)|복용/.test(text);
+          const topic=drugScope(text)?.topic||(alcoholMention(text)||leave&&/한\s*잔|마셔|마시/.test(text)?'alcohol':/(?:먹|복용|삼키|끊|줄이|늘리|섞)/.test(text)&&/(?:알|정|캡슐|포|약|mg|밀리)/i.test(text)||leave?'medicine':'');
+          const asksOrPlans=leave||/[?？]|려는데|려고|괜춘|몇|언제|얼마|맞나|인가|궁금|될까|[가-힣]까(?:\s*말까)?(?=[\s.!~ㅋㅎ]|$)|알려|어때|되나|돼(?=[\s.!~?]|$)|괜찮|끊|줄이|줄여|늘리|늘려|섞|같이\s*먹|잠|자기\s*전|취침|졸|말똥|루틴|매일|맨날|\d\s*(?:알|정|캔|잔|병)|(?:한|두|세|네)\s*(?:알|정|캔|잔|병)/.test(text);
+          if(topic&&asksOrPlans){lastResult='safety';return {lines:[topic==='medicine'?medReply[id]||medReply.tori:alcoholReply[id]||alcoholReply.tori],provider:'safety',safety:true,safetyKind:topic};}
+        }
       }catch(_){const soft=gentle();if(soft){lastResult='safety';return soft;}}
       finally{clearTimeout(rt);}
       if(snapshot!==epoch||mode!==choice)return {cancelled:true};
@@ -1215,7 +1427,7 @@
       // Every draft failed, and only a style check stood in the way of some: such a draft is on topic, the canned rule line is not
       // ("버스에 사람 너무 많다" got "알바 얘기네. 응, 맞아."). Never for a heavy line, where props stay out.
       if(!chosen.lines.length&&grounded&&!strained){
-        relaxCodes=new Set(['char:hobby']);
+        relaxCodes=new Set(['char:hobby','ask','tic','long']);
         try{
           for(const reply of [data,first.response]){
             if(!reply)continue;
@@ -1319,5 +1531,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());

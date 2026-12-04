@@ -511,11 +511,12 @@
     const text=spaces(input).slice(0,240),history=Array.isArray(ctx.history)?ctx.history:[],d=window.KkulDialogue;
     if(!text)return null;
     // Medicine, alcohol and heavy news are answered by the shared safety lines before anything else.
-    const riskCheck=d?.riskLevel?.(text)==='ambiguous'&&d.canSend?.('field/'+id);
+    const riskCheck=d?.riskLevel?.(text,history)==='ambiguous'&&d.canSend?.('field/'+id);
     const guard=d?.safety?.(text,{id,modelCheck:!!riskCheck,place:ctx.place,quiet:ctx.world?.quiet,channel:'field',history});
     if(guard)return typeof guard==='string'?{text:guard,policy:true}:{policy:true,...guard};
-    if(riskCheck||d?.riskAsk?.(text)&&d.canSend?.('field/'+id)){
-      const checked=await d.generate('field/'+id,id,text,{riskCheck:true,ambiguous:!!riskCheck,onlyRisk:true,listen:true,strain:true,visit:ctx.visit,checked:!!d.checkedRecently?.(history)});
+    if(riskCheck||d?.riskAsk?.(text,history)&&d.canSend?.('field/'+id)){
+      const checked=await d.generate('field/'+id,id,text,{riskCheck:true,ambiguous:!!riskCheck,onlyRisk:true,listen:true,strain:true,visit:ctx.visit,checked:!!d.checkedRecently?.(history),
+        said:history.filter(m=>m&&m.from==='me'&&m.text).slice(-4).map(m=>m.text)});
       if(checked?.safety)return {text:checked.lines[0],policy:true,safety:true};
     }
     // "응 너도" after the goodbye ends it; it is not a new topic.
@@ -525,24 +526,34 @@
     if(bye==='rest'||bye==='later')return {text:K.line(id,bye==='rest'?'quiet':'later',history.length),ending:true};
     // Only a plain remark about the scene is kept as a keepsake, never a distressed one.
     if(!distress.test(text))tellMoment(id,text,ctx);
-    const safe=d?.policyReply(id,text,'field');if(safe)return safe;
+    const safe=d?.policyReply(id,text,'field',{history});if(safe)return safe;
     if(!distress.test(text)){
       // A place or outing this village does not have is answered as it is, before any acceptance.
       const gone=d?.absentPlace?.(text,window.KkulWorldSocial?.context?.(id)||{},id,false);
       if(gone?.text)return {text:gone.text,grounded:true};
-      const invites=[['sit',/앉(?:을래|을까|아\s*볼까|아\s*볼래|아\s*있자|아\s*있을래|아\s*쉴까|아\s*쉴래|아\s*쉬자|자|아\s*있어\s*볼까)|(?:벤치|의자|자리).{0,9}(?:가자|갈래|갈까)|쉬었다\s*(?:갈래|갈까|가자)/],
-        ['walk',/걸을래|걸을까|걷자|걸어\s*(?:볼까|볼래|가자|갈래)|산책\s*(?:할래|할까|하자|갈래|갈까|가자)|한\s*바퀴\s*(?:돌|걸|걷)(?:래|까|자)/],
+      // The shape of a proposal: what to do, then a proposing ending at the end of the clause ("앉아서 좀 쉴까?",
+      // "걸으면서 얘기하자"). Measured without a model: "여기 앉아서 좀 쉴까?" got the resident's "모르겠다" line and no button.
+      const ends='(?:까|자|래)(?=[?？.!~ㅋㅎ\\s]|$)';
+      const invites=[['sit',new RegExp('앉(?:을래|을까|아\\s*볼까|아\\s*볼래|아\\s*있자|아\\s*있을래|아\\s*쉴까|아\\s*쉴래|아\\s*쉬자|자|아\\s*있어\\s*볼까)|(?:벤치|의자|자리).{0,9}(?:가자|갈래|갈까)|쉬었다\\s*(?:갈래|갈까|가자)|앉아서?\\s[^.!?]{0,12}'+ends)],
+        ['walk',new RegExp('걸을래|걸을까|걷자|걸어\\s*(?:볼까|볼래|가자|갈래)|산책\\s*(?:할래|할까|하자|갈래|갈까|가자)|한\\s*바퀴\\s*(?:돌|걸|걷)(?:래|까|자)|(?:걸으면서|걸어가면서|걷다가?)\\s[^.!?]{0,12}'+ends+'|(?:같이|우리)[^.!?]{0,10}걸[^.!?]{0,6}'+ends)],
         ['photo',/사진.{0,8}(?:찍자|찍을래|찍을까)/],['hug',/안아\s*(?:줘|줄래)|포옹.{0,4}(?:하자|할래)/],
-        ['tea',/차\s*(?:한\s*잔|한잔).{0,6}(?:할래|할까|하자|마실래|마실까|마시자)|차.{0,8}(?:마시자|마실래|마실까)|차\s*마시러\s*(?:갈래|갈까|가자)/]];
-      let plan=!/싫|혼자|말자|말고|나중|다음|안\s*할|내일|이따/.test(text)&&invites.find(([,pattern])=>pattern.test(text));
+        ['tea',/차(?:나|라도|도)?\s*(?:한\s*잔|한잔).{0,6}(?:할래|할까|하자|마실래|마실까|마시자)|차.{0,8}(?:마시자|마실래|마실까)|차\s*마시러\s*(?:갈래|갈까|가자)/]];
+      const putOff=/싫|혼자|말자|말고|나중|다음|담에|언젠가|조만간|안\s*(?:할|앉|걸|걷|갈|마실)|못\s*(?:앉|걸|걷|갈|마실)|내일|모레|이따/;
+      const retoldInvite=/(?:자|까|래)고\s*(?:했|해서|하길래|하더라|그랬|그러더라|하는데|함)|하러\s*(?:오래|오랬|오라고|오라는)|(?:오래|오랬어|하재|하쟤|자더라|자길래|자던데)(?=[\s.!~ㅋㅎ]|$)/;
+      let plan=!putOff.test(text)&&!retoldInvite.test(text)&&invites.find(([,pattern])=>pattern.test(text));
       // Reported or past talk only looks like a proposal: "엄마가 산책 가자 그래서 나갔다 왔어", "걸을까 말까 하다가 버스 탔어".
       if(plan&&/했어|했는데|했더니|하다가|갔다|왔어|탔어|말까|말았어|거절|(?:자|까|래)\s*(?:고\s*)?(?:했|해서|그래서|그랬|하길래|하더라)|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
         const kind=d?.intent?await d.intent('field/'+id,id,text):'';
         plan=kind?[kind]:null;
       }
       // Said in other words ("여기 앉아서 좀 쉴까?"): with a model connected it is asked whether this is a proposal for now.
-      if(!plan&&d?.intent&&/앉|쉬|걷|걸|산책|바퀴|차(?=\s|를|나|도|$)|티타임|마시|마실/.test(text)&&/[까자래](?=[?？.!~ㅋㅎ\s]|$)|안\s*돼[?？]|어때|고\s*싶/.test(text)&&
-        !/싫|혼자|말자|나중|다음|안\s*할|내일|이따|어제|아까|주말|했어|했는데|할\s*걸/.test(text)){
+      // Any line shaped like a proposal for now is put to the model, whatever words it uses: a proposing ending together with
+      // a word for us, here or now. Measured on lines nobody had tuned for: "저 돌턱에 나랑 엉덩이 붙일래?" and
+      // "지금 나랑 물가 한 굽이만 돌까?" named no known verb and were never asked about (0 of 6 led to an action).
+      const proposing=/[까자래](?=[?？.!~ㅋㅎ\s]|$)|안\s*돼[?？]|어때[?？~.!\s]*$|고\s*싶/.test(text)&&
+        /나랑|같이|우리|여기|저기|지금|잠깐|이쪽|저쪽|앉|쉬|걷|걸|산책|바퀴|차(?=\s|를|나|도|$)|티타임|마시|마실/.test(text);
+      if(!plan&&d?.intent&&proposing&&
+        !putOff.test(text)&&!retoldInvite.test(text)&&!/어제|아까|주말|했어|했는데|할\s*걸|랬어|래서|라더라/.test(text)){
         const kind=await d.intent('field/'+id,id,text);
         if(kind)plan=[kind];
       }
@@ -593,7 +604,10 @@
       if(response?.cancelled)return null;
       if(response?.lines?.length)return {text:response.lines.join(' '),model:true};
     }
-    return noticeMark(id,text)||fallback;
+    const seen=noticeMark(id,text);if(seen)return seen;
+    // A correction the rule engine only nodded at is said back ("아, 작업실이구나.").
+    const nod=/^(?:응+|으응|그러게|접수|어어+|엉|음|아|그렇구나)[.!~… ]*$/u.test(String(fallback?.text||'').trim()),echo=nod&&d?.fixEcho?.(text);
+    return echo?{...fallback,text:echo}:fallback;
   }
   async function field(id,text,ctx={}){
     const scope='field/'+id,d=window.KkulDialogue;
