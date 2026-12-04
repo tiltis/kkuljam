@@ -596,5 +596,43 @@
     ctx.drawImage(clayPrint,col*128,row*128,128,128,x,y,w,h);
     return true;
   }
-  window.KkuljamCompanions = Object.freeze({width:size,height:size,list,draw,drawActor,hasModelPortrait,drawModelPortrait,pixelBrush:brush,softEdge});
+  // Small faces on the page. A 32 pixel face stretched to 36, 38 or 44 pixels gets pixel columns of unequal
+  // width and its two eyes stop matching. Every face canvas is therefore shown at the nearest size where one
+  // drawn pixel covers a whole number of screen pixels: 32 px on an ordinary screen, a little more or less on
+  // screens with another pixel density. data-pixel-fit="off" leaves a canvas alone.
+  function fitFace(c) {
+    if (c.width !== size || c.height !== size || !c.isConnected || c.dataset.pixelFit === 'off') return;
+    const fitted = c.dataset.pixelFit === 'on';
+    // What the stylesheet asks for is read once, before the first fit; after that only the pixel density can change the answer.
+    if (!fitted) {
+      const cs = getComputedStyle(c);
+      if (cs.display === 'none' || !/pixelated|crisp/.test(cs.imageRendering)) return;
+      const border = cs.boxSizing === 'border-box';
+      const frame = ['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((sum, k) => sum + (parseFloat(cs[k]) || 0), 0);
+      const want = (parseFloat(cs.width) || 0) - (border ? frame : 0);
+      if (want < 8) return; // not laid out yet: the size observer calls again when it is
+      c.dataset.pixelWant = String(want); c.dataset.pixelFrame = String(border ? frame : 0);
+    }
+    const want = Number(c.dataset.pixelWant), frame = Number(c.dataset.pixelFrame) || 0, density = window.devicePixelRatio || 1;
+    const each = Math.max(1, Math.round(want * density / size)), side = each * size / density + frame;
+    c.dataset.pixelFit = 'on';
+    if (Math.abs(side - want - frame) < .01) return;
+    c.style.width = c.style.height = side + 'px';
+  }
+  if (typeof MutationObserver === 'function' && typeof ResizeObserver === 'function' && typeof document !== 'undefined') {
+    const sized = new ResizeObserver(entries => { for (const entry of entries) fitFace(entry.target); });
+    const watch = node => {
+      if (node.nodeType !== 1) return;
+      for (const c of node.tagName === 'CANVAS' ? [node] : node.querySelectorAll('canvas')) sized.observe(c);
+    };
+    const begin = () => {
+      watch(document.body);
+      new MutationObserver(changes => { for (const change of changes) for (const node of change.addedNodes) watch(node); })
+        .observe(document.body, {childList: true, subtree: true});
+      // Moving to another monitor or changing the browser zoom changes the density.
+      window.addEventListener('resize', () => { for (const c of document.querySelectorAll('canvas[data-pixel-fit="on"]')) fitFace(c); });
+    };
+    if (document.body) begin(); else document.addEventListener('DOMContentLoaded', begin, {once: true});
+  }
+  window.KkuljamCompanions = Object.freeze({width:size,height:size,list,draw,drawActor,hasModelPortrait,drawModelPortrait,pixelBrush:brush,softEdge,fitFace});
 }());
