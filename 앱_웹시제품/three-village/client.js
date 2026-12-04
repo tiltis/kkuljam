@@ -257,7 +257,7 @@ window.Kkul3Village = (() => {
       this.scene.add(this.hemi,this.sun,this.sun.target);
       // a device that needed an easier picture in the last few days starts with it
       try{const q=JSON.parse(localStorage.getItem(qualityKey)||'null');if(q&&Date.now()-q.at<3*86400000&&q.level>0){this.quality=Math.min(2,q.level|0);
-        this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,[1.65,1.3,1][this.quality]));if(this.quality>=2)this.sun.shadow.mapSize.set(512,512);}}catch{}
+        this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,[1.65,1.3,1][this.quality]));this.sun.shadow.mapSize.set(512,512);this.sun.castShadow=this.quality<2;}}catch{}
       this.lamps=[];
       this.bgDay=new T.Color(0xb5d6ca);this.bgNight=new T.Color(0x405a70);
       this.roomDay=new T.Color(0xdad6bf);this.roomNight=new T.Color(0x44434d);this.tint=new T.Color();
@@ -2022,8 +2022,11 @@ window.Kkul3Village = (() => {
       try{localStorage.setItem(qualityKey,JSON.stringify({level:this.quality,at:Date.now()}));}catch{}
     }
     applyQuality(){
-      const q=this.quality||0,shadow=this.sun.shadow,size=q>=2?512:1024;
+      // step 1: a little less sharp and a smaller shadow map; step 2: no cast shadows at all (the small shadows
+      // under feet and furniture stay), which halves what is drawn each frame
+      const q=this.quality||0,shadow=this.sun.shadow,size=q>=1?512:1024;
       this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,[1.65,1.3,1][q]));
+      this.sun.castShadow=q<2;
       if(shadow.mapSize.x!==size){
         shadow.mapSize.set(size,size);
         if(shadow.map){shadow.map.dispose();shadow.map=null;}
@@ -2053,7 +2056,7 @@ window.Kkul3Village = (() => {
       if(this.last&&!moving&&t-this.lastPaint<(this.still?240:this.fx?48:this.ambient()?66:100))return;
       const dt=this.last?clamp((t-this.last)/1000,0,.1):0;this.last=t;this.lastPaint=t;this.sim+=dt;
       // While something moves every frame is drawn. If those frames keep coming slowly on this device,
-      // the picture is eased once: first a little less sharp, then with a smaller shadow map.
+      // the picture is eased a step: first less sharp with a smaller shadow map, then without cast shadows.
       if(moving&&this.wasMoving&&dt>0&&dt<.09){
         this.slowN=(this.slowN||0)+1;this.slowSum=(this.slowSum||0)+dt;
         if(this.slowN>=48){const mean=this.slowSum/this.slowN;this.slowN=0;this.slowSum=0;this.slowRuns=mean>SLOW_FRAME?(this.slowRuns||0)+1:0;if(this.slowRuns>=2){this.slowRuns=0;this.easeQuality();}}

@@ -436,7 +436,7 @@
     // It is multiplied onto the ground layers only (see finalize), so it never darkens what stands on it.
     function contact(x,z,rx,rz,ry=0,dark=.26,y=.02){
       const g=cached('contact'+dark,()=>{
-        const P=[0,0,0],C=[1-dark,1-dark*1.04,1-dark*1.1],I=[],n=22,rings=[[.5,.62],[.8,.24],[1,0]];
+        const P=[0,0,0],C=[1-dark,1-dark*1.04,1-dark*1.1],I=[],n=16,rings=[[.5,.62],[.8,.24],[1,0]];
         rings.forEach(([r,k])=>{for(let j=0;j<n;j++){const t=j*TAU/n;P.push(Math.sin(t)*r,0,Math.cos(t)*r);C.push(1-dark*k,1-dark*1.04*k,1-dark*1.1*k);}});
         for(let j=0;j<n;j++)I.push(0,1+j,1+(j+1)%n);
         for(let r=0;r<rings.length-1;r++)for(let j=0;j<n;j++){const a=1+r*n+j,b=1+r*n+(j+1)%n,c2=a+n,d=b+n;I.push(a,c2,d,a,d,b);}
@@ -509,7 +509,7 @@
   // A crown is a handful of soft lumps of different sizes leaning on each other; each is deeper underneath and paler on top.
   function foliage(p,x,y,z,rx,ry,rz,seed,pal){
     const k=rng(seed),low=pal[0],mid=pal[1],hi=pal[2],top=pal[3];
-    p.lump(x,y+ry*.50,z,rx*.98,ry*.52,rz*.98,[low,hi],seed,rx>1.1?3:2);
+    p.lump(x,y+ry*.50,z,rx*.98,ry*.52,rz*.98,[low,hi],seed,2);
     const n=3;
     for(let i=0;i<n;i++){
       const a=i*TAU/n+k()*1.4,d=.50+k()*.2,s=.50+k()*.18,up=.30+k()*.40;
@@ -563,7 +563,7 @@
       if(i%3!==1){const yy=.16+rand()*.18;
         p.beam([px,.03,pz],[px+.015,yy,pz],.012,'#728960',.012,4);
         const fc=tint?tint[i%tint.length]:i%3?'#f4d18e':'#eac0a6';
-        if(cheap)p.box(px,yy,pz,.1,.05,.1,fc,0,rand()*2);else p.orb(px,yy,pz,.059,.042,.06,fc,0,5);
+        if(cheap)p.box(px,yy,pz,.1,.05,.1,fc,0,rand()*2);else p.lump(px,yy,pz,.059,.042,.06,fc,i,0,.04);
       }}
   }
   function fence(p,a,b,n){
