@@ -56,7 +56,7 @@
     listen:'이야기를 듣고 있어요',rain:'나란히 바깥 소리를 들어요',stars:'하늘을 올려다봐요',fish:'낚싯대를 드리웠어요',
     ensemble:'건반을 두드려요',picnic:'돗자리에 앉아 간식을 나눠요',cook:'오븐 앞에서 쿠키를 구워요',gift:'선물을 건네고 있어요',walk:'옆에서 걸음을 맞춰요'};
   let parted=null;
-  let touched='', messageAfterWalk=null, showShortcuts=false, giftType='', walked=false;
+  let touched='', messageAfterWalk=null, showShortcuts=false, giftType='', walked=false, besideShown='';
   let cafeVisit=null, recentVisit=[], openingWardrobe=false;
   const rememberedMoments = new Set();
   let gathered = new Set();
@@ -173,6 +173,15 @@
     world=getWorld();action='walk';residentId=id;
     return true;
   }
+  // While the player is close to a neighbour, the companion following behind stops short of that neighbour
+  // and so never comes to rest on top of them. Once the player has moved on it catches up as before,
+  // and someone it already overlaps can still be walked clear of.
+  function crowding(){
+    if(!trail)return null;
+    const others=presentFigures().filter(f=>f.id&&f.id!=='player'&&f.id!==trail.id&&Number.isFinite(f.x)&&
+      Math.hypot(f.x-position.x,f.y-position.y)<=40).map(f=>KkulJourney.global(place,f.x,f.y));
+    return others.length?(nx,ny,x,y)=>others.some(o=>Math.hypot(nx-o.x,ny-o.y)<17&&Math.hypot(x-o.x,y-o.y)>=17):null;
+  }
   function walkingFigure(){
     const joining=trail&&joint?.people.find(p=>p.id===trail.id);
     if(joining)return {...joining,...KkulJourney.global(joint.place,joining.x,joining.y)};
@@ -225,7 +234,7 @@
       ...(destination&&target===place?{action:trail?'walk':'move'}:{}),...opts
     };
     if(options.live){
-      if(!joint)trail?.advance(23,reduced.matches);
+      if(!joint)trail?.advance(23,reduced.matches,crowding());
       const walkingWith=trail?.id||'';
       if(walkingWith!==partySeen){if(partySeen!==null||walkingWith)writeParty(walkingWith);partySeen=walkingWith;}
       options.escort=walkingFigure();
@@ -236,7 +245,7 @@
     }
     if(!options.live||!window.KkulJourney?.paint(canvas,options,target))window.KkulWorld.draw(canvas,options);
     if(options.live && window.KkulSocial)KkulSocial.draw(canvas,{world,place,position,
-      held:[joint?.id,companion(),engaged?.id].filter(Boolean),figures:presentFigures(),objects:site().objects});
+      held:[joint?.id,companion(),engaged?.id].filter(Boolean),busy:!!(joint||engaged),figures:presentFigures(),objects:site().objects});
   }
   function canvasFor(cls, label) {
     const c = el('canvas',cls);
@@ -388,7 +397,10 @@
     resetAction();engaged=spot.kind==='npc'?{id:spot.id,x:spot.x,y:spot.y,faceLeft:spot.faceLeft}:null;
     const service=place==='cafe-room'&&world.residents.find(r=>r.id===spot.id)?.work==='cafe-tea'?site().objects.find(o=>o.id==='counter'):null;
     const stand=service?.approach||spot.approach;
-    const x=stand?.x??(spot.kind==='npc'?spot.x+(spot.x>155?-23:23):spot.x);
+    // Stop on the side the player comes from. Walking through a resident to their far side looked odd,
+    // and a companion trailing behind ended up standing on top of them.
+    const beside=spot.x>155?-23:spot.x<37?23:position.x<spot.x?-23:23;
+    const x=stand?.x??(spot.kind==='npc'?spot.x+beside:spot.x);
     const y=stand?.y??(spot.kind==='npc'?spot.y+3:spot.y+14);
     walkTo(x,y,()=>{
       if(stand&&Math.hypot(position.x-x,position.y-y)>4){note='이쪽 길에서는 닿지 않아요.';renderScene();return;}
@@ -698,7 +710,7 @@
   function whoIsHere() {
     const person = selected();
     if (action !== 'idle' && note) return note;
-    if(trail&&action==='walk')return pair(pronouns.get(trail.id).name)+' 걷는 중이에요.';
+    if(trail&&action==='walk'&&(!person||person.id===trail.id))return pair(pronouns.get(trail.id).name)+' 걷는 중이에요.';
     if (person) return person.activity;
     if (place.startsWith('house:')) {
       const owner = world.residents.find(r => r.id === place.slice(6));
@@ -808,11 +820,28 @@
     }
     return true;
   }
+  // During a shared walk: the nearest resident, other than the companion, who stands within talking reach.
+  // Whoever is already offered stays offered a little farther out, so the link does not flicker at the edge.
+  function besideWalk(){
+    if(!trail||joint||!active||page!=='scene'||!world)return null;
+    const gap=f=>Math.hypot(f.x-position.x,f.y-position.y);
+    return presentFigures().filter(f=>f.id&&f.id!=='player'&&f.id!==trail.id&&Number.isFinite(f.x)&&
+      world.residents.some(r=>r.id===f.id&&r.place===place)&&gap(f)<=(f.id===besideShown?50:40))
+      .sort((a,b)=>gap(a)-gap(b))[0]||null;
+  }
   function consumeJointTap(targetPlace,x,y){
     if(finishJoint())return true;
     if(!trail||place!==targetPlace)return false;
+    // A tap that lands on another resident is a visit to them, even when the companion stands close by.
+    const hit=nearestSpot(x,y);
+    if(hit?.kind==='npc'&&hit.id!==trail.id)return false;
     const friend=presentFigures().find(f=>f.id===trail.id);
-    if(friend&&Math.hypot(x-friend.x,y-(friend.y-14))<=15){endWalk();return true;}
+    if(friend&&Math.hypot(x-friend.x,y-(friend.y-14))<=15){
+      // Tapping the companion turns back to them. The walk ends with its own button, never by a tap that
+      // happened to land where they stand.
+      if(residentId!==trail.id||note||touched){residentId=trail.id;note='';touched='';renderScene();}
+      return true;
+    }
     return false;
   }
   function animateJoint(session){
@@ -1070,7 +1099,7 @@
       scene.append(ground,c);bindLandscape(c);
     }
     const greeting=KkulRhythm.notice;
-    const residents = here(), greeter=!joint&&action==='idle'&&greeting?.place===place?world.residents.find(r=>r.id===greeting.id):null;
+    const residents = here(), greeter=!joint&&(action==='idle'||action==='walk'&&trail)&&greeting?.place===place?world.residents.find(r=>r.id===greeting.id):null;
     const p = greeter||selected();
     const content = el('div','vv-mat');
     const status = el('div','vv-presence');
@@ -1103,6 +1132,19 @@
       talk.setAttribute('aria-label',p.name+'에게 말 걸기');status.append(talk);
       if(world.quiet)talk.textContent='작게 말하기';
     }
+    // Walking with someone and standing by a neighbour: the neighbour can be spoken to as they are,
+    // without tapping them first and without letting go of the walk.
+    const neighbour=greeter?null:besideWalk();besideShown=neighbour?.id||'';
+    if(neighbour&&neighbour.id!==p?.id){
+      const name=pronouns.get(neighbour.id).name;
+      const near=button('field-talk-near',name+'에게 '+(world.quiet?'작게 말하기':'말 걸기'),()=>{
+        const peer=presentFigures().find(f=>f.id===neighbour.id);
+        if(!peer||Math.hypot(position.x-peer.x,position.y-peer.y)>60){renderScene();return;}
+        stopWalking();residentId=peer.id;touched=peer.id;note='';direction=peer.x>=position.x?1:-1;
+        renderScene();KkulSocial.openField(peer.id);
+      },'vv-link');
+      content.querySelector('.vv-choices').prepend(near);
+    }
     if(action==='ensemble')content.querySelector('.vv-choices').append(button('play-note','한 음 보태기',()=>{
       if(!sound||sound.state!=='running')return;
       const t=sound.currentTime,osc=sound.createOscillator(),vol=sound.createGain();
@@ -1111,11 +1153,12 @@
     },'vv-soft'));
     if(greeter){
       const labels={walk:'같이 한 바퀴',gift:'선물 받아 보기',sit:'옆에 앉기',talk:'인사 나누기'};
-      const offer=button('hello-offer',labels[greeting.offer],()=>respondToGreeting(greeting),'vv-link');
+      const offered=helloOffer(greeting);
+      const offer=button('hello-offer',labels[offered],()=>respondToGreeting(greeting),'vv-link');
       const choices=content.querySelector('.vv-choices');
-      const usual=choices.querySelector('[data-v="'+greeting.offer+'"]');
+      const usual=choices.querySelector('[data-v="'+offered+'"]');
       if(usual)usual.replaceWith(offer);
-      else if(greeting.offer==='talk')status.querySelector('[data-v="field-talk"]')?.replaceWith(offer);
+      else if(offered==='talk')status.querySelector('[data-v="field-talk"]')?.replaceWith(offer);
       else choices.prepend(offer);
     }
     if(p&&!joint){
@@ -1185,12 +1228,15 @@
     if(drawer&&drawerWasOpen)drawer.open=true;
     if(moreWasOpen)more.open=true;
   }
+  // Someone who comes over while a walk is already shared is met with words: a second walk or a seat for two
+  // would take the place of the companion.
+  function helloOffer(g){return trail&&(g.offer==='walk'||g.offer==='sit')?'talk':g.offer;}
   function respondToGreeting(g){
     if(KkulRhythm.notice?.token!==g.token||g.place!==place||world.quiet)return;
     const friend=world.residents.find(r=>r.id===g.id);
     if(!friend||KkulSocial.state(g.id)?.place!==place)return;
     residentId=g.id;
-    if(g.offer==='talk'){
+    if(helloOffer(g)==='talk'){
       stopWalking();KkulSocial.openField(g.id,false,KkulRhythm.notice.line);return;
     }
     KkulRhythm.dismiss();
@@ -1774,9 +1820,12 @@
       if (now!==minute) { minute=now; refresh(); }
       const c=overlay.querySelector('#villageScene');
       const revision=window.KkulVillageArt?.revision||0;
-      const available=page==='scene'&&action==='idle'&&!joint&&!trail&&!engaged&&!touched&&!overlay.querySelector('details[open],.vs-field')&&!document.hidden;
+      // Neighbours notice the player during a shared walk too; only a shared activity or a talk keeps them away.
+      const available=page==='scene'&&(action==='idle'||action==='walk'&&!!trail)&&!joint&&!engaged&&!touched&&!overlay.querySelector('details[open],.vs-field')&&!document.hidden;
       if(c&&KkulRhythm.tick(world,place,position,(performance.now()-sceneEpoch)/1000,available,reduced.matches,room.placement,gathered)){
         renderScene();
+      }else if(trail&&!destination&&page==='scene'&&!overlay.querySelector('.vs-field')&&(besideWalk()?.id||'')!==besideShown){
+        const focused=document.activeElement?.dataset?.v;renderScene();if(focused)focusControl(focused);
       }
         if(!destination&&c&&((!reduced.matches&&!world.quiet)||revision!==lastArtRevision||window.KkulSocial)){
         elapsed=(performance.now()-sceneEpoch)/1000;

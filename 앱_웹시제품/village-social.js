@@ -724,7 +724,8 @@
     if(test?.kind==='public'&&!field&&people.get(test.id))near={a:people.get(test.id),line:test.text,dist:20};
     const who=field?people.get(field.id):hello?people.get(hello.id):near?.a;
     const line=field?field.line:hello?.line||near?.line;
-    v.join.hidden=!near||near.dist>73||near.a.place!==v.place||!!v.held?.length;
+    // Joining is put away during a shared activity or on the way to someone; a companion walking alongside does not close it.
+    v.join.hidden=!near||near.dist>73||near.a.place!==v.place||(v.busy??!!v.held?.length);
     if(!v.join.hidden)v.join.dataset.speaker=near.a.id;
     if(!who||!line){v.bubble.hidden=true;return;}
     const seen=who.place===v.place?v.figures?.find(a=>a.id===who.id):null;

@@ -147,13 +147,16 @@
     }
     for(const pt of KkulWorld.walkRoute(place,friend,player,placement)){const q=global(place,pt.x,pt.y);append(q.x,q.y);}
     const foot=global(place,player.x,player.y);append(foot.x,foot.y);
-    function advance(gap,reduced){
+    // blocked(nextX,nextY,x,y) may hold the follower where it is, for example short of a neighbour in the way.
+    function advance(gap,reduced,blocked){
       const now=performance.now(),dt=clamp((now-last)/1000,0,.15);last=now;
       const excess=Math.max(0,remaining-gap);let budget=reduced?excess:Math.min(excess,112*dt);stride=-1;
       while(budget>.001&&steps.length){
         const p=steps[0],dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy);
         if(d<.001){steps.shift();continue;}
-        const step=Math.min(d,budget);x+=dx/d*step;y+=dy/d*step;
+        const step=Math.min(d,budget);
+        if(blocked?.(x+dx/d*step,y+dy/d*step,x,y))break;
+        x+=dx/d*step;y+=dy/d*step;
         budget-=step;remaining-=step;walked+=step;stride=Math.floor(walked/5)%4;
         heading=Math.abs(dx)>=Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
         if(step===d)steps.shift();
