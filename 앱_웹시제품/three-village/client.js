@@ -1416,6 +1416,8 @@ window.Kkul3Village = (() => {
       if(this.chat){
         // the talk itself is kept for this visit: sitting down or walking on does not make the resident forget it
         (this.talks||(this.talks={}))[this.chat.id]=this.chat.history.slice(-24);
+        // kept only while the talk memory itself stands: forgetting something or changing where answers are written clears it
+        this.talkEpoch=window.KkulDialogue?.memoryEpoch?.();
         try{const D=window.KkulDialogue;if(D?.pause)D.pause('field/'+this.chat.id);else D?.cancel('field/'+this.chat.id);}catch{}
         this.chat=null;
       }
@@ -1510,7 +1512,7 @@ window.Kkul3Village = (() => {
       const a=this.people[id];if(!a||this.seatMate()!==a)return;
       this.clearChat();this.say(null);
       const line=this.speech?.id===id?this.speech.text:'응?';
-      this.chat={id,history:[...(this.talks?.[id]||[]),{from:'pal',text:line}],busy:false,face:'plain',action:null,seated:true};
+      this.chat={id,history:[...(this.talkEpoch===window.KkulDialogue?.memoryEpoch?.()&&this.talks?.[id]||[]),{from:'pal',text:line}],busy:false,face:'plain',action:null,seated:true};
       a.look={target:this.player};a.lookUntil=this.sim+1e6;
       if(a.mind.what==='stay'&&Number.isFinite(a.mind.until))a.mind.until=Math.max(a.mind.until,this.sim+90);
       this.showLine(id,line,'plain');
@@ -1522,7 +1524,7 @@ window.Kkul3Village = (() => {
       if(!this.selected)return;this.clearChat();const id=this.selected;
       // Someone already walking with me does not introduce what they are doing again.
       const line=this.speech?.id===id?this.speech.text:this.companion===id?'응?':this.opening(id);
-      this.chat={id,history:[...(this.talks?.[id]||[]),{from:'pal',text:line}],busy:false,face:'plain',action:null};
+      this.chat={id,history:[...(this.talkEpoch===window.KkulDialogue?.memoryEpoch?.()&&this.talks?.[id]||[]),{from:'pal',text:line}],busy:false,face:'plain',action:null};
       this.say(null);this.showLine(id,line,'plain');
       this.form.hidden=false;this.talkPane.hidden=false;overlay.classList.add('rv-talking');
       this.hudSignature='';this.interface();this.resize();
@@ -1585,7 +1587,10 @@ window.Kkul3Village = (() => {
       const extra=this.map.indoor?[{label:'찻잔'},{label:'의자'}]:this.placeAt(a)==='brook'?[{label:'물가'},{label:'나무'}]:[{label:'느티나무'},{label:'길'}];
       const working=a.pres?.work==='cafe-tea'&&this.zone==='cafe-room'&&(a.held?.mind||a.mind).pose==='tend';
       const visit={scene:'village3d',residentId:id,place,quiet,residentActivity:this.activity(id),workerId:working?id:'',
-        objects:[...near,...extra.filter(e=>!near.some(n=>n.label===e.label))],recent:shared?[{kind:'sit',label:'나란히 앉았어'}]:[],can:(kind,hint)=>this.can(kind,hint)};
+        objects:[...near,...extra.filter(e=>!near.some(n=>n.label===e.label))],recent:shared?[{kind:'sit',label:'나란히 앉았어'}]:[],can:(kind,hint)=>this.can(kind,hint),
+        // where the other residents really are in this village right now, so the one I talk to does not guess
+        others:Object.values(this.people).filter(b=>b&&b.id!==id&&!b.away&&!b.hidden&&b.zone).map(b=>{const here=b.zone===this.zone;
+          return {id:b.id,name:names[b.id],near:here&&dist(b,a)<9,place:here?this.placeAt(b):b.zone,placeName:here?(this.areaAt(b)?.title||''):(this.zoneMap(b.zone)?.title||''),activity:this.activity(b.id)};})};
       let reply;
       try{reply=await window.KkulNeighborTalk.field(id,msg,{place,history:c.history.slice(-16),visit});}catch(e){console.warn('꿀잠마을 대화',e);}
       if(this.chat!==c||!this.alive)return;c.busy=false;this.form.querySelector('button').disabled=false;
