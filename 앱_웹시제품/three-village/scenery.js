@@ -56,8 +56,9 @@
       // the landing bench: two halves .86 m apart so two sitters stay apart from the fixed camera
       {x:3.92,z:1.93,heading:Math.PI,height:.26,group:'landing',look:'bench',approach:{x:3.92,z:1.50}},
       {x:4.78,z:1.93,heading:Math.PI,height:.26,group:'landing',look:'bench',approach:{x:4.78,z:1.50}},
-      {x:1.43,z:-1.74,heading:Math.PI/2,height:.31,group:'bank',look:'bank'},
-      {x:1.43,z:-1.12,heading:Math.PI/2,height:.31,group:'bank',look:'bank',approach:{x:.86,z:-1.12}},
+      // the two bank chairs stand a step apart sideways, so two sitters are both seen from the fixed camera
+      {x:1.74,z:-1.62,heading:Math.PI/2,height:.31,group:'bank',look:'bank',approach:{x:1.74,z:-1.08}},
+      {x:1.0,z:-1.04,heading:Math.PI/2,height:.31,group:'bank',look:'bank',approach:{x:.45,z:-1.04}},
       ...pair(benchA.x,benchA.z,benchA.h,.9,{height:.26,group:'zelkova',look:'bench',label:'느티나무 아래 의자'}),
       ...pair(benchB.x,benchB.z,benchB.h,.9,{height:.26,group:'view',look:'bench',label:'들판 보는 의자'})
     ],
