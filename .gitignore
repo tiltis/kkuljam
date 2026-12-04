@@ -48,6 +48,8 @@
 !앱_웹시제품/neighbor-talk.js
 !앱_웹시제품/art/
 !앱_웹시제품/art/*.png
+!앱_웹시제품/art/porch/
+!앱_웹시제품/art/porch/*.webp
 !앱_웹시제품/art/village-local.js
 !앱_웹시제품/art/bake_atlas.py
 !CHARACTER_BIBLE.md

@@ -145,6 +145,10 @@ body{background:#eae9df;padding:16px 0}
 #villageWeather{color:var(--muted);font-size:var(--type-caption)}
 #worldEntry{display:block;position:relative;isolation:isolate;width:100%;padding:0;border:0;border-radius:13px;background:#dbe2c8;overflow:hidden;cursor:pointer}
 #porchScene{display:block;width:100%;height:auto;min-height:120px;image-rendering:pixelated}
+#porchPhoto{display:block;width:100%;height:auto;aspect-ratio:12/7;object-fit:cover}
+#porchPhoto[hidden]{display:none}
+#worldEntry.photo{aspect-ratio:12/7}
+#worldEntry.photo #porchScene{display:none}
 .porch-sign{position:absolute;bottom:11px;right:10px;display:flex;align-items:center;gap:8px;border-radius:5px;padding:6px 11px;color:#38483c;background:#fff9e8;box-shadow:0 2px 0 #35453735;font:600 var(--type-caption)/1.45 var(--ui-font)}
 .porch-sign span{font-size:1.3em;line-height:1}
 .porch-caption{padding:9px 0 14px;align-items:center}

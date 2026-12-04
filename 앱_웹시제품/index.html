@@ -142,6 +142,7 @@ details .ev{margin-top:10px}
   <main id="villagePorch" aria-labelledby="villageHeading">
     <div class="porch-heading"><h2 id="villageHeading">마을 어귀</h2><div class="porch-calendar"><time class="room-time" id="roomDate"></time><span id="villageWeather"></span></div></div>
     <button type="button" id="worldEntry" aria-label="마을 둘러보기">
+      <img id="porchPhoto" alt="" hidden decoding="async">
       <canvas id="porchScene" width="192" height="112" aria-hidden="true"></canvas>
       <span class="porch-sign">마을 둘러보기 <span aria-hidden="true">›</span></span>
     </button>
@@ -1298,8 +1299,11 @@ function refreshPorch(){
   clearTimeout(porchTimer);
   var now=new Date(),world=KkulWorld.snapshot(now,worldOptions());
   var outside=world.residents.filter(function(r){return Object.hasOwn(KkulWorld.places,r.place)&&r.place!=='home'});
-  var company=outside.filter(function(r){return r.partner});
-  var candidates=company.length?company:outside;
+  // Where the village can be walked, the home screen looks into that village: whoever is by the tea house or in the square.
+  var walkable=Kkul3Village.supported();
+  var near=walkable?outside.filter(function(r){return r.place==='brook'||r.place==='square'||r.place==='cafe-room'}):outside;
+  var company=near.filter(function(r){return r.partner});
+  var candidates=company.length?company:near;
   var pal=world.quiet||!candidates.length?null:candidates[(now.getDate()+now.getHours())%candidates.length];
   porchPlace=pal?pal.place:world.quiet?'home':'square';porchPal=pal?pal.id:null;
   document.getElementById('villageHeading').textContent=world.quiet?'작은 집의 밤':KkulWorld.places[porchPlace];
@@ -1309,8 +1313,24 @@ function refreshPorch(){
   document.getElementById('porchRest').hidden=!world.quiet;
   document.getElementById('porchSit').textContent=pal?'옆에 앉기':'잠깐 앉기';
   document.getElementById('worldEntry').setAttribute('aria-label',KkulWorld.places[porchPlace]+'에서 마을 둘러보기');
-  porchPaint=KkulVillage.preview(document.getElementById('porchScene'),world,porchPlace,porchPal);
-  porchAnimate=!world.quiet;porchFrame=0;schedulePorchMotion();
+  // The picture is taken in the walkable village (by place, light and season). If it cannot be shown, the island drawing is.
+  var photo=document.getElementById('porchPhoto'),entry=document.getElementById('worldEntry');
+  var drawn=function(){
+    photo.hidden=true;entry.classList.remove('photo');
+    porchPaint=KkulVillage.preview(document.getElementById('porchScene'),world,porchPlace,porchPal);
+    porchAnimate=!world.quiet;porchFrame=0;schedulePorchMotion();
+  };
+  if(walkable){
+    var season={'봄':'spring','여름':'summer','가을':'autumn','겨울':'winter'}[world.season]||'summer';
+    var view=world.quiet?'home-night':(porchPlace==='square'?'square':'brook')+'-'+(world.slot==='evening'?'eve':'day')+'-'+season;
+    entry.classList.add('photo');porchPaint=null;porchAnimate=false;
+    if(photo.dataset.view!==view){
+      photo.dataset.view=view;
+      photo.onload=function(){photo.hidden=false};
+      photo.onerror=function(){photo.dataset.view='';drawn()};
+      photo.src='art/porch/'+view+'.webp';
+    }
+  }else drawn();
   if(!document.hidden)porchTimer=setTimeout(refreshVillageLife,60000-now.getSeconds()*1000);
 }
 function refreshVillageLife(){
