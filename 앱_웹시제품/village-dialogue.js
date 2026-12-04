@@ -1174,6 +1174,13 @@
       if(mine.length>=2)for(const line of result)for(const word of new Set(stems3(line)))
         if(!theirs.includes(word)&&mine.filter(ws=>ws.includes(word)).length>=2)return drop('tic',line);
     }
+    if(scene.v===1&&Array.isArray(scene.recall)){
+      // Asked "what did I say" after correcting it: the word the player took back cannot be the answer, and an answer that
+      // itself corrects somebody ("내가 착각했네, 네가 아니라…") has to agree with what the player corrected.
+      const pairs=scene.recall.map(r=>/\(바로잡은 말: (?:“([^”]+)”가 아니고 )?“([^”]+)”가 맞음\)\s*$/.exec(String(r))).filter(Boolean);
+      const said=result.join(' ');
+      if(pairs.length&&!pairs.some(m=>said.includes(m[2]))&&(pairs.some(m=>m[1]&&said.includes(m[1]))||/착각|아니라|아니고|아니야|아냐/.test(said)))return drop('recall',said);
+    }
     for(const line of result){
       // Weather and a shared past are on record or they are not: rain this morning on a clear day, or an outing "we" never took, is made up.
       if(scene.v===1&&weatherClaim(line,scene,heardLately))return drop('weather',line);

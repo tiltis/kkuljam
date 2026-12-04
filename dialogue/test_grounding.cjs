@@ -89,5 +89,16 @@ assert.equal(D.drugScope('생일 선물로 홍삼 샀어 엄마 드리려고'),n
   assert.ok(sent.at(-1).scene.manner,'how the resident reacts goes along');
   // 8. Forgetting clears the talk memory: the epoch the 3D village compares moves.
   const before=D.memoryEpoch();D.cancel();assert.equal(D.memoryEpoch(),before+1);
-  console.log('PASS grounding: weather and shared past on record, no question after a question, repeated word, spoken length, risk letters in context, record sent on topic, memory epoch.');
+  // Asked what they said after correcting it: the word that was taken back is not the answer, and an answer that corrects
+// somebody has to agree with the player's own correction. Another fact from the same lines is still an answer.
+{
+  const rec=['나 내일 이사 가는 친구 도와주기로 했어','아 내일 아니고 모레야 (바로잡은 말: “내일”가 아니고 “모레”가 맞음)'];
+  const ask=(line,player='내가 언제 도와주기로 했다고 했지?')=>kept(line,scene({recall:rec,player,history:[{speaker:'나',text:rec[0]},{speaker:'토리',text:'그렇구나.'},{speaker:'나',text:'아 내일 아니고 모레야'},{speaker:'토리',text:'아, 모레구나.'}]}));
+  assert.equal(ask('내가 착각했어, 네가 아니라 내가 도와주기로 한 거야.'),'recall');
+  assert.equal(ask('내일이라고 했잖아.'),'recall');
+  assert.equal(ask('모레라고 했지.'),'');
+  assert.equal(ask('모레지, 내일이 아니야.'),'');
+  assert.equal(ask('이사 가는 친구였지.','내가 누구 도와주기로 했다고 했지?'),'');
+}
+console.log('PASS grounding: weather and shared past on record, no question after a question, repeated word, spoken length, risk letters in context, record sent on topic, memory epoch.');
 })().catch(e=>{console.error(e);process.exit(1);});
