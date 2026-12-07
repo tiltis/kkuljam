@@ -264,7 +264,17 @@
     const visit=ctx?.visit||window.KkulVillage?.visitContext?.(id);
     const world=window.KkulWorldSocial?.context(id);
     const activity=visit?.residentActivity||world?.activity;
-    const doing=typeof activity==='string'?activity.replace(/[.!?]+$/,'').replace(/요$/,'').replace(/당신쪽/g,'네 쪽').replace(/당신 쪽/g,'네 쪽'):'';
+    // The scene's own status sentences ("도리와 이야기를 나눠요") are descriptions, not speech: said in the first person they become talk.
+    const spoken=line=>{
+      const mate=line.match(/^(.+?)[와과] 이야기를 나눠$/);if(mate)return mate[1]+'랑 얘기하고 있었어';
+      const toward=line.match(/^(.+?)에게 다가가$/);if(toward)return toward[1]+'한테 가는 길이었어';
+      if(/^인사하러 몇 걸음 다가와$/.test(line))return '너한테 인사하러 오는 길이었어';
+      if(/쪽을 바라봐$/.test(line))return '네가 오는 걸 보고 있었어';
+      if(/^길을 따라 걷고 있어$/.test(line))return '그냥 좀 걷고 있었어';
+      if(/^옆에서 걸음을 맞춰$/.test(line))return '너랑 걷고 있잖아';
+      return line;
+    };
+    const doing=typeof activity==='string'?spoken(activity.replace(/[.!?]+$/,'').replace(/요$/,'').replace(/당신쪽/g,'네 쪽').replace(/당신 쪽/g,'네 쪽')):'';
     const grounded=(line,extra={})=>({text:line,grounded:true,...extra});
     const has=(re)=>re.test(s);
     const recent=(history||[]).slice(-16).filter(m=>m.from==='pal');
@@ -316,6 +326,20 @@
       return grounded(/웃|ㅋㅋ|ㅎㅎ/.test(text)?'아, 그 소리였구나 ㅋㅋ':'아, 하자는 뜻이 아니었구나.');
     if(has(/(?:그냥|가만히|조용히|지금은|지금|혼자).{0,9}(?:여기|이자리|가만히|곁에|옆에).{0,7}(?:있고싶|있을래|머물|있을게)/))
       return grounded(id==='nabi'?'엉. 편하게 있어.':'응. 여기 있자.');
+    // "도리랑 무슨 얘기했어?": what was said between neighbours a moment ago is open talk and can be told as it was.
+    if(has(/(?:무슨|뭔|어떤)(?:얘기|이야기|말|수다)|뭐라(?:고)?(?:했|그랬|하던|하든)|뭔얘기|무슨소리/)&&has(/했|나눴|하던|하고있|하든|그랬|한거|들었/)&&!has(/내가|나랑|우리(?:가|는|끼리)?(?:무슨|뭔)/)){
+      const heard=window.KkulSocial?.heard?.(id);
+      if(heard?.lines?.length){
+        const cast=window.KkuljamCompanions?.list||[],mate=cast.find(r=>r.id===heard.with);
+        const named=cast.find(r=>r.id!==id&&s.includes(r.name));
+        if(!named||named.id===heard.with){
+          const quote=l=>'“'+String(l.text).replace(/[.!~…\s]+$/,'')+'”';
+          const theirs=heard.lines.filter(l=>l.id===heard.with).at(-1),mine=heard.lines.filter(l=>l.id===id).at(-1);
+          if(theirs&&mate)return grounded(subject(mate.name,'이가 ','가 ')+quote(theirs)+'라고 했어.'+(mine?' 나는 '+quote(mine)+'라고 했고.':''));
+          if(mine&&mate)return grounded(mate.name+'한테 '+quote(mine)+'라고 했어.');
+        }else if(mate)return grounded(named.name+'랑은 얘기 안 했어. '+mate.name+'랑 했지.');
+      }
+    }
     const completionQuery=asking.test(text)||has(/(?:됐어|했어|끝났어|끝난거야|마쳤어|하고있어|하는중이야)$/);
     const resumeWork=completionQuery&&!has(/(?:내가|친구가|동생이|선배가).{0,18}던/) &&
       has(/(?:아까|방금|좀전|아직).{0,16}(?:일|[가-힣]+던|하든|하고있|하는중).{0,13}(?:끝|다했|됐|됬|마쳤|하고|하는|했어|어떻|어때)|(?:하던거|하던일)(?:는|은|도)?(?:끝|다했|됐|어때)/);
@@ -527,6 +551,7 @@
     // Only a plain remark about the scene is kept as a keepsake, never a distressed one.
     if(!distress.test(text))tellMoment(id,text,ctx);
     const safe=d?.policyReply(id,text,'field',{history});if(safe)return safe;
+    const cue=d?.sleepCue?.(id,text,{channel:'field',history});if(cue)return cue;
     if(!distress.test(text)){
       // A place or outing this village does not have is answered as it is, before any acceptance.
       const gone=d?.absentPlace?.(text,window.KkulWorldSocial?.context?.(id)||{},id,false);

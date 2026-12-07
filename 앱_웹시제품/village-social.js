@@ -32,7 +32,13 @@
     notePath(a,tag,to,route);
     plan(a,route,tag);
   }
+  // What each resident last said with a neighbour, kept a few minutes so it can answer "무슨 얘기했어?".
+  const lastTalk=new Map();
   function cancelMeeting(meet,t,wait=22000){
+    if(meet.since&&meet.lines?.length){
+      const said=meet.lines.slice(0,Math.min(meet.lines.length,(meet.turn||0)+1));
+      for(const id of meet.ids)lastTalk.set(id,{with:meet.ids.find(other=>other!==id),lines:said,at:t});
+    }
     for(const id of meet.ids){
       const a=people.get(id);
       if(a){a.partner='';a.next=t+900; if(a.trip==='meet')plan(a,[],'');}
@@ -821,6 +827,14 @@
         }
       }else if(field&&testBubble?.kind!=='field')closeField();
       paintBubble();return !!testBubble;
+    },
+    // The lines a resident and a neighbour have said to each other: the talk going on now, or the last one within five minutes.
+    heard:id=>{
+      if(!sceneWorld)return null;
+      const live=Array.from(meetings.values()).find(m=>m.since&&m.ids.includes(id));
+      if(live)return {with:live.ids.find(other=>other!==id),lines:live.lines.slice(0,Math.min(live.lines.length,live.turn+1)),live:true};
+      const past=lastTalk.get(id);
+      return past&&now()-past.at<300000?{with:past.with,lines:past.lines,live:false}:null;
     },
     conversations:()=>{tick();return Array.from(meetings.values()).filter(m=>m.since&&m.lines[m.turn]).map(m=>({place:m.place,participants:[...m.ids],...m.lines[m.turn],turn:m.turn}));}});
 })();
