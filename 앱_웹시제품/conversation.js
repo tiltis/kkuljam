@@ -962,7 +962,11 @@
     // be answered with a time the player happened to mention ("새벽 3시라고 했어.").
     const habitAsk=/(?:몇\s*시(?:에|쯤)?|언제(?:쯤)?)\s*(?:자|잠들|눕|누워|일어나|깨|먹|가|와|나가|들어가|쉬|놀)[가-힣]{0,2}\s*[?？]*\s*$/.test(t) &&
       !/내가|나는|난\s|내\s|나도|우리|기억|했더라|더라|랬지|였지|했지|다고\s*했|말했/.test(t);
-    const field=turn.question && !turn.own && !habitAsk && !/라고\s*할까|뭐라고\s*할까/.test(t)?requestField(t):'';
+    // The same holds with an object in between ("몇 시에 밥 먹어?"): a when-question that names nothing the player
+    // brought up, has no first person and does not look back is put to the resident, not to the player's own notes.
+    const strayWhen=/언제|며칠|몇\s*시|요일/.test(t) && !/내가|나는|난\s|내\s|나도|우리|나한테|내게/.test(t) &&
+      !/기억|했더라|더라|랬지|그랬지|였지|뭐였|뭐랬|뭐라|했지|다고\s*했|말했|말한|정했|정한/.test(t) && !factTarget(t,'schedule') && !turn.topic?.startsWith('open:');
+    const field=turn.question && !turn.own && !habitAsk && !strayWhen && !/라고\s*할까|뭐라고\s*할까/.test(t)?requestField(t):'';
     if(field){
       const recalls=field==='general';
       const lookingBack=/기억|했더라|더라|랬지|그랬지|였지|뭐였|뭐랬|뭐라|했지|다고\s*했|말했|말한|정했|정한/.test(t);
