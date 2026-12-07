@@ -68,6 +68,11 @@
 !앱_웹시제품/fonts/NanumSquareRound-OFL.txt
 !앱_웹시제품/fonts/OwnglyphParkDahyun.woff2
 !앱_웹시제품/fonts/OwnglyphParkDahyun-LICENSE.txt
+!앱_웹시제품/fonts/NeoDunggeunmoPro-Regular.woff2
+!앱_웹시제품/fonts/NeoDunggeunmoPro-OFL.txt
+!앱_웹시제품/pixel.css
+!앱_웹시제품/art/ui/
+!앱_웹시제품/art/ui/*.png
 !/android/
 !/android/settings.gradle
 !/android/build.gradle
@@ -114,6 +119,9 @@
 !/아트원본/주민도트/
 !/아트원본/주민도트/원화표_굽기.html
 !/아트원본/주민도트/test_sprites.cjs
+!/아트원본/화면틀/
+!/아트원본/화면틀/틀_굽기.py
+!/아트원본/화면틀/틀_견본.png
 !/dialogue/test_outings.cjs
 !/dialogue/test_edibility.cjs
 !/dialogue/test_scope.cjs
