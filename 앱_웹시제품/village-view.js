@@ -409,7 +409,7 @@
       if(spot.facing && spot.kind!=='npc')facing=spot.facing;
       touched=spot.id;
       if(spot.kind==='npc'){
-        residentId=spot.id;logVisit(residentId);
+        residentId=spot.id;
         direction=spot.x>=position.x?1:-1;
         note=service?selected()?.activity||'':selected()?.line||'';
         if(activity){
@@ -674,6 +674,8 @@
     };
     c.onblur=()=>{if(pinch){KkulJourney.holdLens(false);settleCamera();syncLens();}pinch=null;suppress=false;contacts.clear();clearPress();endSteer();};
   }
+  // Kept once the player and the resident have actually spoken. Walking up or arriving used to leave a card
+  // every day ("얼굴 보러 간 날"), and the drawer filled with nothing else.
   function logVisit(id){
     const person=world.residents.find(r=>r.id===id && r.place===place);
     if(!person)return;
@@ -1481,7 +1483,6 @@
     KkulJourney.reset(place,position.x,position.y);KkulRhythm.enter(world,place);
     const residents = here();
     residentId = (residents.find(r => r.id === preferred) || residents.find(r=>r.id===companion()) || residents.find(r => r.id===destination.slice(6)) || residents[0])?.id || '';
-    if(preferred && preferred===residentId)logVisit(residentId);
     // A remembered visit can surface quietly in conversation. Never interrupt simply arriving.
     renderScene(); startClock();
     overlay.scrollTop = 0;
@@ -1913,7 +1914,7 @@
   }
   function mount(options) {
     cfg=options; overlay=document.getElementById('villageOv');room=readRoom();
-    window.KkulSocial?.configure({doAction(id,kind,object){
+    window.KkulSocial?.configure({onTalk:id=>logVisit(id),doAction(id,kind,object){
       if(!active||page!=='scene'||joint||!['sit','photo','hug','tea','walk'].includes(kind))return;
       const peer=presentFigures().find(f=>f.id===id);
       if(!peer)return;

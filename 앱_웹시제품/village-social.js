@@ -684,6 +684,8 @@
       f.sending=false;send.disabled=false;
       const words=typeof reply==='string'?reply:reply?.text;
       f.history.push({from:'me',text},{from:'pal',text:words||''});if(f.history.length>32)f.history.splice(0,2);
+      // The first real exchange of a visit is what the keepsake drawer remembers; a safety answer is never kept.
+      if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;try{config.onTalk?.(id);}catch(_){}}
       f.line=words??'잠깐만. 방금 한마디만 다시 해 줄래?';
       if(reply?.gesture){a.overlayGesture=reply.gesture;a.overlayUntil=now()+2800;}
       f.action=reply?.action||null;
