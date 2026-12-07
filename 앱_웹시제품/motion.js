@@ -64,15 +64,15 @@
     });
     rect(c,109,17,1,2,'#f5d594'); rect(c,125,17,2,1,'#ebd0a0');
     rect(c,116,0,2,23,'#e7d6bd'); rect(c,88,25,54,2,'#f9e9cc'); rect(c,89,27,52,1,wood);
-    // An oval rag rug and the two sloping feet of the armchair.
+    // An oval rag rug under a low bed: the residents write from under their quilts ("이불 속에 잎만 쏙 내놓고 있어"),
+    // so the corner shows a bed, a pillow against the headboard and the frame on short feet.
     rect(c,10,56,83,3,'#b8ad95'); rect(c,16,54,71,2,'#b8ad95');
     rect(c,19,56,68,2,'#e1cfaf'); rect(c,23,56,55,1,'#c2af93');
-    rect(c,27,51,3,5,wood); rect(c,62,51,3,5,wood);
-    rect(c,28,25,34,22,'#657d78'); rect(c,31,23,28,2,'#657d78');
-    rect(c,30,25,30,18,'#95aaa0'); rect(c,33,25,23,1,'#bfcdba');
-    rect(c,25,43,40,9,'#6d8a80'); rect(c,26,45,38,4,'#8ea596');
-    rect(c,24,38,6,11,'#718e82'); rect(c,25,38,5,2,'#a6b8a4');
-    rect(c,18,49,6,2,'#c8b395');
+    rect(c,20,52,3,4,wood); rect(c,67,52,3,4,wood);
+    rect(c,15,30,4,23,'#8a6c58'); rect(c,15,30,4,2,'#b08c70');
+    rect(c,18,48,54,5,wood); rect(c,18,48,54,1,'#b79a7c');
+    rect(c,19,41,52,7,'#e9dcc4'); rect(c,19,41,52,1,'#f8eeda');
+    rect(c,21,35,14,7,cream); rect(c,22,34,12,1,cream); rect(c,21,41,14,1,'#d8c8ad');
     // The lamp is already quietly lit. Nothing in the scene flashes or pulses.
     rect(c,128,36,2,17,'#806f62'); rect(c,125,53,8,1,wood);
     rect(c,123,54,12,1,'#887562');
@@ -88,12 +88,11 @@
   }
 
   function friend(c, id, leaned) {
-    window.KkuljamCompanions.draw(c,id,30+leaned,17,'awake');
-    rect(c,59,38,7,11,'#789486'); rect(c,60,38,5,2,'#afc1ad');
-    rect(c,27,49,37,2,'#6e887b');
-    // A narrow rust throw hangs over one arm of the chair.
-    rect(c,62,40,5,7,'#c89478'); rect(c,63,40,1,7,'#e1b794');
-    rect(c,62,47,1,2,'#b7846e'); rect(c,65,47,1,2,'#b7846e');
+    // Propped against the pillow with the quilt up to the chest; sitting up a little when the book comes out.
+    window.KkuljamCompanions.draw(c,id,26+leaned,leaned?11:13,'awake');
+    rect(c,24,39,47,9,'#6d8a80'); rect(c,24,39,47,2,'#a6b8a4'); rect(c,25,41,45,5,'#8ea596');
+    // A narrow rust throw lies across the foot of the bed.
+    rect(c,60,39,6,9,'#c89478'); rect(c,61,39,1,9,'#e1b794');
   }
 
   function foldedNote(c,t) {
@@ -148,9 +147,9 @@
   }
 
   const descriptions={
-    home:'작은 스탠드가 켜진 창가 의자에 친구가 앉아 있어요.',
-    thought:'친구 곁의 작은 쪽지가 접혀 탁자 위에 놓여요.',
-    awake:'친구가 앉은 의자 옆 탁자에 책 한 권이 펼쳐져요.'
+    home:'작은 스탠드가 켜진 방, 친구가 침대에서 이불을 가슴까지 덮고 있어요.',
+    thought:'침대 곁 탁자에 작은 쪽지가 접혀 놓여요.',
+    awake:'친구가 침대에서 조금 일어나 앉고 곁 탁자에 책 한 권이 펼쳐져요.'
   };
   function settle(canvas,id,step,replay=false) {
     if(!canvas) return;
