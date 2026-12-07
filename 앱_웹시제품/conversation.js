@@ -958,7 +958,11 @@
       const foundAt=state.ledger.findLast(e=>!e.old&&e.slot==='place'&&e.target===thingRow.target);
       return {...say(thingRow.value==='찾음'?'찾았다고 했어.'+(foundAt?' '+foundAt.value+'에 있었다고.':''):'잃어버렸다고만 들었어. 찾았다는 얘기는 아직 못 들었어.','recall'),grounded:true,references:[thingRow.ref].filter(Boolean)};
     }
-    const field=turn.question && !turn.own && !/라고\s*할까|뭐라고\s*할까/.test(t)?requestField(t):'';
+    // "몇 시에 자?" asks the resident about its own day. Without a word that looks back or a first person it must not
+    // be answered with a time the player happened to mention ("새벽 3시라고 했어.").
+    const habitAsk=/(?:몇\s*시(?:에|쯤)?|언제(?:쯤)?)\s*(?:자|잠들|눕|누워|일어나|깨|먹|가|와|나가|들어가|쉬|놀)[가-힣]{0,2}\s*[?？]*\s*$/.test(t) &&
+      !/내가|나는|난\s|내\s|나도|우리|기억|했더라|더라|랬지|였지|했지|다고\s*했|말했/.test(t);
+    const field=turn.question && !turn.own && !habitAsk && !/라고\s*할까|뭐라고\s*할까/.test(t)?requestField(t):'';
     if(field){
       const recalls=field==='general';
       const lookingBack=/기억|했더라|더라|랬지|그랬지|였지|뭐였|뭐랬|뭐라|했지|다고\s*했|말했|말한|정했|정한/.test(t);
@@ -1261,7 +1265,7 @@
       return say(fresh(lines,state,seed),'emotion');
     }
     // Waking in the night is a sleep worry, not an appointment to repeat back.
-    if(key==='rest'&&!turn.question&&(facts.clock||/깨|깼|뒤척|못\s*자|안\s*와/.test(t)))
+    if(key==='rest'&&!turn.question&&!/(?:컵|그릇|접시|유리|화분|병|액정|안경)[을를이가도]?\s*깼/.test(t)&&(facts.clock||/깨|깼|뒤척|못\s*자|안\s*와/.test(t)))
       return say(fresh(['그 시간에 깨면 다시 잠들기 쉽지 않지.','깨고 나면 밤이 길게 느껴지지.',v.comfort[1]],state,seed),'emotion');
     if(facts.status==='마친')return say(/제출|보냈/.test(t)?'보내기 눌렀구나. 아, 이제 네 손 떠났다.':fresh(['끝났다! 고생했어.',v.ack[0]+' 이제 끝난 거네.'],state,seed),'done');
     if(facts.finishedStep==='책' && !turn.question)return say(fresh(['끝까지 읽었구나. 한 권 덮은 거네.','다 읽었구나. 마지막 장은 마음에 남았어?','한 권을 끝냈구나. 오늘은 그걸로 충분하다.'],state,seed),'done');

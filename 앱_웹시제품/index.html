@@ -1587,7 +1587,9 @@ function openVillageDM(id,prompt){
   }else KkulDMView.list();
 }
 KkulDMView.mount({body:document.getElementById('dmBody'),portrait:KkulFriends.portrait,
-  close:function(){closeOv()},openGroup:function(){KkulGroup.open()},openMail:KkulFriends.open,openNight:openSos});
+  close:function(){closeOv()},openGroup:function(){KkulGroup.open()},openMail:KkulFriends.open,openNight:openSos,
+  // a chat reply about bedtime trouble opens the room's own tool for it
+  openTool:function(tool,peer){if(tool==='night')openSos(peer);else if(tool==='memo')openMemo();else if(tool==='phone')location.href='phone.html'}});
 KkulDMStore.init({residents:KkuljamCompanions.list.map(function(pal){return pal.id}),
   active:KkulCollection.activeCompanion,getMemory:KkulGathering.lastMemory,onChange:updateVillageDM});
 refreshPorch();updateVillageDM();

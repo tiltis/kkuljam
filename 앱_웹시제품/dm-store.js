@@ -33,6 +33,7 @@
     if (answer.safety) {message.source = 'safety'; message.safetyKind = answer.safetyKind;}
     else if (answer.policy) message.source = 'settings';
     if (answer.worldHint) message.worldHint = answer.worldHint;
+    if (answer.tool) message.tool = answer.tool;
     if (kind === 'photo' || kind === 'selfie') message.shot = answer.shot;
     if (kind === 'selfie') message.artVersion = 2;
     return validContent(message) ? message : null;
@@ -295,10 +296,12 @@
       quiet:!!window.KkulKeepsakes?.quiet?.(),channel:'dm',history});
     const strained=input.kind==='text' && !!dialogue?.strain?.(text,history);
     const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm',{modelCheck:!!riskCheck,history});
-    const contextual = !policyAnswer && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me'));
+    // Bedtime trouble comes before small talk: it is answered in the resident's voice with the way to the room's tool.
+    const cue = !policyAnswer && input.kind==='text' && !quoted && dialogue?.sleepCue?.(id,text,{channel:'dm',history});
+    const contextual = !policyAnswer && !cue && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me'));
     const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
     const remembered=wantsMemory && book.remember(id,text,key+'/me');
-    let answer = policyAnswer || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :
+    let answer = policyAnswer || cue || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :
       wantsMemory ? {text:'이 이야기를 남기고 싶으면 대화 정보에서 기억 설정을 열 수 있어. 지금은 그냥 여기서 들을게.'} :
       (input.kind==='text' && dialogue?.grounding(id,text,history.findLast(message=>message.from==='me'),history)) || voice.attachment?.(id,context,'reply'));
     let pal = incoming(palId,now,answer);
@@ -339,7 +342,7 @@
     // A later opt-in cannot promote facts from a private earlier turn into a saved reply.
     const privateRows=Array.from(ephemeral.values());
     if(refs.length && privateRows.some(value=>value?.messages?.some(m=>refs.includes(m.id))))ephemeral.set(key,row);
-    const modelTurn=input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint &&
+    const modelTurn=input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint && !answer.sleepCue &&
       dialogue?.eligible(text,answer,scope) && dialogue.canSend(scope);
     // With a model connected, every real message is asked about risk first, also when the rule engine answers it.
     const askRisk=input.kind==='text' && !safeAnswer && !!dialogue?.riskAsk?.(text,history) && !!dialogue.canSend?.(scope);

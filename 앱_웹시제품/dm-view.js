@@ -555,6 +555,12 @@
         next.dataset.worldAction=offer.id;content.append(next);
       }
     }
+    // A reply about bedtime trouble comes with the way to the tool the room keeps for it.
+    const tools={night:'밤 문자하기',phone:'수면과 휴대폰 보기',memo:'해 볼 것 메모 보기'};
+    if(latest?.from==='pal' && tools[latest.tool] && config.openTool){
+      const open=action(tools[latest.tool],'dm-topic',()=>config.openTool(latest.tool,peer));
+      open.dataset.sleepTool=latest.tool;content.append(open);
+    }
     const photo = latest?.reactionReply ? byId.get(latest.replyTo) : latest;
     const suggestions = photo?.from === 'pal' && isPhoto(photo) && photo.shot === 0
       ? [photo.kind === 'selfie' ? '다시 찍어줘' : '한 장 더 보여줘']

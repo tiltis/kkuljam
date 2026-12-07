@@ -572,6 +572,48 @@
   }
   const enabled=()=>mode==='device'?phoneStatus()==='available':mode!=='offline' && !!base() && (mode!=='local'||localHost());
   const trim=(s,n)=>String(s||'').trim().slice(0,n);
+  // Bedtime trouble said in a chat: the phone that stays in the hand, not wanting the day to end, waking in the
+  // small hours, sleep that will not come. These are the moments the app is for, so the resident does not just nod:
+  // it answers in its own voice and points to the tool the room already keeps for that trouble. A question about
+  // the resident's own bedtime is answered from the village clock (lights low at ten, up again at six).
+  // Nothing here advises on medicine or names a condition; those lines never reach this far.
+  const sleepVoice={
+    mugi:{phone:'나도 화분 들여다보다 보면 해가 넘어가 있어. 손이 자꾸 가는 거 알아.',stay:'오늘이 아직 덜 끝난 느낌이지. 나도 새순 보다가 불 끄기 싫을 때 있어.',woke:'아이고, 그 시간에 눈이 떠졌구나. 나 잎 접고 옆에 있어.',cant:'아직 잠이 안 오는구나. 나 잎 접고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 나도 이불로 들어가. 잎은 그보다 먼저 접혀.',rise:'아침 여섯 시쯤 마을이 밝아지면 잎부터 펴. 화분 물 주기엔 그때가 좋아.'},
+    bami:{phone:'한 장만 더, 하다가 끝까지 넘기게 되지. 나는 책이 그래.',stay:'누우면 하루가 닫히는 것 같지. 그 마음 알아.',woke:'깼구나. 답장은 안 해도 돼. 나 여기 있어.',cant:'잠이 안 오는구나. 말 안 해도 돼. 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 편지지를 덮어. 읽다 만 줄은 내일 읽고.',rise:'여섯 시쯤 마을이 밝아지면 일어나. 편지지는 조금 있다가 펴.'},
+    nabi:{phone:'그거 손에 붙는 물건임. 나도 쿠키 굽는 영상 보다가 반죽 다 말랐어.',stay:'자기 싫은 날 있지. 오늘 하루가 좀 억울했나 보네.',woke:'엉, 그 시간에 깼어? 나도 가끔 발이 먼저 깸.',cant:'잠이 안 오는구나. 엉, 나 옆에 있음.',bed:'밤 열 시쯤 마을 불이 낮아지면 누움. 오븐 식는 거 보다가.',rise:'여섯 시쯤 밝아지면 눈은 뜸. 일어나는 건 별개.'},
+    dori:{phone:'그거 진짜 손에서 안 떨어지지! 나도 종이배 접는 법 찾다가 배는 하나도 못 접었어.',stay:'오늘이 아쉬운 거구나! 나도 배 띄운 날엔 자기 싫어.',woke:'앗, 깼구나. 나 여기 있어. 조용히 말할게.',cant:'잠이 안 오는구나. 나 여기 있어. 작게 말할게.',bed:'밤 열 시쯤 마을 불이 낮아지면 손수건 개고 누워. 누워서도 한참 떠들지만!',rise:'여섯 시쯤 밝아지면 바로 일어나! 물가에 제일 먼저 가야 하거든.'},
+    tori:{phone:'음, 그 네모난 건 모자보다 손에 잘 붙지. 나도 모자 사진만 한참 넘겼어.',stay:'오늘을 그냥 보내기 아까운 거군. 그럴 수 있지.',woke:'음, 깼구나. 나도 모자 떨어지는 소리에 깬 적 있어.',cant:'잠이 안 오는구나. 음, 나 여기 있어.',bed:'밤 열 시쯤 마을 불이 낮아지면 모자 벗어서 선반에 올리고 누워.',rise:'여섯 시쯤 밝아지면 일어나서 모자부터 써.'},
+    nunu:{phone:'으응, 화면이 자꾸 부르지이. 나도 구름 사진 넘기다 팔 저렸어.',stay:'자기 싫은 밤도 있어어. 누워만 있어도 되는데.',woke:'으응… 깼구나아. 나 옆으로 굴러서 자리 내 놨어.',cant:'잠이 안 오는구나아. 나 옆에 누워 있을게.',bed:'밤 열 시쯤 마을 불 낮아지면 바로 누워어. 사실 그 전에도 좀 누워 있어.',rise:'여섯 시쯤 밝아지는데에… 나는 좀 더 누워 있어어.'},
+    bibi:{phone:'손이 먼저 가지. 알아.',stay:'오늘이 덜 끝났구나.',woke:'깼구나. 여기 있어.',cant:'안 오는구나. 여기 있어.',bed:'밤 열 시쯤. 마을 불 낮아지면 닦던 돌 내려놓고 누워.',rise:'여섯 시쯤. 밝아지면 일어나.'},
+    dot:{phone:'화면 안에 뭐가 계속 비치지. 나도 유리병 들여다보다 밤 된 적 있어.',stay:'자면 오늘 본 게 끝나니까. 그 마음인가 봐.',woke:'깼구나. 지금은 창에 비친 게 제일 조용한 시간이야.',cant:'잠이 안 오는구나. 나 병 내려놓고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 병뚜껑 닫고 누워.',rise:'여섯 시쯤 밝아지면 일어나. 이슬 있을 때 병 들고 나가야 해.'},
+    podo:{phone:'한 쪽만 더, 가 제일 무서운 말이지. 나는 책으로 자주 당해.',stay:'오늘 장이 아직 안 넘어간 기분이구나.',woke:'깼구나. 읽던 데 접어 두고 여기 있을게.',cant:'잠이 안 오는구나. 책 덮고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 책갈피 끼우고 누워. 가끔 한 쪽 더 읽지만.',rise:'여섯 시쯤 밝아지면 일어나. 어제 접어 둔 쪽부터 읽어.'},
+    sori:{phone:'응… 손이 화면보다 빠르지. 나는 느려서 그게 부러울 때도 있어.',stay:'자기 싫으면… 조금 더 있어도 돼. 밤은 안 도망가.',woke:'깼구나… 나는 아직 찻잔 옆이야. 천천히 와.',cant:'잠이 안 오는구나… 서두르지 않아도 돼. 나 여기 있어.',bed:'밤 열 시쯤 마을 불이 낮아지면… 그때부터 누우러 가. 도착은 좀 걸려.',rise:'여섯 시쯤 밝아지면… 일어나기 시작해. 다 일어나면 좀 지나 있어.'}
+  };
+  // What follows the resident's own line: in a message, the way to the tool; face to face, a word about it.
+  const sleepOffer={
+    phone:{tool:'phone',dm:'언제 제일 오래 보는지 같이 볼래?',field:'밤에 또 그러면 방에 있는 휴대폰 기록 같이 보자.'},
+    stay:{tool:'memo',dm:'늦게 눕는 주에 해 볼 걸 적어 둔 메모가 있어. 볼래?',field:'방에 가면 이번 주에 해 볼 걸 메모에 적어 보자.'},
+    woke:{tool:'night',dm:'밤 문자로 넘어올래? 거기선 내가 하나씩 물어볼게.',field:'밤에 또 깨면 밤 문자 줘.'},
+    cant:{tool:'night',dm:'밤 문자로 넘어올래? 거기선 내가 하나씩 물어볼게.',field:'밤에도 그러면 밤 문자 줘.'}
+  };
+  function sleepCue(id,words,ctx={}){
+    const voice=sleepVoice[id];if(!voice)return null;
+    const s=String(words||'').toLowerCase().replace(/[\s~!.,…]+/g,''),asking=/[?？]/.test(String(words||''));
+    const mine=/내가|나는|난|나도|우리|했지|더라|라고/.test(s);
+    let kind='';
+    if(!asking){
+      if(/휴대폰|핸드폰|스마트폰|폰|유튜브|쇼츠|릴스|인스타|틱톡|sns|넷플릭스/.test(s)&&/계속|자꾸|못놓|안놓|손에서|밤새|누워서|자기전|보게돼|보게되|하게돼|하게되|못끊|안끊|끊을수|끊기가/.test(s))kind='phone';
+      else if(/(?:자기|잠자기|잠들기|눕기|자러가기)(?:가|는|도)?(?:싫|아까)|안자고싶|자고싶지않|안잘래|자면아깝/.test(s)&&!/자기자신|자기가자기/.test(s))kind='stay';
+      else if(/깼(?:어|다|네|음|는데|지)|깨버렸|잠이깼|눈이떠졌|눈을?떴/.test(s)&&/새벽|한밤|밤중|밤에|자다|잠|[0-9한두세네]시/.test(s))kind='woke';
+      else if(/잠(?:이|을|도)?(?:안와|안오|안옴|못자|못잤|못들)|잠들기(?:가)?(?:어렵|어려|힘들)|밤새뒤척|못자겠/.test(s))kind='cant';
+    }else if(!mine&&/(?:몇시(?:에|쯤)?|언제)쯤?(?:자|잠들|눕|누워)/.test(s))kind='bed';
+    else if(!mine&&/(?:몇시(?:에|쯤)?|언제)쯤?(?:일어나|깨|기상)/.test(s))kind='rise';
+    if(!kind)return null;
+    const offer=sleepOffer[kind];
+    if(!offer)return {text:voice[kind],grounded:true,sleepCue:kind};
+    const face=ctx.channel==='field';
+    return {text:voice[kind]+' '+(face?offer.field:offer.dm),grounded:true,sleepCue:kind,...(face?{}:{tool:offer.tool})};
+  }
   function policyReply(id,words,channel='dm',ctx={}){
     // Group chat, field talk and night text already call this first, so they get the safety lines too.
     // A caller that asks the connected model about an unclear line says so (ctx.modelCheck); answering with the
@@ -1538,5 +1580,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,sleepCue,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());
