@@ -121,4 +121,5 @@
 !/dialogue/test_risk.cjs
 !/dialogue/test_field.cjs
 !/dialogue/test_grounding.cjs
+!/dialogue/test_sleep_cue.cjs
 !/dialogue/risk_cases.json
