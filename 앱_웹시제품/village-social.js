@@ -178,7 +178,7 @@
     return a.plan;
   }
   function segmentAt(plan){
-    const sec=clockMs()/1000+plan.offset,at=((sec%plan.total)+plan.total)%plan.total;
+    const sec=clockMs()/1000+plan.offset+(plan.shift||0),at=((sec%plan.total)+plan.total)%plan.total;
     let from=0;
     for(let i=0;i<plan.stops.length;i++){
       const end=from+plan.stops[i].hold;
@@ -827,6 +827,18 @@
         }
       }else if(field&&testBubble?.kind!=='field')closeField();
       paintBubble();return !!testBubble;
+    },
+    // The home screen says what a resident is doing this hour. Whoever the player comes in to see is found doing just that:
+    // the resident's round (and a partner's) begins at its work spot instead of wherever the clock had it.
+    atWork:id=>{
+      if(!sceneWorld)return false;
+      const first=people.get(id);if(!first)return false;
+      for(const a of [first,people.get(first.person?.partner)]){
+        if(!a||a.held)continue;
+        const plan=planOf(a);if(!plan.total)continue;
+        const sec=clockMs()/1000+plan.offset;plan.shift=-(((sec%plan.total)+plan.total)%plan.total);
+      }
+      return true;
     },
     // The lines a resident and a neighbour have said to each other: the talk going on now, or the last one within five minutes.
     heard:id=>{

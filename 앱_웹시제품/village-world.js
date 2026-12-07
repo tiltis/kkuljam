@@ -205,8 +205,9 @@
           const turn=homeOrder.indexOf(one.id);
           if(one.place==='house:'+one.id||until>homewardMinutes-turn*homewardGap)continue;
           if(one.partner){
+            // The one who stays is on their own now: a shared activity ("나란히 골라요") no longer describes them.
             const friend=settled.residents.find(r=>r.id===one.partner);
-            if(friend?.partner===one.id){friend.partner=null;friend.relation=null;}
+            if(friend?.partner===one.id){friend.partner=null;friend.relation=null;friend.activity='한쪽에 자리를 잡고 잠시 쉬어요';friend.line='여기 조금 더 있다 갈래.';}
             one.partner=null;one.relation=null;
           }
           if(settled.visitor===one.id)settled.visitor=null;

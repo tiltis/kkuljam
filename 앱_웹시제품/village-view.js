@@ -56,7 +56,7 @@
     listen:'이야기를 듣고 있어요',rain:'나란히 바깥 소리를 들어요',stars:'하늘을 올려다봐요',fish:'낚싯대를 드리웠어요',
     ensemble:'건반을 두드려요',picnic:'돗자리에 앉아 간식을 나눠요',cook:'오븐 앞에서 쿠키를 구워요',gift:'선물을 건네고 있어요',walk:'옆에서 걸음을 맞춰요'};
   let parted=null;
-  let touched='', messageAfterWalk=null, showShortcuts=false, giftType='', walked=false, besideShown='';
+  let touched='', messageAfterWalk=null, showShortcuts=false, giftType='', walked=false, besideShown='', featured='';
   let cafeVisit=null, recentVisit=[], openingWardrobe=false;
   const rememberedMoments = new Set();
   let gathered = new Set();
@@ -246,6 +246,8 @@
     if(!options.live||!window.KkulJourney?.paint(canvas,options,target))window.KkulWorld.draw(canvas,options);
     if(options.live && window.KkulSocial)KkulSocial.draw(canvas,{world,place,position,
       held:[joint?.id,companion(),engaged?.id].filter(Boolean),busy:!!(joint||engaged),figures:presentFigures(),objects:site().objects});
+    // Coming in to see someone: they are at what the home screen said they were doing (see KkulSocial.atWork).
+    if(options.live && featured && window.KkulSocial?.atWork){KkulSocial.atWork(featured);featured='';}
   }
   function canvasFor(cls, label) {
     const c = el('canvas',cls);
@@ -1884,7 +1886,7 @@
     const intoBrook=destination==='brook';
     if(intoBrook)destination='shore';
     if (!places.includes(destination) && !(destination.startsWith('house:') && pronouns.has(destination.slice(6)))) destination='square';
-    travel(destination,peer);
+    travel(destination,peer);featured=peer||'';
     if(intoBrook){standAtBrookSign();openBrook();}
     else if (first==='sit') perform('sit');
   }

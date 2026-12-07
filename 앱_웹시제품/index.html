@@ -1334,7 +1334,10 @@ function refreshPorch(){
   porchPlace=pal?pal.place:world.quiet?'home':'square';porchPal=pal?pal.id:null;
   document.getElementById('villageHeading').textContent=world.quiet?'작은 집의 밤':KkulWorld.places[porchPlace];
   document.getElementById('villageWeather').textContent=KkulText.sky(world.season,world.weather);
-  var subject=pal?pal.name+(/[가-힣]/.test(pal.name.slice(-1))&&(pal.name.charCodeAt(pal.name.length-1)-44032)%28?'이':'가'):'';
+  // Two who are at it together are both named; a shared activity under one name reads as if the other were missing.
+  var mate=pal&&pal.partner?world.residents.find(function(r){return r.id===pal.partner&&r.place===pal.place}):null;
+  var closed=function(name){return /[가-힣]/.test(name.slice(-1))&&(name.charCodeAt(name.length-1)-44032)%28};
+  var subject=pal?(mate?pal.name+(closed(pal.name)?'과 ':'와 ')+mate.name+(closed(mate.name)?'이':'가'):pal.name+(closed(pal.name)?'이':'가')):'';
   document.getElementById('villageLife').textContent=pal?subject+' '+pal.activity.replace(/[.!?]$/,'')+'.':world.quiet?'작은 등 하나가 켜져 있어요.':'느티나무 아래, 볕이 들어요.';
   document.getElementById('porchRest').hidden=!world.quiet;
   document.getElementById('porchSit').textContent=pal?'옆에 앉기':'잠깐 앉기';
