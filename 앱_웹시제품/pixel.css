@@ -286,6 +286,8 @@ summary {border-bottom:0;color:var(--moss)}
 .dm-body .dm-send:disabled {background:none;color:#eef3e4;cursor:default}
 .dm-body #dmExtras {flex:0 0 44px;width:44px}
 .dm-body .dm-context {border-left:calc(var(--px)*2) solid #88a17e}
+/* reactions are the system's colour emoji, not the pixel face; they still sit on whole pixels */
+.dm-body .dm-emoji {font-size:1.5rem;line-height:28px}
 .dm-body .dm-emoji[aria-pressed=true] {background:var(--wash);box-shadow:inset 0 0 0 var(--px) #8aab88}
 .dm-body .dm-topic {border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*6) calc(var(--px)*6);border-image:var(--f-wood);background:none;image-rendering:pixelated;min-height:44px;margin:0 8px 6px 0;padding:0 2px;color:var(--ink);font:var(--font-action)}
 .dm-body .dm-topic:active {border-width:calc(var(--px)*5) calc(var(--px)*6) calc(var(--px)*5);border-image-source:var(--i-wood-down)}
