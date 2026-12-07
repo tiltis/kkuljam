@@ -1,6 +1,6 @@
 #boardOv{--board-ink:#364b3e;background:#f8f4e8;color:var(--board-ink);padding:0 0 24px}
 #boardOv .board-nav,#boardOv .board-author,#boardOv .board-discussion,#boardOv .board-pages{width:min(calc(100% - 36px),462px);margin-inline:auto}
-.board-nav{display:flex;align-items:center;gap:18px;padding:10px 0;border-bottom:1px solid #d4d5c4}
+.board-nav{display:flex;align-items:center;gap:18px;padding:10px 0;border-bottom:2px solid #d4d5c4}
 #boardOv .board-nav h2{margin:0;font:var(--font-title);color:var(--board-ink)}
 #boardOv button{min-height:44px;min-width:44px;color:var(--board-ink);font:var(--font-action);cursor:pointer}
 .board-back,.board-pages button{border:0;background:transparent}
@@ -8,14 +8,14 @@
 #boardOv .board-face{position:static;width:36px;height:36px;margin:0;image-rendering:pixelated;max-width:none}
 .board-author strong,.board-author small{display:block}.board-author strong{font:var(--font-heading)}
 .board-author small{font:var(--font-detail);color:#596454}
-#boardOv .board-print{max-width:490px;margin:0 auto;background:#fffdf4;padding:8px 8px 12px;border:1px solid #d6d0ba;box-shadow:0 2px 0 #ded8c4}
+#boardOv .board-print{max-width:490px;margin:0 auto;background:#fffdf4;padding:8px 8px 12px;border:2px solid #d6d0ba;box-shadow:0 2px 0 #ded8c4}
 #boardOv .board-print canvas{position:static;display:block;width:100%;max-width:none;height:auto;aspect-ratio:192/112;margin:0;image-rendering:pixelated}
 .board-print figcaption{padding:12px 10px 1px;font:var(--font-dialogue);overflow-wrap:anywhere}
 .board-comment{display:flex;align-items:flex-start;gap:7px;margin:15px 0;font:var(--font-dialogue)}
 #boardOv .board-comment canvas{width:28px;height:28px}
 .board-comment strong{margin-right:5px;font:var(--font-name);color:#4f6a55}
-.board-stamps{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #d4d5c4;padding:3px 0 8px}
-.board-stamp{display:inline-flex;align-items:center;gap:5px;border:0;border-bottom:3px solid transparent;background:transparent;border-radius:0;padding:3px 6px}
+.board-stamps{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:2px solid #d4d5c4;padding:3px 0 8px}
+.board-stamp{display:inline-flex;align-items:center;gap:5px;border:0;border-bottom:3px solid transparent;background:transparent;padding:3px 6px}
 .board-stamp[aria-pressed=true]{border-bottom-color:#6f8b6b}
 #boardOv .board-mark{position:static;width:18px;height:18px;margin:0;image-rendering:pixelated}
 .board-pages{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 0}

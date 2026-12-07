@@ -141,7 +141,7 @@
     const pal=resident(options.getCompanion&&options.getCompanion());
     const header=el('header','vm-header');header.append(heading('마을 우편함'),el('span','vm-mailbox-art'));header.lastChild.setAttribute('aria-hidden','true');
     const write=button('','vm-write','villageWrite',()=>options.openDM(pal.id));
-    write.append(portrait(pal.id,false),el('span','',pal.name+'에게 DM 보내기'),el('span','vm-arrow','›'));write.lastChild.setAttribute('aria-hidden','true');
+    write.append(portrait(pal.id,false),el('span','',pal.name+'에게 DM 보내기'),el('span','vm-arrow','▶'));write.lastChild.setAttribute('aria-hidden','true');
     const list=el('div','vm-list');(store?.entries||[]).forEach(r=>list.append(letterRow(r)));
     if(!list.childElementCount)list.append(el('p','vm-line','우편함이 비어 있어요. 지붕 위에서 바람개비만 천천히 돌아가요.'));
     body.append(header,write,list);

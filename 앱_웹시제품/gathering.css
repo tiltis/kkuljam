@@ -1,6 +1,6 @@
 #roomGathering {
   width:min(calc(100% - 40px),360px);margin:0 auto;padding:.6rem 0 .8rem;
-  border-top:1px solid var(--rule);color:var(--ink);
+  border-top:2px solid var(--rule);color:var(--ink);
   font-family:var(--ui-font);word-break:keep-all;overflow-wrap:anywhere;
 }
 #roomGathering[hidden]{display:none}
@@ -15,7 +15,7 @@
 .kg-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.15rem .6rem}
 #roomGathering button{font:var(--font-action);cursor:pointer;
   min-height:44px;max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.kg-act,.kg-alt{border:1px solid var(--rule);border-radius:.5rem;padding:.35rem .68rem;background:var(--paper);color:var(--ink)}
+.kg-act,.kg-alt{border:2px solid var(--rule);padding:.35rem .68rem;background:var(--paper);color:var(--ink)}
 .kg-act{background:var(--wash);border-color:var(--wash);color:var(--moss)}
 .kg-link{border:0;background:transparent;color:var(--muted);padding:.3rem 0;text-decoration:underline;text-decoration-color:var(--rule)}
 #roomGathering :focus-visible{outline:2px solid var(--moss);outline-offset:2px}

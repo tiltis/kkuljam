@@ -1,12 +1,10 @@
 /* Official, unmodified font files are bundled for offline use. */
 @font-face {
-  font-family: "Ownglyph Park Dahyun";
-  src: url("./OwnglyphParkDahyun.woff2") format("woff2");
+  font-family: "NeoDunggeunmo Pro";
+  src: url("./NeoDunggeunmoPro-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
-  /* The pen lettering has shorter Hangul outlines than the interface face. */
-  size-adjust: 122%;
+  font-display: block;
 }
 
 @font-face {
@@ -25,49 +23,48 @@
   font-display: swap;
 }
 
-/* Two faces, one hand.
-   Voice: the round pen lettering of the DM bubble. Everything a resident says, names,
-   titles, places, buttons, choices, menus and short info lines.
-   Plain: what the player types, long explanations, tables and tabular numbers.
-   The pen face has about 2,800 Hangul syllables (all of KS X 1001) and one weight.
-   Anything it lacks falls to NanumSquareRound before any system face. */
+/* One pixel face for the whole app.
+   It is drawn on a 16 px grid with one weight, so every role is 16 px, and the few large
+   titles are exactly twice that. Any other size puts its dots between screen pixels.
+   Line heights are whole pixels for the same reason (16 × 1.5 = 24, 32 × 1.25 = 40).
+   Hierarchy comes from colour, frames and position instead of size and weight.
+   The face has every Hangul syllable. The few signs it lacks fall to NanumSquareRound. */
 :root {
-  --plain-font: "NanumSquareRound", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
-  --voice-font: "Ownglyph Park Dahyun", var(--plain-font);
-  /* Older names kept for the DM screen, which is the reference. */
-  --ui-font: var(--plain-font);
-  --brand-font: var(--voice-font);
-  --type-title: 1.5rem;
-  --type-heading: 1.25rem;
-  --type-dialogue: 1.1875rem;
-  --type-body: 1.0625rem;
+  --pixel-font: "NeoDunggeunmo Pro", "NanumSquareRound", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --plain-font: var(--pixel-font);
+  --voice-font: var(--pixel-font);
+  /* Older names kept for rules written before the pixel face. */
+  --ui-font: var(--pixel-font);
+  --brand-font: var(--pixel-font);
+  --type-title: 2rem;
+  --type-heading: 1rem;
+  --type-dialogue: 1rem;
+  --type-body: 1rem;
   --type-action: 1rem;
-  --type-detail: .9375rem;
-  --type-caption: .9375rem;
+  --type-detail: 1rem;
+  --type-caption: 1rem;
 
   /* Roles: family, size and line height travel together. */
-  --display-font: var(--voice-font);  --display-size: 2.125rem;  --display-line: 1.15;
-  --title-font: var(--voice-font);    --title-size: var(--type-title);    --title-line: 1.25;
-  --heading-font: var(--voice-font);  --heading-size: var(--type-heading); --heading-line: 1.3;
-  --name-font: var(--voice-font);     --name-size: 1.0625rem;  --name-line: 1.3;
-  --dialogue-font: var(--voice-font); --dialogue-size: var(--type-dialogue); --dialogue-line: 1.55;
-  --action-font: var(--voice-font);   --action-size: 1.0625rem; --action-line: 1.35;
-  --detail-font: var(--voice-font);   --detail-size: var(--type-detail); --detail-line: 1.4;
-  --caption-font: var(--voice-font);  --caption-size: var(--type-caption); --caption-line: 1.4;
-  /* A resident's handwriting keeps the DM size when the camera zoom changes. */
+  --display-font: var(--pixel-font);  --display-size: 2rem;  --display-line: 1.25;
+  --title-font: var(--pixel-font);    --title-size: var(--type-title);    --title-line: 1.25;
+  --heading-font: var(--pixel-font);  --heading-size: var(--type-heading); --heading-line: 1.5;
+  --name-font: var(--pixel-font);     --name-size: 1rem;  --name-line: 1.5;
+  --dialogue-font: var(--pixel-font); --dialogue-size: var(--type-dialogue); --dialogue-line: 1.5;
+  --action-font: var(--pixel-font);   --action-size: 1rem; --action-line: 1.5;
+  --detail-font: var(--pixel-font);   --detail-size: var(--type-detail); --detail-line: 1.5;
+  --caption-font: var(--pixel-font);  --caption-size: var(--type-caption); --caption-line: 1.5;
   --bubble-font: var(--dialogue-font); --bubble-size: var(--dialogue-size); --bubble-line: var(--dialogue-line);
-  --bubble-name-size: .9375rem;
-  /* One speech-bubble shape for the DM, the village and the tea house. */
-  --bubble-bg: #fbf6e8; --bubble-border: #c2b79b; --bubble-ink: #33443a;
-  --bubble-radius: 15px 15px 15px 4px; --bubble-radius-out: 15px 15px 4px 15px;
-  --bubble-shadow: 0 2px 0 rgba(120, 106, 76, .22);
-  /* Plain roles. */
-  --body-font: var(--plain-font);     --body-size: var(--type-body); --body-line: 1.6;
-  --input-font: var(--plain-font);    --input-size: var(--type-action); --input-line: 1.45;
-  --note-font: var(--plain-font);     --note-size: var(--type-detail); --note-line: 1.55;
-  --number-font: var(--plain-font);
+  --bubble-name-size: 1rem;
+  /* One speech-bubble look for the DM, the village and the tea house. The frame itself is drawn in pixel.css. */
+  --bubble-bg: #fdf5e0; --bubble-border: #a88f6a; --bubble-ink: #44362e;
+  --bubble-radius: 0; --bubble-radius-out: 0;
+  --bubble-shadow: none;
+  --body-font: var(--pixel-font);     --body-size: var(--type-body); --body-line: 1.5;
+  --input-font: var(--pixel-font);    --input-size: var(--type-action); --input-line: 1.5;
+  --note-font: var(--pixel-font);     --note-size: var(--type-detail); --note-line: 1.5;
+  --number-font: var(--pixel-font);
 
-  /* Shorthands for `font:`. The pen face has one weight, so voice roles are always 400. */
+  /* Shorthands for `font:`. The face has one weight, so every role is 400. */
   --font-display: 400 var(--display-size)/var(--display-line) var(--display-font);
   --font-title: 400 var(--title-size)/var(--title-line) var(--title-font);
   --font-heading: 400 var(--heading-size)/var(--heading-line) var(--heading-font);
@@ -81,8 +78,8 @@
   --font-input: 400 var(--input-size)/var(--input-line) var(--input-font);
   --font-note: 400 var(--note-size)/var(--note-line) var(--note-font);
 
-  /* Never smear a fake bold over the pen face. NanumSquareRound has a real bold file. */
-  font-synthesis-weight: none;
-  text-underline-offset: .22em;
-  text-decoration-skip-ink: auto;
+  /* A pixel face has no bold and no slant; never let the browser fake one. */
+  font-synthesis: none;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
 }

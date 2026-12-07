@@ -523,7 +523,7 @@
     // Mouse and trackpad users get the same lens as two fingers on a phone.
     if(!c.parentElement.querySelector('.vv-lens')){
       const lens=el('div','vv-lens');lens.setAttribute('role','group');lens.setAttribute('aria-label','마을 확대와 축소');
-      for(const [id,sign,label,factor] of [['zoom-in','+','확대',1.25],['zoom-out','−','축소',.8]]){
+      for(const [id,sign,label,factor] of [['zoom-in','+','확대',1.25],['zoom-out','-','축소',.8]]){
         const b=button(id,sign,()=>{stepZoom(factor>1?1:-1);c.focus({preventScroll:true});},'vv-lens-key');
         b.setAttribute('aria-label',label);lens.append(b);
       }
@@ -1803,7 +1803,7 @@
     for(const [id,label,dx,dy] of [['left','왼쪽',-4,0],['right','오른쪽',4,0],['up','위로',0,-3],['down','아래로',0,3]]){
       bar.append(button('nudge-'+id,label,()=>nudge(dx,dy),'vv-chip'));
     }
-    bar.append(button('rotate','돌리기 ↻',()=>{const f=room.placement[chosenPiece];f.dir=(f.dir+1)%4;saveRoom();redraw();},'vv-chip'));
+    bar.append(button('rotate','돌리기',()=>{const f=room.placement[chosenPiece];f.dir=(f.dir+1)%4;saveRoom();redraw();},'vv-chip'));
     panel.append(bar);
     controls('가구 색','fabric',Object.fromEntries(Object.entries(KkulWorld.fabrics).map(([id,pair])=>[id,pair[0]])),room.placement[chosenPiece].tone,v=>{room.placement[chosenPiece].tone=v;saveRoom();});
     if(chosenPiece==='chair'){

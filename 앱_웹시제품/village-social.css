@@ -1,7 +1,7 @@
 .vv-figure .vs-bubble {
   position:absolute; z-index:3; max-width:min(72%,14em); width:max-content;
   pointer-events:none; box-sizing:border-box; padding:.4em .7em .45em;
-  border:1px solid var(--bubble-border); border-radius:var(--bubble-radius); background:var(--bubble-bg);
+  border:2px solid var(--bubble-border);  background:var(--bubble-bg);
   color:var(--bubble-ink); box-shadow:var(--bubble-shadow);
   font:var(--font-bubble); text-align:left;
   /* Follows the reader text size like the DM. The name keeps its own row; only the words scroll,
@@ -10,31 +10,31 @@
   display:flex; flex-direction:column; overflow:visible;
   word-break:keep-all; overflow-wrap:anywhere;
 }
-.vv-figure .vs-bubble .vs-speaker {flex:none;padding-bottom:.1em;border-bottom:1px solid transparent}
+.vv-figure .vs-bubble .vs-speaker {flex:none;padding-bottom:.1em;border-bottom:2px solid transparent}
 .vv-figure .vs-bubble .vs-line {display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .vv-figure .vs-bubble[data-scroll] .vs-speaker {border-bottom-color:var(--bubble-border)}
 .vv-figure .vs-bubble[data-scroll] .vs-line {pointer-events:auto;touch-action:pan-y;scrollbar-width:thin;padding-right:.15em}
 .vs-line:focus-visible {outline:2px solid #53644d;outline-offset:1px}
-.vs-bubble:after {content:"";position:absolute;bottom:-5px;left:var(--speaker-offset);width:7px;height:7px;transform:rotate(45deg);background:inherit;border-right:1px solid var(--bubble-border);border-bottom:1px solid var(--bubble-border)}
+.vs-bubble:after {content:"";position:absolute;bottom:-5px;left:var(--speaker-offset);width:7px;height:7px;transform:rotate(45deg);background:inherit;border-right:2px solid var(--bubble-border);border-bottom:2px solid var(--bubble-border)}
 .vs-bubble[data-below]:after {top:-5px;bottom:auto;transform:rotate(225deg)}
 .vs-bubble[data-channel=field] {max-width:min(calc(100% - 12px),18em)}
 .vs-bubble[data-detached]:after {display:none}
 .vs-bubble[data-room-side]:after{display:block;top:var(--speaker-height);bottom:auto;border:0}
-.vs-bubble[data-room-side=east]:after{left:-5px;right:auto;border-left:1px solid var(--bubble-border);border-bottom:1px solid var(--bubble-border);transform:rotate(45deg)}
-.vs-bubble[data-room-side=west]:after{left:auto;right:-5px;border-top:1px solid var(--bubble-border);border-right:1px solid var(--bubble-border);transform:rotate(45deg)}
+.vs-bubble[data-room-side=east]:after{left:-5px;right:auto;border-left:2px solid var(--bubble-border);border-bottom:2px solid var(--bubble-border);transform:rotate(45deg)}
+.vs-bubble[data-room-side=west]:after{left:auto;right:-5px;border-top:2px solid var(--bubble-border);border-right:2px solid var(--bubble-border);transform:rotate(45deg)}
 .vs-speaker {display:block;font:400 var(--bubble-name-size)/1.25 var(--name-font);color:#53644d}
 .vs-bubble[hidden],.vs-join[hidden] {display:none!important}
 .vs-control,.vs-field-send,#villageOv .vs-control,#villageOv .vs-field-send {font:var(--font-action);color:#3c5345;cursor:pointer}
-.vv-figure .vs-join {position:absolute;right:.5rem;bottom:.6rem;z-index:3;background:rgba(251,246,232,.92);border:0;border-bottom:2px solid #53644d;border-radius:2px;padding:.2rem .6rem;min-height:44px;text-decoration:none}
-.vv-figure .vs-field {position:absolute;z-index:4;bottom:.35rem;left:.4rem;right:.4rem;background:#f7f2e7;color:#35463b;border:0;border-top:2px solid #b4ac95;border-radius:0;padding:.28rem .5rem .45rem;text-align:left;max-height:48%;overflow-y:auto}
+.vv-figure .vs-join {position:absolute;right:.5rem;bottom:.6rem;z-index:3;background:rgba(251,246,232,.92);border:0;border-bottom:2px solid #53644d;padding:.2rem .6rem;min-height:44px;text-decoration:none}
+.vv-figure .vs-field {position:absolute;z-index:4;bottom:.35rem;left:.4rem;right:.4rem;background:#f7f2e7;color:#35463b;border:0;border-top:2px solid #b4ac95;padding:.28rem .5rem .45rem;text-align:left;max-height:48%;overflow-y:auto}
 .vs-field-head,.vs-compose {display:flex;align-items:center;gap:.4rem}
 .vs-field-head {flex-wrap:wrap;column-gap:.6rem;font:var(--font-name);justify-content:space-between}
 .vs-field-head>span {min-width:0;overflow-wrap:anywhere}
 .vs-field-head button {border:0;background:none;min-height:44px;padding:0 .1rem;text-align:end}
-.vs-compose input {font:var(--font-input);flex:1;min-width:0;box-sizing:border-box;color:#344439;background:#fffcf5;border:1px solid #b5ab94;border-radius:.35rem;min-height:44px;padding:.25rem .55rem}
-.vs-field-send,.vs-field [data-v=field-action] {min-height:44px;padding:0 .4rem;border:0;border-bottom:2px solid #8aa58c;background:transparent;border-radius:0}
+.vs-compose input {font:var(--font-input);flex:1;min-width:0;box-sizing:border-box;color:#344439;background:#fffcf5;border:2px solid #b5ab94;min-height:44px;padding:.25rem .55rem}
+.vs-field-send,.vs-field [data-v=field-action] {min-height:44px;padding:0 .4rem;border:0;border-bottom:2px solid #8aa58c;background:transparent;}
 .vs-field [data-v=field-action] {margin-top:.35rem}
-.vs-room-compose {box-sizing:border-box;padding:.2rem 1rem .7rem;text-align:left;background:var(--v-paper);border-bottom:1px solid var(--v-line);color:var(--v-ink)}
+.vs-room-compose {box-sizing:border-box;padding:.2rem 1rem .7rem;text-align:left;background:var(--v-paper);border-bottom:2px solid var(--v-line);color:var(--v-ink)}
 .vs-room-compose .vs-last-words {margin:.05rem 0 .5rem;text-align:end;font:var(--font-caption);overflow-wrap:anywhere;max-height:3.6em;overflow:auto}
 #villageOv:has(>.vs-room-compose) .vv-mat>:is(.vv-presence,.vv-choices){display:none}
 @media(orientation:landscape) and (max-height:530px){.vs-room-compose{grid-column:1/-1}}

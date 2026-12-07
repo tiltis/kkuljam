@@ -216,7 +216,7 @@
     function render(){
       const wrap=node('section','km-book');
       const tools=node('div','km-tools');
-      tools.append(button('‹  돌아가기',back));
+      tools.append(button('◀ 돌아가기',back));
       if(screen==='album')tools.append(button('기억 설정',()=>go('settings')));
       const item=selected && read('item/'+selected);
       const title=node('h2','km-title',screen==='settings'?'기억 설정':screen==='chats'?'대화 보관함':screen==='detail'&&item?item.title:'추억 서랍');

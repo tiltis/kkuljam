@@ -1,0 +1,425 @@
+/* The pixel look of the whole app. Loaded last.
+   One drawn dot of a frame is 2 px (--px). The type is on a 16 px grid (fonts/type.css).
+   Frames are small nine-slice pictures baked by 아트원본/화면틀/틀_굽기.py into art/ui.
+   Rules of the look: no curves, no blur, no slanted or rotated shapes, lines one dot thick,
+   outlines in a dark warm brown instead of black. */
+:root {
+  --px:2px;
+  --paper:#f6edd6; --ink:#44362e; --muted:#6e5f50; --rule:#dccba3;
+  --moss:#3f6b52; --wash:#ebe2bf; --oat:#f0e4c4;
+  --desk:#c9bb94; --line:#4f3d36; --wood:#cfa873; --wood-light:#e6c592; --wood-dark:#a27d52;
+  --slice-plate:5 4 5 4 fill/calc(var(--px)*5) calc(var(--px)*4) stretch;
+  --f-panel:url("art/ui/panel.png") 5 fill/calc(var(--px)*5) stretch;
+  --f-tab:url("art/ui/tab.png") 4 fill/calc(var(--px)*4) stretch;
+  --f-field:url("art/ui/field.png") 4 fill/calc(var(--px)*4) stretch;
+  --f-slot:url("art/ui/field.png") 4/calc(var(--px)*4) stretch;
+  --f-leaf:url("art/ui/plate-leaf.png") var(--slice-plate);
+  --f-wood:url("art/ui/plate-wood.png") var(--slice-plate);
+  --f-quiet:url("art/ui/plate-paper.png") var(--slice-plate);
+  --i-leaf-down:url("art/ui/plate-leaf-down.png"); --i-wood-down:url("art/ui/plate-wood-down.png"); --i-quiet-down:url("art/ui/plate-paper-down.png");
+  --f-bubble-in:url("art/ui/bubble-in.png") 4 4 5 4 fill/calc(var(--px)*4) calc(var(--px)*4) calc(var(--px)*5) stretch;
+  --f-bubble-out:url("art/ui/bubble-out.png") 4 4 5 4 fill/calc(var(--px)*4) calc(var(--px)*4) calc(var(--px)*5) stretch;
+  --m-go:url("art/ui/mark-go-leaf.png"); --m-go-ink:url("art/ui/mark-go.png"); --m-back:url("art/ui/mark-back.png");
+  --m-down:url("art/ui/mark-down.png"); --m-up:url("art/ui/mark-up.png");
+}
+.app.night {--paper:#ece2c9;--wash:#e2d9b8;--oat:#e7dbbb;--rule:#d0c09a}
+body {background:var(--desk)}
+.app {display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:var(--font-body);--txt:var(--ink);--dim:var(--muted);--amber:var(--moss)}
+.app, .app * {letter-spacing:0!important}
+.app [hidden] {display:none!important}
+.app>* {flex:none}
+@media(min-width:441px) {.app{box-shadow:0 0 0 var(--px) var(--line)}}
+@media(max-width:440px) {body{background:var(--paper)}}
+.app .ov.on {box-shadow:0 0 0 100vmax var(--desk)}
+@media(min-width:441px) {.app .ov.on{outline:var(--px) solid var(--line)}}
+.app :is(button,summary,a,input,textarea):focus-visible {outline:var(--px) solid #2f6b4b;outline-offset:var(--px)}
+.app ::selection {background:#cfe0bd}
+.app * {scrollbar-color:#c4b28a transparent}
+
+/* ---------- words that act: a list choice has the arrow of a game menu ---------- */
+.link, #porchSit, #sleepLinks button, #sleepLinks a, #villagePorch #openIsland, #villagePorch #open-3d-village,
+.ks-link, .ks-compose summary, .opts .link, .talk>.links>.link, #homeSecondary .link, .support-nav a.link {
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;
+  color:var(--moss);font:var(--font-action);text-decoration:none;text-align:left;cursor:pointer;
+}
+.link::before, #porchSit::before, #sleepLinks button::before, #sleepLinks a::before, #villagePorch #openIsland::before,
+.ks-link::before, .ks-choice::before, #villageOv [data-v=visit-owner]::before {
+  content:"";flex:none;width:8px;height:14px;background:var(--m-go) 0 0/8px 14px no-repeat;image-rendering:pixelated;
+}
+.link:active, #porchSit:active, #sleepLinks :is(button,a):active, .ks-link:active {color:var(--ink)}
+.links {gap:0 22px}
+#villageOv [data-v=visit-owner] {display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;padding:0;border:0;background:none;color:var(--moss);font:var(--font-action)}
+/* quiet words under other things keep a one dot underline */
+.dm-body .dm-text-link, .dm-body .dm-msg-menu, .dm-body .dm-older, .dm-body .dm-mail, .group-help, .group-memory-link,
+.av-back, .km-link, .kg-link, .vm-back, .vm-link, #boardOv .board-visit, .kc-action, .kc-secondary, #villageOv .vv-return {
+  text-decoration:underline;text-decoration-thickness:var(--px);text-underline-offset:4px;text-decoration-color:#9db199;color:var(--moss);
+}
+summary {border-bottom:0;color:var(--moss)}
+
+/* ---------- plates: every button that does something ---------- */
+.primary, #ovSos .primary, .ks-primary, .ks-send, .group-start, .group-compose button, #avatarOv .av-save, .vm-primary,
+#villageOv .vv-main, .vs-field-send, #villageOv .vs-field-send, .dm-body .dm-send {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*6) calc(var(--px)*6);
+  border-image:var(--f-leaf);background:none;box-shadow:none;image-rendering:pixelated;
+  min-height:44px;padding:0 2px;color:#fffbee;font:var(--font-action);text-decoration:none;text-align:center;cursor:pointer;
+}
+.primary:active, #ovSos .primary:active, .ks-primary:active, .ks-send:active, .group-start:active, .group-compose button:active,
+#avatarOv .av-save:active, .vm-primary:active, #villageOv .vv-main:active, #villageOv .vs-field-send:active, .dm-body .dm-send:active {
+  border-width:calc(var(--px)*5) calc(var(--px)*6) calc(var(--px)*5);border-image-source:var(--i-leaf-down);transform:none;
+}
+#villageOv .vv-soft, #villageOv .vv-mat .vv-choices>button, #villageOv .vv-choices>button, .vm-secondary, .kg-act, .window-controls button,
+#villageOv .vv-lens-key, #villageOv .vv-figure .vs-join, #villageOv .vv-lens-reset, #worldEntry .porch-sign, #villageOv .vv-peer, #villageOv .vv-chip,
+#villageOv .vv-presence>.vv-link, #villagePorch #porchRest, .vs-field [data-v=field-action] {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*6) calc(var(--px)*6);
+  border-image:var(--f-wood);background:none;box-shadow:none;image-rendering:pixelated;text-shadow:none;
+  min-height:44px;padding:0 2px;color:var(--ink);font:var(--font-action);text-decoration:none;text-align:center;cursor:pointer;
+}
+#villageOv .vv-soft:active, #villageOv .vv-choices>button:active, .vm-secondary:active, .kg-act:active, .window-controls button:active,
+.window-controls button[aria-pressed="true"], #villageOv .vv-lens-key:active, #villageOv .vv-figure .vs-join:active, #villageOv .vv-lens-reset:active,
+#worldEntry:active .porch-sign, #villageOv .vv-peer[aria-pressed="true"], #villageOv .vv-chip[aria-pressed="true"],
+#villageOv .vv-presence>.vv-link:active, #villagePorch #porchRest:active, .vs-field [data-v=field-action]:active {
+  border-width:calc(var(--px)*5) calc(var(--px)*6) calc(var(--px)*5);border-image-source:var(--i-wood-down);transform:none;
+}
+.ov .home, .kg-alt, #villageOv .vv-back, #boardOv .board-back, .dm-body .dm-icon, #nightShortcut .sleep-action, .night #nightShortcut .sleep-action {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*6);
+  border-image:var(--f-quiet);background:none;box-shadow:none;image-rendering:pixelated;
+  min-height:44px;padding:0 2px;color:var(--ink);font:var(--font-action);text-decoration:none;cursor:pointer;opacity:1;
+}
+.ov .home:active, .kg-alt:active, #villageOv .vv-back:active, #boardOv .board-back:active, .dm-body .dm-icon:active, .dm-body #dmExtras[aria-expanded=true],
+#nightShortcut .sleep-action:active {
+  border-width:calc(var(--px)*5) calc(var(--px)*5) calc(var(--px)*5);border-image-source:var(--i-quiet-down);transform:none;background:none;
+}
+#villageOv button:active {transform:none}
+.app button:disabled {filter:saturate(.35);opacity:.7}
+/* the way back carries a left arrow */
+.ov .home::before, #villageOv .vv-back::before, #boardOv .board-back::before {
+  content:"";display:inline-block;width:8px;height:14px;margin-right:6px;vertical-align:-1px;border:0;transform:none;
+  background:var(--m-back) 0 0/8px 14px no-repeat;image-rendering:pixelated;
+}
+
+/* ---------- boxes: words spoken, a field to write in ---------- */
+.vv-figure .vs-bubble, .vv-figure .vs-field, .friend-speech, #ovDM .dm-photo-viewer, #villageOv .vv-presence {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);
+  background:none;box-shadow:none;image-rendering:pixelated;color:var(--ink);
+}
+.dm-body .dm-compose, .vs-compose input, .ks-form input, .group-compose input, .av-name input, #villageOv .vv-letter, .worry {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4);border-image:var(--f-field);
+  background:none;box-shadow:none;image-rendering:pixelated;color:var(--ink);font:var(--font-input);
+}
+.vs-compose input, .ks-form input, .group-compose input, .av-name input {min-height:44px;padding:0 4px}
+.app :is(input,textarea)::placeholder {color:#8b7b66;opacity:1}
+.dm-body .dm-bubble, #sosBody .ks-received, .group-line p, #friendsBody .vm-answer, .vm-paper {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*4) calc(var(--px)*5);border-image:var(--f-bubble-in);
+  background:none;box-shadow:none;image-rendering:pixelated;padding:0 4px;color:var(--ink);font:var(--font-dialogue);
+}
+.dm-body .dm-out .dm-bubble, #sosBody .ks-sent, .group-line.mine p, #friendsBody .vm-self {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*4) calc(var(--px)*5);border-image:var(--f-bubble-out);
+  background:none;box-shadow:none;image-rendering:pixelated;padding:0 4px;color:#2c4534;font:var(--font-dialogue);
+}
+.dm-body .dm-bubble[aria-expanded=true] {box-shadow:none;outline:var(--px) solid #7d9c7e;outline-offset:0}
+/* a portrait sits in a small mat */
+.dm-body .dm-avatar, #dmArrivalPortrait {
+  display:grid;place-items:center;width:52px;height:52px;border:solid transparent;border-width:calc(var(--px)*4);border-image:var(--f-slot);
+  background-clip:padding-box;box-shadow:none;overflow:visible;image-rendering:pixelated;
+}
+.dm-body .dm-thread-head .dm-avatar {width:48px;height:48px}
+
+/* ---------- marks drawn dot by dot in place of slanted lines ---------- */
+#oldRoom>summary::after, #homeSecondary>summary::after, #villageOv .vv-nearby>summary::after, .kc-explore>summary::after, .group-room-title::after {
+  content:"";flex:none;width:14px;height:8px;margin:0 2px 0 8px;border:0;transform:none;
+  background:var(--m-down) 0 0/14px 8px no-repeat;image-rendering:pixelated;
+}
+#oldRoom[open]>summary::after, #homeSecondary[open]>summary::after, #villageOv .vv-nearby[open]>summary::after, .kc-explore[open]>summary::after,
+.group-room-title[aria-expanded=true]::after {transform:none;margin-top:0;background-image:var(--m-up)}
+.group-room-title::after {display:inline-block;vertical-align:1px}
+.sleep-action-arrow, .dm-arrival-arrow, #villageOv .vv-map-row::after, #villageOv .vv-list-button::after, #homeRecords .link::after, #villageOv .vv-chevron::after {
+  content:"";flex:none;width:8px;height:14px;border:0;transform:none;font-size:0;
+  background:var(--m-go) 0 0/8px 14px no-repeat;image-rendering:pixelated;
+}
+#villageOv .vv-chevron::after {display:inline-block;margin:0 0 0 8px;vertical-align:-1px;background-image:var(--m-go-ink)}
+#villageOv .vv-map-row[aria-current]::after {width:8px;height:8px;background:var(--moss)}
+.vm-arrow, .dm-group-entry::after {font-size:1rem;color:var(--moss)}
+
+/* ---------- first screen ---------- */
+#homeHeader {min-height:56px;padding-block:6px;gap:0 6px}
+#homeHeader .room-header-tools {gap:4px}
+#homeHeader #myResident {padding-inline:2px;gap:4px}
+#homeHeader #myResident span {line-height:24px}
+#homeHeader #dmEntry {padding:0 2px;gap:4px;min-width:0}
+#homeHeader h1 {font:var(--font-display);color:#355a45;text-shadow:var(--px) var(--px) 0 #dcc790}
+@media(max-width:350px) {#homeHeader h1{font-size:2rem}}
+#myResident, .home-dm {color:var(--ink)}
+.home-dm-icon {width:20px;height:20px;border:0;background:url('art/village-icons.png') -160px 0/240px 20px no-repeat;image-rendering:pixelated}
+.home-dm-icon::after {display:none}
+#dmDot {width:8px;height:8px;background:#c0563f}
+/* the place name is a small sign over the picture's corner */
+.porch-heading {flex-wrap:wrap;align-items:center;gap:2px 10px;margin:2px 20px 8px}
+.porch-heading h2 {padding:4px 10px;border:0 solid transparent;border-image:var(--f-tab);color:var(--ink);font:var(--font-name);line-height:16px;image-rendering:pixelated}
+.porch-calendar, .porch-calendar time, #villageWeather {color:var(--muted);font:var(--font-detail)}
+#worldEntry {border-block:var(--px) solid var(--line);background:#cfd8b8}
+#worldEntry .porch-sign {position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:8px;padding:0 2px;min-height:0;line-height:24px}
+#worldEntry .porch-sign::after {content:"";width:8px;height:14px;background:var(--m-go-ink) 0 0/8px 14px no-repeat;image-rendering:pixelated}
+.porch-caption {padding:6px 0 0}
+#porchSit, #villagePorch #openIsland {min-height:40px}
+.porch-caption p {color:var(--ink);font:var(--font-dialogue)}
+.porch-links {gap:0 24px}
+#villagePorch #porchRest {display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 40px);margin:6px auto 8px;font:var(--font-action);text-decoration:none}
+#nightShortcut {margin:4px auto 0}
+#nightShortcut .sleep-action, .night #nightShortcut .sleep-action {
+  display:grid;grid-template-columns:40px minmax(0,1fr) 8px;align-items:center;gap:10px;width:100%;min-height:68px;padding:2px 6px;text-align:left;
+}
+#nightShortcut .sleep-action-text strong {color:var(--ink);font:var(--font-heading)}
+#nightShortcut .sleep-action-hint {color:var(--muted);font:var(--font-detail)}
+#nightShortcut #textPortrait {width:40px;height:40px}
+#sleepLinks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;margin-top:2px}
+#sleepLinks button, #sleepLinks a {min-height:40px}
+#dmArrival {margin:2px auto 2px}
+#dmArrivalOpen {gap:10px;padding:4px 0 8px;border-bottom:var(--px) solid var(--rule)}
+#dmArrivalPortrait {width:48px;height:48px;background-color:#e9e6c9}
+.dm-arrival-copy strong {color:var(--moss);font:var(--font-detail)}
+#dmArrivalLine {font:var(--font-dialogue)}
+#oldRoom>summary, #homeSecondary>summary {min-height:40px;color:var(--muted);font:var(--font-action)}
+#oldRoom {margin-top:0}
+#support {padding:0 0 10px}
+.tag {border:solid transparent;border-width:calc(var(--px)*2) calc(var(--px)*4);border-image:var(--f-tab);background:none;box-shadow:none;padding:0;color:var(--ink);font:var(--font-caption);line-height:16px;image-rendering:pixelated}
+@supports (translate:round(-50%,1px)) {.tag{transform:none;translate:round(-50%,1px) 0}#hPhone .tag{translate:none}}
+.friend-speech {padding:0 2px;font:var(--font-dialogue)}
+.friend-speech::after, .friend-speech.by-quilt::after {border:0;width:14px;height:8px;bottom:-16px;background:url("art/ui/tail-panel.png") 0 0/14px 8px no-repeat;image-rendering:pixelated}
+.stage {outline:var(--px) solid var(--line)}
+#homeActions {border-bottom:var(--px) solid var(--rule)}
+.mail-icon {width:20px;height:20px;border:0;transform:none;box-shadow:none;overflow:visible;background:url('art/village-icons.png') -120px 0/240px 20px no-repeat;image-rendering:pixelated}
+.mail-icon::before, .mail-icon::after {display:none}
+.door-invite::before {font:var(--font-action)}
+.room-doors button {color:var(--moss)}
+/* the shelf is a wooden dock at the foot of the first screen */
+#villageShelf {
+  order:9;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:100%;margin:auto 0 0;padding:8px 6px max(6px,env(safe-area-inset-bottom));
+  border:0;border-top:var(--px) solid var(--line);background:var(--wood);box-shadow:inset 0 var(--px) 0 var(--wood-light),inset 0 calc(var(--px)*-1) 0 var(--wood-dark);
+}
+#villageShelf button {display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-height:0;padding:0;border:0;background:none;color:var(--ink);font:var(--font-action);line-height:20px}
+#villageShelf button+button {border:0}
+#villageShelf button::before {
+  content:"";box-sizing:border-box;width:60px;height:60px;border:solid transparent;border-width:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*6);
+  border-image:url("art/ui/plate-paper.png") 5 4 5 4/calc(var(--px)*5) calc(var(--px)*4) stretch;
+  background:#f8eccd url('art/village-icons.png') var(--icon-x) 0/480px 40px no-repeat;background-origin:content-box;background-clip:padding-box;image-rendering:pixelated;
+}
+#villageShelf button:active::before {border-width:calc(var(--px)*5) calc(var(--px)*5) calc(var(--px)*5);border-image-source:var(--i-quiet-down)}
+#villageShelf button:active {background:none}
+#openBoard{--icon-x:-160px}#openAlbum{--icon-x:-200px}#porchMail{--icon-x:-240px}#openMemory{--icon-x:-280px}
+
+/* ---------- sheets ---------- */
+.ov .home {position:absolute;top:10px;left:12px}
+.kc-title, #ovFriends .fm-title, .vm-heading, .ks-title, .km-book .km-title, .feelings-panel h2, #boardOv .board-nav h2, .group-head h2, .av-head h2,
+#weekText .head, #ovCare .head, #ovData .head, #windowTitle {
+  color:var(--ink);font:var(--font-title);
+}
+.head {color:var(--moss);font:var(--font-heading)}
+.page h3, .kc-about h3, .km-topics h3, .kg-title {color:var(--moss);font:var(--font-heading)}
+.quiet {color:var(--muted);font:var(--font-note)}
+.ov .body>p:not(.head):not(.quiet), #ovCollection .kc-about p, .kc-window .kc-story {line-height:1.5}
+.timing div {border-top:var(--px) solid var(--rule)}
+.timing dd {font:400 2rem/1.25 var(--number-font);color:var(--moss)}
+.week-axis, .days {font:var(--font-caption)}
+#ovWeek .week-chart canvas {outline:var(--px) solid var(--line)}
+/* a line that opens more shows which way it opens */
+.ov .body details>summary, .km-thread summary, .vm-memories summary, #villageOv .vv-doors>summary, .ks-history summary {display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;padding:0;border:0;list-style:none}
+.ov .body details>summary::after, .km-thread summary::after, .vm-memories summary::after, #villageOv .vv-doors>summary::after, .ks-history summary::after {content:"";flex:none;width:14px;height:8px;background:var(--m-down) 0 0/14px 8px no-repeat;image-rendering:pixelated}
+.ov .body details[open]>summary::after, .km-thread[open] summary::after, .vm-memories[open] summary::after, #villageOv .vv-doors[open]>summary::after, .ks-history[open] summary::after {background-image:var(--m-up)}
+.app summary::-webkit-details-marker {display:none}
+/* a tick box drawn on the dot grid */
+.app input[type=checkbox] {appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border:var(--px) solid var(--line);background:#fffcf0;cursor:pointer}
+.app input[type=checkbox]:checked {background:var(--moss) url("art/ui/mark-check.png") 50% 50%/14px 12px no-repeat;image-rendering:pixelated}
+#ovCollection,#ovData,#ovWindow,#ovWeek,#ovMemo,#ovCare,#ovBooks,#ovHelp,#ovSos,#memoryOv,#oldFeelings,#ovFriends,#groupOv {background:var(--paper);color:var(--ink)}
+.window-controls {gap:8px}
+.window-controls button {border-bottom:0}
+.word[aria-pressed="true"] {background:var(--moss);color:#fffbee}
+.page, .night .page {background:#fbf2d9;color:var(--ink);outline:var(--px) solid var(--line)}
+.spine {box-shadow:inset calc(var(--px)*-2) 0 0 rgba(0,0,0,.18),inset calc(var(--px)*2) 0 0 rgba(255,255,255,.22);outline:var(--px) solid var(--line)}
+.spines {gap:12px}
+#ovHelp a {color:var(--moss)}
+.filelabel.primary {display:flex;align-items:center;justify-content:center}
+
+/* night text */
+#ovSos #sosBody {color:var(--ink)}
+#sosBody .ks-bubble {padding:0 4px;font:var(--font-dialogue)}
+.ks-choices {border-top:var(--px) solid var(--rule)}
+.ks-choice {display:flex;align-items:center;gap:8px;border-bottom:var(--px) solid var(--rule);color:var(--moss)}
+.ks-choice:hover, .ks-choice:focus-visible {background:var(--wash)}
+.ks-history summary {color:var(--muted)}
+.ks-nav, .ks-support {gap:0 22px}
+.ks-support {border-top:var(--px) solid var(--rule)}
+#sosBody .ks-note {color:var(--muted)}
+.ks-send {min-width:72px}
+#ovSos canvas.km-rest {border-bottom:var(--px) solid var(--line)}
+
+/* ---------- messages ---------- */
+#ovDM.dm-mode {--dm-ink:var(--ink);--dm-secondary:var(--muted);--dm-stroke:var(--rule);background:var(--paper)}
+#ovDM #dmBody.dm-body {font:var(--font-body)}
+.dm-body .dm-head {gap:10px;min-height:64px;padding:8px 12px;border-bottom:var(--px) solid var(--line);background:var(--oat)}
+.dm-body .dm-title, .dm-body .dm-who .dm-title {font:var(--font-heading);color:var(--ink)}
+.dm-body .dm-head>.dm-title {font:var(--font-title)}
+.dm-body .dm-icon {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0}
+.dm-body .dm-mark, .dm-body #dmBack .dm-mark, .dm-body #dmClose .dm-mark {width:auto;height:auto;margin:0;border:0;transform:none;font:400 1rem/1 var(--pixel-font);color:var(--moss)}
+.dm-body .dm-row {border-bottom:var(--px) solid var(--rule)}
+.dm-body .dm-row:active {background:var(--wash)}
+.dm-body .dm-peer-name {font:var(--font-name);color:var(--ink)}
+.dm-body .dm-preview {color:var(--muted)}
+.dm-body .dm-time, .dm-body .dm-date, .dm-body .dm-bond {font:var(--font-caption);color:var(--muted)}
+.dm-body .dm-dot {width:8px;height:8px;background:#c0563f}
+.dm-body .dm-bond::before {width:8px;height:8px;margin:0 6px 0 0;background:#7fa37a}
+.dm-body .dm-details {background:var(--wash);border-bottom:var(--px) solid var(--rule)}
+.dm-body .dm-bubble {max-width:88%}
+.dm-body .dm-in .dm-sticker, .dm-body .dm-out .dm-sticker {border:0;border-image:none;padding:3px 8px}
+.dm-body .dm-bubble.dm-photo {padding:0;width:min(17rem,88%)}
+.dm-photo-caption {padding:6px 2px 0;color:var(--ink);font:var(--font-dialogue)}
+.dm-photo-stamp {font:var(--font-detail);text-shadow:var(--px) 0 #3b3029,calc(var(--px)*-1) 0 #3b3029,0 var(--px) #3b3029,0 calc(var(--px)*-1) #3b3029}
+.dm-large-print {border:var(--px) solid var(--line);background:#fffcf0}
+.dm-photo-head h3 {font:var(--font-heading)}
+.dm-large-print figcaption {font:var(--font-dialogue)}
+.dm-body .dm-citation, .dm-body .dm-quote-copy span, .dm-body .dm-quote-copy small {font:var(--font-detail)}
+.dm-body .dm-footer {border-top:var(--px) solid var(--line);background:var(--oat);padding:8px 10px max(8px,env(safe-area-inset-bottom))}
+.dm-body .dm-compose {gap:6px;padding:0;min-height:44px;background:none;border-style:none;border-image:none;align-items:flex-end}
+.dm-body .dm-input {align-self:stretch;min-height:44px;padding:2px 4px;border:solid transparent;border-width:calc(var(--px)*4);border-image:var(--f-field);font:var(--font-input);color:var(--ink);image-rendering:pixelated}
+.dm-body .dm-compose:has(.dm-input:focus-visible) {outline:none}
+.dm-body .dm-input:focus-visible {outline:var(--px) solid #2f6b4b;outline-offset:0}
+.dm-body .dm-send {flex:0 0 48px;width:48px;height:44px;padding:0;font:400 1rem/1 var(--pixel-font)}
+.dm-body .dm-send:disabled {background:none;color:#eef3e4;cursor:default}
+.dm-body #dmExtras {flex:0 0 44px;width:44px}
+.dm-body .dm-context {border-left:calc(var(--px)*2) solid #88a17e}
+.dm-body .dm-emoji[aria-pressed=true] {background:var(--wash);box-shadow:inset 0 0 0 var(--px) #8aab88}
+.dm-body .dm-topic {border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*6) calc(var(--px)*6);border-image:var(--f-wood);background:none;image-rendering:pixelated;min-height:44px;margin:0 8px 6px 0;padding:0 2px;color:var(--ink);font:var(--font-action)}
+.dm-body .dm-topic:active {border-width:calc(var(--px)*5) calc(var(--px)*6) calc(var(--px)*5);border-image-source:var(--i-wood-down)}
+.dm-body .dm-topic[data-sleep-tool] {border-image:var(--f-leaf);color:#fffbee}
+.dm-body .dm-topic[data-sleep-tool]:active {border-image-source:var(--i-leaf-down)}
+.dm-body .dm-media-requests .dm-topic {background:none}
+.dm-body .dm-sticker-word {background:#fffcf0;color:var(--moss);transform:none;font:var(--font-detail)}
+.dm-body .dm-sticker-option .dm-sticker-word {font:var(--font-detail)}
+.dm-body .dm-text-link, .dm-body .dm-msg-menu, .dm-body .dm-older {font:var(--font-detail)}
+.dm-body .dm-msg-menu {color:var(--muted);text-decoration-color:#c9b993}
+#ovDM .dm-history p.dm-keep-note {color:var(--muted)}
+#groupOv {background:var(--paper)}
+.group-head {border-bottom:var(--px) solid var(--line);background:var(--oat)}
+.group-compose {border-top:var(--px) solid var(--line);background:var(--oat)}
+.group-line small {font:var(--font-name);color:var(--muted)}
+.group-info {background:var(--wash)}
+.room-data-info dt {font-weight:400;color:var(--moss)}
+
+/* ---------- the village ---------- */
+#villageOv, #villageOv:has(>.vv-heading) {--v-paper:var(--paper);--v-ink:var(--ink);--v-muted:var(--muted);--v-leaf:var(--moss);--v-line:var(--rule);--v-wash:var(--wash);background:var(--paper);color:var(--ink);font:var(--font-body)}
+#villageOv[data-light=night]:has(>.vv-heading) {--v-paper:#e9dfc6;--v-wash:#ddd4b4;--v-line:#cbbc96;--v-ink:var(--ink);--v-leaf:var(--moss);background:var(--v-paper)}
+#villageOv:has(.vv-still) {background:#e9dfc6}
+#villageOv .vv-bar, #villageOv:has(>.vv-heading) .vv-bar {padding:6px 6px 2px;gap:4px 2px}
+#villageOv .vv-back {padding:0 2px}
+#villageOv .vv-top, #villageOv .vv-bar .vv-rest-link {padding-inline:2px;gap:4px}
+#villageOv .vv-bar .vv-top {margin-left:auto}
+#villageOv .vv-top, #villageOv .vv-bar .vv-rest-link {color:var(--ink)}
+#villageOv .vv-title, #villageOv .vv-heading .vv-title, #villageOv>.vv-title {font:var(--font-title);color:var(--ink)}
+#villageOv .vv-atmosphere, #villageOv .vv-heading .vv-atmosphere {font:var(--font-detail);color:var(--muted)}
+#villageOv .vv-figure {border-block:var(--px) solid var(--line)}
+#villageOv .vv-note, #villageOv .vv-panel>.vv-note {font:var(--font-dialogue)}
+#villageOv .vv-letter {font:var(--font-input);padding:2px 4px}
+#villageOv .vv-mat {padding:8px 14px max(6px,env(safe-area-inset-bottom))}
+/* who is here: a dialogue box with the name on a tab */
+#villageOv .vv-presence {position:relative;display:flex;align-items:center;gap:10px;min-height:64px;margin-top:22px;padding:2px 2px 0}
+#villageOv .vv-presence .vv-face {width:48px;height:48px}
+#villageOv .vv-presence .vv-resident {
+  position:absolute;left:4px;bottom:calc(100% + 8px);margin:0;padding:4px 10px;border:0 solid transparent;border-image:var(--f-tab);
+  color:var(--ink);font:var(--font-name);line-height:16px;white-space:nowrap;image-rendering:pixelated;
+}
+#villageOv .vv-presence .vv-note {color:var(--ink);font:var(--font-dialogue)}
+#villageOv .vv-presence>.vv-link {flex:none;margin-left:auto;border-image:var(--f-leaf);color:#fffbee;white-space:nowrap}
+#villageOv .vv-presence>.vv-link:active {border-image-source:var(--i-leaf-down)}
+#villageOv .vv-mat .vv-choices, #villageOv .vv-choices {gap:8px;margin:10px 0 10px}
+#villageOv .vv-mat .vv-choices>button {flex:1 1 auto;min-width:0;white-space:nowrap}
+#villageOv .vv-choices>button:disabled {text-decoration:none}
+#villageOv .vv-peer, #villageOv .vv-chip {color:var(--ink)}
+#villageOv .vv-photo-thumb {color:var(--moss)}
+#villageOv .vv-photo-thumb img {border:var(--px) solid var(--line)}
+#villageOv .vv-print {outline:var(--px) solid var(--line)}
+/* tools along the foot of the village: the same wooden dock */
+#villageOv .vv-tools[aria-label] {
+  margin:auto -14px 0;padding:6px 6px;border:0;border-top:var(--px) solid var(--line);background:var(--wood);
+  box-shadow:inset 0 var(--px) 0 var(--wood-light),inset 0 calc(var(--px)*-1) 0 var(--wood-dark);
+}
+#villageOv .vv-tools[aria-label]>.vv-link, #villageOv .vv-drawer>summary {color:var(--ink);gap:6px}
+#villageOv .vv-drawer>div button {color:var(--ink)}
+#villageOv .vv-nearby {color:var(--muted)}
+#villageOv .vv-map-row, #villageOv .vv-list-button, #villageOv .vv-house-link, #villageOv .vv-pocket-row {border-bottom:var(--px) solid var(--rule)}
+#villageOv canvas.vv-thumb {outline:var(--px) solid var(--line)}
+#villageOv .vv-panel .vv-subhead, #villageOv .vv-label {color:var(--moss)}
+#villageOv .vv-plot {border:var(--px) solid #c9b388;background:#f0e2bd;color:var(--ink)}
+#villageOv .vv-island-map {border:var(--px) solid var(--line)}
+#villageOv .vv-island-cell span {transform:none;left:4px;right:auto;max-width:calc(100% - 8px);padding:0 4px;background:#fbf2d9;color:var(--ink);outline:var(--px) solid var(--line);font:var(--font-caption);line-height:16px}
+#villageOv .vv-island-cell[aria-current] span {background:var(--moss);color:#fffbee}
+#villageOv .vv-island-pin {width:8px;height:8px;border:var(--px) solid #fffbee;box-shadow:none;transform:translate(-6px,-6px)}
+#villageOv .vv-lens {top:8px;right:8px;gap:6px}
+#villageOv .vv-lens-key {width:44px;height:44px;min-height:0;padding:0;font:var(--font-action)}
+#villageOv .vv-lens-reset {top:8px;right:8px;min-height:0;font:var(--font-caption)}
+@media (any-pointer:fine) {#villageOv .vv-lens-reset{right:60px;top:8px}}
+#villageOv .vv-figure .vs-join {right:8px;bottom:8px;padding:0 2px}
+#villageOv .vv-rest-window {border:calc(var(--px)*2) solid #8f876e}
+/* speech over the scene */
+.vv-figure .vs-bubble {max-width:min(84%,17.5em);padding:0 2px 0;font:var(--font-bubble)}
+.vs-bubble[data-channel=field] {max-width:min(calc(100% - 12px),20em)}
+.vs-speaker {color:var(--moss);font:var(--font-name)}
+.vv-figure .vs-bubble[data-scroll] .vs-speaker {border-bottom:var(--px) solid var(--rule)}
+.vs-bubble:after {
+  bottom:-16px;left:clamp(2px,calc(var(--speaker-offset) - 17px),calc(100% - 16px));width:14px;height:8px;border:0;transform:none;
+  background:url("art/ui/tail-panel.png") 0 0/14px 8px no-repeat;image-rendering:pixelated;
+}
+.vs-bubble[data-below]:after {top:-16px;bottom:auto;transform:scaleY(-1)}
+.vs-bubble[data-room-side]:after {top:calc(var(--speaker-height) - 14px);bottom:auto;border:0}
+.vs-bubble[data-room-side=east]:after {left:-19px;right:auto;border:0;transform:rotate(90deg)}
+.vs-bubble[data-room-side=west]:after {left:auto;right:-19px;border:0;transform:rotate(-90deg)}
+.vv-figure .vs-field {left:6px;right:6px;bottom:6px;padding:0 2px 2px;border-top-style:solid}
+.vs-field-head {color:var(--ink);font:var(--font-name)}
+.vs-field-head button {color:var(--moss)}
+.vs-compose {gap:6px}
+.vs-field-send, #villageOv .vs-field-send {min-width:68px}
+.vs-room-compose {border-bottom:var(--px) solid var(--rule)}
+
+/* ---------- memory, board, mail, wardrobe ---------- */
+.km-book {--km-line:var(--rule);--km-ink:var(--ink);--km-leaf:var(--moss);font:var(--font-body)}
+.km-tools, .km-filters {border-bottom:var(--px) solid var(--rule)}
+.km-filter {border-bottom:calc(var(--px)*2) solid transparent;color:var(--muted)}
+.km-filter[aria-pressed=true] {border-bottom-color:var(--moss);color:var(--ink)}
+.km-card {background:#fbf2d9;border:var(--px) solid var(--line)}
+.km-card>img, .km-card>canvas {background:#efe2bf}
+.km-card small, .km-date, .km-muted, .km-switch small {color:var(--muted)}
+.km-image {border:calc(var(--px)*3) solid #fffcf0;outline:var(--px) solid var(--line)}
+.km-reply, .km-empty {border-left:calc(var(--px)*2) solid #a9bf9c;background:var(--wash)}
+.km-switch, .km-rowlink, .km-thread {border-bottom:var(--px) solid var(--rule)}
+#boardOv {--board-ink:var(--ink);background:var(--paper)}
+.board-nav {border-bottom:var(--px) solid var(--line)}
+#boardOv .board-print {border:var(--px) solid var(--line);box-shadow:0 calc(var(--px)*2) 0 #cdbd94;background:#fffcf0}
+.board-author small, .board-author .board-place {color:var(--muted)}
+.board-comment strong {color:var(--moss)}
+.board-stamps {border-bottom:var(--px) solid var(--rule)}
+.board-stamp {border-bottom:calc(var(--px)*2) solid transparent}
+.board-stamp[aria-pressed=true] {border-bottom-color:var(--moss)}
+#avatarOv {background:var(--paper);color:var(--ink)}
+.av-frame {outline:var(--px) solid var(--line)}
+.av-tabs {border-bottom:var(--px) solid var(--rule)}
+.av-tabs button {border-bottom:calc(var(--px)*2) solid transparent;color:var(--muted)}
+.av-tabs button[aria-pressed=true] {border-color:var(--moss);color:var(--ink)}
+.av-option {border-bottom:calc(var(--px)*2) solid transparent;color:var(--muted)}
+.av-option[aria-pressed=true] {border-bottom-color:var(--moss);color:var(--ink)}
+.av-swatch {width:12px;height:12px;border:var(--px) solid var(--line)}
+#ovFriends {background:var(--paper);color:var(--ink)}
+.vm-write {border:var(--px) solid var(--line);background:#fbf2d9;color:var(--ink)}
+.vm-list, .vm-row, .vm-old, .vm-memories {border-color:var(--rule)}
+.vm-stamp {background:#efe2bf;outline:var(--px) solid #c9b388}
+.vm-by, .vm-meta, .vm-from time {color:var(--muted)}
+.vm-dot {width:8px;height:8px;background:#c0563f}
+.vm-paper {padding:6px 8px 8px}
+#friendsBody .vm-paper .vm-line, #friendsBody .vm-line {color:var(--ink);line-height:1.5}
+#friendsBody .vm-self, #friendsBody .vm-answer {line-height:1.5}
+.vm-primary, .vm-secondary {width:100%}
+.kc-tile, .kc-visitor {background:#fbf2d9;color:var(--ink);border:var(--px) solid #c9b388}
+.kc-tile[aria-pressed="true"] {border-color:var(--line);background:var(--wash)}
+.kc-tabs {border-bottom:var(--px) solid var(--rule)}
+.kc-tabs button, .kc-stops button {border-bottom:calc(var(--px)*2) solid transparent}
+#ovCollection .kc-arrival:not(:empty) {font:var(--font-detail);background:var(--wash)}
+#roomGathering {border-top:var(--px) solid var(--rule)}
+.kg-act, .kg-alt {padding:0 2px}
+.kg-name {color:var(--moss)}

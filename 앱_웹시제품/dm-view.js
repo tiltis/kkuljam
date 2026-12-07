@@ -114,7 +114,7 @@
     peer = '';
     const h = title('주민 메시지');
     const head = node('header','dm-head');
-    head.append(iconButton('방으로','‹',config.close,'dmClose'),h);
+    head.append(iconButton('방으로','◀',config.close,'dmClose'),h);
     const mail = action('편지와 택배','dm-mail',config.openMail,'dmMail');
     head.append(mail);
     const rows = node('div','dm-list');
@@ -169,7 +169,7 @@
     const info = iconButton('대화 정보','…',()=>togglePanel('info'),'dmInfo');
     info.setAttribute('aria-expanded','false');
     info.setAttribute('aria-controls','dmDetails');
-    head.append(iconButton('메시지 목록으로','‹',list,'dmBack'),avatar(id,true),copy,info);
+    head.append(iconButton('메시지 목록으로','◀',list,'dmBack'),avatar(id,true),copy,info);
     const details = node('aside','dm-details'); details.id = 'dmDetails'; details.hidden = true;
     details.setAttribute('aria-label','대화 정보');
     details.append(node('dl','room-data-info'));
@@ -209,7 +209,7 @@
       input.style.height = 'auto';
       input.style.height = input.scrollHeight+'px';
     };
-    const send = node('button','dm-send','↑'); send.type = 'submit'; send.id = 'dmSend';
+    const send = node('button','dm-send','▲'); send.type = 'submit'; send.id = 'dmSend';
     send.setAttribute('aria-label','보내기'); send.title = '보내기'; send.disabled = !input.value.trim();
     input.addEventListener('input',()=>{
       drafts.set(peer,input.value);
@@ -444,7 +444,7 @@
     const who = outgoing ? '나' : names.get(peer).name;
     const row = node('div','dm-line '+(outgoing?'dm-out':'dm-in'));
     const quote = m.replyTo && byId.get(m.replyTo);
-    if (m.replyTo) row.append(node('span','dm-citation','↳ '+(quote ? quoteText(quote) : '이전 메시지')));
+    if (m.replyTo) row.append(node('span','dm-citation','└ '+(quote ? quoteText(quote) : '이전 메시지')));
     const bubble = action(m.text,'dm-bubble',e=>tapBubble(e,m));
     bubble.dataset.dmMessage = m.id;
     if(m.from==='pal')bubble.dataset.dialogueSource=m.source || (m.worldHint?'world':'rules');

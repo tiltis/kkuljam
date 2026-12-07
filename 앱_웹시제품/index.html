@@ -5,31 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23d8e8d6%27/%3E%3Cpath d=%27M21 6a11 11 0 1 0 5 17A9 9 0 0 1 21 6z%27 fill=%27%2353644d%27/%3E%3C/svg%3E">
 <title>꿀잠 작은 마을</title>
-<link rel="preload" href="fonts/OwnglyphParkDahyun.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/NanumSquareRoundR.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/NeoDunggeunmoPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/type.css">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:#121427;padding:12px 0}
 .app{--txt:#ebe6dc;--dim:#aea8c4;--amber:#f2c46d;
-  max-width:420px;margin:0 auto;position:relative;overflow:hidden;border-radius:18px;background:#1b1a33;color:var(--txt);
+  max-width:420px;margin:0 auto;position:relative;overflow:hidden;background:#1b1a33;color:var(--txt);
   font:400 16px/1.6 var(--ui-font);letter-spacing:-.015em;word-break:keep-all;overflow-wrap:break-word;transition:background-color 1s linear}
 .stage{position:relative;margin:0 auto}
 .stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
-.room-entry{display:flex;align-items:center;gap:12px;width:calc(100% - 36px);margin:14px 18px 0;padding:6px 14px 6px 9px;min-height:54px;border:1px solid #71627d;border-radius:12px;background:#322c40;color:#fff0da;font:inherit;text-align:left;cursor:pointer}
+.room-entry{display:flex;align-items:center;gap:12px;width:calc(100% - 36px);margin:14px 18px 0;padding:6px 14px 6px 9px;min-height:54px;border:2px solid #71627d;background:#322c40;color:#fff0da;font:inherit;text-align:left;cursor:pointer}
 .room-entry canvas{width:40px;height:40px;image-rendering:pixelated}
 .room-entry strong{font:var(--font-action)}
 .room-entry .room-arrow{margin-left:auto;font:22px/1 var(--ui-font);color:#dbc3a1}
 .hot{position:absolute;background:transparent;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .app button:focus-visible,.hot:focus-visible,.filelabel:focus-within,summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .tag{display:none;position:absolute;left:50%;bottom:2px;transform:translateX(-50%);pointer-events:none;white-space:nowrap;
-  padding:3px 7px;border-radius:3px;background:#2b2539;color:#fff1d2;font:600 15px/1.3 var(--ui-font)}
+  padding:3px 7px;background:#2b2539;color:#fff1d2;font:600 15px/1.3 var(--ui-font)}
 .with-labels .main-object .tag,.all-labels .tag,.hot:focus-visible .tag{display:block}
 @media (hover:hover){.with-labels .hot:hover .tag{display:block}}
 #hPhone .tag{left:auto;right:0;transform:none}
 #hLamp .tag{bottom:auto;top:-6px}
-.friend-speech{position:absolute;bottom:55%;left:6%;max-width:88%;z-index:1;pointer-events:none;padding:6px 10px;border-radius:8px;background:#fff1d8;color:#362d39;font:400 var(--type-body)/1.5 var(--brand-font);box-shadow:0 2px 0 #483b48}
+.friend-speech{position:absolute;bottom:55%;left:6%;max-width:88%;z-index:1;pointer-events:none;padding:6px 10px;background:#fff1d8;color:#362d39;font:400 var(--type-body)/1.5 var(--brand-font);box-shadow:0 2px 0 #483b48}
 .friend-speech:empty{display:none}
 .friend-speech::after{content:"";position:absolute;left:26%;bottom:-5px;border:6px solid transparent;border-top-color:#fff1d8;border-bottom:0}
 .talk{padding:4px 22px 22px}
@@ -58,7 +57,7 @@ body{background:#121427;padding:12px 0}
   box-shadow:0 -3px 0 #221d36,0 3px 0 #221d36,-3px 0 0 #221d36,3px 0 0 #221d36,0 6px 0 #9c7a3c}
 .primary:active{transform:translateY(3px);box-shadow:0 -3px 0 #221d36,0 3px 0 #221d36,-3px 0 0 #221d36,3px 0 0 #221d36}
 @media (prefers-reduced-motion:reduce){.mood:hover svg,.spine:hover,.primary:active{transform:none}}
-@media (max-width:440px){body{padding:0}.app{border-radius:0}}
+@media (max-width:440px){body{padding:0}.app{}}
 .ov{position:absolute;inset:0;display:none;flex-direction:column;overflow:auto;z-index:5}
 .ov.on{display:flex}
 .ov:focus{outline:none}
@@ -70,12 +69,12 @@ body{background:#121427;padding:12px 0}
 #ovWeek{background:#141638}
 #ovWindow{background:#201e32}
 .window-controls{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
-.window-controls button{min-height:44px;padding:5px 14px;background:transparent;border:1px solid #766c85;color:inherit;border-radius:3px;font:inherit;cursor:pointer}
+.window-controls button{min-height:44px;padding:5px 14px;background:transparent;border:2px solid #766c85;color:inherit;font:inherit;cursor:pointer}
 .window-controls button[aria-pressed="true"]{border-color:#f2c46d;color:#ffda95;background:#342c38}
 #windowMotion{min-height:44px}
 #weekText{padding-top:54px}
 .timing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.timing div{border-top:1px solid #63668b;padding:8px 0 0}
+.timing div{border-top:2px solid #63668b;padding:8px 0 0}
 .timing dt{color:var(--dim);font:var(--font-caption)}
 .timing dd{margin:2px 0 0;font:650 1.5625rem/1.3 var(--number-font);letter-spacing:-.035em;color:#ffda95;font-variant-numeric:tabular-nums}
 .week-chart{padding:0 22px 24px}
@@ -107,7 +106,7 @@ details .ev{margin-top:10px}
  #ovSos .body{text-align:center;word-break:keep-all}
 .opts{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px}
 .opts .link{color:#efd9bd;border-bottom-color:#6e523b;padding:8px 0}
-.night-extra{width:min(100%,300px);margin-top:8px;padding-top:12px;border-top:1px solid #49404a}
+.night-extra{width:min(100%,300px);margin-top:8px;padding-top:12px;border-top:2px solid #49404a}
 #ovSos .primary{background:#6e523b;color:#efd9bd;box-shadow:0 -3px 0 #24180f,0 3px 0 #24180f,-3px 0 0 #24180f,3px 0 0 #24180f,0 6px 0 #16100a}
 .worry{width:100%;max-width:300px;background:transparent;border:0;border-bottom:2px solid #6e523b;color:#efd9bd;font:inherit;padding:8px 2px;text-align:center}
 .worry:focus{outline:none;border-bottom-color:var(--amber)}
@@ -130,6 +129,7 @@ details .ev{margin-top:10px}
 <link rel="stylesheet" href="village-memory.css">
 <link rel="stylesheet" href="village-board.css">
 <link rel="stylesheet" href="village-social.css">
+<link rel="stylesheet" href="pixel.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -145,7 +145,7 @@ details .ev{margin-top:10px}
     <button type="button" id="worldEntry" aria-label="마을 둘러보기">
       <img id="porchPhoto" alt="" hidden decoding="async">
       <canvas id="porchScene" width="192" height="112" aria-hidden="true"></canvas>
-      <span class="porch-sign">마을 둘러보기 <span aria-hidden="true">›</span></span>
+      <span class="porch-sign">마을 둘러보기</span>
     </button>
     <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="porchSit" type="button">옆에 앉기</button><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
     <button id="porchRest" type="button" hidden>오늘은 이만 쉴게</button>
@@ -167,15 +167,9 @@ details .ev{margin-top:10px}
     <button id="dmArrivalOpen" type="button">
       <span id="dmArrivalPortrait" aria-hidden="true"></span>
       <span class="dm-arrival-copy"><strong id="dmArrivalName"></strong><span id="dmArrivalLine"></span></span>
-      <span class="dm-arrival-arrow" aria-hidden="true">›</span>
+      <span class="dm-arrival-arrow" aria-hidden="true"></span>
     </button>
   </div>
-  <nav id="villageShelf" aria-label="마을 서랍">
-    <button id="openBoard" type="button">마을 게시판</button>
-    <button id="openAlbum" type="button">추억 서랍</button>
-    <button id="porchMail" type="button">우편함</button>
-    <button id="openMemory" type="button">기억 설정</button>
-  </nav>
   <details id="oldRoom"><summary>친구들이 모이는 방</summary>
   <div class="visit-note" id="guestStatus" tabindex="-1">
     <div class="room-heading"><strong id="roomName">무기의 방</strong><span id="guestNote" role="status"></span></div>
@@ -220,6 +214,12 @@ details .ev{margin-top:10px}
     <div id="feelingRows"></div></div>
   </section>
   <section class="support" id="support" aria-label="수면과 방 메뉴"></section>
+  <nav id="villageShelf" aria-label="마을 서랍">
+    <button id="openBoard" type="button">마을 게시판</button>
+    <button id="openAlbum" type="button">추억 서랍</button>
+    <button id="porchMail" type="button">우편함</button>
+    <button id="openMemory" type="button">기억 설정</button>
+  </nav>
 
   <section class="ov" id="ovWindow" aria-label="창밖 구경">
     <button class="home" data-close>방으로</button>
@@ -590,10 +590,10 @@ function autoTod(){var h=new Date().getHours();if(h>=5&&h<10)return 'morning';if
 var demoTod=ORDER.indexOf(qs.get('t'))>=0?qs.get('t'):null;
 var tod=demoTod||autoTod();
 var LIGHT={
-  morning:{amb:[1,.97,.94],lamp:0,win:[1,.9,.72],winS:.09,app:'#fcf9f0'},
-  day:{amb:[1,1,1],lamp:0,win:[1,.98,.88],winS:.06,app:'#fcf9f0'},
-  evening:{amb:[.86,.76,.74],lamp:.32,win:[1,.72,.55],winS:.06,app:'#f9f2e7'},
-  night:{amb:[.66,.69,.78],lamp:.55,win:[.6,.72,.9],winS:.06,app:'#ede7dd'}
+  morning:{amb:[1,.97,.94],lamp:0,win:[1,.9,.72],winS:.09,app:'#f6edd6'},
+  day:{amb:[1,1,1],lamp:0,win:[1,.98,.88],winS:.06,app:'#f6edd6'},
+  evening:{amb:[.86,.76,.74],lamp:.32,win:[1,.72,.55],winS:.06,app:'#f4e9cf'},
+  night:{amb:[.66,.69,.78],lamp:.55,win:[.6,.72,.9],winS:.06,app:'#ece2c9'}
 };
 var LAMP={x:80,y:80,r:58,col:[1,0.74,0.4]};
 var BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
@@ -1150,8 +1150,8 @@ function openWeek(){
     openOv('ovWeek');return;
   }
   var c=document.getElementById('weekCv'),x=c.getContext('2d');c.width=96;c.height=72;
-  R(x,0,0,96,72,'#f2f1e7');
-  for(var y=9;y<72;y+=13)R(x,0,y,96,1,'#e1e1d4');
+  R(x,0,0,96,72,'#fbf2d9');
+  for(var y=9;y<72;y+=13)R(x,0,y,96,1,'#e9d9b4');
   var cal=lastDays(dates[dates.length-1],7),changes=typicalTimingChange(cal);
   var vals=cal.filter(function(d){return d.n}).map(function(d){return d.n.onset});
   var low=Math.min.apply(null,vals)-15,high=Math.max.apply(null,vals)+15;
@@ -1160,7 +1160,7 @@ function openWeek(){
   document.getElementById('weekAxis').innerHTML=[[8,high],[35,(low+high)/2],[62,low]].map(function(t){
     return '<span style="top:'+(t[0]/72*100)+'%">'+fmt(t[1])+'</span>'}).join('');
   var prev=null;pts.forEach(function(p){if(prev&&p)lineTo(x,prev[0],prev[1],p[0],p[1],'#6a8773');prev=p});
-  pts.forEach(function(p,i){var cx2=Math.round((i+.5)*96/7);if(!p){x.fillStyle='#899083';[[0,-1],[-1,0],[1,0],[0,1]].forEach(function(o){x.fillRect(cx2+o[0],36+o[1],1,1)});return}
+  pts.forEach(function(p,i){var cx2=Math.round((i+.5)*96/7);if(!p){x.fillStyle='#a8977a';[[0,-1],[-1,0],[1,0],[0,1]].forEach(function(o){x.fillRect(cx2+o[0],36+o[1],1,1)});return}
     x.fillStyle='#41654f';[[0,-1],[-1,0],[1,0],[0,1]].forEach(function(o){x.fillRect(p[0]+o[0],p[1]+o[1],1,1)});x.fillStyle='#f7ddae';x.fillRect(p[0],p[1],1,1)});
   document.getElementById('weekDays').innerHTML=cal.map(function(d){return '<span>'+WD[new Date(d.key+'T00:00:00').getDay()]+'</span>'}).join('');
   var weekSource=store.demo?'demo':daySource(cal.map(function(d){return d.n}));
