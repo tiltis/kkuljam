@@ -177,7 +177,13 @@
       if (key === 'urgent') {
         fragment.append(button('nightHelpNow','지금 도움받을 연락처 보기',options.openHelp,'ks-primary'));
       } else {
-        fragment.append(button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-primary'),button('nightInvite',visitText,visit,'ks-link'));
+        // The talk hands over to something to try now: the techniques on the shelf for a head that will not stop,
+        // the week's note for a bed that feels like a cage.
+        const next = el('div','ks-nav');
+        next.append(button('nightInvite',visitText,visit,'ks-link'));
+        if (key === 'awake' && options.openMemo) next.append(button('nightMemo','이번 주에 해 볼 것 보기',options.openMemo,'ks-link'));
+        else if ((key === 'deadline' || key === 'thought' || key === 'comfort') && options.openBooks) next.append(button('nightBooks','잠 안 올 때 쓰는 기술 보기',options.openBooks,'ks-link'));
+        fragment.append(button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-primary'),next);
         fragment.append(composer());
       }
       const nav = el('div','ks-nav');

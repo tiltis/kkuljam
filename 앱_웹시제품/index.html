@@ -28,6 +28,7 @@ body{background:#121427;padding:12px 0}
 .with-labels .main-object .tag,.all-labels .tag,.hot:focus-visible .tag{display:block}
 @media (hover:hover){.with-labels .hot:hover .tag{display:block}}
 #hPhone .tag{left:auto;right:0;transform:none}
+#hLamp .tag{bottom:auto;top:-6px}
 .friend-speech{position:absolute;bottom:55%;left:6%;max-width:88%;z-index:1;pointer-events:none;padding:6px 10px;border-radius:8px;background:#fff1d8;color:#362d39;font:400 var(--type-body)/1.5 var(--brand-font);box-shadow:0 2px 0 #483b48}
 .friend-speech:empty{display:none}
 .friend-speech::after{content:"";position:absolute;left:26%;bottom:-5px;border:6px solid transparent;border-top-color:#fff1d8;border-bottom:0}
@@ -155,6 +156,12 @@ details .ev{margin-top:10px}
       <span class="sleep-action-text"><strong>지금 잠이 안 와요</strong><small class="sleep-action-hint" id="textRecipient">무기에게 문자 보내기</small></span>
       <span class="sleep-action-arrow" aria-hidden="true"></span>
     </button>
+    <nav id="sleepLinks" aria-label="수면 기록과 도구">
+      <button type="button" id="sleepWeek">내 수면 흐름</button>
+      <a href="phone.html" id="sleepPhone">수면과 휴대폰</a>
+      <button type="button" id="sleepBooks">잠 안 올 때 기술</button>
+      <button type="button" id="sleepMemo">이번 주에 해 볼 것</button>
+    </nav>
   </div>
   <div id="dmArrival" hidden>
     <button id="dmArrivalOpen" type="button">
@@ -195,7 +202,7 @@ details .ev{margin-top:10px}
 
   <section id="roomGathering" aria-label="주민들의 이야기" hidden></section>
 
-  <nav id="homeActions" aria-label="내 방과 마을">
+  <nav id="homeActions" aria-label="방 꾸미기와 우편함">
     <button class="home-tile" id="roomEntry" type="button"><canvas id="roomPortrait" width="32" height="32" aria-hidden="true"></canvas><strong>방 꾸미기</strong></button>
     <button class="home-tile" id="mailEntry" type="button"><span class="mail-icon" aria-hidden="true"></span><span class="tile-label"><strong>마을 우편함</strong><small id="mailCount" hidden></small></span></button>
   </nav>
@@ -245,7 +252,7 @@ details .ev{margin-top:10px}
     <div class="body" id="weekText"></div>
     <div class="week-chart" id="weekChart">
       <p class="quiet">기록을 시작한 시각이에요. 위쪽일수록 늦게 시작한 밤이에요.</p>
-      <canvas id="weekCv" aria-hidden="true"></canvas>
+      <div class="week-plot"><div class="week-axis" id="weekAxis" aria-hidden="true"></div><canvas id="weekCv" aria-hidden="true"></canvas></div>
       <div class="days" id="weekDays"></div>
     </div>
   </section>
@@ -485,6 +492,11 @@ function lastDays(endKey,count,source){
 }
 function median(a){var s=a.slice().sort(function(x,y){return x-y}),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
 function clockDifference(a,b){var d=Math.abs(a-b)%1440;return Math.min(d,1440-d)}
+// The usual time of day of a set of clock times, taken around the clock so that 23:50 and 0:10 meet at midnight.
+function meanClock(minutes){
+  var sx=0,sy=0;minutes.forEach(function(m){var a=m/1440*2*Math.PI;sx+=Math.cos(a);sy+=Math.sin(a)});
+  return Math.round((Math.atan2(sy,sx)/(2*Math.PI)*1440+1440)%1440);
+}
 function typicalTimingChange(days){
   var starts=[],ends=[],recorded=0,previous=null,startLarger=0,endLarger=0;
   days.forEach(function(day){
@@ -948,7 +960,7 @@ function place(id,x,y,w,h){var e=document.getElementById(id);e.style.left=pct(x,
 place('hWindow',14,6,54,52);place('hMemo',68,30,11,15);place('hShelf',78,34,28,22);
 place('hLamp',70,70,15,26);place('hClock',85,84,11,14);place('hBed',6,88,62,44);place('hPhone',94,128,24,18);
 place('hFriend',25,67,32,32);
-var showAllTags=false;
+var showAllTags=true;
 function renderTags(){
   stage.classList.toggle('with-labels',store.guide);
   stage.classList.toggle('all-labels',store.guide&&showAllTags);
@@ -966,9 +978,9 @@ function rec(){return !store.keepFeelings&&sessionFeeling&&sessionFeeling.date==
 function editableFeeling(){return store.keepFeelings?(store.records[todayKey()]||(store.records[todayKey()]={})):((sessionFeeling&&sessionFeeling.date===todayKey())?sessionFeeling:(sessionFeeling={date:todayKey()}))}
 function moodBtns(){return ['sun','cloud','rain'].map(function(m){return '<button class="mood" data-m="'+m+'">'+svgIcon(m==='sun'?I_SUN:m==='cloud'?I_CLOUD:I_RAIN,IP)+'<span>'+MOOD[m]+'</span></button>'}).join('')}
 function bindMoods(){Array.prototype.forEach.call(talk.querySelectorAll('.mood'),function(bt){bt.addEventListener('click',function(){record(bt.getAttribute('data-m'))})})}
-function guideLink(){return store.guide?'<button class="link" id="allTags" aria-controls="stage" aria-pressed="'+showAllTags+'">방 이름표 모두 보기</button>':''}
+function guideLink(){return store.guide?'<button class="link" id="allTags" aria-controls="stage" aria-pressed="'+showAllTags+'">'+(showAllTags?'방 이름표 줄이기':'방 이름표 모두 보기')+'</button>':''}
 function bindGuide(){var g=document.getElementById('allTags');if(g)g.addEventListener('click',function(){
-  showAllTags=!showAllTags;g.setAttribute('aria-pressed',String(showAllTags));renderTags();
+  showAllTags=!showAllTags;g.setAttribute('aria-pressed',String(showAllTags));g.textContent=showAllTags?'방 이름표 줄이기':'방 이름표 모두 보기';renderTags();
 })}
 function expLine(){if(!store.exp)return '';var r=ruleById(store.exp.id);if(!r)return '';var day=daysBetween(store.exp.start,todayKey())+1;
   return day>7?'<p class="quiet">일주일이 지났어. 메모에서 결과를 볼 수 있어.</p>':'<p class="quiet">이번 주에 해 보는 것: '+r.title+', '+day+'일째</p>'}
@@ -978,13 +990,11 @@ function renderSupport(){
   var menuOpen=previousMenu&&previousMenu.open;
   var moodRecord=rec();
   var mood=!store.demo?'<button class="link" id="openMood">'+(moodRecord&&moodRecord.mood?'오늘 기분 보기':'기분 남기기')+'</button>':'';
-  box.innerHTML='<div class="home-tools"><details id="homeSecondary"'+(menuOpen?' open':'')+'><summary>수면 기록과 설정</summary>'+
-    '<div class="support-nav" id="homeRecords"><button class="link" id="supportWeek">내 수면 흐름</button>'+
-    '<a class="link" href="phone.html">수면과 휴대폰</a></div>'+
+  // The sleep flow, the phone report and the tools sit at the top of the page (#sleepLinks); what stays down here is set up once.
+  box.innerHTML='<div class="home-tools"><details id="homeSecondary"'+(menuOpen?' open':'')+'><summary>수면 데이터 연결과 도움</summary>'+
     '<div class="support-nav"><button class="link" id="supportData">데이터 연결</button>'+mood+guideLink()+
     '<button class="link" id="supportCare">잠 문제가 계속돼요</button></div></details></div>';
   document.getElementById('supportData').addEventListener('click',openData);
-  document.getElementById('supportWeek').addEventListener('click',openWeek);
   document.getElementById('supportCare').addEventListener('click',function(){openOv('ovCare')});
   bindGuide();
   var moodButton=document.getElementById('openMood');
@@ -1133,8 +1143,9 @@ function openWeek(){
     document.getElementById('weekDays').textContent='';
     document.getElementById('weekText').innerHTML='<p class="head">내 수면 흐름</p><p>아직 표시할 수면 기록이 없어요.</p>'+
       (onDevice?'<p class="quiet">삼성 헬스에서 Health Connect에 수면을 공유하고 꿀잠의 수면 읽기를 허용하면 이곳에 자동으로 표시돼요.</p>':'')+
-      phoneRow+'<button class="link" id="weekConnect">기록 가져오기나 예시 보기</button>';
+      phoneRow+'<div class="links"><button class="link" id="weekDemo">예시 기록으로 보기</button><button class="link" id="weekConnect">내 기록 가져오기</button></div>';
     document.getElementById('weekConnect').addEventListener('click',openData);
+    document.getElementById('weekDemo').addEventListener('click',function(){store.demo=true;render();openWeek()});
     openOv('ovWeek');return;
   }
   var c=document.getElementById('weekCv'),x=c.getContext('2d');c.width=96;c.height=72;
@@ -1144,15 +1155,21 @@ function openWeek(){
   var vals=cal.filter(function(d){return d.n}).map(function(d){return d.n.onset});
   var low=Math.min.apply(null,vals)-15,high=Math.max.apply(null,vals)+15;
   var pts=cal.map(function(day,i){return day.n?[Math.round((i+.5)*96/7),Math.round(62-(day.n.onset-low)/(high-low)*54)]:null});
+  // The plotted band runs from y 62 (earliest start) up to y 8 (latest start) of the 72 rows.
+  document.getElementById('weekAxis').innerHTML=[[8,high],[35,(low+high)/2],[62,low]].map(function(t){
+    return '<span style="top:'+(t[0]/72*100)+'%">'+fmt(t[1])+'</span>'}).join('');
   var prev=null;pts.forEach(function(p){if(prev&&p)lineTo(x,prev[0],prev[1],p[0],p[1],'#6a8773');prev=p});
   pts.forEach(function(p,i){var cx2=Math.round((i+.5)*96/7);if(!p){x.fillStyle='#899083';[[0,-1],[-1,0],[1,0],[0,1]].forEach(function(o){x.fillRect(cx2+o[0],36+o[1],1,1)});return}
     x.fillStyle='#41654f';[[0,-1],[-1,0],[1,0],[0,1]].forEach(function(o){x.fillRect(p[0]+o[0],p[1]+o[1],1,1)});x.fillStyle='#f7ddae';x.fillRect(p[0],p[1],1,1)});
   document.getElementById('weekDays').innerHTML=cal.map(function(d){return '<span>'+WD[new Date(d.key+'T00:00:00').getDay()]+'</span>'}).join('');
   var weekSource=store.demo?'demo':daySource(cal.map(function(d){return d.n}));
   var s='<p class="head">내 수면 흐름</p><p class="quiet">'+sourceLabel(weekSource)+'. '+md(cal[0].key)+'부터 '+md(cal[6].key)+'까지예요.</p>';
-  s+='<p>전날과 비교하면 시작과 끝이 얼마나 달라졌을까요?</p>';
+  var kept=cal.filter(function(d){return d.n&&Number.isFinite(d.n.onset)&&Number.isFinite(d.n.wake)}).map(function(d){return d.n});
+  if(kept.length)s+='<dl class="timing"><div><dt>보통 시작한 시각</dt><dd>'+fmt(meanClock(kept.map(function(n){return n.onset})))+'</dd></div><div><dt>보통 끝난 시각</dt><dd>'+fmt(meanClock(kept.map(function(n){return n.wake})))+'</dd></div></dl>';
+  s+='<p>그 시각이 하루 사이에 얼마나 움직였을까요?</p>';
   if(changes.start!==null){
-    s+='<dl class="timing"><div><dt>시작 시각 차이</dt><dd>'+changes.start+'분</dd></div><div><dt>종료 시각 차이</dt><dd>'+changes.end+'분</dd></div></dl>';
+    s+='<dl class="timing"><div><dt>시작 시각 차이</dt><dd>'+changes.start+'분</dd></div><div><dt>종료 시각 차이</dt><dd>'+changes.end+'분</dd></div></dl>'+
+      '<p class="quiet">숫자가 작을수록 매일 비슷한 시각에 시작하고 끝났다는 뜻이에요.</p>';
     var count=Math.max(changes.startLarger,changes.endLarger);
     if(count>changes.pairs/2)s+='<p>비교한 '+changes.pairs+'쌍 중 '+count+'쌍은 '+(changes.startLarger>changes.endLarger?'시작':'종료')+' 시각이 더 많이 달라졌어요.</p>';
   }else{s+='<p>비교할 수 있는 이틀이 두 쌍 모이면 시각 차이가 여기에 보여요.</p>'}
@@ -1411,8 +1428,8 @@ function openData(){
   wipeArmed=false;document.getElementById('wipe').textContent='이 앱에 저장된 데이터 지우기';openOv('ovData');
 }
 document.getElementById('dataWeek').addEventListener('click',openWeek);
-document.getElementById('useDemo').addEventListener('click',function(){store.demo=!store.demo;render();openData()});
-document.getElementById('guideToggle').addEventListener('click',function(){store.guide=!store.guide;showAllTags=false;save();renderTags();openData();render()});
+document.getElementById('useDemo').addEventListener('click',function(){store.demo=!store.demo;render();if(store.demo)openWeek();else openData()});
+document.getElementById('guideToggle').addEventListener('click',function(){store.guide=!store.guide;showAllTags=true;save();renderTags();openData();render()});
 document.getElementById('wipe').addEventListener('click',function(){
   if(!wipeArmed){wipeArmed=true;this.textContent='한 번 더 누르면 수면·기분 기록, 내 주민과 방, 정원, 우편함, 개인·단체 대화와 추억 서랍을 지워요';return}
   store.records={};store.worry=null;store.nights=null;store.source='none';store.demo=false;store.exp=null;store.sosWorry=[];
@@ -1546,9 +1563,13 @@ KkulSleep.mount({
   getBond:function(id){return KkulDMStore.thread(id).bond},
   getCompanion:KkulCollection.activeCompanion,invite:inviteToRoom,alreadyWithGroup:alreadyWithGroup,openGuests:openRoomDoors,
   openCare:function(){openOv('ovCare')},openHelp:function(){openOv('ovHelp')},
+  openBooks:function(){document.getElementById('hShelf').click()},openMemo:openMemo,
   onStep:function(step,id){KkulMotion.settle(document.getElementById('sleepArt'),id,step)}
 });
 document.getElementById('sleepEntry').addEventListener('click',openSos);
+document.getElementById('sleepWeek').addEventListener('click',openWeek);
+document.getElementById('sleepMemo').addEventListener('click',openMemo);
+document.getElementById('sleepBooks').addEventListener('click',function(){document.getElementById('hShelf').click()});
 KkulFriends.mount({
   body:document.getElementById('friendsBody'),openOverlay:function(){openOv('ovFriends')},
   close:function(){closeOv()},getCompanion:KkulCollection.activeCompanion,openChat:openSos,openDM:openVillageDM,

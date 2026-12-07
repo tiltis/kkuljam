@@ -155,6 +155,13 @@ body{background:#eae9df;padding:16px 0}
 .porch-caption p{margin:0;min-width:0;color:#495745;font:var(--font-dialogue);overflow-wrap:anywhere}
 #porchSit{flex:none;min-height:44px;background:transparent;border:0;color:#3f674f;font:var(--font-action);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 #nightShortcut{margin-bottom:10px}
+#sleepLinks{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:2px}
+#sleepLinks button,#sleepLinks a{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:transparent;color:#3f674f;font:var(--font-action);cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.week-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch}
+.week-plot canvas{grid-column:2}
+.week-axis{position:relative;min-width:3.2em;font:500 var(--type-caption)/1 var(--number-font);color:var(--muted);font-variant-numeric:tabular-nums}
+.week-axis span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+#weekDays{margin-left:calc(3.2em + 8px)}
 .sleep-action,.night .sleep-action{min-height:58px;padding:9px 13px;background:#e8ecdf;color:var(--ink)}
 .sleep-action-text strong{font:var(--font-heading)}
 .sleep-action-hint{font:var(--font-detail);color:#566753}
