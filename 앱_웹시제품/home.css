@@ -80,6 +80,9 @@ body{background:#eae9df;padding:16px 0}
 .visit-note:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
 .room-modal-open{overflow:hidden}
 .app .ov{position:fixed;inset:16px 0;width:min(100%,436px);margin-inline:auto;border-radius:20px;overscroll-behavior:contain}
+/* In a wide window the sheet is a card with a gap above and below. The page behind showed through that gap
+   (the room picture and its labels), so the open sheet lays the desk colour over everything behind it. */
+.app .ov.on{box-shadow:0 0 0 100vmax #eae9df}
 @media(max-width:440px){.app .ov{inset:0;border-radius:0}}
 @media(max-width:350px){.visit-note{width:calc(100% - 28px)}}
 .sleep-action-arrow{width:8px;height:8px;border:solid #cedacc;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}

@@ -11,6 +11,9 @@
 .dm-body *, .dm-body *::before, .dm-body *::after {box-sizing:border-box}
 .dm-body button {cursor:pointer; color:inherit; font:inherit}
 .dm-body button:focus-visible, .dm-body textarea:focus-visible {outline:2px solid #49765d; outline-offset:2px}
+/* The message box sits inside a rounded pill: the focus line goes round the pill, not as a square inside it. */
+.dm-body .dm-input:focus-visible {outline:none}
+.dm-body .dm-compose:has(.dm-input:focus-visible) {outline:2px solid #49765d; outline-offset:1px}
 .dm-body [hidden] {display:none!important}
 .dm-body .dm-head {
   flex:none; display:flex; gap:10px; align-items:center; min-height:64px;
@@ -32,7 +35,7 @@
   max-width:45%; min-height:44px; padding:6px 8px; background:transparent; border:0;
   font:var(--font-action); color:#47664f; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px;
 }
-.dm-body .dm-list,.dm-body .dm-history {min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin}
+.dm-body .dm-list,.dm-body .dm-history {min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#cdd2c0 transparent}
 .dm-body .dm-list {padding:0 14px 18px}
 .dm-body .dm-row {
   display:flex; width:100%; align-items:center; gap:12px; padding:12px 3px;

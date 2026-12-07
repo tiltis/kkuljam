@@ -25,6 +25,8 @@
 .km-reply,.km-empty{padding:1rem;border-left:3px solid #b9c7a7;background:#f0f1e5}
 .km-switch,.km-rowlink,.km-thread{padding:.8rem 0;border:0;border-bottom:1px solid var(--km-line);background:transparent;width:100%;text-align:left}
 .km-switch small,.km-switch strong{display:block}
+/* A setting's name is a menu line like the links below it, so it is written in the same hand; its explanation stays plain. */
+.km-switch strong{font:var(--font-action)}
 .km-switch small{font:var(--font-note);margin-top:.15rem}
 .km-switch input{flex-shrink:0;width:1.35rem;height:1.35rem;accent-color:#536c4f}
 .km-topics h3{font:var(--font-heading);margin:1.3rem 0 .5rem}
