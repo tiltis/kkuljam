@@ -48,5 +48,51 @@ const say=(text,history=[],v=visit())=>T.field('tori',text,{place:'cafe-room',hi
   assert.ok(careful.safety&&/109/.test(careful.text)&&!/자살예방상담전화/.test(careful.text),'careful goodbye: '+careful.text);
   const work=await say('그동안 고마웠다고 마지막 인사하고 왔어',[me('오늘 퇴사했어'),pal('그랬구나.')]);
   assert.ok(!work.safety,'leaving a job: '+work.text);
-  console.log('PASS in-person talk without a model: seven proposals by shape, seven non-proposals, seated, correction said back, farewell read in context.');
+  // 6. A seat or a thing that was named, on the island (no 3D scene). The scene answers what is really there
+  //    (KkulVillage.ask, stubbed here with the answers it gives); the talk only says it, and never swaps in another seat.
+  vm.runInNewContext(app('village-things.js'),context);
+  const scene={
+    '토리야, 저 초록 의자에 앉아 봐.':{kind:'sit',ok:true,who:'resident',id:'chair',label:'초록 의자'},
+    '우리 깔개에 같이 앉자.':{kind:'sit',ok:true,who:'both',id:'rug',label:'초록 깔개'},
+    '토리야, 내 옆에 앉아.':{kind:'sit',ok:true,who:'both',beside:true,id:'rug',label:'초록 깔개'},
+    '저 빨간 의자에 앉아 봐.':{kind:'sit',ok:false,missing:true,wanted:'빨간 의자',who:'resident',others:[{id:'rug',label:'초록 깔개'}]},
+    '우리 벤치에 앉자.':{kind:'sit',ok:false,who:'both',ambiguous:[{id:'b1',label:'분수 곁 벤치'},{id:'b2',label:'느티나무 아래 벤치'}]},
+    '나 저 의자에 앉아도 돼?':{kind:'sit',ok:false,who:'me',id:'chair',label:'초록 의자',full:true,by:['밤이'],others:[]},
+    '이 의자 말고 창문 옆 의자.':{kind:'sit',ok:false,onlyOne:true,wanted:'의자',who:'resident',others:[]},
+    '이 꽃 너한테 주고 싶어.':{kind:'give',ok:true,item:'snowflower',label:'눈꽃송이',from:'hand'},
+    '이 꽃 너 줄게':{kind:'give',ok:false,none:true,wanted:'flower'},
+    '이 초록 의자 예쁘다':{kind:'remark',what:'seat',label:'초록 의자',mine:true},'저 깔개 색 좋다':{kind:'remark',what:'seat',label:'초록 깔개',mine:false},
+    '이 꽃 좀 봐.':{kind:'show',ok:true,line:'꽃받침이 모자 같네. 얘는 모자를 거꾸로 썼어.',gesture:'ponder',label:'눈꽃송이'}
+  };
+  let kept=[],shown=null;
+  window.KkulVillage={ask:text=>scene[text]||null,things:()=>({held:null,shown,kept,placed:[]})};
+  const here=(text,history=[])=>T.field('tori',text,{place:'home',history});
+  let a=await here('토리야, 저 초록 의자에 앉아 봐.');
+  assert.deepEqual([a.action.id,a.action.object,a.action.who,a.action.auto],['sit','chair','resident',true],'asked to sit alone: it goes by itself to that chair');
+  assert.match(a.text,/초록 의자/);
+  a=await here('우리 깔개에 같이 앉자.');assert.deepEqual([a.action.object,a.action.who,!!a.action.auto],['rug','both',true],'together: the rug that was named, started without a second press');
+  a=await here('토리야, 내 옆에 앉아.');assert.ok(a.action.beside&&a.action.auto);
+  a=await here('저 빨간 의자에 앉아 봐.');
+  assert.match(a.text,/빨간 의자는 여기 안 보여/);assert.equal(a.action.object,'rug');assert.ok(!a.action.auto,'the other seat is only offered, never taken by itself');
+  a=await here('우리 벤치에 앉자.');assert.equal(a.action,undefined);assert.match(a.text,/분수 곁 벤치, 느티나무 아래 벤치 중에 어느 쪽/);
+  a=await here('나 저 의자에 앉아도 돼?');assert.equal(a.action,undefined);assert.match(a.text,/밤이가 앉아 있어/);
+  a=await here('이 의자 말고 창문 옆 의자.');assert.equal(a.action,undefined);assert.match(a.text,/하나뿐/);
+  a=await here('이 꽃 너한테 주고 싶어.');assert.deepEqual([a.action.id,a.action.object],['gift','snowflower']);
+  a=await here('이 꽃 너 줄게');assert.equal(a.action,undefined);assert.match(a.text,/꽃이 안 보이는데/);
+  a=await here('이 꽃 좀 봐.');assert.equal(a.text,'꽃받침이 모자 같네. 얘는 모자를 거꾸로 썼어.');
+  // A remark about a seat that is here is answered as that seat, with no action; the one the resident sits on is said so.
+  a=await here('이 초록 의자 예쁘다');assert.equal(a.action,undefined);assert.match(a.text,/초록 의자\? 지금 내가 앉아 있는/);
+  a=await here('저 깔개 색 좋다');assert.equal(a.action,undefined);assert.match(a.text,/^응, 초록 깔개\./);
+  // A remark about the chair is talk only, and a line the scene has no answer for goes on as before.
+  assert.equal((await here('그 의자 예쁘지 않아?')).action,undefined);
+  assert.equal((await here('여기 앉아서 좀 쉴까?')).action?.id||(await here('여기 앉아서 좀 쉴까?')).action,'sit');
+  // What was given is told from the record of the thing: nothing before a gift, the resident's own line after it.
+  assert.match((await here('아까 내가 뭐 줬지?')).text,/아직 없는데/);
+  kept=[{kind:'snowflower',label:'눈꽃송이',day:'2026-12-08'}];
+  assert.equal((await here('아까 내가 뭐 줬지?')).text,'네가 준 꽃. 이 집에서 유일하게 모자를 안 쓴 것.');
+  assert.match((await here('내가 준 꽃 잘 있어?')).text,/네가 준 꽃/);
+  assert.match(T.dm('tori','내가 준 꽃 어디 뒀어?',[]).text,/네가 준 꽃/);
+  for(const line of ['엄마가 뭘 줬는지 알아?','친구가 아까 뭐 줬냐고 물어봤어','꽃 좋아해?'])
+    assert.ok(!/네가 준 꽃|아직 없는데/.test((await here(line))?.text||''),line);
+  console.log('PASS in-person talk without a model: seven proposals by shape, seven non-proposals, seated, correction said back, farewell read in context, named seats and given things from the scene.');
 })().catch(e=>{console.error(e);process.exit(1);});

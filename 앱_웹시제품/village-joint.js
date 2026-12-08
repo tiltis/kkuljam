@@ -35,6 +35,17 @@
     // Walk to the front of the seat, then step onto it. False when a route does not arrive.
     function toSeat(seat,mate){
       const onSeat=(s,i=0)=>({x:(s.pair?.[i]||s).x,y:(s.pair?.[i]||s).y,approach:s.approach,facing:s.facing});
+      // plan.only 'peer': the resident was asked to sit there alone. The player stays where they stand.
+      if(plan?.only==='peer'){
+        if(!peer)return false;
+        const taken=point=>bystanders.some(other=>Math.hypot(other.x-point.x,other.y-point.y)<9);
+        const free=(seat.pair||[seat]).map((_,i)=>onSeat(seat,i)).filter(point=>!taken(point)).sort((a,b)=>hypot(peer,a)-hypot(peer,b))[0];
+        if(!free)return false;
+        const spot=KkulWorld.walkPoint(place,free.x,free.y),front=KkulWorld.walkPoint(place,spot.x,free.approach?.y??spot.y+6);
+        const first=route(peer,front),last=route(first.at(-1)||peer,spot),path=[...first,...last],end=path.at(-1)||peer;
+        if(hypot(end,spot)>1.5)return false;
+        peer.steps=path;peer.seat=spot;peer.sitFacing=free.facing;state_seat=seat;return true;
+      }
       let spots;
       if(mate&&people.length>1)spots=[onSeat(seat),onSeat(mate)];
       else if((seat.variant==='left'||seat.variant==='right')&&seat.pair?.length>1){
@@ -84,19 +95,22 @@
         break;
       }
     }
-    const state={kind,place,id:peer?.id||'',people,player:lead,peer,phase:'approach',committed:false,weight:0,age:0,seat:state_seat};
+    const solo=plan?.only==='peer'&&!!state_seat;
+    const state={kind,place,id:peer?.id||'',people,player:lead,peer,phase:'approach',committed:false,weight:0,age:0,seat:state_seat,only:solo?'peer':''};
     function next(phase){state.phase=phase;state.age=0;}
     function align(){
-      if(!peer)return;
+      // Alone on a seat: turned the way the seat faces, not the way the last step went.
+      if(!peer){if(lead.sitFacing)lead.facing=lead.sitFacing;return;}
       const faceOut=['sit','loaf','read','fish','photo','picnic','stars'].includes(kind);
       const way=person=>person.sitFacing||state_seat?.facing||'down';
+      if(solo){lead.facing=facing(lead,peer);peer.facing=way(peer);return;}
       lead.facing=faceOut?way(lead):facing(lead,peer);
       for(const person of people.slice(1))person.facing=faceOut?way(person):facing(person,lead);
     }
     // Halfway down onto a seat (or halfway up from it) the player is drawn crouched, and
     // seated while a sit holds. avatar.js reads a stride of 6.5 as the crouch and 7.5 as sitting.
     function bend(){
-      if(kind!=='sit'&&!state_seat)return;
+      if(solo||kind!=='sit'&&!state_seat)return;
       lead.stride=state.weight>=.5?(kind==='sit'?7.5:-1):state.weight>.12?6.5:-1;
     }
     function tick(dt,still) {

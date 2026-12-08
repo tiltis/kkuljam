@@ -19,6 +19,7 @@
   function plan(a,points,tag) {
     // Off a seat first: one short step back to where the resident climbed on.
     if(a.seatFrom&&points.length){points=[a.seatFrom,...points];a.seatFrom=null;}
+    if(points.length)a.seatedUntil=0;
     a.path=points.map(p=>({x:p.x,y:p.y}));a.trip=tag;a.stride=-1;
   }
   // Debug record of the last route request (cheap: one small object per request).
@@ -451,7 +452,7 @@
     const a=people.get(id);if(!a||!foot)return;
     if(a.greeting)window.KkulRhythm?.dismiss();
     if(!a.held)depart(a,now());
-    a.held=true;a.global=false;a.seatFrom=null;plan(a,[],'');a.place=place;a.x=foot.x;a.y=foot.y;
+    a.held=true;a.global=false;a.seatFrom=null;a.seatedUntil=0;plan(a,[],'');a.place=place;a.x=foot.x;a.y=foot.y;
     if(foot.facing)a.facing=foot.facing;
   }
   function moveHeld(id,place,foot,activity){
@@ -462,8 +463,20 @@
   }
   function release(id,place,foot){
     const a=people.get(id);if(!a||!foot)return;
-    depart(a,now());a.held=false;a.heldActivity='';a.seatFrom=null;a.place=place;a.x=foot.x;a.y=foot.y;a.facing=foot.facing||a.facing;
+    depart(a,now());a.held=false;a.heldActivity='';a.seatFrom=null;a.seatedUntil=0;a.place=place;a.x=foot.x;a.y=foot.y;a.facing=foot.facing||a.facing;
     a.global=false;plan(a,[],'');a.next=now()+4200;
+  }
+  // Asked to sit down on a seat: stays seated there for a while, then steps off and goes back to its own day.
+  function settle(id,place,foot,from,ms=40000){
+    const a=people.get(id);if(!a||!foot)return;
+    release(id,place,foot);a.seatFrom=from?{x:from.x,y:from.y}:null;a.seatedUntil=now()+ms;a.next=now()+ms;a.seatedOn=foot.label||'';
+  }
+  // Walk over to a thing somebody put down or planted, when free to. True when the resident set off.
+  function lookAt(id,obj){
+    const a=people.get(id);
+    if(!a||!obj||a.held||a.partner||a.greeting||field?.id===id||a.path.length||a.person?.resting||a.person?.work||sceneWorld?.quiet||(a.seatedUntil||0)>now())return false;
+    if(!inspect(a,obj))return false;
+    a.next=now()+9000;return true;
   }
   function currentGesture(a,t) {
     if(a.greeting)return a.path.length?'stroll':a.greeting.gesture;
@@ -489,8 +502,9 @@
     const gesture=currentGesture(a,now());
     const aside=a.trip==='work'&&a.path.length>0;
     const activity=aside?a.person.activity:a.greeting?(a.path.length?'인사하러 몇 걸음 다가와요':'당신 쪽을 바라봐요'):a.held&&a.heldActivity?a.heldActivity:a.partner?names.get(a.partner)+(a.path.length?'에게 다가가요':'와 이야기를 나눠요'):a.path.length?'길을 따라 걷고 있어요':
-      a.trip==='inspect'&&a.object?a.object.label+' 곁에 쪼그려 앉았어요':a.stop&&a.stopArrived&&a.stop.text?a.stop.text:a.person.activity;
+      a.trip==='inspect'&&a.object?a.object.label+' 곁에 쪼그려 앉았어요':(a.seatedUntil||0)>now()?(a.seatedOn?a.seatedOn+'에 앉아 있어요':'자리에 앉아 있어요'):a.stop&&a.stopArrived&&a.stop.text?a.stop.text:a.person.activity;
     const out={id:a.id,place:a.place,x:a.x,y:a.y,facing:a.facing,partner:a.partner,gesture,activity,
+      looking:a.trip==='inspect'&&!a.path.length&&a.object?a.object.id:'',seated:(a.seatedUntil||0)>now()&&!a.path.length,
       destination:a.path.length&&!aside?{...a.path.at(-1)}:null,held:a.held,scheduleKey:sceneWorld.dayKey+'/'+sceneWorld.slot};
     if(debugOn)out.why=why(a,gesture);
     return out;
@@ -559,7 +573,7 @@
   }
   function greet(id,look,gesture,route=[],speed=16){
     const a=people.get(id);
-    if(!a||a.held||a.partner||a.global||field||a.person.resting||a.person.work||a.person.homeward||a.place==='brook'||sceneWorld.quiet)return false;
+    if(!a||a.held||a.partner||a.global||field||a.person.resting||a.person.work||a.person.homeward||a.place==='brook'||sceneWorld.quiet||(a.seatedUntil||0)>now())return false;
     a.greeting={look:{x:look.x,y:look.y},gesture,speed,at:now()};
     a.global=false;plan(a,route,'greet');face(a,look);
     return true;
@@ -586,7 +600,7 @@
       const gesture=currentGesture(a,now());
       const person={...a.person,place,partner:a.partner,life:{...a.person.life,gesture}};
       const point=options.engaged?.id===a.id?options.engaged:a;
-      const sitting=!!a.stop?.sit&&a.stopArrived&&!a.path.length&&!a.greeting&&a.place===place;
+      const sitting=(!!a.stop?.sit&&a.stopArrived||(a.seatedUntil||0)>now())&&!a.path.length&&!a.greeting&&a.place===place;
       const pose=options.engaged?.id===a.id?null:poseOf(a);
       if(pose)hints.set(a.id,{x:point.x,y:point.y,pose,t:now()});else hints.delete(a.id);
       list.push({...s,kind:'npc',id:a.id,label:names.get(a.id),person,gesture,partner:a.partner,seat:sitting,
@@ -614,7 +628,8 @@
   }
   function closeField(){
     if(!field)return;
-    const a=people.get(field.id);if(a)a.next=now()+1400;
+    // Whoever was asked to sit stays seated after a few words, until the sitting time is over.
+    const a=people.get(field.id);if(a)a.next=Math.max(now()+1400,a.seatedUntil||0);
     const meeting=field.meeting;
     if(meeting&&meetings.get(meeting.place)===meeting){
       const [one,two]=meeting.ids.map(id=>people.get(id));
@@ -693,7 +708,11 @@
       if(f.action&&config.doAction){
         const action=typeof f.action==='string'?f.action:f.action.id;
         const label=f.action.label||{sit:'같이 앉기',tea:'차 마시기',walk:'같이 걷기',photo:'함께 사진',hug:'안아 주기',read:'책 펼치기'}[action];
-        if(action&&label)form.append(control('field-action',label,()=>{const hint=f.action?.object;closeField();config.doAction(id,action,hint);}));
+        // What the resident was asked to do alone ("저 의자에 앉아 봐") it simply does, a moment after answering.
+        if(action&&f.action.auto){
+          const act=f.action;f.action=null;
+          setTimeout(()=>{if(field===f){closeField();config.doAction(id,action,act.object,act);}},1300);
+        }else if(action&&label)form.append(control('field-action',label,()=>{const act=f.action,hint=act?.object;closeField();config.doAction(id,action,hint,act);}));
       }
       if(reply?.ending||reply?.closing||reply?.close){f.leaveAfter=now()+2300;}
       paintBubble();
@@ -812,7 +831,7 @@
     closeField();clearInterval(pulse);pulse=0;people.clear();meetings.clear();nextMeeting.clear();pairNext.clear();visits.clear();voices.clear();held=null;seenPreview=-1;sceneWorld=null;scheduleKey='';tickAt=-1;
   }
   window.document?.fonts?.addEventListener?.('loadingdone',paintBubble);
-  window.KkulSocial=Object.freeze({configure:opts=>{config={...config,...opts};},draw,drawShelf,figures,hold,moveHeld,release,state,greet,glance,finishGreeting,
+  window.KkulSocial=Object.freeze({configure:opts=>{config={...config,...opts};},draw,drawShelf,figures,hold,moveHeld,release,settle,lookAt,state,greet,glance,finishGreeting,
     sync:world=>{if(sceneWorld)tick(world);},
     openField,closeField,notice,persona:id=>profiles[id]||null,reset,
     inspect:id=>{if(!sceneWorld)return null;tick();const a=people.get(id);return a?why(a):null;},
