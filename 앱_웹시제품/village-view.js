@@ -691,7 +691,12 @@
     const npcs=presentFigures(),reach=Math.max(14,fingertip());
     const person=npcs.filter(p=>Math.abs(x-p.x)<=Math.max(9,reach*.65)&&y>=p.y-25-(reach-14)&&y<=p.y-4+(reach-14))
       .sort((a,b)=>b.y-a.y)[0];
-    if(person)return person;
+    if(person){
+      // A small thing right under the finger (a vase, a bloom) is meant even when a resident stands against it.
+      const small=objects.filter(o=>o.action==='thing'||o.action==='pluck'||o.craft&&String(o.id).startsWith('find-'))
+        .map(o=>({o,d:Math.hypot(x-o.x,y-o.y)})).filter(e=>e.d<=8).sort((a,b)=>a.d-b.d)[0];
+      return small&&small.d+3<Math.hypot(x-person.x,y-(person.y-15))?small.o:person;
+    }
     // Residents stand above the sole-centre; object coordinates are their visible centres.
     for(const p of [...objects,...npcs]){
       const cy=p.kind==='npc'?p.y-15:p.y;
@@ -848,7 +853,9 @@
       }
       const hit=tap&&nearestSpot(band.x,y);
       // A tap on oneself while carrying something: put it away or put it down.
-      if(tap&&!joint&&hit?.kind!=='npc'&&T.held(room)&&Math.abs(band.x-position.x)<=9&&y>=position.y-27&&y<=position.y+2){
+      // A resident standing right against the player does not take that tap: whoever's middle is nearer to the finger is meant.
+      const onSelf=tap&&!joint&&T.held(room)&&Math.abs(band.x-position.x)<=9&&y>=position.y-27&&y<=position.y+2;
+      if(onSelf&&(hit?.kind!=='npc'||Math.hypot(band.x-position.x,y-(position.y-14))<=Math.hypot(band.x-hit.x,y-(hit.y-15)))){
         stopWalking();selfChoice();return;
       }
       if(hit){visitSpot(hit);return;}
