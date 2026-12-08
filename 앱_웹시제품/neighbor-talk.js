@@ -573,7 +573,7 @@
     if(a.kind==='show')return a.ok?{text:a.line||'응, 보고 있어.',gesture:a.gesture,grounded:true}:{text:'지금 손에 든 게 안 보이는데. 뭘 보여 주려고?',grounded:true};
     if(a.kind==='give'){
       if(a.ok)return {text:J(a.label,'을','를')+' 나한테? 받아도 돼?',action:{id:'gift',label:a.label+' 건네기',object:a.item},grounded:true};
-      if(a.ambiguous)return {text:'주머니에 '+J(a.ambiguous.join(', '),'이','가')+' 있네. 어느 걸 주려는 거야?',grounded:true};
+      if(a.ambiguous)return {text:'주머니에 '+J(a.ambiguous.map(x=>x.label||x).join(', '),'이','가')+' 있네. 어느 걸 주려는 거야?',grounded:true};
       return {text:a.wanted==='flower'?'지금은 꽃이 안 보이는데. 꽃밭에 가면 피어 있을 거야.':'지금은 손에도 주머니에도 없는 것 같아.',grounded:true};
     }
     if(a.kind!=='sit')return null;

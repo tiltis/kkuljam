@@ -580,8 +580,9 @@
         if(taken&&!taken.free){note=nameWith(taken.sitters.map(id=>pronouns.get(id)?.name).filter(Boolean).join(', '),'이','가')+' 앉아 있어요.';renderScene();return;}
         const friend=presentFigures().find(f=>f.id===companion());
         // The chair holds one: a companion waits beside it. The rug holds two.
-        residentId=friend&&spot.seats[0].pair.length>1?friend.id:'';touched=spot.id;lastSeat=spot.id;
-        startJoint('sit',spot,undefined,{seat:spot.seats[0]});
+        const figures=presentFigures(),open=spot.seats[0].pair.filter(p=>!figures.some(f=>f.id!==friend?.id&&Math.hypot(f.x-p.x,f.y-p.y)<9));
+        residentId=friend&&open.length>1?friend.id:'';touched=spot.id;lastSeat=spot.id;
+        startJoint('sit',spot,undefined,{seat:{...spot.seats[0],pair:open}});
       }],
       ['seat-move','옮기기',()=>decor('',spot.id)]]);
   }
@@ -792,6 +793,8 @@
     }
     c.onpointerdown=e=>{
       if(e.button!==0)return;
+      // Touching the scene while bending down is a change of mind: the pick is dropped now, not when the finger lifts.
+      if(picking){cancelPick();renderScene();}
       c.setPointerCapture(e.pointerId);contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(contacts.size>=2){
         e.preventDefault();suppress=true;clearPress();
@@ -1182,10 +1185,12 @@
     if(who==='me')residentId='';
     // The tea room's two armchairs already seat a pair side by side.
     if(target.companionSeat&&who!=='resident'){startJoint('sit',target);return;}
+    // Only the places nobody is on are handed over, so nobody is seated on top of someone who is already there.
+    const freeOf=s=>({...s,pair:(s.pair?.length?s.pair:[{x:s.x,y:s.y}]).filter(p=>!taken(p))});
     const seat=target.seats.filter(s=>open(s)>=need).sort(near)[0];
-    if(seat){startJoint('sit',target.companionSeat?false:target,undefined,{seat,label,...(who==='resident'?{only:'peer'}:{})});return;}
+    if(seat){startJoint('sit',target.companionSeat?false:target,undefined,{seat:freeOf(seat),label,...(who==='resident'?{only:'peer'}:{})});return;}
     const singles=target.seats.filter(s=>open(s)>=1).sort(near);
-    if(need===2&&singles.length>=2){startJoint('sit',target,undefined,{seat:singles[0],mate:singles[1],label});return;}
+    if(need===2&&singles.length>=2){startJoint('sit',target,undefined,{seat:freeOf(singles[0]),mate:freeOf(singles[1]),label});return;}
     note=label+'에는 지금 자리가 없어요.';renderScene();
   }
   // What a sentence asks of the things that are really here. The words give the intent and the target; whether the
@@ -1200,7 +1205,12 @@
     const t=intent.target,open=pendingAsk&&pendingAsk.id===id&&Date.now()-pendingAsk.at<90000?pendingAsk:null;
     // "왼쪽", "분수 곁": the short answer to "어느 쪽?" carries on the request that was left open, among the seats that were named.
     if(open&&!intent.act&&!intent.remark){
-      const told=open.options.filter(o=>o.label.split(' ').some(w=>w.length>=2&&!Object.values(T.seatNames).includes(w)&&text.includes(w)));
+      const told=open.options.filter(o=>String(o.label||'').split(' ').some(w=>w.length>=2&&!Object.values(T.seatNames).includes(w)&&text.includes(w)));
+      // "눈꽃송이": the short answer to "어느 걸 주려는 거야?" is the thing with that name, if it is still in the pocket.
+      if(open.intent.act==='give'){
+        pendingAsk=null;
+        return told.length===1&&readRoom().bag.includes(told[0].id)?{kind:'give',ok:true,item:told[0].id,label:told[0].label,from:'pocket'}:null;
+      }
       const near=/가까운|이쪽|여기/.test(text)?[open.options[0]]:/먼|저쪽|저기/.test(text)?[open.options.at(-1)]:[];
       const pick=told.length===1?told:near;
       if(pick.length===1||t.side||t.tone||t.words.length){
@@ -1221,7 +1231,7 @@
     if(t.kind){
       const seats=T.seating(site().objects,presentFigures()).filter(x=>gap(x)<=170).map(x=>({...x,where:x.object.where||[],name:seatLabel(x.object)}));
       const r=T.resolve({...intent,not:null},seats,{position,last:lastSeat});
-      const seat=r.thing||r.ambiguous?.slice().sort((p,q)=>gap(p)-gap(q))[0];
+      const seat=r.thing||r.ambiguous?.find(x=>x.sitters.includes(id))||r.ambiguous?.slice().sort((p,q)=>gap(p)-gap(q))[0];
       return seat?{kind:'remark',what:'seat',label:seat.name,mine:seat.sitters.includes(id)}:null;
     }
     if(t.group){
@@ -1262,7 +1272,7 @@
       // No word told them apart. A seat right here is the one that is meant; otherwise the two nearest are asked about,
       // and none of them is taken on a guess.
       const near=r.ambiguous.slice().sort((a,b)=>gap(a)-gap(b)),plain=!t.tone&&!t.words.length&&!t.side&&!intent.not;
-      if(plain&&(t.near==='this'||gap(near[0])<=46&&gap(near[1])>=gap(near[0])*1.6))seat=near[0];
+      if(plain&&(t.near==='this'||t.near!=='that'&&gap(near[0])<=46&&gap(near[1])>=gap(near[0])*1.6))seat=near[0];
       else{
         const two=near.slice(0,2),same=two[0].name===two[1].name;
         return {kind:'sit',ok:false,who,ambiguous:two.map(s=>({id:s.id,label:same?(s.x<(two[0].x+two[1].x)/2?'왼쪽 ':'오른쪽 ')+s.name:s.name}))};
@@ -1288,7 +1298,7 @@
     if(inHand&&fits(inHand.kind))return {kind:'give',ok:true,item:inHand.kind,label:T.label(inHand.kind),from:'hand'};
     const pocketed=[...new Set(room.bag.filter(fits))];
     if(!pocketed.length)return {kind:'give',ok:false,none:true,wanted:g};
-    if(pocketed.length>1)return {kind:'give',ok:false,ambiguous:pocketed.map(k=>T.label(k))};
+    if(pocketed.length>1)return {kind:'give',ok:false,ambiguous:pocketed.map(k=>({id:k,label:T.label(k)}))};
     return {kind:'give',ok:true,item:pocketed[0],label:T.label(pocketed[0]),from:'pocket'};
   }
   // What the talk layer may know about things: what is in the hand, what was just shown, what this resident keeps.
@@ -1357,7 +1367,8 @@
       const options=pool.filter(seat=>seat.pair?.some(point=>!taken(point))&&distance(seat.approach||seat)<=170)
         .sort((a,b)=>cramped(a)-cramped(b)||distance(a.approach||a)-distance(b.approach||b));
       if(!options.length)return null;
-      const seat=options[0];
+      // Of a seat that is half taken only the free places are used.
+      const free=options[0].pair.filter(point=>!taken(point)),seat=free.length>guests.length&&free.length<options[0].pair.length?{...options[0],pair:free}:options[0];
       // A chair seats one: a second person takes the chair next to it when there is one.
       const mate=guests.length&&seat.kind==='terraceChair'
         ?site().objects.flatMap(o=>o.seats||[]).filter(other=>other!==seat&&other.kind==='terraceChair'&&Math.hypot(other.x-seat.x,other.y-seat.y)<=60&&!taken(other))

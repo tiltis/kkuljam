@@ -319,7 +319,8 @@
     for (const o of objects) {
       if (!o.seats?.length) continue;
       const points = o.seats.flatMap(s => s.pair?.length ? s.pair : [s]);
-      const sitters = figures.filter(f => !except.includes(f.id) && points.some(p => Math.hypot(f.x - p.x, f.y - p.y) < 9));
+      // Someone who only stands on a rug is not sitting on it: a figure the scene knows to be on its feet does not count.
+      const sitters = figures.filter(f => !except.includes(f.id) && f.seat !== false && points.some(p => Math.hypot(f.x - p.x, f.y - p.y) < 9));
       out.push({id:o.id, kind:o.seatKind || seatKind[o.seats[0].kind] || 'seat', label:o.label || '', tone:o.tone || '', x:o.x, y:o.y,
         capacity:points.length, free:Math.max(0, points.length - sitters.length), sitters:sitters.map(f => f.id), object:o});
     }
@@ -370,9 +371,23 @@
   // Which of the things that are really here does the sentence mean. Never a guess between two.
   function resolve(intent, candidates, ctx = {}) {
     const t = intent.target, me = ctx.position || {x:0, y:0}, far = c => Math.hypot(c.x - me.x, c.y - me.y);
+    const nearest = list => list.slice().sort((a, b) => far(a) - far(b))[0];
     let pool = candidates.slice();
     if (t.kind) pool = pool.filter(c => c.kind === t.kind);
     if (!pool.length) return {missing:true, wanted:t.kind, others:candidates};
+    // "이 의자 말고 창문 옆 의자": the seat that is turned down is settled first, among every seat it could be
+    // (the one just used, else the nearest), and only then is the new one looked for among the rest.
+    const n = intent.not;
+    if (n && (n.kind || n.tone)) {
+      const same = pool.filter(c => (!n.kind || c.kind === n.kind) && (!n.tone || c.tone === n.tone));
+      const turned = same.find(c => c.id === ctx.last) || nearest(same);
+      if (turned) {
+        const rest = pool.filter(c => c !== turned);
+        // when the one that was turned down is the only one, there is no other to go to
+        if (!rest.length) return {missing:true, onlyOne:true, wanted:t.kind, only:turned, others:[]};
+        pool = rest;
+      }
+    }
     let exact = false;
     if (t.tone) {const hit = pool.filter(c => c.tone === t.tone); if (!hit.length) return {missing:true, wanted:t.kind, tone:t.tone, others:pool}; pool = hit; exact = true;}
     if (t.words.length) {
@@ -384,17 +399,9 @@
       const xs = pool.map(c => c.x), edge = t.side === 'left' ? Math.min(...xs) : Math.max(...xs);
       pool = pool.filter(c => c.x === edge); exact = true;
     }
-    if (intent.not && (intent.not.kind || intent.not.tone)) {
-      const n = intent.not, nearest = Math.min(...pool.map(far));
-      const recent = !!ctx.last && pool.some(c => c.id === ctx.last);
-      const rest = pool.filter(c => !((!n.kind || c.kind === n.kind) && (!n.tone || c.tone === n.tone) && (recent ? c.id === ctx.last : far(c) === nearest)));
-      // "이 의자 말고": when the one that was turned down is the only one, there is no other to go to.
-      if (!rest.length) return {missing:true, onlyOne:true, wanted:t.kind, only:pool[0], others:[]};
-      pool = rest;
-    }
-    if (t.beside && !t.kind) return {beside:true, thing:pool.slice().sort((a, b) => far(a) - far(b))[0]};
-    if (pool.length > 1 && t.near === 'this') pool = [pool.slice().sort((a, b) => far(a) - far(b))[0]];
-    if (pool.length > 1 && !t.kind && !exact) return {open:true, thing:pool.slice().sort((a, b) => far(a) - far(b))[0]};
+    if (t.beside && !t.kind) return {beside:true, thing:nearest(pool)};
+    if (pool.length > 1 && t.near === 'this') pool = [nearest(pool)];
+    if (pool.length > 1 && !t.kind && !exact) return {open:true, thing:nearest(pool)};
     if (pool.length > 1) return {ambiguous:pool};
     return {thing:pool[0], exact:exact || !!t.kind};
   }

@@ -143,6 +143,11 @@ ok('missing, one of several, and the only one: nothing else is picked in its pla
   assert.equal(R('이 벤치 말고 저 벤치에 앉자.',two,{position:{x:50,y:90},last:'b2'}).thing.id,'b1','the one just used was turned down');
   assert.equal(R('이 의자 말고 창문 옆 의자.').onlyOne,true,'the chair that was turned down is the only chair');
   assert.equal(R('여기 말고 저 의자에 앉자.').thing.id,'chair','a place that was turned down takes no seat away');
+  // two chairs, the one by the door was just used: turning it down leaves the one by the window, which is then named
+  const pair=[{id:'door',kind:'chair',label:'문 옆 의자',x:90,y:100,free:1,capacity:1},{id:'window',kind:'chair',label:'창가 의자',where:['창'],x:20,y:67,free:1,capacity:1}];
+  assert.equal(R('이 의자 말고 창문 옆 의자에 앉아 줘.',pair,{position:{x:90,y:95},last:'door'}).thing.id,'window');
+  assert.equal(R('이 의자 말고 창문 옆 의자에 앉아 줘.',pair,{position:{x:90,y:95}}).thing.id,'window','without a seat just used, the nearest one is the one turned down');
+  assert.equal(R('이 의자 말고 저 의자에 앉아 줘.',pair,{position:{x:25,y:70},last:'window'}).thing.id,'door');
   assert.equal(R('의자에 앉지 말고 깔개에 앉아.').thing.id,'rug');
   const tones=[{id:'c1',kind:'chair',tone:'sage',label:'의자',x:40,y:80,free:1,capacity:1},{id:'c2',kind:'chair',tone:'plum',label:'의자',x:60,y:80,free:1,capacity:1}];
   assert.equal(R('보라색 의자에 앉아 봐.',tones).thing.id,'c2');assert.equal(R('초록 의자에 앉아 봐.',tones).thing.id,'c1');
@@ -152,6 +157,8 @@ ok('who is on a seat is read from where the figures really are',()=>{
     {id:'rug',label:'짠 깔개',tone:'sage',seatKind:'rug',x:96,y:89,seats:[{kind:'rug',x:96,y:89,pair:[{x:83,y:89},{x:109,y:89}]}]},{id:'lamp',label:'독서등',x:180,y:51}];
   const s=T.seating(objects,[{id:'bami',x:21,y:80},{id:'tori',x:84,y:90}],['tori']);
   same(s.map(x=>[x.id,x.kind,x.capacity,x.free,x.sitters.join()]),[['chair','chair',1,0,'bami'],['rug','rug',2,2,'']],'the one who is being asked does not block its own seat');
+  same(T.seating(objects,[{id:'tori',x:108,y:88,seat:false}])[1].sitters,[],'standing on the rug is not sitting on it');
+  same(T.seating(objects,[{id:'tori',x:108,y:88,seat:true}])[1].sitters,['tori']);
   const home=T.homeSeats({chair:{x:160,y:80,dir:0,tone:'plum'},rug:{x:96,y:89,dir:0,tone:'sage'}});
   same(home.map(h=>[h.id,h.tone,h.seats[0].pair.length,h.seats[0].x]),[['chair','plum',1,160],['rug','sage',2,96]],'a moved chair is a seat where it now stands');
 });
