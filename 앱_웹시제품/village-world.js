@@ -873,7 +873,8 @@
     else if(action==='fish'){p.line(wood,x-1,y-6,x-13,y-21);p.line('#dbd9b2',x-13,y-21,x-20,y-1);p.r('#dc947c',x-21,y-1,3,2);}
     else if(action==='gift'){
       const hand=x+Math.min(frame%8,5)-2;
-      if(window.KkulVillageCraft?.labels[giftType])KkulVillageCraft.drawItem(p.ctx,giftType,hand,y-11);
+      if(window.KkulThings?.pictured(giftType))KkulThings.drawItem(p.ctx,giftType,hand,y-12);
+      else if(window.KkulVillageCraft?.labels[giftType])KkulVillageCraft.drawItem(p.ctx,giftType,hand,y-11);
       else if(giftType==='cookie'||giftType==='paw-cookie'){p.oval('#d5a879',hand,y-9,9,6);p.r('#9e7054',hand+3,y-7,2);}
       else if(['daisy','violet','poppy'].includes(giftType))flower(p,hand+2,y-11,giftType);
       else{p.poly('#deb4ad',[hand,y-6,hand+2,y-11,hand+6,y-12,hand+9,y-9,hand+7,y-5]);p.line('#bb8d87',hand+5,y-10,hand+4,y-6);}
@@ -995,6 +996,8 @@
     const {world=snapshot(),place='square',frame=0}=options;
     const joint=options.live&&options.joint?.place===place?options.joint:null;
     const action=joint?(joint.weight>=.5?joint.kind:'idle'):(options.action||'idle');
+    // The small exchange going on right now in a shared activity, and whose it is (see jointBeat in village-view.js).
+    const beat=joint?.beat&&Date.now()<joint.beat.until?joint.beat:null;
     const height=lanes.includes(place)&&options.tileHeight===outdoorHeight?outdoorHeight:H;
     if(!surfaces.has(canvas)||options.ground&&surfaces.get(canvas).back!==options.ground)surfaces.set(canvas,{back:options.ground||surface(),scene:options.ground?canvas:surface(),key:null,props:[]});
     const cache=surfaces.get(canvas);
@@ -1006,7 +1009,7 @@
     const baking=houseId==='nabi' && world.residents.some(r=>r.id==='nabi'&&r.place===place&&r.work==='cookie');
     const furnitureKey=placement&&Object.values(placement).map(f=>[f.x,f.y,f.dir,f.tone].join(',')).join('/');
     const key=[height,world.dayKey,world.slot,world.quiet,world.season,world.weather,world.life?.lightBand,world.event?.place,place,baking,options.gathered?.size||0,
-      options.furniture,furnitureKey,options.lamp,options.quilt,(place==='home'||place==='garden')?(options.craft?.placed||[]).filter(p=>(p.area||'home')===place).map(p=>p.id+','+p.x+','+p.y).join('/'):null,garden.join(','),window.KkulVillageArt?.revision||0].join('|');
+      options.furniture,furnitureKey,options.lamp,options.quilt,(place==='home'||place==='garden')?(options.craft?.placed||[]).filter(p=>(p.area||'home')===place).map(p=>p.id+','+p.x+','+p.y).join('/'):null,garden.join(','),window.KkulThings?.stamp(place,options)||'',window.KkulVillageArt?.revision||0].join('|');
     if(cache.key!==key){
       const p=pen(cache.back.getContext('2d'));
       if(inside){
@@ -1029,7 +1032,7 @@
       if(height>H)artist?.paintIsland(ground,place,world);
       else artist?.paint?.(ground,{world,place,garden,placement,baking,quilt:options.quilt,lamp:options.lamp});
       if(height===H)window.KkulVillageCraft?.paint(ground,place,world,options);
-      const scenery=[...(artist?.props?.(place,world,garden,height>H?terrainFeatures(place):[])||[]),...(window.KkulVillageCraft?.props(place,world,options)||[])];
+      const scenery=[...(artist?.props?.(place,world,garden,height>H?terrainFeatures(place):[])||[]),...(window.KkulVillageCraft?.props(place,world,options)||[]),...(window.KkulThings?.props(place,world,options)||[])];
       if(placement){
         if(!artist?.furniture?.(ground,'rug',placement.rug))furniturePiece(p,'rug',placement.rug);
         for(const id of ['chair','light']){
@@ -1077,7 +1080,9 @@
       const blink=tick>0 && phase===9 && action!=='photo';
       const expressive=window.KkulVillageExpression,reply=person.id===options.moodResident&&!world.quiet?options.moodReply:'';
       const life=reply?{...person.life,emotion:reply,gesture:window.KkulRhythm?.gestures[reply]}:person.life;
-      const pose=blink||!f.travelling&&(world.quiet||person.resting)?'sleep':alongside||f.travelling?'happy':(expressive?.pose(life?.emotion)||'awake');
+      const mine=!!beat&&beat.who===person.id,glance=mine&&['look','peek'].includes(beat.name);
+      // While something is shared the face is at rest and lights up on the resident's own beat, not all the time.
+      const pose=blink||!f.travelling&&(world.quiet||person.resting)?'sleep':alongside||f.travelling?(alongside&&joint?.beats&&!(mine&&['point','sip'].includes(beat.name))?'awake':'happy'):(expressive?.pose(life?.emotion)||'awake');
       const px=Math.round(x),py=Math.round(y),movingTogether=alongside&&action==='walk'&&(!options.live||options.destination);
       ctx.save();ctx.translate(Math.round((x-px)*2)/2,Math.round((y-py)*2)/2);
       p.oval(inside?'#846a5c55':'#65756550',px-12,py-3,25,5);
@@ -1090,7 +1095,7 @@
         f.x===gardenStations[index].x&&f.y===gardenStations[index].y;
       const tending=atStation(0)&&life?.gesture==='watering';
       const atBench=atStation(5);
-      const heading=facePlayer?(at.x<x?'left':'right'):f.travelling?f.facing:movingTogether?options.facing:f.facing,gesture=f.greeting||(tending?'watering':life?.gesture);
+      const heading=facePlayer||glance?(at.x<x?'left':'right'):f.travelling?f.facing:movingTogether?options.facing:f.facing,gesture=f.greeting||(tending?'watering':life?.gesture);
       const huddled=gesture==='huddle'||gesture==='cold'||gesture==='nod'||gesture==='yawn';
       const seated=alongside?action:atBench||!f.travelling&&huddled?'sit':'idle';
       window.KkuljamCompanions.drawActor(ctx,person.id,x-16+lean,y-30,pose,{
@@ -1112,7 +1117,9 @@
         p.r('#a6d2cf',canX+17,canY+2+lift,1,2);p.r('#dbebe0',canX+18,canY+6+lift,1,2);
       }
       if(alongside&&action==='ensemble')expressive?.paint(ctx,{id:person.id,x:px,y:py,emotion:'amused',gesture:'sing',frame:tick,quiet:options.wanderSeconds===null,world});
-      if(alongside&&['tea','wave'].includes(action))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:action,
+      if(mine&&['peek','point','breathe'].includes(beat.name))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:{peek:'ponder',point:'nod',breathe:'breathe'}[beat.name],
+        frame:tick,facing:heading,quiet:world.quiet||options.wanderSeconds===null,world});
+      if(alongside&&['tea','wave'].includes(action)&&(!joint?.beats||action==='wave'||mine&&beat.name==='sip'))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:action,
         frame:tick+5,facing:heading,quiet:world.quiet||options.wanderSeconds===null,world});
       if(person.work==='cookie'&&!alongside&&!f.travelling&&gesture!=='cooking'){
         const hand=y-10+(frame%8<4?0:1);
@@ -1128,22 +1135,30 @@
       const x=Math.round(playerAt.x),y=Math.round(playerAt.y);
       ctx.save();ctx.translate(Math.round((playerAt.x-x)*2)/2,Math.round((playerAt.y-y)*2)/2);
       if(!playerOnBed)p.oval('#6c715c52',x-11,y-3,22,5);
-      const still=action==='idle'||(options.live&&action==='walk'&&!options.destination);
+      // A resident who was asked to sit alone sits; the player who asked stays standing.
+      const still=action==='idle'||(options.live&&action==='walk'&&!options.destination)||joint?.only==='peer';
       const moodPose=window.KkulVillageExpression?.pose(options.playerMood);
-      const lifting=action==='gather',lift=options.gatherLift??1;
+      // Bending down comes first (a lift below zero): the hand is still empty and the thing is still on the ground.
+      const lifting=action==='gather',reaching=lifting&&(options.gatherLift??1)<0,lift=reaching?0:options.gatherLift??1;
       const pose=lifting?(lift<.6?'sit':'idle'):still?(!world.quiet&&frame%41===19||moodPose==='sleep'?'blink':moodPose==='happy'?'happy':'idle'):action;
       const facingFriend=shared.length&&['tea','wave','listen','hug'].includes(action)?figures.find(f=>f.id===shared[0]):null;
-      const playerFacing=playerOnBed?'down':joint?joint.player.facing:facingFriend?(facingFriend.x<x?'left':'right'):options.facing;
+      const myBeat=beat?.who==='me'?beat.name:'';
+      const playerFacing=playerOnBed?'down':joint?(joint.peer&&['look','peek'].includes(myBeat)?(joint.peer.x<x?'left':'right'):joint.player.facing):facingFriend?(facingFriend.x<x?'left':'right'):options.facing;
       const handGesture=action==='tea'||action==='wave';
       const stepping=joint&&joint.player.stride>=0;
       const playerPose=stepping?'move':handGesture?(action==='tea'?'sit':'idle'):pose;
       window.KkulAvatar?.draw(ctx,x-16,y-30+(lifting?Math.round((1-lift)*2):0),playerPose,{frame:stepping?joint.player.stride:frame,direction:options.direction,facing:playerFacing,outfit:options.pajamas?'pajamas':undefined});
-      if(handGesture)window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,gesture:action,facing:playerFacing,
+      if(handGesture&&(!joint?.beats||action==='wave'||myBeat==='sip'))window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,gesture:action,facing:playerFacing,
         frame:options.environmentFrame??frame,quiet:world.quiet||options.wanderSeconds===null,world});
-      if(lifting){
+      if(lifting&&!reaching){
         const hand=x+(options.direction<0?-9:6),height=y-5-Math.round(lift*12);
-        window.KkulVillageCraft?.drawItem(ctx,options.giftType,hand-2,height-4);
+        (window.KkulThings||window.KkulVillageCraft)?.drawItem(ctx,options.giftType,hand-2,height-4);
         p.oval('#8a7666',hand,height,4,3);p.oval('#efcfac',hand,height,3,2);
+      }
+      // What the hand holds stays in it while walking, sitting or talking; it is put aside for a cup, a hug or sleep.
+      if(options.held&&!lifting&&!playerOnBed&&!['tea','hug','fish','cook','ensemble','picnic','gift','sleep','wash','pajamas'].includes(action)){
+        const seated=joint&&joint.only!=='peer'&&joint.kind==='sit'&&joint.weight>.5;
+        window.KkulThings?.drawHeld(ctx,options.held,x,y+(seated?5:0),playerFacing==='left'?-1:playerFacing==='right'?1:options.direction);
       }
       if(options.playerMood&&still)window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,emotion:options.playerMood,
         frame:options.environmentFrame??frame,quiet:world.quiet||options.wanderSeconds===null,facing:options.facing,world});
@@ -1160,9 +1175,17 @@
     }
     if(options.player!==false)actors.push({y:playerAt.y,paint:paintPlayer});
     for(const a of actors.sort((a,b)=>a.y-b.y))a.paint();
+    if(options.live)window.KkulThings?.glint(ctx,place,world,options);
     if(options.player!==false && action!=='idle'&&action!=='move'){
       const x=action==='picnic'?(joint?at.x+17:98):at.x+(options.direction===-1?-14:12);
       actionProps(p,action,x,at.y-3,frame,options.giftType);
+      if(action==='read'&&beat?.name==='turn'){
+        // one page lifts from the right, stands for a moment and comes down on the left
+        const t=(Date.now()-beat.at)/260,bx=x,by=at.y-8;
+        if(t<1)p.poly('#fffaf0',[bx+5,by+1,bx+9,by-3,bx+10,by+2]);
+        else if(t<2){p.r('#fffaf0',bx+5,by-4,1,6);p.r('#d9c6a0',bx+6,by-3,1,5);}
+        else if(t<3)p.poly('#fffaf0',[bx+5,by+1,bx+1,by-3,bx,by+2]);
+      }
     }
     if(options.destination && !world.quiet){
       const goal=options.destination;

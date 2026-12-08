@@ -39,6 +39,7 @@
 !앱_웹시제품/village-rhythm.js
 !앱_웹시제품/village-expression.js
 !앱_웹시제품/village-craft.js
+!앱_웹시제품/village-things.js
 !앱_웹시제품/village-journey.js
 !앱_웹시제품/village-island.js
 !앱_웹시제품/village-joint.js
@@ -102,6 +103,7 @@
 !/android/src/main/assets/licenses/Qwen3-Apache-2.0.txt
 !/android/src/main/assets/licenses/Midm-MIT.txt
 !/앱_웹시제품/village-craft.js
+!/앱_웹시제품/village-things.js
 !/앱_웹시제품/three-village/
 !/앱_웹시제품/three-village/*.js
 !/앱_웹시제품/three-village/scene.css
@@ -130,4 +132,5 @@
 !/dialogue/test_grounding.cjs
 !/dialogue/test_sleep_cue.cjs
 !/dialogue/test_turn.cjs
+!/dialogue/test_things.cjs
 !/dialogue/risk_cases.json

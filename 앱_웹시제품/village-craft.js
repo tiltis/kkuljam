@@ -30,7 +30,7 @@
     mint:{place:'garden',x:76,y:87},beetle:{place:'garden',x:62,y:70},moth:{place:'hill',x:83,y:74}
   };
   const seasons={'봄':'petal','여름':'melon','가을':'acorn','겨울':'snowflower'};
-  function gathering(world){const id=seasons[world.season];return id?{...sites,[id]:{place:'garden',x:93,y:102}}:sites;}
+  function gathering(world){const id=seasons[world.season];return id?{...sites,[id]:{place:'garden',x:84,y:104}}:sites;}
   const edible=['cookie','paw-cookie','tea','mint','melon','juice','biscuit','cacao','cocoa'];
   const pages=[
     ['연못가에서 만난 것들','조약돌을 물에 적셔 보았다. 마른 돌에서는 안 보이던 흰 줄이 손바닥에 섬처럼 떠올랐다.'],
@@ -89,7 +89,8 @@
   }
   function props(place,world,opt={}){
     const rows=[];
-    for(const [id,v] of Object.entries(gathering(world)))if(v.place===place&&!opt.gathered?.has('find-'+id))rows.push({id,x:v.x-3,y:v.y-4});
+    // The season's blooms are drawn by KkulThings (three of them, each with a stem and a stub once picked).
+    for(const [id,v] of Object.entries(gathering(world)))if(v.place===place&&!opt.gathered?.has('find-'+id)&&!window.KkulThings?.draws(place,world,id))rows.push({id,x:v.x-3,y:v.y-4});
     if(place==='home'||place==='garden')for(const v of (opt.craft?.placed||[]).filter(item=>(item.area||'home')===place))rows.push({id:v.id,x:Math.round(v.x)-3,y:Math.round(v.y)-6});
     return rows.map(({id,x,y})=>({x,y,width:8,height:8,depth:y+6,paint:ctx=>drawItem(ctx,id,x,y)}));
   }
@@ -191,5 +192,5 @@
     state.placed.forEach((p,i)=>{list.append(api.button('craft-move-'+i,(p.area==='garden'?'정원의 ':'집의 ')+goods[p.id]+' 옮기기',()=>placement(p.id,api,i),'vv-list-button'),
       api.button('craft-reclaim-'+i,goods[p.id]+' 거두기',()=>{api.change(s=>{if(s.craft.placed[i]?.id!==p.id)return false;s.craft.placed.splice(i,1);s.bag.push(p.id);return true;});api.bag();},'vv-chip'));});
   }
-  window.KkulVillageCraft=Object.freeze({labels,restore,props,paint,drawItem,spots,pocket,bagFooter,open});
+  window.KkulVillageCraft=Object.freeze({labels,restore,props,paint,drawItem,spots,gathering,pocket,bagFooter,open});
 })();

@@ -425,3 +425,14 @@ summary {border-bottom:0;color:var(--moss)}
 #roomGathering {border-top:var(--px) solid var(--rule)}
 .kg-act, .kg-alt {padding:0 2px}
 .kg-name {color:var(--moss)}
+
+/* Things: a few choices beside the thing that was tapped, and what the hand holds. */
+#villageOv .vv-pick {position:absolute;z-index:3;display:flex;gap:6px;transform:translate(-50%,-100%);max-width:calc(100% - 8px)}
+#villageOv .vv-pick[data-side=below] {transform:translate(-50%,0)}
+#villageOv .vv-pick>button {white-space:nowrap}
+#villageOv .vv-held {margin:0 0 10px;padding-top:8px;border-top:var(--px) solid var(--rule)}
+#villageOv .vv-held-name {display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--ink);font:var(--font-caption)}
+#villageOv .vv-held-icon {width:32px;height:32px;flex:none;image-rendering:pixelated}
+#villageOv .vv-held-row {display:flex;flex-wrap:wrap;gap:8px}
+#villageOv .vv-held-row>button {flex:1 1 auto;white-space:nowrap}
+#villageOv .vv-pocket-row {flex-wrap:wrap}
