@@ -346,6 +346,7 @@ window.KkulText=(function(){
 <script src="friends.js"></script>
 <script src="dm-voice.js"></script>
 <script src="conversation.js"></script>
+<script src="talk-turn.js"></script>
 <script src="village-dialogue.js"></script>
 <script src="group-chat.js"></script>
 <script src="dm-store.js"></script>
@@ -1443,6 +1444,7 @@ document.getElementById('wipe').addEventListener('click',function(){
   var worldCleared=KkulVillage.reset()&&brookCleared,memoryCleared=KkulKeepsakes.reset(),calendarCleared=KkulWorld.clear();
   var playerCleared=KkulAvatar.reset(),groupCleared=KkulGroup.reset(),boardCleared=KkulBoard.reset();
   var lifeCleared=KkulWorldSocial.reset(),dialogueCleared=KkulDialogue.reset();
+  if(window.KkulTurn)KkulTurn.reset();
   drawMyResident();
   var saved=save()&&playerCleared&&groupCleared&&boardCleared&&lifeCleared!==false&&dialogueCleared!==false&&worldCleared&&calendarCleared&&memoryCleared&&roomCleared&&mailCleared&&gatheringCleared&&dmCleared;
   refreshPorch();updateVillageDM();refreshScene(false);render();openData();
@@ -1567,7 +1569,7 @@ KkulSleep.mount({
   getBond:function(id){return KkulDMStore.thread(id).bond},
   getCompanion:KkulCollection.activeCompanion,invite:inviteToRoom,alreadyWithGroup:alreadyWithGroup,openGuests:openRoomDoors,
   openCare:function(){openOv('ovCare')},openHelp:function(){openOv('ovHelp')},
-  openBooks:function(){document.getElementById('hShelf').click()},openMemo:openMemo,
+  openBooks:function(){document.getElementById('hShelf').click()},openMemo:openMemo,openPhone:function(){location.href='phone.html'},
   onStep:function(step,id){KkulMotion.settle(document.getElementById('sleepArt'),id,step)}
 });
 document.getElementById('sleepEntry').addEventListener('click',openSos);

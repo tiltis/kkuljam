@@ -298,7 +298,10 @@
     const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm',{modelCheck:!!riskCheck,history});
     // Bedtime trouble comes before small talk: it is answered in the resident's voice with the way to the room's tool.
     const cue = !policyAnswer && input.kind==='text' && !quoted && dialogue?.sleepCue?.(id,text,{channel:'dm',history});
-    const contextual = !policyAnswer && !cue && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me'));
+    const turns=window.KkulTurn;
+    // Recall of the last turns and questions about what the resident is doing come before small talk.
+    const contextual = !policyAnswer && !cue && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) ||
+      turns?.answer(id,text,history,{channel:'dm'}) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me'));
     const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
     const remembered=wantsMemory && book.remember(id,text,key+'/me');
     let answer = policyAnswer || cue || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :
@@ -328,6 +331,12 @@
       answer={text:'잠깐, 그건 이 방에서 무슨 얘기였는지 잘 모르겠어.'};
       pal=incoming(palId,now,answer);
     }
+    // No answer ends on a bare nod: what was heard is said back and one thing is asked, or the resident tells of its own day.
+    if(input.kind==='text'&&!quoted&&!policyAnswer&&!cue&&turns){
+      const fuller=turns.enrich(id,text,history,answer,{channel:'dm'});
+      if(fuller&&fuller.text!==answer.text){const next=incoming(palId,now,fuller);if(next){answer=fuller;pal=next;}}
+    }
+    if(input.kind==='text'&&turns){turns.note(id,'dm','me',text);turns.note(id,'dm','pal',pal.text);}
     const refs = Array.from(new Set([...(answer.references || []),quoted?.id].filter(Boolean)));
     if(refs.length)row.references=refs;
     const me = {id:key + '/me', from:'me', kind:input.kind === 'sticker' ? 'sticker':'text', text, at:now};
@@ -445,6 +454,7 @@
     notify();return ok;
   }
   function reset(id) {
+    window.KkulTurn?.forget(id);
     window.KkulDialogue?.cancel(id?'dm/'+id:undefined);
     let ok = sync();
     if(id){

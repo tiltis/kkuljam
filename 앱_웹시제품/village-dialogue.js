@@ -440,6 +440,9 @@
     // Props, laughter and a clerk-like "접수" do not belong in an answer to someone who is struggling.
     if(!hobbyHit(id,reply,words,[],true)&&!/접수|ㅋ|ㅎㅎ|ㅎㅎ|아하하/.test(reply))return null;
     const own=(Array.isArray(history)?history:[]).filter(r=>r&&r.from!=='me'&&r.speaker!=='나').slice(-2).map(r=>r.text);
+    // The part of the answer that carries no prop is kept: "떨리는 건 자연스러워." stays when only the second sentence was about books.
+    const head=String(reply).split(/(?<=[.!?])\s+/)[0];
+    if(head&&head!==reply&&head.length>=6&&!own.includes(head)&&!hobbyHit(id,head,words,[],true)&&!/접수|ㅋ|ㅎㅎ|아하하/.test(head))return head;
     const line=listenOnly[id]||listenOnly.tori;
     return own.includes(line)?(stayWith[id]||line):line;
   }

@@ -1059,6 +1059,8 @@
       return say(crumbs,'meal');
     }
     if(foodStory && mealHere && (/무슨|어떤|맛|종류|재료/.test(t)&&turn.question || turn.back))return say(menu[2],'meal');
+    // "무슨 맛 쿠키야?" with no story told yet is still about the resident's own dish.
+    if(mealHere && turn.question && /(?:무슨|어떤)\s*(?:맛|종류)|맛이\s*(?:뭐|어때)|뭐\s*들어/.test(t) && !/내가|나는|난\s|내\s|우리/.test(t))return say(menu[2],'meal');
     // Questions about the resident are answered from the resident's own profile, not by
     // echoing the player's words: "너는 꽃 좋아해?", "어떤 꽃?", "돌 닦는 거 재밌어?".
     const sheet=window.KkulSocial?.persona?.(id);
@@ -1147,7 +1149,9 @@
       if(/같이|누구랑/.test(t)&&other)return say(other+'랑 나란히 앉아 있었어. '+v.detail,'own');
       if(/오늘|방금|아침|점심|저녁/.test(t) && /먹었|먹은|드셨/.test(t)){
         const favorites={nabi:'내가 고르라면 버터 쿠키. 모서리만 바삭한 거.',bibi:'먹고 싶은 건 주먹밥.',nunu:'나는 따뜻한 우유 쪽이야아.',podo:'나는 귤. 책 읽으면서 한 쪽씩 먹기 좋거든.'};
-        return say(favorites[id] || '지금 고른다면 '+menu[0]+'.','meal');
+        // asked what it ate: its own dish, then the same question back
+        const ate=state.palLines.includes(v.food)?menu[2]:v.food;
+        return say(ate+' '+({bibi:'너는?',nabi:'넌 뭐 먹었어?'}[id]||'너는 뭐 먹었어?'),'meal','ate');
       }
       if(!declinedFood&&(mealChoice||appetite||/뭘\s*먹|뭐\s*먹|(?:음식|끼니|요리|간식|쿠키).{0,6}(?:먹|좋아|즐겨|만들어)/.test(t)))return say(state.palLines.includes(v.food)?fresh([menu[1],menu[2]],state,seed):v.food,'meal');
       if(last?.act==='own')return say(fresh([v.detail,v.food,v.rest],state,seed),'own');
@@ -1351,5 +1355,9 @@
     const list=Array.isArray(pool)?pool:[pool],ok=list.filter(l=>l!==avoid&&!(talk.avoided&&talk.avoided.has(l)));
     return (ok.length?ok:list)[Math.abs(seed)%(ok.length||list.length)];
   }
-  window.KkulConversation=Object.freeze({reply,groupReply,line,farewell:farewellKind});
+  // What the turn-taking layer may reuse of a resident's voice: the short nods, the meal lines.
+  function sheet(id){const v=voices[id]||voices.mugi;return {ack:v.ack,listen:talk.listen[id]||[],food:v.food,rest:v.rest,detail:v.detail,menu:kitchen[id]||kitchen.mugi};}
+  // A line that only hands the turn back.
+  function hollow(id,line){const v=voices[id]||voices.mugi;return v.ack.includes(line)||(talk.listen[id]||[]).includes(line);}
+  window.KkulConversation=Object.freeze({reply,groupReply,line,farewell:farewellKind,sheet,hollow});
 }());

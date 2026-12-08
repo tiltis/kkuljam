@@ -348,6 +348,9 @@
       const line=doing+(doing.endsWith('중')?'이야.':'.');
       if(resumeWork&&visit?.workerId===id)
         return grounded(drink?'네 잔은 아까 따라 줬어.':'지금 카운터에 마실 차가 있어.');
+      // "…을 살펴봐" reads like an order; said as something going on, with the line that belongs to it.
+      const own=!resumeWork&&window.KkulTurn?.now(id,{field,history,activity:visit?.residentActivity?String(activity):undefined,line:visit?.residentActivity?'':undefined});
+      if(own)return grounded(own,{beat:{topic:'village',act:'now'}});
       return grounded(resumeWork?'지금은 '+line:line);
     }
     if(field&&last&&has(/(?:그거|그일|나도|함께|같이).{0,16}(?:해도돼|해봐도|할수있|거들|도와도)/)){
@@ -610,6 +613,8 @@
         return {text:{hug:'이리 와.',photo:'좋아. 여기 서면 둘 다 나오겠다.'}[kind],action:kind};
       }
     }
+    const turns=window.KkulTurn;
+    const told=!distress.test(text)&&turns?.answer(id,text,history,{channel:'field'});if(told)return told;
     const known=contextual(id,text,history)||situated(id,text,history,ctx)||tastes(id,text,history);if(known)return known;
     if(!distress.test(text)){
       const remark=sceneRemark(id,text,ctx,history);if(remark)return remark;
@@ -632,7 +637,8 @@
     const seen=noticeMark(id,text);if(seen)return seen;
     // A correction the rule engine only nodded at is said back ("아, 작업실이구나.").
     const nod=/^(?:응+|으응|그러게|접수|어어+|엉|음|아|그렇구나)[.!~… ]*$/u.test(String(fallback?.text||'').trim()),echo=nod&&d?.fixEcho?.(text);
-    return echo?{...fallback,text:echo}:fallback;
+    if(echo)return {...fallback,text:echo};
+    return turns&&!distress.test(text)?turns.enrich(id,text,history,fallback,{channel:'field'}):fallback;
   }
   async function field(id,text,ctx={}){
     const scope='field/'+id,d=window.KkulDialogue;
@@ -644,6 +650,13 @@
     if(answer?.text&&!answer.policy)answer=d?.foodReview?.(text,history,answer.text,ctx.visit,!answer.model)||answer;
     if(answer?.text&&!answer.policy&&!answer.memoryId&&!answer.references?.length&&!answer.recalledMark&&!answer.closing)
       d?.observe(scope,id,text,[{from:'pal',text:answer.text}]);
+    // What was said face to face can be asked about later in the chat ("아까 무슨 얘기했지?"). Kept for this session only.
+    if(answer?.text&&!answer.policy&&window.KkulTurn){
+      const T=window.KkulTurn;T.note(id,'field','me',text);T.note(id,'field','pal',answer.text);
+      const act=typeof answer.action==='string'?answer.action:answer.action?.id;
+      const agreed={walk:'같이 걷기로 했잖아',sit:'같이 앉기로 했잖아',tea:'같이 차 마시기로 했잖아',photo:'같이 사진 찍기로 했잖아'}[act];
+      if(agreed)T.note(id,'field','event',agreed);
+    }
     return answer;
   }
   window.KkulNeighborTalk=Object.freeze({field,dm,opening});

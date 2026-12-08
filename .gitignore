@@ -69,6 +69,7 @@
 !앱_웹시제품/fonts/NeoDunggeunmoPro-Regular.woff2
 !앱_웹시제품/fonts/NeoDunggeunmoPro-OFL.txt
 !앱_웹시제품/pixel.css
+!앱_웹시제품/talk-turn.js
 !앱_웹시제품/art/ui/
 !앱_웹시제품/art/ui/*.png
 !/android/
@@ -128,4 +129,5 @@
 !/dialogue/test_field.cjs
 !/dialogue/test_grounding.cjs
 !/dialogue/test_sleep_cue.cjs
+!/dialogue/test_turn.cjs
 !/dialogue/risk_cases.json
