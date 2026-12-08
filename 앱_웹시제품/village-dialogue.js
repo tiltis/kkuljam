@@ -1079,7 +1079,7 @@
   function roomHistory(scope){return (streams.get(scope)||[]).map(row=>({speaker:row.name,text:row.text}));}
   function missingRecall(scope,text){return mode==='device'&&!privateTurn(text)&&recallRequest(text)&&!recallEvidence(text,roomHistory(scope));}
   function eligible(text,answer,scope){
-    if(!enabled() || !answer || answer.policy || answer.closing || answer.worldHint || answer.kind&&answer.kind!=='text')return false;
+    if(!enabled() || !answer || answer.policy || answer.closing || answer.worldHint || answer.itemFact || answer.kind&&answer.kind!=='text')return false;
     const s=String(text).replace(/\s+/g,'');
     if(privateTurn(text))return false;
     const act=answer.beat?.act;

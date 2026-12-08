@@ -25,7 +25,7 @@ ok('one flower, one place: picked, carried, put down, taken up, given',()=>{
   assert.equal(T.pick(r,{kind:'snowflower',place:'garden'},'2026-12-08'),null,'the hand holds one thing');
   T.put(r,'home',120,96);assert.equal(places(r),'t1:home');assert.equal(T.held(r),null);same(r.bag,[]);
   T.lift(r,'t1');assert.equal(places(r),'t1:hand');
-  T.give(r,'tori','2026-12-08','k1');assert.equal(places(r),'t1:with>tori');assert.equal(T.keptBy(r,'tori').length,1);assert.equal(T.keptBy(r,'bami').length,0);
+  T.give(r,'tori','2026-12-08','t1');assert.equal(places(r),'t1:with>tori');assert.equal(T.keptBy(r,'tori').length,1);assert.equal(T.keptBy(r,'bami').length,0);
   assert.equal(T.placedAt(r,'home').length,0,'given away means no longer in my room');once(r);
 });
 ok('the pocket list and the records agree after every move',()=>{
@@ -48,7 +48,7 @@ ok('older code that only knows the flat pocket list stays consistent',()=>{
 ok('a saved room comes back as it was, and a damaged one is tidied, never doubled',()=>{
   const r=room();
   T.pick(r,{kind:'snowflower',place:'garden'},'2026-12-08');T.put(r,'home',120,96);
-  T.pick(r,{kind:'snowflower',place:'garden'},'2026-12-08');T.give(r,'bami','2026-12-08','k9');
+  T.pick(r,{kind:'snowflower',place:'garden'},'2026-12-08');T.give(r,'bami','2026-12-08','t2');
   T.pick(r,{kind:'acorn',place:'garden'},'2026-12-08');
   const back=T.restore(JSON.parse(JSON.stringify(r.things)));
   same(back.map(t=>[t.id,t.kind,t.at,t.to||'',t.x||0]),[['t1','snowflower','home','',120],['t2','snowflower','with','bami',0],['t3','acorn','hand','',0]]);
@@ -56,13 +56,19 @@ ok('a saved room comes back as it was, and a damaged one is tidied, never double
     {id:'x',kind:'acorn',at:'hand'},{id:'t3',kind:'nothing',at:'pocket'},{id:'t4',kind:'acorn',at:'home'},{id:'t5',kind:'acorn',at:'with',to:'../x'},null]);
   same(bad.map(t=>t.id+':'+t.at),['t1:hand','t2:pocket'],'same id twice, two in the hand, unknown kinds and broken places are dropped or moved');
 });
-ok('a gift can be taken back, and one whose keepsake was deleted leaves the house',()=>{
+ok('a transfer survives scrapbook deletion and cannot be reclaimed, replayed or applied to a different item',()=>{
   const r=room();
-  T.pick(r,{kind:'snowflower',place:'garden'},'d');T.give(r,'tori','d','k1');
-  T.pick(r,{kind:'acorn',place:'garden'},'d');T.give(r,'tori','d','');
-  assert.equal(T.drop(r,t=>t.at==='with'&&t.memory&&!new Set().has(t.memory)),1,'only the gift with a deleted keepsake goes');
-  assert.equal(places(r),'t2:with>tori');
-  const back=T.reclaim(r,'t2');assert.equal(back.at,'hand');assert.equal(back.to,undefined);
+  for(const kind of ['snowflower','acorn','pebble','book']){
+    const item=T.pick(r,{kind,place:'garden'},'d');
+    assert.equal(T.give(r,'tori','d','wrong'),null);assert.equal(T.held(r).owner,'player');
+    assert.equal(T.give(r,'tori','d',item.id).owner,'tori');
+    assert.equal(T.give(r,'tori','d',item.id),null);assert.equal(T.lift(r,item.id),null);
+  }
+  assert.equal(r.exchanges.length,4);assert.equal(T.reclaim,undefined);
+  const back={things:T.restore(r.things.map(x=>({...x,owner:undefined,memory:'deleted-entry'})))};
+  back.exchanges=T.restoreExchanges([],back.things);
+  same(T.keptBy(back,'tori').map(x=>x.kind),['snowflower','acorn','pebble','book']);
+  assert.equal(back.exchanges.length,4);assert.equal(T.keptBy(back,'tori')[0].memory,undefined);
 });
 ok('made things kept in the old list of their own become ordinary records, each once',()=>{
   const r={bag:['cone'],things:[],craft:{placed:[{id:'cone',area:'home',x:90,y:95},{id:'pebble',area:'garden',x:60,y:150},{id:'nothing',x:1,y:1}],book:-1}};
@@ -76,7 +82,9 @@ ok('three blooms in the garden, each its own thing; mint and the forest find are
   same(w.map(s=>s.id),['find-snowflower','find-snowflower-b','find-snowflower-c','find-border-west','find-border-east'],'three on the grass and one at the front of each round bed');
   assert.ok(w.every(s=>/^(find|hello)-[a-z-]+$/.test(s.id)),'ids survive the saved list of today\'s picks');
   assert.equal(new Set(w.map(s=>s.x+','+s.y)).size,5);same(w.filter(s=>s.bed).map(s=>[s.bed,s.x,s.y]),[['border-west',37,179],['border-east',150,171]]);
-  same(T.wild('forest',{find:'snowflower'}),[]);
+  same(T.wild('forest',{season:'겨울'}).map(s=>s.kind),['acorn']);
+  same(T.wild('forest',{season:'여름'}).map(s=>s.kind),['acorn','berry']);
+  assert.ok(T.wild('shore',{}).some(s=>s.kind==='shell'));
   const r=room(),gone=new Set(['find-snowflower-b']);
   const objs=T.objects('garden',{find:'snowflower'},r,gone);
   same(objs.map(o=>o.id),['find-snowflower-c','plot-0','plot-2'],'the picked bloom is gone, the first one stays with the craft list, a bed bloom is reached through its bed, planted beds are things');
@@ -85,7 +93,7 @@ ok('three blooms in the garden, each its own thing; mint and the forest find are
 ok('what was put down or given shows up as an object where it is, and nowhere else',()=>{
   const r=room();
   T.pick(r,{kind:'snowflower',place:'garden'},'d');T.put(r,'home',120,96);
-  T.pick(r,{kind:'snowflower',place:'garden'},'d');T.give(r,'tori','d','k');
+  T.pick(r,{kind:'snowflower',place:'garden'},'d');T.give(r,'tori','d','t2');
   same(T.objects('home',{find:'x'},r,new Set()).map(o=>o.id),['thing-t1']);
   same(T.objects('house:tori',{find:'x'},r,new Set()).map(o=>o.id),['kept']);
   same(T.objects('house:bami',{find:'x'},r,new Set()),[]);
@@ -112,6 +120,7 @@ ok('who is asked to do what',()=>{
   i=P('이 의자 말고 창문 옆 의자.');assert.equal(i.corrects,true);assert.equal(i.target.kind,'chair');same([...i.target.words],['창문']);assert.equal(i.not.kind,'chair');assert.equal(i.request,true);
   i=P('이 꽃 토리한테 주고 싶어.');assert.equal(i.act,'give');assert.equal(i.target.group,'flower');assert.equal(i.request,true);
   i=P('이 꽃 좀 봐.');assert.equal(i.act,'show');
+  for(const text of ['이 책 보여 줄게','사진 보여 줄래?','이 도토리 보여줘'])assert.equal(P(text).act,'show');
   // shapes an unseen set showed were misread
   i=P('나 의자에 앉을게.');assert.deepEqual([i.act,i.actor,i.request],['sit','me',true]);
   i=P('의자에 앉아서 쉬어.');assert.deepEqual([i.act,i.actor,i.request],['sit','resident',true]);
@@ -146,6 +155,7 @@ ok('missing, one of several, and the only one: nothing else is picked in its pla
   // two chairs, the one by the door was just used: turning it down leaves the one by the window, which is then named
   const pair=[{id:'door',kind:'chair',label:'문 옆 의자',x:90,y:100,free:1,capacity:1},{id:'window',kind:'chair',label:'창가 의자',where:['창'],x:20,y:67,free:1,capacity:1}];
   assert.equal(R('이 의자 말고 창문 옆 의자에 앉아 줘.',pair,{position:{x:90,y:95},last:'door'}).thing.id,'window');
+  for(const rejected of ['왼쪽','창가'])assert.equal(R(rejected+' 의자 말고 다른 의자에 앉아.',pair,{tapped:'door'}).thing.id,'door');
   assert.equal(R('이 의자 말고 창문 옆 의자에 앉아 줘.',pair,{position:{x:90,y:95}}).thing.id,'window','without a seat just used, the nearest one is the one turned down');
   assert.equal(R('이 의자 말고 저 의자에 앉아 줘.',pair,{position:{x:25,y:70},last:'window'}).thing.id,'door');
   assert.equal(R('의자에 앉지 말고 깔개에 앉아.').thing.id,'rug');

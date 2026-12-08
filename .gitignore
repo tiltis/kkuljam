@@ -133,4 +133,6 @@
 !/dialogue/test_sleep_cue.cjs
 !/dialogue/test_turn.cjs
 !/dialogue/test_things.cjs
+!/dialogue/test_handoff.cjs
+!/dialogue/test_home_visits.cjs
 !/dialogue/risk_cases.json

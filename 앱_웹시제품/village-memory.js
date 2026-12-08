@@ -185,12 +185,15 @@
     for(const resident of participants(item)){
       if(window.KkulDMStore?.forgetMemory?.({...item,resident})===false)cleared=false;
     }
-    return write('item/'+id,null) && cleared;
+    const removed=write('item/'+id,null);
+    window.KkulThings?.forgetFrame?.(id);
+    return removed && cleared;
   }
   function reset(){
     window.KkulDialogue?.cancel();
     let ok=true;
     for(const key of keys()) if(!write(key,null))ok=false;
+    window.KkulThings?.forgetFrame?.();
     return ok;
   }
   const node=(tag,cls,text)=>{
@@ -200,8 +203,8 @@
   function button(label,fn,cls='km-link'){
     const b=node('button',cls,label); b.type='button';b.onclick=fn;return b;
   }
-  function open(panel,initial='album',onBack=()=>{}){
-    let screen=initial, selected='', filter='', confirming=false, message='';
+  function open(panel,initial='album',onBack=()=>{},worldView={}){
+    let selected=worldView.photoId||'',screen=selected?'detail':initial,filter='',confirming=false,message='';
     function go(next){
       screen=next;confirming=false;message='';render();
       panel.querySelector('h2')?.focus({preventScroll:true});
@@ -275,6 +278,7 @@
         wrap.append(node('p','km-date',dateLabel(item.at)+', '+names));
         if(item.text)wrap.append(node('p','km-letter',item.text));
         if(item.reply)wrap.append(node('p','km-reply',name(item.resident)+'의 답장\n'+item.reply));
+        if(item.kind==='photo'&&item.from==='together'&&item.image&&worldView.frame)wrap.append(button('이 사진을 액자에 담기',()=>{message=worldView.frame(item.id);render();}));
         const del=button(confirming?'이 추억 지우기':'추억에서 지우기',()=>{
           if(!confirming){confirming=true;render();return;}
           const ok=forget(item.id);screen='album';selected='';message=ok?'추억에서 지웠어요.':'삭제 상태를 확인하지 못했어요.';render();
@@ -301,7 +305,9 @@
     render();return {back};
   }
   function dateLabel(at){return new Date(at).toLocaleDateString('ko-KR',{year:'numeric',month:'short',day:'numeric'});}
-  window.addEventListener('storage',e=>{if(e.key===null)fallback.clear();else if(e.key?.startsWith(prefix))fallback.delete(e.key.slice(prefix.length));});
+  window.addEventListener('storage',e=>{if(e.key===null){fallback.clear();window.KkulThings?.forgetFrame?.();}
+    else if(e.key?.startsWith(prefix)){const key=e.key.slice(prefix.length);fallback.delete(key);if(key.startsWith('item/'))window.KkulThings?.forgetFrame?.(key.slice(5));}});
   window.KkulKeepsakes={add,append:add,items,policy,setPolicy,remember,rememberValue,theme,previousItem,callback,recall,sharedMoment,give,sendLetter,forget,quiet,world,open,reset,
+    photo:id=>{const m=read('item/'+id);return m?.kind==='photo'&&m.from==='together'?m:null;},
     setWorldOptions:fn=>{getOptions=fn;},setOpenRecords:fn=>{openRecords=fn;}};
 }());

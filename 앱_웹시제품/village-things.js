@@ -22,10 +22,14 @@
     pebble:{label:'물결무늬 돌', group:'stone'}, weight:{label:'돌 문진', group:'stone'}, shell:{label:'조개껍데기', group:'stone'},
     acorn:{label:'도토리', group:'seed'}, cone:{label:'솔방울', group:'seed'}, melon:{label:'참외', group:'food'},
     cookie:{label:'종이에 싼 쿠키', group:'food'}, 'paw-cookie':{label:'나비의 앞발 쿠키', group:'food'},
-    mint:{label:'박하 잎', group:'leaf'}, tea:{label:'박하차', group:'drink'}, chime:{label:'솔방울 풍경', group:'craft'}
+    mint:{label:'박하 잎', group:'leaf'}, tea:{label:'박하차', group:'drink'}, chime:{label:'솔방울 풍경', group:'craft'},
+    book:{label:'물가 그림책',group:'book'}, berry:{label:'산딸기',group:'food'}, print:{label:'사진 액자',group:'photo'},
+    biscuit:{label:'도토리 비스킷',group:'food'}, juice:{label:'참외 주스',group:'drink'}, cacao:{label:'따뜻한 코코아',group:'drink'}
   };
   const label = kind => W.KkulVillageCraft?.labels?.[kind] || kinds[kind]?.label || kind;
   const group = kind => kinds[kind]?.group || 'thing';
+  const actions = {book:['read','look'],flower:['smell','water','look'],food:['eat','look'],drink:['tea','look'],photo:['recall','look']};
+  const uses = kind => (actions[group(kind)] || ['show','look']).slice();
   const known = kind => typeof kind === 'string' && (Object.hasOwn(kinds, kind) || !!W.KkulVillageCraft?.labels?.[kind]);
   const pickWord = kind => group(kind) === 'flower' ? '꺾어' : '주워';
 
@@ -35,11 +39,16 @@
     const out = [], seen = new Set();
     for (const r of Array.isArray(saved) ? saved : []) {
       if (!r || typeof r.id !== 'string' || !/^t\d+$/.test(r.id) || seen.has(r.id) || !known(r.kind) || !spots.has(r.at)) continue;
-      const row = {id:r.id, kind:r.kind, at:r.at};
+      const row = {id:r.id, kind:r.kind, at:r.at, owner:'player'};
       if (r.at === 'home' || r.at === 'garden') {if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) continue; row.x = Math.round(r.x); row.y = Math.round(r.y);}
-      if (r.at === 'with') {if (typeof r.to !== 'string' || !/^[a-z]{2,8}$/.test(r.to)) continue; row.to = r.to; if (typeof r.day === 'string') row.day = r.day.slice(0, 12);}
+      if(r.at==='home'&&r.support==='home-tea')row.support=r.support;
+      if (r.at === 'with') {const recipient=r.owner&&r.owner!=='player'?r.owner:r.to;
+        if (typeof recipient!=='string' || !/^[a-z]{2,8}$/.test(recipient)) continue;
+        row.owner=row.to=recipient;if(typeof r.day==='string')row.day=r.day.slice(0,12);
+        if(Number.isSafeInteger(r.order)&&r.order>0)row.order=r.order;
+      }
       if (r.from && typeof r.from.place === 'string') row.from = {place:r.from.place.slice(0, 24), day:String(r.from.day || '').slice(0, 12)};
-      if (typeof r.memory === 'string' && r.memory) row.memory = r.memory.slice(0, 80);
+      if (r.kind==='print' && typeof r.photoId==='string') row.photoId=r.photoId.slice(0,80);
       if (Array.isArray(r.seen)) row.seen = r.seen.filter(id => typeof id === 'string' && /^[a-z]{2,8}$/.test(id)).slice(0, 12);
       seen.add(r.id); out.push(row);
     }
@@ -50,8 +59,9 @@
   }
   const list = room => Array.isArray(room.things) ? room.things : (room.things = []);
   function fresh(room, kind, at, extra = {}) {
-    const used = list(room).map(r => +r.id.slice(1)), id = 't' + ((used.length ? Math.max(...used) : 0) + 1);
-    const row = {id, kind, at, ...extra}; list(room).push(row); return row;
+    room.thingSerial=list(room).reduce((n,r)=>Math.max(n,Number(r.id.slice(1))||0),room.thingSerial||0)+1;
+    const id='t'+room.thingSerial;
+    const row = {id, kind, at, owner:'player', ...extra}; list(room).push(row); return row;
   }
   // The pocket is also the old flat list of kinds (`room.bag`), which older code and the 3D village still push to and
   // take from. After every read and before every write the two are made to agree: the flat list says how many of a
@@ -68,12 +78,12 @@
   }
   const held = room => list(room).find(r => r.at === 'hand') || null;
   const placedAt = (room, area) => list(room).filter(r => r.at === area);
-  const keptBy = (room, resident) => list(room).filter(r => r.at === 'with' && r.to === resident);
+  const keptBy = (room, resident) => list(room).filter(r => r.at === 'with' && r.owner === resident).sort((a,b)=>(a.order||0)-(b.order||0));
   const byId = (room, id) => list(room).find(r => r.id === id) || null;
   // Every move below changes one record (and the flat pocket list with it). The caller saves the room once.
   function pick(room, spawn, day) {
     if (held(room) || !spawn || !known(spawn.kind)) return null;
-    return fresh(room, spawn.kind, 'hand', {from:{place:spawn.place || '', day:day || ''}});
+    return fresh(room, spawn.kind, 'hand', {from:{place:spawn.place || '', day:day || ''},...(spawn.photoId?{photoId:spawn.photoId}:{})});
   }
   function stow(room) {
     const r = held(room); if (!r) return null;
@@ -86,29 +96,39 @@
     if (i < 0 || !r) return null;
     room.bag.splice(i, 1); r.at = 'hand'; return r;
   }
-  function put(room, area, x, y) {
+  function put(room, area, x, y,support='') {
     const r = held(room); if (!r || !['home', 'garden'].includes(area)) return null;
+    if(support){
+      if(area!=='home'||support!=='home-tea'||!['food','drink'].includes(group(r.kind))||placedAt(room,area).some(x=>x.support===support))return null;
+      r.support=support;
+    }
     r.at = area; r.x = Math.round(x); r.y = Math.round(y); delete r.seen; return r;
   }
   function lift(room, id) {
     if (held(room)) return null;
     const r = list(room).find(x => x.id === id && (x.at === 'home' || x.at === 'garden')); if (!r) return null;
-    r.at = 'hand'; delete r.x; delete r.y; return r;
+    r.at = 'hand';delete r.support;delete r.x;delete r.y;return r;
   }
-  function give(room, resident, day, memory) {
-    const r = held(room); if (!r || !resident) return null;
-    r.at = 'with'; r.to = resident; r.day = day || ''; delete r.seen; if (memory) r.memory = memory; else delete r.memory; return r;
+  // Exchanges are world facts. Deleting a photo, conversation or scrapbook entry never changes them.
+  function restoreExchanges(saved,things) {
+    const records=new Map(things.map(r=>[r.id,r])),events=[],seen=new Set();
+    function append(e) {
+      const r=e&&records.get(e.item);
+      if(!r||r.at!=='with'||e.to!==r.owner||seen.has(e.item))return;
+      seen.add(e.item);r.order=events.length+1;
+      events.push({item:r.id,kind:r.kind,from:'player',to:r.owner,day:typeof e.day==='string'?e.day.slice(0,12):''});
+    }
+    if(Array.isArray(saved))saved.forEach(append);
+    for(const r of things)if(r.at==='with')append({item:r.id,to:r.owner,day:r.day});
+    return events;
   }
-  // a gift taken back from the resident's house
-  function reclaim(room, id) {
-    if (held(room)) return null;
-    const r = list(room).find(x => x.id === id && x.at === 'with'); if (!r) return null;
-    r.at = 'hand'; delete r.to; delete r.day; delete r.memory; return r;
-  }
-  function drop(room, test) {
-    const things = list(room), before = things.length;
-    for (let i = things.length - 1; i >= 0; i--) if (test(things[i])) things.splice(i, 1);
-    return before - things.length;
+  function give(room,resident,day,expectedId) {
+    const r=held(room);
+    if(!r||r.owner!=='player'||!resident||!expectedId||r.id!==expectedId)return null;
+    const events=room.exchanges||(room.exchanges=restoreExchanges([],list(room)));
+    r.at='with';r.owner=r.to=resident;r.day=day||'';r.order=events.length+1;delete r.seen;
+    events.push({item:r.id,kind:r.kind,from:'player',to:resident,day:r.day});
+    return r;
   }
 
   // Made things that were put down used to live in a list of their own (craft.placed). They become ordinary
@@ -132,8 +152,18 @@
   const beds = {garden:[[84, 104, ''], [40, 132, '-b'], [150, 137, '-c']]};
   const roundBeds = {garden:['border-west', 'border-east']};
   const plotAt = i => ({x:119 + i % 2 * 26, y:70 + Math.floor(i / 2) * 18});
+  const verge = {
+    forest:[{id:'find-oak-acorn',kind:'acorn',x:82,y:144},{id:'find-berry',kind:'berry',x:91,y:145,seasons:['여름','가을','summer','autumn','fall']}],
+    shore:[{id:'find-shell',kind:'shell',x:67,y:188}],
+    lake:[{id:'find-book',kind:'book',x:82,y:57}]
+  };
   function wild(place, world) {
     const finds = W.KkulVillageCraft?.gathering?.(world) || {}, out = [], here = beds[place];
+    for(const s of verge[place]||[]){
+      if(s.seasons&&!s.seasons.includes(world?.season))continue;
+      const p=W.KkulIsland?.stand?.(place,s.x,s.y)||s;
+      out.push({id:s.id,kind:s.kind,place,x:p.x,y:p.y,extra:true});
+    }
     if (!here) return out;
     for (const [kind, v] of Object.entries(finds)) {
       if (v.place !== place || v.x !== here[0][0] || v.y !== here[0][1] || !known(kind)) continue;
@@ -152,6 +182,29 @@
   const draws = (place, world, kind) => wild(place, world).some(s => s.kind === kind);
   // Things as the scene's objects: the extra blooms, the planted beds, what was put down here, what a resident keeps.
   const shelf = {x:150, y:82};
+  const framed=new Map();
+  let photoRevision=0;
+  function forgetFrame(id){
+    if(id&&!framed.has(id))return;
+    if(id)framed.delete(id);else framed.clear();
+    photoRevision++;
+  }
+  function miniature(r){
+    if(!r.photoId||typeof Image!=='function')return null;
+    if(framed.has(r.photoId))return framed.get(r.photoId);
+    const photo=W.KkulKeepsakes?.photo?.(r.photoId);
+    if(!photo?.image){framed.set(r.photoId,null);return null;}
+    const img=new Image();framed.set(r.photoId,img);
+    img.onload=()=>{if(framed.get(r.photoId)===img)photoRevision++;};
+    img.src=photo.image;return img;
+  }
+  function display(ctx,r,x,y){
+    if(r.kind!=='print'){vase(ctx,r.kind,x,y);return;}
+    const img=miniature(r);
+    rect(ctx,'#735d48',x-6,y-13,14,12);rect(ctx,'#e0c5a0',x-5,y-12,12,10);
+    rect(ctx,'#ece9dc',x-4,y-11,10,8);rect(ctx,'#735d48',x-5,y-1,2,2);rect(ctx,'#735d48',x+5,y-1,2,2);
+    if(img?.complete&&img.naturalWidth){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(img,x-4,y-11,10,8);ctx.restore();}
+  }
   function objects(place, world, room, gathered) {
     const out = [];
     for (const s of wild(place, world)) if (s.extra && !s.bed && !gathered?.has(s.id))
@@ -161,8 +214,8 @@
       out.push({id:'plot-' + i, label:label(kind), x:p.x, y:p.y, kind:'object', action:'pluck', craft:kind, plot:i});
     });
     if (place === 'home' || place === 'garden') for (const r of placedAt(room, place))
-      out.push({id:'thing-' + r.id, label:label(r.kind), x:r.x, y:r.y - 5, approach:place === 'home' ? {x:r.x, y:Math.min(106, r.y + 8)} : undefined,
-        kind:'object', action:'thing', craft:r.kind, thing:r.id});
+      out.push({id:'thing-' + r.id, label:label(r.kind), x:r.x, y:r.y - 5, approach:r.support==='home-tea'?{x:166,y:98}:place === 'home' ? {x:r.x, y:Math.min(106, r.y + 8)} : undefined,
+        kind:'object', action:'thing', craft:r.kind, thing:r.id, uses:uses(r.kind)});
     if (place.startsWith('house:')) {
       const kept = keptBy(room, place.slice(6));
       if (kept.length) out.push({id:'kept', label:'선물 놓은 자리', x:shelf.x, y:shelf.y - 8, approach:{x:shelf.x, y:shelf.y + 10}, facing:'up',
@@ -173,8 +226,8 @@
   // what the cached picture of a place depends on
   function stamp(place, options = {}) {
     const rows = options.things || [], picked = [...(options.gathered || [])].filter(id => /^find-/.test(id)).sort().join(',');
-    if (place === 'home' || place === 'garden') return picked + '|' + rows.filter(r => r.at === place).map(r => r.id + r.kind + r.x + ',' + r.y).join('/');
-    if (place.startsWith('house:')) return rows.filter(r => r.at === 'with' && r.to === place.slice(6)).map(r => r.id + r.kind).join('/');
+    if (place === 'home' || place === 'garden') return picked + '|' + rows.filter(r => r.at === place).map(r => r.id + r.kind + r.x + ',' + r.y+(r.photoId?'/'+photoRevision:'')).join('/');
+    if (place.startsWith('house:')) return keptBy({things:rows},place.slice(6)).slice(-3).map(r=>r.id+r.kind+(r.photoId?'/'+photoRevision:'')).join('/');
     return picked;
   }
 
@@ -182,6 +235,10 @@
   // Flowers are seven pixels across with a light face and a shaded lower edge, so one bloom reads on grass,
   // on a floor and beside the player's cheek. Everything else uses the made things' own seven-pixel pictures.
   const blooms = {
+    book:[['.ggggg.','gttttgg','gtllltg','gtllltg','gttttgg','gwwwgg.','.ggggg.'],{g:'#526653',t:'#7e9b72',l:'#d4e3bd',w:'#eee2cb'}],
+    shell:[['...c...','..cpcc.','.cpcppc','cpcpcpc','cpppccc','.cwwcc.','..cc...'],{c:'#af8270',p:'#e8baac',w:'#f8dfcd'}],
+    berry:[['..s.s..','..gssg.','.pprrp.','pprrppr','rprprpr','.rprpr.','..rrr..'],{s:'#49784f',g:'#8ba461',p:'#c66b78',r:'#994959'}],
+    print:[['bbbbbbb','bwwwwwb','bwtwtwb','bwtttwb','bgwgggb','bgggggb','bbbbbbb'],{b:'#926c49',w:'#d9e1c8',g:'#8da581',t:'#b5c8d2'}],
     daisy:[['..w.w..', '.wwwww.', 'wwyyyww', '.wyyyw.', 'wsyyysw', '.sswss.', '..s.s..'], {w:'#fbf6e4', s:'#d9cfb4', y:'#e6b24a'}],
     violet:[['.vv.vv.', 'vvvvvvv', 'vvvyvvv', 'svvyvvs', '.svvvs.', '..sss..', '...s...'], {v:'#a48cc6', s:'#7d679f', y:'#f3dc8a'}],
     poppy:[['.rr.rr.', 'rrrrrrr', 'rrkkkrr', 'srrkrrs', 'srrrrrs', '.sssss.', '..sss..'], {r:'#e0806a', s:'#b65f52', k:'#5b4038'}],
@@ -221,17 +278,20 @@
     const rows = [], things = options.things || [];
     for (const s of wild(place, world)) {
       const gone = options.gathered?.has(s.id);
-      rows.push({x:s.x - 4, y:s.y - 12, width:9, height:14, depth:s.y + 2, paint:ctx => gone ? stub(ctx, s.x, s.y) : bloom(ctx, s.kind, s.x, s.y)});
+      if(group(s.kind)==='flower')rows.push({x:s.x-4,y:s.y-12,width:9,height:14,depth:s.y+2,paint:ctx=>gone?stub(ctx,s.x,s.y):bloom(ctx,s.kind,s.x,s.y)});
+      else if(!gone)rows.push({x:s.x-5,y:s.y-8,width:11,height:10,depth:s.y+1,paint:ctx=>{
+        rect(ctx,'#46523c43',s.x-4,s.y,9,2);drawItem(ctx,s.kind,s.x-3,s.y-6);
+      }});
     }
     if (place === 'home' || place === 'garden') for (const r of things.filter(t => t.at === place))
-      rows.push({x:r.x - 6, y:r.y - 21, width:13, height:24, depth:r.y + 1, paint:ctx => vase(ctx, r.kind, r.x, r.y)});
+      rows.push({x:r.x - 7, y:r.y - 21, width:16, height:24, depth:r.y + 1, paint:ctx => display(ctx,r,r.x,r.y)});
     if (place.startsWith('house:')) {
-      const kept = things.filter(t => t.at === 'with' && t.to === place.slice(6)).slice(-3);
+      const kept = keptBy({things},place.slice(6)).slice(-3);
       if (kept.length) rows.push({x:shelf.x - 19, y:shelf.y - 25, width:38, height:33, depth:shelf.y + 2, paint:ctx => {
         rect(ctx, '#6c715c52', shelf.x - 16, shelf.y + 5, 32, 2);
         rect(ctx, '#6b4a3a', shelf.x - 18, shelf.y - 2, 36, 3); rect(ctx, '#b58a64', shelf.x - 17, shelf.y - 3, 34, 2); rect(ctx, '#d2aa80', shelf.x - 17, shelf.y - 3, 34, 1);
         rect(ctx, '#6b4a3a', shelf.x - 15, shelf.y + 1, 2, 5); rect(ctx, '#6b4a3a', shelf.x + 13, shelf.y + 1, 2, 5);
-        kept.forEach((r, i) => vase(ctx, r.kind, shelf.x - 11 + i * 11, shelf.y - 3));
+        kept.forEach((r, i) => display(ctx,r,shelf.x - 11 + i * 11,shelf.y - 3));
       }});
     }
     return rows;
@@ -294,7 +354,7 @@
     return {text:mine[i === 1 ? 1 : 0], gesture:i === 1 ? 'happy' : 'ponder'};
   }
   // who walks over to look at what: by the resident's own taste, so not everyone crowds round a flower
-  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori']};
+  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori'],book:['bami','podo','sori'],photo:['dot','dori','bami']};
   const likes = (resident, kind) => (fond[group(kind)] || []).includes(resident);
 
   // ---- seats ------------------------------------------------------------------------------------------------
@@ -330,16 +390,27 @@
   // ---- what a sentence asks for --------------------------------------------------------------------------------
   const seatWords = [['chair', /의자|소파/], ['rug', /깔개|러그|카펫|양탄자/], ['bench', /벤치/], ['stump', /그루터기/], ['rock', /바위/]];
   const seatNames = {chair:'의자', rug:'깔개', bench:'벤치', stump:'그루터기', rock:'바위', seat:'자리'};
-  const thingWords = [['flower', /꽃|송이|데이지|제비꽃|양귀비/], ['stone', /돌(?!아)|조약돌|조개/], ['seed', /도토리|솔방울/], ['food', /쿠키|참외|과자/], ['drink', /박하차|찻잔/]];
+  const thingWords = [['photo',/사진|액자/],['book',/그림책|책자|책(?!상)/],['flower', /꽃|송이|데이지|제비꽃|양귀비/], ['stone', /돌(?!아)|조약돌|조개/], ['seed', /도토리|솔방울/], ['drink', /박하차|찻잔|주스|코코아/],['food', /쿠키|참외|과자|열매|산딸기|비스킷/]];
+  const itemAliases=[[/앞발쿠키/,['paw-cookie']],[/쿠키/,['cookie','paw-cookie']],[/비스킷/,['biscuit']],
+    [/과자/,['cookie','paw-cookie','biscuit']],[/열매|딸기/,['berry']],[/조개/,['shell']],[/문진/,['weight']],
+    [/조약돌|돌멩이/,['pebble']],[/돌(?!아)/,['pebble','weight']],[/주스/,['juice']],[/코코아/,['cacao']]];
+  function identify(text){
+    const compact=String(text).replace(/\s/g,'');
+    const catalog=new Set([...Object.keys(kinds),...Object.keys(W.KkulVillageCraft?.labels||{})]);
+    const match=[...catalog].sort((a,b)=>label(b).length-label(a).length).find(k=>compact.includes(label(k).replace(/\s/g,'')));
+    const items=match?[match]:itemAliases.find(([pattern])=>pattern.test(compact))?.[1]||[];
+    return {kind:items.length===1?items[0]:'',items,group:items.length?group(items[0]):thingWords.find(([,pattern])=>pattern.test(text))?.[0]||''};
+  }
+  const matchesItem=(kind,named)=>named.items?.length?named.items.includes(kind):!named.group||group(kind)===named.group;
   const tones = [['sage', /초록|녹색|연두|쑥빛|쑥색|풀빛/], ['clay', /빨간|빨강|붉은|벽돌/], ['lake', /파란|파랑|하늘색|호수빛|물빛/], ['plum', /보라|자두/]];
   const toneName = {sage:'초록', clay:'벽돌빛', lake:'파란', plum:'보라'};
   function describe(part) {
     const d = {};
     d.kind = seatWords.find(([, re]) => re.test(part))?.[0] || '';
-    d.group = thingWords.find(([, re]) => re.test(part))?.[0] || '';
+    const thing=identify(part);d.group=thing.group;d.item=thing.kind;d.items=thing.items;
     const tone = tones.find(([, re]) => re.test(part));
     d.tone = tone?.[0] || ''; d.toneWord = tone ? part.match(tone[1])[0] : '';
-    d.beside = /(?:내|제)\s*(?:옆|곁)|나\s*옆|내\s*옆자리|옆에\s*(?:와|앉)|곁에\s*(?:와|앉)/.test(part);
+    d.beside = /(?:내|제)\s*(?:옆|곁)|나\s*옆/.test(part)||!d.kind&&/^(?:그냥\s*)?(?:옆|곁)에\s*(?:와|앉)/.test(part.trim());
     d.near = /이\s*(?:의자|깔개|벤치|꽃|돌)|이거|여기/.test(part) ? 'this' : /저\s*(?:쪽|기)?\s*(?:[가-힣]+\s)?(?:의자|깔개|벤치|꽃|돌)|그\s*(?:의자|깔개|벤치)|저거|저기|거기/.test(part) ? 'that' : '';
     d.words = (part.match(/창문|창가|분수|느티나무|꽃그늘|찻집|책방|물가|호수|난로|침대/g) || []).map(w => w.replace(/\s/g, ''));
     d.side = /왼쪽|왼편/.test(part) ? 'left' : /오른쪽|오른편/.test(part) ? 'right' : '';
@@ -349,15 +420,17 @@
     const raw = String(text || '').trim();
     if (!raw) return null;
     const residents = ctx.residents || W.KkuljamCompanions?.list || [];
-    const act = /앉/.test(raw) ? 'sit' : /(?:이|그|저)\s*(?:꽃|돌|거|것)|이거|꽃|돌|선물/.test(raw) && /주고\s*싶|줄게|줄까|줄래|선물(?:로|하|할|이야)|받아(?:\s*줘)?[.!~\s]*$|받을래|가져(?:가|도)?[.!~\s]*$|너\s*(?:줄|가져)/.test(raw) ? 'give' :
-      /보여\s*줄|이\s*(?:꽃|돌|거|것)[도은는을를]?\s*(?:좀\s*)?(?:봐|볼래|보여)|이것?\s*좀\s*봐|이거\s*봐|구경시켜/.test(raw) ? 'show' : '';
+    // In Korean '줄' may be an auxiliary: showing a book leaves the book in the same hands.
+    const showing=/보여\s*(?:줄|주|줘)|이\s*(?:꽃|돌|거|것)[도은는을를]?\s*(?:좀\s*)?(?:봐|볼래|보여)|이것?\s*좀\s*봐|이거\s*봐|구경시켜/.test(raw);
+    const giving=(identify(raw).group||/(?:이|그|저)\s*(?:거|것)|선물/.test(raw)) && /주고\s*싶|줄게|줄까|줄래|선물(?:로|하|할|이야)|받아(?:\s*줘)?[.!~\s]*$|받을래|가져(?:가|도)?[.!~\s]*$|너\s*(?:줄|가져)/.test(raw);
+    const act = /앉/.test(raw)?'sit':showing?'show':giving?'give':'';
     const said = /말고/.test(raw) ? raw.slice(raw.lastIndexOf('말고') + 2) : raw;
     const done = /앉았|앉던|앉아\s*있었|줬어|줬잖|줬지|보여\s*줬|주려다|주려고\s*했|앉지\s*(?:마|말)|안\s*앉|앉기\s*싫|못\s*앉|주지\s*(?:마|말)|안\s*(?:줄|줘)|(?:래|자|라)고\s*(?:했|해서|하길래|하더라)|누가|누구|언제|몇\s*명|왜\s/.test(said);
     const remark = /예쁘|이쁘|귀엽|멋지|멋있|좋다[.!~\s]*$|좋네|어때[?？]*\s*$|뭐야|누구\s*거|어디서\s*났|색이|편해\s*보|않아[?？]\s*$|같아[?？.!~\s]*$/.test(raw);
     const asking = act === 'sit' ? /앉아(?:\s*봐|\s*줘|\s*볼래|\s*줄래|\s*볼까)?[.!~?？\s]*$|앉자|앉을래|앉을까|앉아도\s*돼|앉고\s*싶|앉을게|앉아서|앉아\s*있(?:어|자|을래)|의자[.!~\s]*$|깔개[.!~\s]*$|벤치[.!~\s]*$/.test(raw) : !!act;
     const [before, after] = /말고/.test(raw) ? raw.split(/말고/).map(s => s.trim()) : ['', raw];
     const named = residents.find(r => raw.includes(r.name));
-    const together = /우리|같이|함께|나란히|나랑|둘이|옆에|곁에/.test(raw);
+    const together = /우리|같이|함께|나란히|나랑|둘이/.test(raw)||describe(after).beside;
     const told = /앉아(?:\s*봐|\s*줘)?[.!~\s]*$|앉아\s*볼래|앉아\s*줄래|앉아\s*있어|앉아서\s*(?:좀\s*)?(?:쉬어|기다려|있어)/.test(raw);
     const mine = /앉아도\s*돼|내가\s*(?:좀\s*)?앉|나\s*(?:좀\s*)?앉(?:을게|아도|고)|앉고\s*싶|앉을게/.test(raw);
     const actor = act === 'give' || act === 'show' ? 'me' : together ? 'both' : mine ? 'me' : told || /너는|네가|너도|너\s/.test(raw) || named && raw.indexOf(named.name) < 3 ? 'resident' : 'both';
@@ -371,28 +444,34 @@
   // Which of the things that are really here does the sentence mean. Never a guess between two.
   function resolve(intent, candidates, ctx = {}) {
     const t = intent.target, me = ctx.position || {x:0, y:0}, far = c => Math.hypot(c.x - me.x, c.y - me.y);
+    const references=[ctx.tapped,ctx.topic,ctx.activity].filter(Boolean);
     const nearest = list => list.slice().sort((a, b) => far(a) - far(b))[0];
+    const byLandmark=(c,words)=>words.every(w=>((c.label||'')+(c.where||[]).join('')).replace(/\s/g,'').includes(w.replace(/창문|창가/g,'창')));
     let pool = candidates.slice();
     if (t.kind) pool = pool.filter(c => c.kind === t.kind);
     if (!pool.length) return {missing:true, wanted:t.kind, others:candidates};
     // "이 의자 말고 창문 옆 의자": the seat that is turned down is settled first, among every seat it could be
     // (the one just used, else the nearest), and only then is the new one looked for among the rest.
     const n = intent.not;
-    if (n && (n.kind || n.tone)) {
-      const same = pool.filter(c => (!n.kind || c.kind === n.kind) && (!n.tone || c.tone === n.tone));
-      const turned = same.find(c => c.id === ctx.last) || nearest(same);
-      if (turned) {
-        const rest = pool.filter(c => c !== turned);
+    if (n && (n.kind || n.tone || n.side || n.words.length)) {
+      let same = candidates.filter(c => (!n.kind || c.kind === n.kind) && (!n.tone || c.tone === n.tone) && byLandmark(c,n.words));
+      if(n.side&&same.length){
+        const edge=(n.side==='left'?Math.min:Math.max)(...same.map(s=>s.x));
+        same=same.filter(s=>s.x===edge);
+      }
+      const pointed=[...references,ctx.last].map(id=>same.find(c=>c.id===id)).find(Boolean)||nearest(same);
+      const declined=n.side||n.words.length||n.tone?same:[pointed].filter(Boolean);
+      if (declined.length) {
+        const rest = pool.filter(c => !declined.includes(c));
         // when the one that was turned down is the only one, there is no other to go to
-        if (!rest.length) return {missing:true, onlyOne:true, wanted:t.kind, only:turned, others:[]};
+        if (!rest.length) return {missing:true, onlyOne:declined.length===1, wanted:t.kind, only:declined[0], others:[]};
         pool = rest;
       }
     }
     let exact = false;
     if (t.tone) {const hit = pool.filter(c => c.tone === t.tone); if (!hit.length) return {missing:true, wanted:t.kind, tone:t.tone, others:pool}; pool = hit; exact = true;}
     if (t.words.length) {
-      const told = c => ((c.label || '') + (c.where || []).join('')).replace(/\s/g, '');
-      const hit = pool.filter(c => t.words.some(w => told(c).includes(w.replace('창문', '창').replace('창가', '창'))));
+      const hit = pool.filter(c => byLandmark(c,t.words));
       if (!hit.length) return {missing:true, wanted:t.kind, word:t.words[0], others:pool}; pool = hit; exact = true;
     }
     if (t.side && pool.length > 1) {
@@ -400,12 +479,16 @@
       pool = pool.filter(c => c.x === edge); exact = true;
     }
     if (t.beside && !t.kind) return {beside:true, thing:nearest(pool)};
-    if (pool.length > 1 && t.near === 'this') pool = [nearest(pool)];
-    if (pool.length > 1 && !t.kind && !exact) return {open:true, thing:nearest(pool)};
+    for(const id of references){const seat=pool.find(c=>c.id===id);if(seat)return {thing:seat,exact:true};}
+    if(pool.length>1&&ctx.need){const usable=pool.filter(c=>c.free>=ctx.need);if(usable.length)pool=usable;}
+    if(pool.length>1&&ctx.position&&t.near!=='that'){
+      const ranked=pool.slice().sort((a,b)=>far(a)-far(b));
+      if(far(ranked[0])<=42&&far(ranked[1])>Math.max(10,far(ranked[0])*1.7))pool=[ranked[0]];
+    }
     if (pool.length > 1) return {ambiguous:pool};
     return {thing:pool[0], exact:exact || !!t.kind};
   }
 
-  W.KkulThings = Object.freeze({kinds, label, group, known, josa, pickWord, restore, reconcile, held, placedAt, keptBy, byId, pick, stow, take, put, lift, give, reclaim, drop, adopt,
-    roundBeds, wild, draws, objects, stamp, props, glint, drawItem, drawHeld, pictured, reaction, likes, homeSeats, seating, seatNames, parse, resolve, toneName, shelf, plotAt});
+  W.KkulThings = Object.freeze({kinds, label, group, uses, known, josa, pickWord, restore, restoreExchanges, reconcile, held, placedAt, keptBy, byId, pick, stow, take, put, lift, give, adopt,
+    roundBeds, wild, draws, objects, stamp, props, glint, drawItem, drawHeld, pictured, reaction, likes, homeSeats, seating, seatNames, identify, matchesItem, parse, resolve, toneName, shelf, plotAt,forgetFrame});
 }());

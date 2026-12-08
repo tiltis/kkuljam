@@ -301,7 +301,7 @@
     const turns=window.KkulTurn;
     // Recall of the last turns and questions about what the resident is doing come before small talk.
     const contextual = !policyAnswer && !cue && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) ||
-      turns?.answer(id,text,history,{channel:'dm'}) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me'));
+      window.KkulNeighborTalk?.itemReply?.(id,text) || turns?.answer(id,text,history,{channel:'dm'}) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me',true));
     const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
     const remembered=wantsMemory && book.remember(id,text,key+'/me');
     let answer = policyAnswer || cue || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :

@@ -533,28 +533,47 @@
     if(line&&!/^(?:여기 조금 더 있다 갈래|네 옆이야|지금 길을 걷는 중이야|잠깐 이웃이랑 얘기 중이야)/.test(line))return line;
     return doing?'나 지금 '+doing+'.':'';
   }
-  function dm(id,text,history,source){return keptReply(id,text)||contextual(id,text,history,source)||situated(id,text,history)||tastes(id,text,history)||togetherMention(id,text,history);}
+  function dm(id,text,history,source,checked=false){return (!checked&&keptReply(id,text))||contextual(id,text,history,source)||situated(id,text,history)||tastes(id,text,history)||togetherMention(id,text,history);}
   // Who sits where and what is handed over: KkulVillage.ask reads the scene (does that seat exist, is it free, does it
   // hold two, is the flower really in the hand or the pocket) and the words here only say the result. When the named
   // thing is missing, taken or one of several, nothing else is chosen in its place: it is said, and a real
   // alternative is offered.
   // What was given or shown is answered from the record of the thing itself: where it is now, and nothing that
   // did not happen. Asked in the chat or face to face.
-  function keptReply(id,text){
+  function keptReply(id,text,channel='dm'){
     const V=window.KkulVillage,T=window.KkulThings;
     if(!V?.things||!T)return null;
     // Only what the player gave to this resident: somebody else's present ("엄마가 뭘 줬는지") is ordinary talk.
     const others=/(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤|누가)[가-힣]*(?:이|가|는|랑|한테)\s/.test(text);
-    const asksGift=!others&&(/(?:내가|아까|저번에|지난번에?|너한테|네게|너에게)[^.!?]{0,12}(?:뭐|뭘|무엇|무슨\s*꽃|어떤\s*꽃)[^.!?]{0,8}(?:줬|주었|선물했|건넸)/.test(text)||
-      /내가\s*(?:준|줬던|선물한|건넨)\s*(?:꽃|거|것|선물|돌|도토리|눈꽃송이)[^.!?]{0,14}(?:어디|어쨌|어떻게|잘\s*있|있어|뒀|두었|버렸|기억|시들)/.test(text));
+    const receipt=/(?:선물한|선물했던|준|주었던|줬던|건넸던|건넨|맡긴|받았던|받은|줬잖|줬지)/.test(text);
+    const locate=/어디|어느\s*(?:쪽|자리)|뒀|두었|놨|놓았|보관|잘\s*있|있어|남아|간직|기억|버렸/.test(text);
+    const asksGift=!others&&(receipt&&locate||/(?:내가|아까|저번에|지난번에?|너한테|네게|너에게)[^.!?]{0,14}(?:뭐|뭘|무엇|무슨|어떤)[^.!?]{0,10}(?:줬|주었|선물했|건넸)/.test(text));
     const asksShown=!others&&/(?:내가|아까)[^.!?]{0,10}(?:뭐|뭘|무엇)[^.!?]{0,8}보여\s*줬|아까\s*(?:내가\s*)?보여\s*준/.test(text);
-    if(!asksGift&&!asksShown)return null;
+    const compared=/(?:이거|이게|이것|요거|내\s*손에\s*(?:든|있는)).{0,22}(?:닮|비슷)|(?:너|네\s*모자).{0,8}닮은\s*것\s*같/.test(text);
+    const nowUsing=!others&&/뭐|무슨|어떤/.test(text)&&/읽|보는|보고|먹|마시|쓰|만지|맡|하(?:고|는)/.test(text)&&!/아까|전에|어제|내일|나중|싶/.test(text);
+    if(!asksGift&&!asksShown&&!compared&&!nowUsing)return null;
     let know=null;try{know=V.things(id);}catch(_){know=null;}
     if(!know)return null;
+    if(nowUsing&&!asksGift&&!compared&&!asksShown){
+      const use=know.using;if(!use?.label)return null;
+      const doing={sit:'에 앉아 있어.',read:' 읽는 중이야.',eat:' 먹는 중이야.',tea:'에서 차 마시는 중이야.',water:'에 물 주고 있어.',smell:' 향 맡고 있어.',recall:' 들여다보고 있어.',look:' 보고 있어.'};
+      return {text:use.label+(doing[use.action]||' 보고 있어.'),grounded:true,itemFact:true};
+    }
     if(asksGift){
-      const last=know.kept.at(-1);
-      if(!last)return {text:'네가 준 건 아직 없는데. 나 뭐 잊어버린 거 아니지?',grounded:true};
-      return {text:T.reaction(id,last.kind,'kept').text+(know.kept.length>1?' 모두 '+know.kept.length+'개 받았어.':''),grounded:true};
+      const named=T.identify(text);
+      if(!named.group&&!/(?:뭐|뭘|무엇|무슨\s*선물|어떤\s*선물)|(?:준|줬던|주었던|선물한|건넨|받은|맡긴)\s*(?:그\s*)?(?:선물|거|것|걸)(?:\s|[은는이을를도야]|$)/.test(text))
+        return {text:'어떤 선물 말하는 거야?',grounded:true};
+      const matches=know.kept.filter(r=>T.matchesItem(r.kind,named));
+      const last=matches.at(-1);
+      if(!last)return {text:named.kind?T.josa(T.label(named.kind),'은','는')+' 네게 받은 적이 없어.':named.group?'그런 건 아직 받은 적 없어.':'아직 네게 받은 선물은 없어.',grounded:true,itemFact:true};
+      const place=last.location==='drawer'?'우리 집 선반 아래 서랍':'우리 집 선반 위';
+      return {text:locate?T.josa(last.label,'은','는')+' '+place+'에 있어.':T.josa(last.label,'을','를')+' 줬어. '+place+'에 뒀어.',grounded:true,itemFact:true};
+    }
+    if(compared){
+      const target=channel==='field'?(/손에/.test(text)?know.held:know.selected||know.held||know.shown):know.shown;
+      if(!target)return {text:'어떤 거? 뭐랑 닮았는지 보고 싶다.',grounded:true};
+      const round=['pebble','acorn','cookie','biscuit','weight'].includes(target.kind);
+      return {text:T.josa(target.label,'을','를')+' 말하는 거지? '+(id==='tori'&&round?'옆에서 보니까 내 모자랑 윤곽이 똑같네.':id==='podo'?'어디가 닮았나 한참 들여다보게 되네.':'그러고 보니 조금 닮았네.'),grounded:true};
     }
     if(know.shown)return {text:T.josa(know.shown.label,'을','를')+' 보여 줬잖아. '+(T.reaction(id,know.shown.kind,'show').text||''),grounded:true};
     return {text:'아까 본 건 딱히 생각이 안 나는데.',grounded:true};
@@ -630,7 +649,7 @@
       if(!retoldInvite.test(text)&&!/했어|했는데|했더니|하다가|갔다|왔어|어제|아까|주말|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
         const named=thingReply(id,text,ctx);if(named)return named;
       }
-      const keptLine=keptReply(id,text);if(keptLine)return keptLine;
+      const keptLine=keptReply(id,text,'field');if(keptLine)return keptLine;
       let plan=!putOff.test(text)&&!retoldInvite.test(text)&&invites.find(([,pattern])=>pattern.test(text));
       // Reported or past talk only looks like a proposal: "엄마가 산책 가자 그래서 나갔다 왔어", "걸을까 말까 하다가 버스 탔어".
       if(plan&&/했어|했는데|했더니|하다가|갔다|왔어|탔어|말까|말았어|거절|(?:자|까|래)\s*(?:고\s*)?(?:했|해서|그래서|그랬|하길래|하더라)|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
@@ -724,5 +743,5 @@
     }
     return answer;
   }
-  window.KkulNeighborTalk=Object.freeze({field,dm,opening});
+  window.KkulNeighborTalk=Object.freeze({field,dm,opening,itemReply:keptReply});
 })();

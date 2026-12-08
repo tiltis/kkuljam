@@ -86,13 +86,31 @@ const say=(text,history=[],v=visit())=>T.field('tori',text,{place:'cafe-room',hi
   // A remark about the chair is talk only, and a line the scene has no answer for goes on as before.
   assert.equal((await here('그 의자 예쁘지 않아?')).action,undefined);
   assert.equal((await here('여기 앉아서 좀 쉴까?')).action?.id||(await here('여기 앉아서 좀 쉴까?')).action,'sit');
-  // What was given is told from the record of the thing: nothing before a gift, the resident's own line after it.
-  assert.match((await here('아까 내가 뭐 줬지?')).text,/아직 없는데/);
+  // Ownership and storage come from the current resident's ledger, even after erasing the keepsake.
+  assert.match((await here('아까 내가 뭐 줬지?')).text,/아직.*없/);
   kept=[{kind:'snowflower',label:'눈꽃송이',day:'2026-12-08'}];
-  assert.equal((await here('아까 내가 뭐 줬지?')).text,'네가 준 꽃. 이 집에서 유일하게 모자를 안 쓴 것.');
-  assert.match((await here('내가 준 꽃 잘 있어?')).text,/네가 준 꽃/);
-  assert.match(T.dm('tori','내가 준 꽃 어디 뒀어?',[]).text,/네가 준 꽃/);
+  assert.match((await here('아까 내가 뭐 줬지?')).text,/눈꽃송이/);
+  assert.match((await here('내가 준 꽃 잘 있어?')).text,/눈꽃송이.*선반/);
+  assert.match(T.dm('tori','내가 준 꽃 어디 뒀어?',[]).text,/눈꽃송이.*선반/);
+  kept[0].location='drawer';
+  kept.push({kind:'book',label:'물가 그림책',location:'shelf'});
+  assert.match(T.dm('tori','아까 준 꽃 어디 있어?',[]).text,/눈꽃송이.*서랍/);
+  assert.match(T.dm('tori','내가 건넨 그림책 어디 뒀어?',[]).text,/물가 그림책.*선반 위/);
+  assert.doesNotMatch(T.dm('tori','내가 준 조개껍데기 어디 있어?',[]).text,/선반|서랍/);
+  const items=window.KkulThings,ledger={bag:[],things:[]};
+  function give(kind){const item=items.pick(ledger,{kind,place:'home'},'d');items.give(ledger,'tori','d',item.id);}
+  function syncKept(){kept=items.keptBy(ledger,'tori').map(row=>({...row,label:items.label(row.kind),location:'shelf'}));}
+  give('pebble');give('berry');syncKept();
+  for(const word of ['조개','쿠키','과자','우산']){
+    const query='내가 준 '+word+' 어디 있어?';
+    assert.doesNotMatch(T.dm('tori',query,[]).text,/선반|서랍|물결무늬 돌|산딸기/);
+    assert.doesNotMatch((await here(query)).text,/선반|서랍|물결무늬 돌|산딸기/);
+  }
+  give('shell');give('paw-cookie');syncKept();
+  assert.match(T.dm('tori','내가 준 조개 어디 있어?',[]).text,/조개껍데기.*선반/);
+  assert.match(T.dm('tori','내가 준 쿠키 어디 있어?',[]).text,/앞발 쿠키.*선반/);
+  assert.deepEqual(['berry','cookie','paw-cookie','biscuit'].filter(k=>items.matchesItem(k,items.parse('이 쿠키 너 줄게').target)),['cookie','paw-cookie']);
   for(const line of ['엄마가 뭘 줬는지 알아?','친구가 아까 뭐 줬냐고 물어봤어','꽃 좋아해?'])
-    assert.ok(!/네가 준 꽃|아직 없는데/.test((await here(line))?.text||''),line);
+    assert.ok(!/눈꽃송이.*(?:선반|서랍)|아직 네게 받은/.test((await here(line))?.text||''),line);
   console.log('PASS in-person talk without a model: seven proposals by shape, seven non-proposals, seated, correction said back, farewell read in context, named seats and given things from the scene.');
 })().catch(e=>{console.error(e);process.exit(1);});

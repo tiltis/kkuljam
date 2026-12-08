@@ -22,6 +22,87 @@
   }
   // Two figures overlap when they are closer than a body width and a body height.
   const apart=(a,b)=>Math.max(Math.abs(a.x-b.x)/21,Math.abs(a.y-b.y)/26);
+  // Reserve the recipient's feet. Test entire walked segments, including the path around furniture.
+  function passingRoute(place,giver,candidates,obstacles,placement,clearance) {
+    function safe(start,path) {
+      let a=start;
+      for(const b of path){
+        const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+        for(const other of obstacles){
+          const t=len?Math.max(0,Math.min(1,((other.x-a.x)*dx+(other.y-a.y)*dy)/len)):0;
+          // An old save can already contain touching figures. Let them move apart.
+          if(Math.hypot(a.x+dx*t-other.x,a.y+dy*t-other.y)<Math.min(clearance,hypot(a,other))-.05)return false;
+        }
+        a=b;
+      }
+      return true;
+    }
+    const goals=candidates.filter(goal=>obstacles.every(other=>hypot(goal,other)>=clearance));
+    function leg(a,b){
+      const path=KkulWorld.walkRoute(place,a,b,placement);
+      return hypot(path.at(-1)||a,b)<1.6&&safe(a,path)?path:null;
+    }
+    for(const goal of goals){const path=leg(giver,goal);if(path)return path;}
+    // A bystander may stand in the aisle. Try the two sides of that aisle before giving up.
+    for(const other of obstacles.slice().sort((a,b)=>hypot(a,giver)-hypot(b,giver))){
+      for(const [dx,dy] of [[-27,0],[27,0],[0,-27],[0,27],[-21,21],[21,21],[-21,-21],[21,-21]]){
+        const via={x:other.x+dx,y:other.y+dy},first=leg(giver,via);
+        if(!first)continue;
+        for(const goal of goals){const last=leg(via,goal);if(last)return [...first,...last];}
+      }
+    }
+    return null;
+  }
+  function handoffPlan(place,giver,peer,neighbours,placement) {
+    // Neighbours sometimes stand shoulder to shoulder before the player arrives.
+    // The receiver can step a little way out of that cluster before holding out a paw.
+    const offsets=[[0,0]];
+    for(const radius of [12,20,28])for(let i=0;i<16;i++){
+      const a=i*Math.PI/8;offsets.push([Math.round(radius*Math.cos(a)),Math.round(radius*Math.sin(a))]);
+    }
+    for(const [dx,dy] of offsets){
+      const receive=dx||dy?{x:Math.round(peer.x+dx),y:Math.round(peer.y+dy)}:peer;
+      if(neighbours.some(n=>hypot(n,receive)<22))continue;
+      const theirs=dx||dy?passingRoute(place,peer,[receive],[giver,...neighbours],placement,18):[];
+      if(!theirs)continue;
+      const side=giver.x<receive.x?-1:1;
+      const spots=[[side*26,0],[side*24,8],[side*24,-8],[-side*26,0],[-side*24,8],[-side*24,-8],[0,27],[0,-27]];
+      const mine=passingRoute(place,giver,spots.map(([x,y])=>({x:receive.x+x,y:receive.y+y})),[receive,...neighbours],placement,18);
+      if(mine&&clearApproach([giver,peer],[mine,theirs],18))return {mine,theirs};
+    }
+    return null;
+  }
+  function footpath(place,from,to,neighbours,placement){
+    const near=neighbours.filter(f=>hypot(f,from)+hypot(f,to)<hypot(from,to)+58);
+    if(!near.length)return null;
+    const dx=from.x-to.x,dy=from.y-to.y,length=Math.hypot(dx,dy)||1;
+    const goals=[to];
+    if(near.some(other=>hypot(other,to)<15))goals.push({x:to.x+dx/length*18,y:to.y+dy/length*18});
+    return passingRoute(place,from,goals,near,placement,15)||[];
+  }
+  function passStep(place,from,next,people,placement,space=15){
+    const free=p=>people.every(f=>hypot(f,p)>=Math.min(space,hypot(f,from))-.015);
+    if(free(next))return next;
+    const dx=next.x-from.x,dy=next.y-from.y;
+    for(const angle of [.65,-.65,1.15,-1.15,1.57,-1.57]){
+      const c=Math.cos(angle),s=Math.sin(angle);
+      const side=KkulWorld.walkStep(place,from,from.x+c*dx-s*dy,from.y+s*dx+c*dy,placement);
+      if(free(side)&&hypot(side,from)>.02)return side;
+    }
+    return from;
+  }
+  // The shortest two paths can cross even if their endpoints are far enough apart.
+  function clearApproach(people,paths,spacing){
+    const feet=people.map((a,i)=>({...walker(a),steps:[...paths[i]]}));
+    for(let n=0;n<500&&feet.some(p=>p.steps.length);n++){
+      const before=feet.map(a=>feet.map(b=>hypot(a,b)));
+      feet.forEach(a=>advance(a,2.5,true));
+      for(let i=0;i<feet.length;i++)for(let j=i+1;j<feet.length;j++){
+        if(hypot(feet[i],feet[j])<Math.min(spacing,before[i][j])-.08)return false;
+      }
+    }
+    return true;
+  }
   // Meeting spots, nearest first: where they stand, then rings of open ground around it.
   const nearby=[[0,0]];
   for(const r of [12,22,32,44])for(let a=0;a<8;a++)nearby.push([Math.round(Math.cos(a*Math.PI/4)*r),Math.round(Math.sin(a*Math.PI/4)*r*.8)]);
@@ -66,11 +147,19 @@
       plans.forEach((entry,i)=>{people[i].steps=entry.path;people[i].seat=entry.spot;people[i].sitFacing=entry.facing;});
       state_seat=seat;return true;
     }
-    let state_seat=null;
-    if(anchor?.companionSeat && peer){
+    let state_seat=null,reachable=true;
+    if(kind==='gift'&&peer){
+      const pair=handoffPlan(place,lead,peer,bystanders.filter(b=>b.id!==peer.id&&b.id!=='player'),placement);
+      reachable=pair!==null;
+      if(pair){lead.steps=pair.mine;peer.steps=pair.theirs;}
+    }else if(anchor?.companionSeat && peer){
       peer.steps=route(peer,anchor.companionSeat);
     }else if(plan?.seat&&toSeat(plan.seat,plan.mate)){
       // Seated: walking is already planned.
+    }else if(!peer&&plan?.spot){
+      const path=route(lead,plan.spot);
+      reachable=hypot(path.at(-1)||lead,plan.spot)<2;
+      if(reachable)lead.steps=path;
     }else if(peer){
       // Take a couple of steps to meet; an object interaction takes place at
       // the player's current feet, while a greeting can meet halfway.
@@ -84,19 +173,23 @@
         const centre=spot?{x:spot.x+side*gap/2+dx,y:spot.y+dy}:anchor?{x:lead.x+side*gap/2+dx,y:lead.y+dy}:{x:meet.x-side*gap/2+dx,y:meet.y+dy};
         const goals=people.map((_,i)=>KkulWorld.walkPoint(place,centre.x+side*gap*(i-.5),centre.y+(i>1?3:0)));
         const room=Math.min(1,...goals.flatMap(goal=>bystanders.map(other=>apart(goal,other))));
+        if(goals.some((goal,i)=>goals.slice(i+1).some(b=>hypot(b,goal)<gap-3)))continue;
         options.push({goals,score:room-Math.hypot(dx,dy)/70-(side===near?0:.1)});
       }
       options.sort((a,b)=>b.score-a.score);
-      for(const {goals} of options.slice(0,12)){
+      reachable=false;
+      for(const {goals} of options.slice(0,28)){
         const paths=goals.map((goal,i)=>route(people[i],goal));
         // A goal inside a bench or a wall is moved aside by the route; skip those.
         if(paths.some((path,i)=>path.length?hypot(path.at(-1),goals[i])>1.5:hypot(people[i],goals[i])>.5))continue;
+        if(!clearApproach(people,paths,kind==='hug'?11:17))continue;
         paths.forEach((path,i)=>{people[i].steps=path;});
+        reachable=true;
         break;
       }
     }
     const solo=plan?.only==='peer'&&!!state_seat;
-    const state={kind,place,id:peer?.id||'',people,player:lead,peer,phase:'approach',committed:false,weight:0,age:0,seat:state_seat,only:solo?'peer':''};
+    const state={kind,place,id:peer?.id||'',people,player:lead,peer,reachable,phase:'approach',committed:false,weight:0,age:0,seat:state_seat,only:solo?'peer':''};
     function next(phase){state.phase=phase;state.age=0;}
     function align(){
       // Alone on a seat: turned the way the seat faces, not the way the last step went.
@@ -154,5 +247,5 @@
     }
     return Object.assign(state,{tick,finish});
   }
-  window.KkulJoint=Object.freeze({start});
+  window.KkulJoint=Object.freeze({start,footpath,passStep});
 })();

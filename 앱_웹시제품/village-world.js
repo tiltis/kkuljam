@@ -158,7 +158,10 @@
     let visitor=null;
     if(!quiet && shift<2 && mod(day,3)!==1 && shift===mod(day,2)){
       const free=ids.filter(id=>!byId[id].partner);
-      visitor=free[mod(Math.imul(day,1597334677)>>>12,free.length)];
+      const chosen=free[mod(Math.imul(day,1597334677)>>>12,free.length)];
+      if(chosen&&!window.KkulCollection?.away?.(chosen))visitor=chosen;
+    }
+    if(visitor){
       const resident=byId[visitor];
       resident.place='home';
       [resident.activity,resident.line]=visits[visitor];
@@ -648,6 +651,8 @@
       fixture('cafe-chair','창가 찻자리','sit',chairSeats[0].x,chairSeats[0].y-9,chairSeats[0].x,chairSeats[0].y,'down'),
     ],
     home:[
+      fixture('home-book','펼쳐 둔 책','read',146,78,146,98,'up',[135,81,174,91]),
+      fixture('home-tea','작은 찻상','tea',166,78,167,98,'up'),
       fixture('wardrobe','옷장','wardrobe',90,38,91,70,'up',[78,40,103,62]),
       fixture('sink','세숫대야','wash',45,50,45,68,'up',[34,50,54,63]),
       fixture('bed','내 침대','sleep',149,52,143,75,'up',[121,46,172,69]),
@@ -707,7 +712,10 @@
     if(indoor)objects.push({id:'path',label:'문밖으로',x:96,y:104,approach:{x:96,y:104},facing:'down',action:'travel',dest:portal(place)?.exterior||'homes',kind:'object'});
     if(indoor&&place!=='cafe-room'){
       if(place==='home')for(const [id,f] of Object.entries(furniturePlan(placement,furniture)))objects.push({id,label:pieceNames[id],x:f.x,y:f.y-(id==='light'?22:id==='chair'?13:0),approach:walkPoint(place,f.x,f.y+5),action:id==='light'?'light':'decor',kind:'object'});
-      else objects.push({id:'chair',label:'읽는 의자',x:place==='home'&&furniture==='right'?162:place==='home'&&furniture==='center'?87:20,y:68,action:'decor',kind:'object'});
+      else {
+        const seat={id:'chair',kind:'chair',x:163,y:76,facing:'down',approach:{x:163,y:83},pair:[{x:163,y:76}]};
+        objects.push({id:'chair',label:'읽는 의자',x:163,y:62,approach:seat.approach,seat,seats:[seat],action:'sit',kind:'object'});
+      }
     }
     const tiles=place==='shore'?[[117,88],[145,79],[166,96],[88,100],[140,103]]:
       indoor?[[102,82],[67,85],[119,95],[52,98],[157,98]]:
@@ -870,6 +878,11 @@
       p.oval('#88978b',x,y-2,19,6);for(const dx of [2,8,13])p.oval('#d1a16e',x+dx,y-3,5,4);
       p.r('#f6e7c7',x+3,y-7-(frame%2));p.r('#f6e7c7',x+5,y-9-(frame%2));
     } else if(action==='read')openBook(p,x,y-5);
+    else if(action==='eat'){
+      const hand=y-12-(frame%5===1?2:0);
+      p.oval('#987e63',x-5,y-3,12,4);p.oval('#dbbf98',x-4,y-4,10,3);
+      window.KkulThings?.drawItem(p.ctx,giftType,x-4,hand);
+    }
     else if(action==='fish'){p.line(wood,x-1,y-6,x-13,y-21);p.line('#dbd9b2',x-13,y-21,x-20,y-1);p.r('#dc947c',x-21,y-1,3,2);}
     else if(action==='gift'){
       const hand=x+Math.min(frame%8,5)-2;
@@ -1033,6 +1046,15 @@
       else artist?.paint?.(ground,{world,place,garden,placement,baking,quilt:options.quilt,lamp:options.lamp});
       if(height===H)window.KkulVillageCraft?.paint(ground,place,world,options);
       const scenery=[...(artist?.props?.(place,world,garden,height>H?terrainFeatures(place):[])||[]),...(window.KkulVillageCraft?.props(place,world,options)||[]),...(window.KkulThings?.props(place,world,options)||[])];
+      if(place==='home')scenery.push({x:133,y:73,width:45,height:21,depth:88,paint(ctx){
+        const b=pen(ctx);
+        b.oval('#a58e73',135,86,41,7);b.r('#806851',137,84,3,8);b.r('#806851',170,84,3,8);
+        b.poly('#957658',[133,78,172,78,176,82,176,86,134,86]);b.r('#c7a77c',134,81,41,3);
+        b.poly('#e1c698',[137,76,170,76,175,81,134,81]);b.r('#c2ab8c',139,77,13);
+        openBook(b,140,74);b.r('#a27270',146,80,1,2);
+        b.oval('#b6ac8d',161,78,11,4);b.oval('#e1cfa9',161,77,10,3);
+        mug(b,163,73,'#a1b9a7');
+      }});
       if(placement){
         if(!artist?.furniture?.(ground,'rug',placement.rug))furniturePiece(p,'rug',placement.rug);
         for(const id of ['chair','light']){
@@ -1105,6 +1127,11 @@
         fidget:!alongside&&!world.quiet&&Number.isFinite(options.wanderSeconds)&&tick>0&&(tick+ids.indexOf(person.id)*13)%103===8});
       if(!alongside&&!f.travelling&&life)expressive?.paint(ctx,{id:person.id,x:px+lean,y:py,emotion:life.emotion,
         gesture,frame:tick+ids.indexOf(person.id)*3,quiet:world.quiet||options.wanderSeconds===null,facing:heading,world});
+      if(alongside&&action==='eat'){
+        const hand=x+(heading==='left'?-11:7),height=y-12-((frame+ids.indexOf(person.id))%5===3?4:0);
+        window.KkulThings?.drawItem(ctx,options.giftType,hand,height-4);
+        p.r('#e8cfad',hand+1,height+1,3,2);
+      }
       if(tending){
         // A distinct long spout and a few falling drops read at two CSS pixels
         // per world pixel, even among the leaves and the raised bed's rim.
@@ -1119,7 +1146,7 @@
       if(alongside&&action==='ensemble')expressive?.paint(ctx,{id:person.id,x:px,y:py,emotion:'amused',gesture:'sing',frame:tick,quiet:options.wanderSeconds===null,world});
       if(mine&&['peek','point','breathe'].includes(beat.name))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:{peek:'ponder',point:'nod',breathe:'breathe'}[beat.name],
         frame:tick,facing:heading,quiet:world.quiet||options.wanderSeconds===null,world});
-      if(alongside&&['tea','wave'].includes(action)&&(!joint?.beats||action==='wave'||mine&&beat.name==='sip'))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:action,
+      if(alongside&&['tea','wave'].includes(action)&&(!joint||action==='wave'||mine&&beat.name==='sip'))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:action,
         frame:tick+5,facing:heading,quiet:world.quiet||options.wanderSeconds===null,world});
       if(person.work==='cookie'&&!alongside&&!f.travelling&&gesture!=='cooking'){
         const hand=y-10+(frame%8<4?0:1);
@@ -1148,7 +1175,7 @@
       const stepping=joint&&joint.player.stride>=0;
       const playerPose=stepping?'move':handGesture?(action==='tea'?'sit':'idle'):pose;
       window.KkulAvatar?.draw(ctx,x-16,y-30+(lifting?Math.round((1-lift)*2):0),playerPose,{frame:stepping?joint.player.stride:frame,direction:options.direction,facing:playerFacing,outfit:options.pajamas?'pajamas':undefined});
-      if(handGesture&&(!joint?.beats||action==='wave'||myBeat==='sip'))window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,gesture:action,facing:playerFacing,
+      if(handGesture&&(!joint||action==='wave'||myBeat==='sip'))window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,gesture:action,facing:playerFacing,
         frame:options.environmentFrame??frame,quiet:world.quiet||options.wanderSeconds===null,world});
       if(lifting&&!reaching){
         const hand=x+(options.direction<0?-9:6),height=y-5-Math.round(lift*12);
@@ -1156,7 +1183,7 @@
         p.oval('#8a7666',hand,height,4,3);p.oval('#efcfac',hand,height,3,2);
       }
       // What the hand holds stays in it while walking, sitting or talking; it is put aside for a cup, a hug or sleep.
-      if(options.held&&!lifting&&!playerOnBed&&!['tea','hug','fish','cook','ensemble','picnic','gift','sleep','wash','pajamas'].includes(action)){
+      if(options.held&&joint?.kind!=='gift'&&!lifting&&!playerOnBed&&!['tea','hug','fish','cook','ensemble','picnic','gift','sleep','wash','pajamas'].includes(action)){
         const seated=joint&&joint.only!=='peer'&&joint.kind==='sit'&&joint.weight>.5;
         window.KkulThings?.drawHeld(ctx,options.held,x,y+(seated?5:0),playerFacing==='left'?-1:playerFacing==='right'?1:options.direction);
       }
@@ -1174,11 +1201,25 @@
         actors.push({y:prop.depth,paint:()=>ctx.drawImage(prop.sprite,prop.x,prop.y)});
     }
     if(options.player!==false)actors.push({y:playerAt.y,paint:paintPlayer});
+    if(joint?.kind==='gift'&&joint.offer&&joint.peer){
+      const giver=joint.player,taker=joint.peer,sign=taker.x>=giver.x?1:-1;
+      // One object travels between the two paws. Cancelling a reach reverses this motion;
+      // once the exchange is saved, the object stays on the recipient's side.
+      const t=joint.delivered?1:joint.weight,arc=Math.sin(t*Math.PI);
+      const gx=giver.x+sign*10,rx=taker.x-sign*10;
+      const hx=Math.round(gx+(rx-gx)*t),hy=Math.round(giver.y+(taker.y-giver.y)*t-arc*3);
+      actors.push({y:Math.max(giver.y,taker.y)+.1,paint:()=>{
+        if(t>0&&t<1){
+          p.oval('#b49678',rx-2,taker.y-15,5,4);p.oval('#ead3b4',rx-1,taker.y-15,3,3);
+        }
+        window.KkulThings?.drawHeld(ctx,joint.offer,hx-10,hy,1);
+      }});
+    }
     for(const a of actors.sort((a,b)=>a.y-b.y))a.paint();
     if(options.live)window.KkulThings?.glint(ctx,place,world,options);
     if(options.player!==false && action!=='idle'&&action!=='move'){
-      const x=action==='picnic'?(joint?at.x+17:98):at.x+(options.direction===-1?-14:12);
-      actionProps(p,action,x,at.y-3,frame,options.giftType);
+      const x=action==='read'&&joint?.peer?Math.round((at.x+joint.peer.x)/2)-3:action==='picnic'?(joint?at.x+17:98):at.x+(options.direction===-1?-14:12);
+      if(joint?.kind!=='gift')actionProps(p,action,x,at.y-3,frame,options.giftType);
       if(action==='read'&&beat?.name==='turn'){
         // one page lifts from the right, stands for a moment and comes down on the left
         const t=(Date.now()-beat.at)/260,bx=x,by=at.y-8;

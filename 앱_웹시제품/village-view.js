@@ -11,7 +11,7 @@
   const chairNames = {left:'왼쪽', center:'가운데', right:'오른쪽'};
   const tuneNames = {music:'태엽 오르골', leaves:'나뭇잎 소리'};
   const places = ['square','garden','shore','hill','cafe','cafe-room','forest','lake','homes','meadow','home'];
-  const bagNames={...flowers,...window.KkulVillageCraft.labels,cookie:'종이에 싼 쿠키','paw-cookie':'나비의 앞발 쿠키',shell:'조개껍데기'};
+  const bagNames={...Object.fromEntries(Object.entries(T.kinds).map(([key,v])=>[key,v.label])),...flowers,...window.KkulVillageCraft.labels,cookie:'종이에 싼 쿠키','paw-cookie':'나비의 앞발 쿠키',shell:'조개껍데기'};
   const pronouns = new Map(window.KkuljamCompanions.list.map(p => [p.id, p]));
   const actionNames = {sit:'나란히 앉은 자리', tea:'찻잔 두 개', hug:'포근한 포옹', wave:'반가운 손인사',
     walk:'나란히 걸은 길', photo:'우리 둘의 사진', cook:'갓 구운 쿠키', fish:'물가에 띄운 찌',
@@ -55,7 +55,7 @@
   const jointActivities={sit:'나란히 앉아 있어요',hug:'가만히 안아 주고 있어요',tea:'찻잔을 함께 들고 있어요',
     photo:'나란히 사진을 찍고 있어요',loaf:'옆자리에서 쉬고 있어요',read:'책장을 넘기고 있어요',wave:'손 인사를 나눠요',
     listen:'이야기를 듣고 있어요',rain:'나란히 바깥 소리를 들어요',stars:'하늘을 올려다봐요',fish:'낚싯대를 드리웠어요',
-    ensemble:'건반을 두드려요',picnic:'돗자리에 앉아 간식을 나눠요',cook:'오븐 앞에서 쿠키를 구워요',gift:'선물을 건네고 있어요',walk:'옆에서 걸음을 맞춰요'};
+    ensemble:'건반을 두드려요',picnic:'돗자리에 앉아 간식을 나눠요',eat:'간식을 나눠 먹고 있어요',cook:'오븐 앞에서 쿠키를 구워요',gift:'선물을 건네고 있어요',walk:'옆에서 걸음을 맞춰요'};
   let parted=null;
   let touched='', messageAfterWalk=null, showShortcuts=false, giftType='', walked=false, besideShown='', featured='';
   let cafeVisit=null, recentVisit=[], openingWardrobe=false;
@@ -63,6 +63,12 @@
   let gathered = new Set();
   let pickedAt = 0;
   let picking=null, choice=null, shown=null, lastSeat='', admireAt=0, admiring=null;
+  let tappedSeat=null, seatTopic=null, touchedThing=null;
+  function seatRefs(id,need){
+    const here=r=>r&&r.place===place&&Date.now()-r.at<180000;
+    return {position,need,last:lastSeat,tapped:here(tappedSeat)?tappedSeat.id:'',
+      topic:here(seatTopic)&&seatTopic.peer===id?seatTopic.id:'',activity:joint?.seat?.id||touched};
+  }
   let playerMood='',moodResident='',moodReply='',moodAt=0;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -81,9 +87,10 @@
       if(typeof saved.harvest?.day==='string'&&Array.isArray(saved.harvest.sources)){
         r.harvest={day:saved.harvest.day,sources:saved.harvest.sources.filter(id=>typeof id==='string'&&/^(find|hello)-[a-z-]+$/.test(id))};
       }
-      if (Array.isArray(saved.bag)) r.bag = saved.bag.filter(k=>Object.hasOwn(bagNames,k)&&k!=='shell');
+      if (Array.isArray(saved.bag)) r.bag = saved.bag.filter(k=>Object.hasOwn(bagNames,k));
+      r.thingSerial=Number.isSafeInteger(saved.thingSerial)&&saved.thingSerial>=0?saved.thingSerial:0;
       // Each thing has one record and one place; the pocket list above stays as it was for older code.
-      r.things=T.restore(saved.things);T.adopt(r);T.reconcile(r);
+      r.things=T.restore(saved.things);r.exchanges=T.restoreExchanges(saved.exchanges,r.things);T.adopt(r);T.reconcile(r);
       if (Object.hasOwn(chairNames, saved.furniture)) r.furniture = saved.furniture;
       r.placement=KkulWorld.furniturePlan(saved.placement,r.furniture);
       if(typeof saved.cookieDay==='string')r.cookieDay=saved.cookieDay;
@@ -134,7 +141,7 @@
     return c;
   }
   function selected() { return world.residents.find(r => r.id === residentId); }
-  function here() { return world.residents.filter(r => r.place === place); }
+  function here() { return world.residents.filter(r => (window.KkulSocial?.physicalPlace(r.id)||r.place) === place); }
   function placeName(p = place) {
     if (p.startsWith('house:')) return (pronouns.get(p.slice(6))?.name || '주민') + '네 집';
     return window.KkulWorld.places[p];
@@ -250,7 +257,7 @@
     }
     if(!options.live||!window.KkulJourney?.paint(canvas,options,target))window.KkulWorld.draw(canvas,options);
     if(options.live && window.KkulSocial)KkulSocial.draw(canvas,{world,place,position,
-      held:[joint?.id,companion(),engaged?.id].filter(Boolean),busy:!!(joint||engaged),figures:presentFigures(),objects:site().objects});
+      placement:room.placement,handoff:joint?.kind==='gift'?joint.people:null,held:[joint?.id,companion(),engaged?.id].filter(Boolean),busy:!!(joint||engaged),figures:presentFigures(),objects:site().objects});
     // Coming in to see someone: they are at what the home screen said they were doing (see KkulSocial.atWork).
     if(options.live && featured && window.KkulSocial?.atWork){KkulSocial.atWork(featured);featured='';}
     if(options.live)placeChoice();
@@ -356,7 +363,11 @@
     walked=true;
     stopWalking();
     const outside=window.KkulJourney?.outdoor(place)&&KkulJourney.outdoor(targetPlace);
-    const route=outside?KkulJourney.route(place,position,targetPlace,{x,y}):KkulWorld.walkRoute(place,position,{x,y},room.placement);
+    let route=outside?KkulJourney.route(place,position,targetPlace,{x,y}):KkulWorld.walkRoute(place,position,{x,y},room.placement);
+    if(!onArrive&&targetPlace===place&&route.length&&(!outside||route.every(p=>KkulJourney.locate(p.x,p.y).place===place))){
+      const nearRoute=KkulJoint.footpath(place,position,KkulWorld.walkPoint(place,x,y),presentFigures(),room.placement);
+      if(nearRoute)route=outside?nearRoute.map(p=>KkulJourney.global(place,p.x,p.y)):nearRoute;
+    }
     if(!route.length)return;
     const goal=route.at(-1);
     messageAfterWalk=onArrive;
@@ -486,29 +497,66 @@
     const name=nameWith(T.label(r.kind),'을','를');
     settle(T.group(r.kind)==='flower'?(place==='home'?'작은 화병에 ':'작은 화분에 ')+name+' 꽂아 두었어요.':name+' 여기에 놓았어요.');
   }
+  function setTable(table){
+    room=readRoom();const inHand=T.held(room);
+    if(!inHand||!['food','drink'].includes(T.group(inHand.kind)))return false;
+    choose({x:table.x,y:table.y-12,label:table.label},[['table-place','찻상에 '+T.label(inHand.kind)+' 놓기',()=>{
+      room=readRoom();
+      if(T.held(room)?.id!==inHand.id)return;
+      const item=T.put(room,'home',table.x-5,table.y+1,table.id);
+      if(!item){settle('상 위 접시에 이미 다른 게 있어요.');return;}
+      saveRoom();settle(T.josa(T.label(item.kind),'을','를')+' 작은 접시에 놓았어요.');
+    }],['table-tea','차 마시기',()=>startJoint('tea',table,null,{spot:table.approach})]]);
+    return true;
+  }
   function takeFromPocket(kind){
     room=readRoom();T.stow(room);
     const r=T.take(room,kind);saveRoom();
     if(!r){inventory();return;}
-    page='scene';settle(nameWith(T.label(kind),'을','를')+' 꺼내 손에 들었어요.');
+    const words=nameWith(T.label(kind),'을','를')+' 꺼내 손에 들었어요.';
+    page='scene';settle(words);
+    if(joint?.phase==='hold'){
+      // Taking the finished cookie out of the pocket also leaves the oven.
+      joint.after=words;finishJoint();
+    }
     overlay.querySelector('#villageScene')?.focus({preventScroll:true});
   }
-  // A thing that stands somewhere: look at it, or take it up again. What a resident keeps can be taken back.
+  // The player's placed objects can be lifted. A resident's shelf is for visiting.
   function openThing(spot){
     room=readRoom();
     const at={x:spot.x,y:spot.y-13,label:spot.label};
     if(spot.kept){
       const owner=place.slice(6),last=T.keptBy(room,owner).at(-1);
       if(!last){renderScene();return;}
-      choose(at,[['thing-look','구경하기',()=>lookKept(owner)],['thing-back','도로 가져오기',()=>takeBack(last.id)]]);
+      lookKept(owner);
       return;
     }
     const r=T.byId(room,spot.thing);
     if(!r){renderScene();return;}
-    choose(at,[['thing-look','구경하기',()=>lookThing(r.id)],['thing-lift','다시 들기',()=>liftThing(r.id)]]);
+    touchedThing={id:r.id,place,at:Date.now()};
+    const controls=[['thing-look','구경하기',()=>lookThing(r.id)],['thing-lift','다시 들기',()=>liftThing(r.id)]];
+    const verb=T.uses(r.kind)[0],captions={read:'책 펼치기',eat:'한입 맛보기',tea:'차 마시기',recall:'사진 보기',smell:'향기 맡기'};
+    if(captions[verb])controls.unshift(['thing-use',captions[verb],()=>usePlaced(spot,r.id,verb,'')]);
+    const guest=presentFigures().filter(f=>f.id===companion()||Math.hypot(f.x-spot.x,f.y-spot.y)<=85)
+      .sort((a,b)=>(a.id===companion()?-1:b.id===companion()?1:Math.hypot(a.x-spot.x,a.y-spot.y)-Math.hypot(b.x-spot.x,b.y-spot.y)))[0];
+    if(guest&&['read','eat','tea'].includes(verb))controls.unshift(['thing-share',T.josa(guest.label,'이랑','랑')+' '+({read:'읽기',eat:'나눠 먹기',tea:'차 마시기'})[verb],()=>usePlaced(spot,r.id,verb,guest.id)]);
+    choose(at,controls);
+  }
+  function usePlaced(spot,id,verb,peer){
+    const row=T.byId(readRoom(),id);
+    if(!row||row.at!==place)return;
+    const other=(window.KkulSocial?.usersOf?.(place,spot.id)||[]).find(who=>who!==peer);
+    if(other){settle((pronouns.get(other)?.name||'옆 친구')+' 손에 있어요. 잠깐 뒤에 볼까요.');return;}
+    if(verb==='recall'){const m=window.KkulKeepsakes?.items().find(x=>x.id===row.photoId&&x.kind==='photo');if(m){album('album',m.id);}else settle('빈 액자예요.');return;}
+    if(verb==='smell'){facing='up';settle(T.label(row.kind)+'에 코끝을 대 봤어요.');return;}
+    if(peer&&!presentFigures().some(f=>f.id===peer))return;
+    residentId=peer;touched=spot.id;
+    startJoint(verb,true,null,{spot:spot.approach||KkulWorld.walkPoint(place,spot.x,spot.y+10),usedThing:id,label:T.label(row.kind)});
   }
   function lookThing(id){
     const r=T.byId(readRoom(),id);if(!r)return;
+    if(r.kind==='print'){const photo=window.KkulKeepsakes?.photo?.(r.photoId);
+      settle(photo?photo.title+' 사진이 꽂혀 있어요.':'사진을 빼 둔 액자예요.');return;}
     const name=T.label(r.kind),from=r.from?.place?(r.from.day===world.dayKey?'오늘 ':'')+placeName(r.from.place)+'에서 '+T.pickWord(r.kind)+' 온 ':'';
     settle((T.group(r.kind)==='flower'?'화병에 꽂아 둔 ':'여기 놓아 둔 ')+nameWith(name,'이에요','예요')+'.'+(from?' '+from+'거예요.':''));
   }
@@ -524,20 +572,8 @@
       residentId=owner;moodResident=owner;moodReply='happy';moodAt=performance.now()+5000;
       settle('“'+T.reaction(owner,last.kind,'kept').text+'”');return;
     }
-    settle('내가 준 '+nameWith([...new Set(rows.map(r=>T.label(r.kind)))].join(', '),'이','가')+' 놓여 있어요.');
-  }
-  function takeBack(id){
-    room=readRoom();T.stow(room);
-    const r=T.reclaim(room,id);saveRoom();
-    if(r)settle('선물했던 '+nameWith(T.label(r.kind),'을','를')+' 도로 챙겼어요.');else renderScene();
-  }
-  // The gift whose keepsake was deleted from the drawer leaves the resident's house with it.
-  function pruneKept(){
-    if(!window.KkulKeepsakes?.items)return;
-    room=readRoom();
-    if(!room.things.some(r=>r.at==='with'&&r.memory))return;
-    const live=new Set(KkulKeepsakes.items().map(i=>i.id));
-    if(T.drop(room,r=>r.at==='with'&&r.memory&&!live.has(r.memory)))saveRoom();
+    const onShelf=rows.slice(-3).map(r=>T.label(r.kind)).join(', ');
+    settle('선반에는 '+nameWith(onShelf,'이','가')+' 있어요.'+(rows.length>3?' 먼저 받은 선물 '+(rows.length-3)+'개는 선반 아래 서랍에 있어요.':''));
   }
   function reach(id,then){
     const peer=presentFigures().find(f=>f.id===id);
@@ -557,8 +593,8 @@
     settle('“'+(seen.text||'응, 보고 있어.')+'”');
   }
   function giveHeld(id=residentId){
-    const r=T.held(room),peer=r&&reach(id,()=>giveHeld(id));
-    if(!peer)return;
+    const r=T.held(readRoom());
+    if(joint||!r||!presentFigures().some(f=>f.id===id))return;
     residentId=id;startJoint('gift',false,r.kind);
   }
   function offerHeld(spot){
@@ -596,6 +632,7 @@
   }
   function visitSpot(spot, activity){
     if(joint){finishJoint();return;}
+    if(spot.seats?.length)tappedSeat={id:spot.id,place,at:Date.now()};
     if(spot.action==='travel'&&window.KkulJourney?.outdoor(place)&&KkulJourney.outdoor(spot.dest)){
       const from=KkulJourney.global(place,0,0),to=KkulJourney.global(spot.dest,0,0);
       resetAction();walkTo(to.x>from.x?17:to.x<from.x?175:96,to.y>from.y?17:to.y<from.y?238:192,null,spot.dest);return;
@@ -637,6 +674,7 @@
       if(spot.action==='travel'&&spot.dest==='brook'&&openBrook()){return;}
       if(spot.action==='travel'){travel(spot.dest,'',spot.id);return;}
       if(spot.action==='serve-drink'){serveDrink();return;}
+      if(spot.id==='home-tea'&&setTable(spot))return;
       if(spot.action==='watch-work'){
         const host=cafeWorker();
         if(host){residentId=host.id;recentVisit.push({kind:'watch',label:'차 우리기',makerId:host.id,at:Date.now()});}
@@ -704,7 +742,14 @@
       const dist=Math.hypot(x-p.x,y-cy);
       if(dist<=(p.kind==='npc'?reach:12))hits.push({p,dist});
     }
-    return hits.sort((a,b)=>a.dist-b.dist)[0]?.p;
+    const nearest=hits.sort((a,b)=>a.dist-b.dist)[0]?.p;
+    if(nearest||place!=='garden')return nearest;
+    // The petals at either end of a planted bed belong to the same patch as its middle.
+    for(const patch of KkulIsland.features(place)){
+      if(!T.roundBeds.garden.includes(patch.id))continue;
+      const u=(x-patch.x-patch.width/2)/(patch.width*.49),v=(y-patch.y-patch.height*.54)/(patch.height*.42);
+      if(u*u+v*v<=1)return objects.find(o=>o.id===patch.id);
+    }
   }
   function bindLandscape(c){
     c.tabIndex=0;c.removeAttribute('aria-hidden');c.setAttribute('role','group');
@@ -712,6 +757,14 @@
     let pointer=null,dragged=false,hold=0,keys=new Set();
     const contacts=new Map();
     let pinch=null,suppress=false,wheel=0;
+    let passers=[],sampledAt=-Infinity,sampledPlace='';
+    function passNeighbour(area,from,next,now){
+      if(area!==place)return next;
+      if(area!==sampledPlace||now-sampledAt>160){
+        passers=presentFigures();sampledAt=now;sampledPlace=area;
+      }
+      return KkulJoint.passStep(area,from,next,passers,room.placement);
+    }
     function relative(x,y){const r=c.getBoundingClientRect();return {u:(x-r.left)/r.width,v:(y-r.top)/r.height};}
     function fingers(){
       const [a,b]=[...contacts.values()];
@@ -779,10 +832,10 @@
       if(J?.outdoor(place)){
         const band=J.locate(oldX+dx,oldY+dy),base=J.global(band.place,0,0);
         const first={x:Math.min(192,Math.max(0,oldX-base.x)),y:Math.min(256,Math.max(0,oldY-base.y))};
-        next=KkulWorld.walkStep(band.place,first,band.x,band.y);
+        next=passNeighbour(band.place,first,KkulWorld.walkStep(band.place,first,band.x,band.y),now);
         settleAt(base.x+next.x,base.y+next.y);
       }else{
-        next=KkulWorld.walkStep(place,position,position.x+dx,position.y+dy,room.placement);
+        next=passNeighbour(place,position,KkulWorld.walkStep(place,position,position.x+dx,position.y+dy,room.placement),now);
         settleAt(next.x,next.y);
       }
       if(Math.abs(dx)>Math.abs(dy)){direction=Math.sign(dx);facing=dx<0?'left':'right';}
@@ -979,17 +1032,22 @@
     overlay.querySelector('h2').focus({preventScroll:true});
     return panel;
   }
-  function album(tab) {
+  function album(tab,photoId='') {
     KkulRhythm.dismiss();
     window.KkulSocial?.closeField();
     returnControl='album'; page='album'; stopWalking();stopClock();
     const panel=el('div','vv-album');
     overlay.replaceChildren(panel); overlay.scrollTop=0;
-    albumView=window.KkulKeepsakes.open(panel, tab, () => {albumView=null;returnScene('album');});
+    albumView=window.KkulKeepsakes.open(panel, tab, () => {albumView=null;returnScene('album');},{photoId,frame:id=>{
+      room=readRoom();
+      if(room.things?.some(r=>r.photoId===id))return '이 사진은 이미 액자에 들어 있어요.';
+      if(!window.KkulKeepsakes.items().some(m=>m.id===id&&m.kind==='photo'&&m.from==='together'&&m.image))return '사진을 찾을 수 없어요.';
+      T.stow(room);T.pick(room,{kind:'print',place,photoId:id},world.dayKey);saveRoom();return '액자를 손에 들었어요. 집에서 내려놓을 수 있어요.';
+    }});
     panel.querySelector('h2')?.focus({preventScroll:true});
   }
   function returnScene(id) {
-    world=getWorld();pruneKept();
+    world=getWorld();
     if (!here().some(r=>r.id===residentId) && (residentId || (here().length && action==='idle'))) {
       residentId=companion()||here()[0]?.id || ''; action=trail?'walk':'idle'; note=''; mediaCaption=''; photoInSession='';
     }
@@ -1051,7 +1109,7 @@
       clearTimeout(joint.linger);joint.keepPrint=automatic===true&&joint.kind==='photo';
       joint.finish();
       note=joint.kind==='sit'&&joint.committed?'그 자리에서 천천히 일어나요.':'잠깐 발을 멈춰요.';
-      renderScene();animateJoint(joint);
+      renderScene(joint.kind==='gift');animateJoint(joint);
     }
     return true;
   }
@@ -1093,13 +1151,14 @@
             session.phase==='leave'||session.phase==='separate'?'자리에서 천천히 일어나요':'함께 자리를 잡고 있어요';
           window.KkulSocial?.moveHeld?.(guest.id,session.place,guest,activity);
         }
+        const moved=position.x!==session.player.x||position.y!==session.player.y;
         position={x:session.player.x,y:session.player.y};
         facing=session.player.facing;direction=facing==='left'?-1:facing==='right'?1:direction;
-        KkulJourney.track(place,position.x,position.y);
+        if(moved)KkulJourney.track(place,position.x,position.y);
         if(event==='done'){
           clearJoint();action=trail?'walk':'idle';note=session.after||'';party=[];
           if(!session.keepPrint){mediaCaption='';photoInSession='';}
-          renderScene();startClock();return;
+          renderScene(session.kind==='gift');startClock();return;
         }
         if(event==='commit'){
           jointFrame=0;
@@ -1114,10 +1173,11 @@
             }
           }
           perform(session.kind,true,true);
-          if(joint===session&&['photo','wave','gift'].includes(session.kind)){
+          if(joint===session&&session.phase==='hold'&&['photo','wave','gift'].includes(session.kind)){
             session.linger=setTimeout(()=>{
               if(joint===session&&page==='scene'&&session.phase==='hold')finishJoint(true);
             },session.kind==='photo'?1800:1100);
+            if(session.kind==='gift')jointFrame=requestAnimationFrame(step);
           }
           return;
         }
@@ -1147,13 +1207,15 @@
   function jointBeat(session){
     const list=beatKinds[session.kind],now=Date.now();
     if(!list||!session.peer||reduced.matches)return;
-    if(session.beats===undefined){session.beats=true;session.beatAt=now+1700+Math.random()*1200;session.beatIndex=Math.floor(Math.random()*list.length);return;}
+    if(session.beats===undefined){session.beats=true;session.beatAt=now+1100+Math.random()*1000;session.beatIndex=0;return;}
     if(now<session.beatAt)return;
-    let name=list[++session.beatIndex%list.length];
+    const reacting=session.afterPage;
+    let name=reacting?'peek':list[session.beatIndex++%list.length];
     if(world.quiet&&!['pause','breathe'].includes(name))name='pause';
-    const mine=name==='turn'||Math.random()<.4;
+    const mine=reacting?reacting.who!=='me':Math.random()<.4;
     session.beat={name,who:mine?'me':session.peer.id,at:now,until:now+(name==='pause'?1500:1700)};
-    session.beatAt=now+2500+Math.random()*2800;
+    session.afterPage=name==='turn'?{who:session.beat.who}:null;
+    session.beatAt=now+(session.afterPage?1000:2500+Math.random()*2800);
     // Every other beat is also told in words; a pause leaves the last line standing.
     const words=name!=='pause'&&(session.beatIndex%2===0||name==='turn')&&beatWords[name]?.(pronouns.get(session.peer.id)?.name||'',mine,session.kind);
     const line=words&&overlay.querySelector('.vv-presence .vv-note');
@@ -1230,19 +1292,20 @@
     const t=intent.target,gap=x=>Math.hypot(x.x-position.x,x.y-position.y);
     if(t.kind){
       const seats=T.seating(site().objects,presentFigures()).filter(x=>gap(x)<=170).map(x=>({...x,where:x.object.where||[],name:seatLabel(x.object)}));
-      const r=T.resolve({...intent,not:null},seats,{position,last:lastSeat});
-      const seat=r.thing||r.ambiguous?.find(x=>x.sitters.includes(id))||r.ambiguous?.slice().sort((p,q)=>gap(p)-gap(q))[0];
+      const r=T.resolve({...intent,not:null},seats,seatRefs(id,1));
+      const seat=r.thing||r.ambiguous?.find(x=>x.sitters.includes(id));
+      if(seat)seatTopic={id:seat.id,place,peer:id,at:Date.now()};
       return seat?{kind:'remark',what:'seat',label:seat.name,mine:seat.sitters.includes(id)}:null;
     }
     if(t.group){
       room=readRoom();
       const inHand=T.held(room);
-      if(inHand&&T.group(inHand.kind)===t.group){
+      if(inHand&&T.matchesItem(inHand.kind,t)){
         const seen=T.reaction(id,inHand.kind,'show');
         shown={id,kind:inHand.kind,label:T.label(inHand.kind),at:Date.now()};
         return {kind:'remark',what:'held',label:shown.label,line:seen.text,gesture:seen.gesture};
       }
-      const put=T.placedAt(room,place).find(x=>T.group(x.kind)===t.group);
+      const put=T.placedAt(room,place).find(x=>T.matchesItem(x.kind,t));
       if(put)return {kind:'remark',what:'placed',label:T.label(put.kind),line:T.reaction(id,put.kind,'home').text};
     }
     return null;
@@ -1261,23 +1324,19 @@
       const near=seats.filter(s=>s.free>=2&&gap(s)<=48).sort((a,b)=>gap(a)-gap(b))[0];
       return {kind:'sit',ok:true,who:'both',beside:true,id:near?.id||'',label:near?.name||''};
     }
-    if(!only&&!t.kind&&!t.tone&&!t.words.length&&!t.side&&!intent.not)return null;
-    const r=only?.length===1?{thing:seats[0]}:T.resolve(intent,seats,{position,last:lastSeat});
+    if(!seats.length&&!t.kind&&!t.tone&&!t.words.length&&!intent.not)return null;
+    const r=only?.length===1&&seats.length===1?{thing:seats[0]}:T.resolve(intent,seats,seatRefs(id,need));
     const wanted=[t.toneWord||(t.tone?T.toneName[t.tone]:''),t.words[0]?t.words[0]+' 쪽':'',T.seatNames[t.kind]||'자리'].filter(Boolean).join(' ');
     if(!r.thing&&!r.ambiguous&&!r.missing)return null;
     if(r.onlyOne)return {kind:'sit',ok:false,onlyOne:true,wanted:T.seatNames[t.kind]||'자리',label:r.only?.name||'',who,others:[]};
     if(r.missing)return {kind:'sit',ok:false,missing:true,wanted,who,others:others(null)};
-    let seat=r.thing;
+    const seat=r.thing;
     if(r.ambiguous){
-      // No word told them apart. A seat right here is the one that is meant; otherwise the two nearest are asked about,
-      // and none of them is taken on a guess.
-      const near=r.ambiguous.slice().sort((a,b)=>gap(a)-gap(b)),plain=!t.tone&&!t.words.length&&!t.side&&!intent.not;
-      if(plain&&(t.near==='this'||t.near!=='that'&&gap(near[0])<=46&&gap(near[1])>=gap(near[0])*1.6))seat=near[0];
-      else{
-        const two=near.slice(0,2),same=two[0].name===two[1].name;
-        return {kind:'sit',ok:false,who,ambiguous:two.map(s=>({id:s.id,label:same?(s.x<(two[0].x+two[1].x)/2?'왼쪽 ':'오른쪽 ')+s.name:s.name}))};
-      }
+      const near=r.ambiguous.slice().sort((a,b)=>gap(a)-gap(b));
+      const two=near.slice(0,2),same=two[0].name===two[1].name;
+      return {kind:'sit',ok:false,who,ambiguous:two.map(s=>({id:s.id,label:same?(s.x<(two[0].x+two[1].x)/2?'왼쪽 ':'오른쪽 ')+s.name:s.name}))};
     }
+    seatTopic={id:seat.id,place,peer:id,at:Date.now()};if(intent.not)tappedSeat=null;
     if(who==='resident'&&seat.mine)return {kind:'sit',ok:false,already:true,label:seat.name};
     if(seat.free<need){
       const by=seat.sitters.map(x=>x===id?'내':pronouns.get(x)?.name).filter(Boolean);
@@ -1288,7 +1347,7 @@
   }
   function askThing(intent,id){
     room=readRoom();
-    const inHand=T.held(room),g=intent.target.group,fits=k=>!g||T.group(k)===g;
+    const inHand=T.held(room),g=intent.target.group,fits=k=>T.matchesItem(k,intent.target);
     if(intent.act==='show'){
       if(!inHand||!fits(inHand.kind))return {kind:'show',ok:false,wanted:g};
       const seen=T.reaction(id,inHand.kind,'show');
@@ -1303,10 +1362,15 @@
   }
   // What the talk layer may know about things: what is in the hand, what was just shown, what this resident keeps.
   function thingsContext(id){
-    const r=readRoom(),inHand=T.held(r);
+    const r=readRoom(),inHand=T.held(r),kept=id?T.keptBy(r,id):[];
+    const selected=touchedThing?.place===place&&Date.now()-touchedThing.at<120000?T.byId(r,touchedThing.id):null;
+    const actual=id&&window.KkulSocial?.state?.(id),using=joint?.id===id&&joint?.committed&&joint.usedThing?
+      {label:joint.seatLabel,action:joint.kind}:actual?.using||null;
     return {held:inHand?{kind:inHand.kind,label:T.label(inHand.kind),group:T.group(inHand.kind)}:null,
+      selected:selected?.at===place?{kind:selected.kind,label:T.label(selected.kind)}:null,
+      using,
       shown:shown&&Date.now()-shown.at<10*60000&&(!id||shown.id===id)?{kind:shown.kind,label:shown.label}:null,
-      kept:id?T.keptBy(r,id).map(x=>({kind:x.kind,label:T.label(x.kind),day:x.day||''})):[],
+      kept:kept.map((x,i)=>({id:x.id,kind:x.kind,label:T.label(x.kind),day:x.day||'',location:i<kept.length-3?'drawer':'shelf'})),
       placed:T.placedAt(r,'home').map(x=>({kind:x.kind,label:T.label(x.kind)}))};
   }
   // A resident now and then walks over to something that was put down, or to a bloom that can still be picked:
@@ -1351,8 +1415,22 @@
     }
   }
   function jointPlan(next,atObject,figures,guests){
+    if((place==='home'||place.startsWith('house:'))&&['read','tea'].includes(next)){
+      const objects=site().objects,tap=objects.find(o=>o.id===touched);
+      if(!tap?.seats?.length){
+        const usable=o=>o.action===next||o.uses?.includes(next);
+        const candidates=objects.filter(usable);
+        const item=tap&&usable(tap)?tap:candidates.sort((a,b)=>Math.hypot(a.x-position.x,a.y-position.y)-Math.hypot(b.x-position.x,b.y-position.y))[0];
+        if(item){
+          const others=KkulSocial.usersOf(place,item.id).filter(id=>!guests.some(g=>g.id===id));
+          if(others.length)return {busyItem:item.label,user:pronouns.get(others[0])?.name};
+          const foot=item.approach||KkulWorld.walkPoint(place,item.x,item.y+15);
+          return {spot:foot,objectId:item.id};
+        }
+      }
+    }
     // My own room has seats too: the chair for one, the rug for two.
-    const indoorSeats=place==='home'&&(next==='sit'||next==='read');
+    const indoorSeats=(place==='home'||place.startsWith('house:'))&&(next==='sit'||next==='read');
     if(!['sit','tea','photo','read'].includes(next)||!KkulJourney.outdoor(place)&&!indoorSeats||atObject?.companionSeat)return null;
     const taken=point=>figures.some(f=>!guests.includes(f)&&Math.hypot(f.x-point.x,f.y-point.y)<10);
     const distance=point=>Math.hypot(point.x-position.x,point.y-position.y);
@@ -1397,17 +1475,30 @@
     }
     if(next==='picnic'&&!guests.length)return;
     window.KkulSocial?.closeField();
-    const fromMenu=page!=='scene'||!!overlay.querySelector('details[open]');
+    const fromMenu=page!=='scene'||next!=='gift'&&!!overlay.querySelector('details[open]');
     if(fromMenu)overlay.querySelectorAll('details[open]').forEach(menu=>{menu.open=false;});
     stopWalking();KkulRhythm.dismiss();engaged=null;page='scene';action='idle';mediaCaption='';photoInSession='';
     party=guests.length>1?guests.map(g=>g.id):[];
     // A seat that was named or tapped is the plan itself; when it cannot be reached nothing else is taken in its place.
     const plan=given||jointPlan(next,atObject,figures,guests);
+    if(plan?.busyItem){note=(plan.user||'친구')+' 곁에 '+plan.busyItem+'이 놓여 있어요. 잠깐 기다릴게요.';renderScene();return;}
+    if(plan?.spot&&!guests.length&&Math.hypot(plan.spot.x-position.x,plan.spot.y-position.y)>3){
+      walkTo(plan.spot.x,plan.spot.y,()=>startJoint(next,true,offer,plan));return;
+    }
     const session=KkulJoint.start(next,place,{...position,facing},guests,room.placement,atObject,figures.filter(f=>!guests.includes(f)),plan);
+    if(!session.reachable&&next!=='gift'){note='여기는 자리가 좁아요. 옆에 조금 넓은 곳이 있어요.';renderScene();startClock();return;}
+    if(next==='gift'){
+      const held=T.held(readRoom());
+      if(!session.reachable||!held||held.kind!==offer){
+        note=!session.reachable?'여기는 손을 건네기엔 조금 좁아요.':'손에 든 물건을 다시 봐요.';
+        renderScene(true);startClock();return;
+      }
+      session.itemId=held.id;
+    }
     if(given?.seat&&!session.seat){note='그 자리까지는 길이 닿지 않아요.';renderScene();startClock();return;}
-    session.offer=offer;session.seatLabel=given?.label||'';joint=session;
+    session.offer=offer;session.seatLabel=given?.label||'';session.usedThing=given?.usedThing||'';session.objectId=plan?.objectId||'';joint=session;
     for(const guest of guests)window.KkulSocial?.hold(guest.id,place,guest);
-    note=session.only==='peer'?nameWith(person.label,'이','가')+' '+(given.label||'자리')+' 쪽으로 가요.':person?pair(person.label)+' 자리를 잡아요.':'편한 자리를 잡아요.';renderScene();
+    note=session.only==='peer'?nameWith(person.label,'이','가')+' '+(given.label||'자리')+' 쪽으로 가요.':person?pair(person.label)+' 자리를 잡아요.':'편한 자리를 잡아요.';renderScene(next==='gift');
     if(fromMenu){overlay.scrollTop=0;overlay.querySelector('#villageScene')?.focus({preventScroll:true});}
     startClock();animateJoint(session);
   }
@@ -1467,16 +1558,14 @@
       case 'wave': note = n + ' 쪽으로 손을 흔들었어요. ' + pronouns.get(residentId).reaction; break;
       case 'walk': note = p ? pair(n) + (place==='lake'?' 호숫가를 걸어요. 물 위에도 발자국이 생길 것 같아요.':' 발을 맞춰 걸어요. 옆에서 같은 박자로 사박, 사박.') : '사박, 사박. 내 발소리가 한 박자씩 따라와요.'; break;
       case 'gift': {
-        const item=joint.offer;
+        const item=joint.offer,recipient=joint.id;
         room=readRoom();
-        if(item==='shell'){giftType=item;note=KkulKeepsakes.give(p.id,bagNames[item],place);break;}
-        // The thing in the hand changes hands in one save, and from then on it stands in this resident's house.
-        const thing=T.held(room);
-        if(!item||thing?.kind!==item){finishJoint();return;}
-        const reply=T.reaction(p.id,item,'give'),title=bagNames[item]||T.label(item);
-        const kept=window.KkulKeepsakes.add({resident:p.id,title,text:reply.text,kind:'gift',from:'me',place,source:'thing/'+thing.id+'/'+Date.now().toString(36)});
-        T.give(room,p.id,world.dayKey,kept?.saved?kept.id:'');saveRoom();
-        window.KkulTurn?.note?.(p.id,'field','event',nameWith(title,'을','를')+' 선물로 줬잖아');
+        const thing=T.give(room,recipient,world.dayKey,joint.itemId);
+        if(!thing){finishJoint();return;}
+        saveRoom();joint.delivered=true;
+        const reply=T.reaction(recipient,item,'give'),title=bagNames[item]||T.label(item);
+        window.KkulKeepsakes.add({resident:recipient,title,text:reply.text,kind:'gift',from:'me',place,source:'gift/'+joint.itemId+'/'+recipient});
+        window.KkulTurn?.note?.(recipient,'field','event',nameWith(title,'을','를')+' 선물로 줬잖아');
         giftType=item;note='“'+reply.text+'”';joint.after=note;break;
       }
       case 'cook':
@@ -1485,6 +1574,13 @@
       case 'fish': note = '찌가 물에 동그라미를 그려요. 작은 물고기가 옆을 스쳐 가요.'; break;
       case 'stars': note = world.quiet || world.slot==='dusk' || world.slot==='evening' ? '하늘을 올려다보니 작은 별 하나가 먼저 눈에 들어와요.' : '바람에 구름 모양이 느릿느릿 바뀌어요.'; break;
       case 'read': note = '책장을 한 장 넘겨요. 오늘은 마음에 드는 한 줄에서 멈춰 있어요.'; break;
+      case 'eat': {
+        room=readRoom();const food=T.byId(room,joint?.usedThing);
+        if(!food||food.at!==place||T.group(food.kind)!=='food'){finishJoint();return;}
+        giftType=food.kind;
+        note=p?T.josa(n,'이랑','랑')+' '+T.josa(T.label(food.kind),'을','를')+' 반으로 나눠 먹었어요.':T.josa(T.label(food.kind),'을','를')+' 한입씩 먹었어요.';
+        room.things=room.things.filter(x=>x.id!==food.id);saveRoom();break;
+      }
       case 'listen': {
         const partner = here().find(r=>r.id===p.partner);
         note = partner ? p.name+' “'+p.line+'”\n'+partner.name+' “'+partner.line+'”' :
@@ -1503,7 +1599,7 @@
     }
     // Spoken recollections may refer to a private topic that can later be forgotten.
     if (!['photo','gift','listen','picnic','wash','pajamas','sleep'].includes(next) && p && actionNames[next]) memoryOnce('moment',actionNames[next],note);
-    renderScene(); startClock(); focusControl('finish-action');
+    renderScene(next==='gift'); startClock(); if(next!=='gift')focusControl('finish-action');
     if(next==='walk')walkTo(position.x+(position.x>122?-22:22),position.y+3);
   }
   function actWithResident(id){
@@ -1552,14 +1648,39 @@
     const names = here().map(r=>r.name);
     return placeName() + (names.length ? ', ' + names.join(', ') + '의 모습' : '의 풍경') + (actionNames[action] ? '. ' + actionNames[action] : '');
   }
-  function renderScene() {
+  function invitations(wasOpen){
+    const box=el('details','vv-actions-more'),summary=el('summary','','우리 집에 초대하기');
+    summary.dataset.v='home-invitations';box.open=wasOpen;box.dataset.visitors='';box.append(summary);
+    const invited=KkulCollection.guests();
+    const row=el('div','vv-held-row');box.append(row);
+    for(const r of world.residents){
+      const visiting=invited.includes(r.id),phase=KkulSocial.visitStatus(r.id);
+      const words=visiting?r.name+(phase==='inside'?' 배웅하기':' 초대 거두기'):r.name;
+      const b=button((visiting?'send-home-':'invite-home-')+r.id,words,()=>{
+        if(visiting){
+          KkulCollection.endVisit(r.id);
+        }else if(KkulCollection.inviteGuest(r.id)){
+          if(trail?.id===r.id)endWalk();
+        }
+        note='';
+        renderScene();
+      },'vv-soft');
+      b.disabled=!visiting&&(invited.length>=3||phase==='leaving');
+      row.append(b);
+    }
+    const walking=invited.filter(id=>KkulSocial.visitStatus(id)!=='inside');
+    if(walking.length)box.append(el('p','vv-guide',walking.map(id=>pronouns.get(id)?.name).join(', ')+' · 집으로 오는 중'));
+    return box;
+  }
+  function renderScene(retainView=false) {
     if (!active || page !== 'scene') return;
     const heading = title(placeName());
     const surroundings = el('div','vv-heading');
     const atmosphere = el('p','vv-atmosphere',atmosphereWords(world));
     surroundings.append(heading, atmosphere);
     const old=overlay.querySelector('#villageScene'),drawerWasOpen=!!overlay.querySelector('.vv-drawer[open]');
-    const moreWasOpen=!!overlay.querySelector('.vv-actions-more[open]');
+    const guestsOpen=!!overlay.querySelector('[data-visitors][open]');
+    const moreWasOpen=!!overlay.querySelector('.vv-actions-more[open]:not([data-visitors])');
     const scene=old?.parentElement || el('figure','vv-figure');
     const c=old || canvasFor('vv-landscape',sceneDescription());
     if(!old){
@@ -1592,6 +1713,7 @@
     const owner = place.startsWith('house:') && world.residents.find(r => r.id === place.slice(6));
     if (owner && owner.place !== place) content.append(button('visit-owner',owner.name+' 만나러 가기',()=>travel(owner.place,owner.id)));
     content.append(actionButtons());
+    if(place==='home'&&!joint&&!picking)content.append(invitations(guestsOpen));
     // What the hand holds, and the few things that can be done with it here.
     const carried=!joint&&!picking&&T.held(room);
     if(carried){
@@ -1700,8 +1822,10 @@
       overlay.querySelector('.vv-heading').replaceWith(surroundings);
       overlay.querySelector('.vv-mat').replaceWith(content);
     }else overlay.replaceChildren(bar,surroundings,scene,content);
-    window.KkulJourney?.frame(c,place,position.x,position.y);
-    window.KkulJourney?.track(place,position.x,position.y);
+    if(!old||retainView!==true){
+      window.KkulJourney?.frame(c,place,position.x,position.y);
+      window.KkulJourney?.track(place,position.x,position.y);
+    }
     const lensKeys=scene.querySelector('.vv-lens');if(lensKeys)lensKeys.hidden=!window.KkulJourney?.outdoor(place);
     // Framing can settle the view on another width, so the way back to the usual size is checked after it.
     const lensBack=scene.querySelector('.vv-lens-reset');if(lensBack)lensBack.hidden=!window.KkulJourney?.outdoor(place)||KkulJourney.usualLens();
@@ -1932,7 +2056,6 @@
     recentVisit=[];
     world = getWorld();
     gathered=collectedToday(room,world.dayKey);
-    if(place.startsWith('house:'))pruneKept();
     const outside=KkulJourney.outdoor(place),landing=outside?KkulIsland.arrival(place):null;
     if(landing)position=KkulWorld.walkPoint(place,...landing);
     const entering=KkulWorld.portal?.(place),leaving=KkulWorld.portal?.(from);
@@ -1958,6 +2081,9 @@
       window.KkulSocial?.moveHeld(trail.id,place,foot,'옆에서 걸음을 맞춰요');
       trail=KkulJourney.makeTrail(trail.id,place,foot,position,room.placement);
       placeCompanion(world);action='walk';
+      if(place==='home'&&window.KkulCollection?.guests().includes(trail.id)){
+        releaseCompanion();world=getWorld();action='idle';
+      }
     }
     KkulJourney.reset(place,position.x,position.y);KkulRhythm.enter(world,place);
     const residents = here();
@@ -2044,7 +2170,7 @@
     panel.append(label,message,el('p','vv-guide',window.KkulKeepsakes.policy().keepsakes?'보내면 이 기기 추억 서랍에 담겨요.':'이번에만 주고받아요.'),submit,reply);
     const gifts=el('div','vv-gifts'), giftTitle=el('h3','vv-subhead','작은 선물');
     panel.append(giftTitle,gifts);
-    const goods=[...new Set(['shell',...room.bag])].map(id=>[id,bagNames[id]]);
+    const goods=[...new Set([T.held(room)?.kind,...room.bag].filter(Boolean))].map(id=>[id,bagNames[id]||T.label(id)]);
     goods.forEach(([id,name])=>gifts.append(button('gift-'+id,name,()=>giveItem(id),'vv-chip')));
     const recollection=window.KkulKeepsakes.recall(person.id);
     if (recollection) panel.append(el('p','vv-memory-voice',recollection));
@@ -2098,10 +2224,11 @@
     KkulVillageCraft.bagFooter(list,craftAPI);panel.append(list);
   }
   function giveItem(id){
-    const p=selected();if(!p || p.place!==place)return;
+    const p=selected();if(!p||!presentFigures().some(f=>f.id===p.id))return;
     room=readRoom();
     // A gift goes from the hand: what is in the pocket is taken out first, and what was carried goes in.
-    if(id!=='shell'&&T.held(room)?.kind!==id){
+    if(T.held(room)?.kind!==id){
+      if(!room.bag.includes(id))return;
       T.stow(room);
       const out=T.take(room,id);saveRoom();
       if(!out){inventory();return;}
@@ -2361,7 +2488,7 @@
     if(next.quiet&&joint&&['picnic','ensemble'].includes(joint.kind))finishJoint();
     else if(next.quiet&&['picnic','ensemble'].includes(action)){party=[];action='idle';note='';}
     world=next;
-    if ((residentId && present?.place!==place) || (!residentId && action==='idle' && here().length)) {
+    if ((residentId && (window.KkulSocial?.physicalPlace(residentId)||present?.place)!==place) || (!residentId && action==='idle' && here().length)) {
       residentId=here()[0]?.id||'';
       action='idle';note='';photoInSession='';mediaCaption='';
     }
@@ -2411,6 +2538,7 @@
   }
   function reset() {
     window.KkulSocial?.reset();
+    shown=null;touchedThing=null;tappedSeat=null;seatTopic=null;lastSeat='';lastWho='';pendingAsk=null;
     KkulRhythm.clear();playerMood='';moodResident='';moodReply='';
     leave(); room=defaults(); unsavedRoom=null;
     const cleared=window.KkulWorldSocial?.reset()!==false;
@@ -2418,7 +2546,18 @@
   }
   function mount(options) {
     cfg=options; overlay=document.getElementById('villageOv');room=readRoom();
-    window.KkulSocial?.configure({onTalk:id=>logVisit(id),doAction(id,kind,object,act){
+    window.KkulSocial?.configure({onTalk:id=>logVisit(id),onVisitorsChanged(){
+      if(!active||place!=='home'||page!=='scene'||joint)return;
+      const residents=here();if(!residents.some(r=>r.id===residentId))residentId=residents[0]?.id||'';
+      renderScene();
+    },roomObjects(area){
+      const layout=KkulWorld.layout(world,area,room.furniture,room.placement);
+      if(area==='home')for(const seat of T.homeSeats(room.placement)){
+        const object=layout.objects.find(o=>o.id===seat.id);
+        if(object)object.seats=seat.seats;
+      }
+      return [...layout.objects,...T.objects(area,world,room,gathered)];
+    },doAction(id,kind,object,act){
       if(!active||page!=='scene'||joint||!['sit','photo','hug','tea','walk','gift'].includes(kind))return;
       const peer=presentFigures().find(f=>f.id===id);
       if(!peer)return;
@@ -2470,6 +2609,7 @@
     return paint;
   }
   window.KkulVillage={proposal,ask,things:thingsContext,returnFromBrook,arriveAt,setCompanion,collect,pocket,homeLook,setHome,atmosphere:()=>active&&world?atmosphereWords(world):'',mount,show,rest,back,leave,refresh,reset,preview,receiveCookie,joinWalk,joinActivity,companion,endWalk,visitContext,
+    usingObject:area=>joint&&joint.place===area?(joint.usedThing?'thing-'+joint.usedThing:joint.objectId||touched)||'':'',
     joint:()=>joint?{id:joint.id,kind:joint.kind,place:joint.place,phase:joint.phase,committed:joint.committed,
       peer:joint.peer?{x:joint.peer.x,y:joint.peer.y,facing:joint.peer.facing}:null,
       participants:joint.people.slice(1).map(p=>p.id),beat:joint.beat&&Date.now()<joint.beat.until?{name:joint.beat.name,who:joint.beat.who}:null}:null,

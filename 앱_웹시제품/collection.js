@@ -6,6 +6,7 @@
   const first = friends.list[0].id;
   const storageKey = 'kkuljam.room.v1';
   const guestLimit = 3;
+  const farewellDuration = 3 * 3600000;
   const arriving = {
     mugi:'잎사귀 두 장만 빗고 갈게!', bami:'잠깐, 접힌 귀 좀 펴고. 됐다!',
     nabi:'내가 이불 귀퉁이 하나 맡을게.', dori:'파란 손수건 챙겼어. 간다!',
@@ -51,7 +52,13 @@
   let memoryOnly = false;
 
   function emptyRoom() {
-    return {pals:[first], items:[], active:first, decor:null, visits:[]};
+    return {pals:[first], items:[], active:first, decor:null, visits:[], farewells:{}};
+  }
+  function expireVisit(room,visit,now){
+    if(visit.until>now)return false;
+    const until=visit.until+farewellDuration;
+    if(until>now)room.farewells[visit.id]=Math.max(room.farewells[visit.id]||0,until);
+    return true;
   }
   function restore(raw) {
     const clean = emptyRoom();
@@ -66,17 +73,30 @@
     if (clean.items.includes(raw.decor)) clean.decor = raw.decor;
     const saved = Array.isArray(raw.visits) ? raw.visits : [raw.visit];
     const now = Date.now();
+    for(const [id,until] of Object.entries(raw.farewells||{})){
+      if(friendById.has(id)&&Number.isFinite(until)&&until>now&&until-now<=4*3600000)clean.farewells[id]=until;
+    }
     for (const visit of saved) {
       if (!visit || !friendById.has(visit.id) || !Number.isFinite(visit.until) ||
-          visit.until <= now || visit.until-now > 26*3600000 || clean.visits.some(v=>v.id===visit.id)) continue;
-      clean.visits.push({id:visit.id,until:visit.until});
+          expireVisit(clean,visit,now) || visit.until-now > 26*3600000 || clean.visits.some(v=>v.id===visit.id)) continue;
+      const foot = visit.foot;
+      clean.visits.push({id:visit.id,until:visit.until,...(foot && Number.isFinite(foot.x) && Number.isFinite(foot.y)
+        ? {foot:{x:Math.min(181,Math.max(12,foot.x)),y:Math.min(108,Math.max(47,foot.y))}} : {})});
       if (!clean.pals.includes(visit.id)) clean.pals.push(visit.id);
       if (clean.visits.length === guestLimit) break;
     }
     return clean;
   }
   function readRoom() {
-    try { return restore(JSON.parse(localStorage.getItem(storageKey))); }
+    try {
+      const raw=JSON.parse(localStorage.getItem(storageKey)),clean=restore(raw);
+      const visits=Array.isArray(raw?.visits)?raw.visits:[raw?.visit];
+      // Persist departures even when the app slept through the deadline. A wall-clock correction must not revive them.
+      if(visits.some(v=>Number.isFinite(v?.until)&&v.until<=Date.now())){
+        try{localStorage.setItem(storageKey,JSON.stringify(clean));}catch(_){memoryOnly=true;}
+      }
+      return clean;
+    }
     catch (_) { return null; }
   }
   let room = readRoom() || emptyRoom();
@@ -95,9 +115,10 @@
     }
   }
   function refreshVisit() {
-    if (!room.visits.some(v=>v.until<=Date.now())) return;
+    const now=Date.now();
+    if (!room.visits.some(v=>v.until<=now)) {watchDeparture();return;}
     const recent = memoryOnly ? null : readRoom();
-    if (recent) room=recent; else room.visits=room.visits.filter(v=>v.until>Date.now());
+    if (recent) room=recent; else room.visits=room.visits.filter(v=>!expireVisit(room,v,now));
     watchDeparture();
     if (options) {
       if (tab==='guests') renderDrawer();
@@ -110,7 +131,8 @@
 
   function change(fn, message, status) {
     if (!memoryOnly) room = readRoom() || room;
-    room.visits=room.visits.filter(v=>v.until>Date.now());
+    const now=Date.now();
+    room.visits=room.visits.filter(v=>!expireVisit(room,v,now));
     if (fn(room)===false) return;
     try { localStorage.setItem(storageKey, JSON.stringify(room)); memoryOnly = false; }
     catch (_) { memoryOnly = true; }
@@ -252,10 +274,10 @@
     change(s => {
       if (s.visits.some(v=>v.id===id)) { admitted=true; return false; }
       if (s.visits.length>=guestLimit) return false;
-      const now = new Date(), until = new Date(now);
-      until.setHours(12,0,0,0);
-      if (until<=now) until.setDate(until.getDate()+1);
-      s.visits.push({id,until:until.getTime()});
+      const now = new Date(), quiet = now.getHours() >= 22 || now.getHours() < 6;
+      const minutes = (quiet ? 4 : 8) + [...friendById.keys()].indexOf(id) % 5;
+      s.visits.push({id,until:now.getTime()+minutes*60000});
+      delete s.farewells[id];
       if (!s.pals.includes(id)) s.pals.push(id);
       admitted=true;
     });
@@ -265,8 +287,17 @@
     change(s => {
       const next = id===undefined ? [] : s.visits.filter(v=>v.id!==id);
       if (next.length===s.visits.length) return false;
+      for(const v of s.visits)if(!next.includes(v))s.farewells[v.id]=Date.now()+farewellDuration;
       s.visits=next;
     });
+  }
+  // Crossing the threshold is world progress. Saving it must not reopen the room UI.
+  function saveGuestFoot(id,foot){
+    const fresh=memoryOnly?room:readRoom()||room;
+    const visit=fresh.visits.find(v=>v.id===id);
+    if(!visit||!foot||!Number.isFinite(foot.x)||!Number.isFinite(foot.y))return;
+    visit.foot={x:Math.round(foot.x),y:Math.round(foot.y)};room=fresh;
+    try{localStorage.setItem(storageKey,JSON.stringify(room));memoryOnly=false;}catch(_){memoryOnly=true;}
   }
   function visit(id) {
     pendingPlace={...places[id],id};
@@ -447,5 +478,6 @@
     watchDeparture();
   }
   window.KkulCollection={mount,open,openGuests:()=>open('guests'),windowView,activeCompanion:()=>room.active,decor:()=>room.decor,
-    drawKeepsake,claimGift,inviteGuest,guests,guest:()=>guests()[0]||null,endVisit,reset};
+    drawKeepsake,claimGift,inviteGuest,guests,guest:()=>guests()[0]||null,
+    visits:()=>room.visits,away:id=>room.farewells[id]>Date.now(),saveGuestFoot,endVisit,reset};
 }());
