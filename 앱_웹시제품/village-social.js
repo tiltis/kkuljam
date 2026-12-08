@@ -208,12 +208,13 @@
     return true;
   }
   function routine(a,t){
-    const plan=planOf(a);
-    if(!plan.stops.length)return false;
-    const seg=segmentAt(plan),stop=plan.stops[seg.idx];
+    // Named 'day' so that the step onto a seat below can call plan(): under the old name it threw each time it was reached.
+    const day=planOf(a);
+    if(!day.stops.length)return false;
+    const seg=segmentAt(day),stop=day.stops[seg.idx];
     a.stop=stop;
-    if(a.stopKey!==plan.key||a.stopIdx!==seg.idx){
-      a.stopKey=plan.key;a.stopIdx=seg.idx;a.stop=stop;a.stopArrived=false;
+    if(a.stopKey!==day.key||a.stopIdx!==seg.idx){
+      a.stopKey=day.key;a.stopIdx=seg.idx;a.stop=stop;a.stopArrived=false;
       if(distance(a,stop)>3)localPath(a,stop,'stroll');
       a.next=t+400;return true;
     }
