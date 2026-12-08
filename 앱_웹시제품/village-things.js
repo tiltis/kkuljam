@@ -348,15 +348,16 @@
     const raw = String(text || '').trim();
     if (!raw) return null;
     const residents = ctx.residents || W.KkuljamCompanions?.list || [];
-    const act = /앉/.test(raw) ? 'sit' : /(?:이|그|저)\s*(?:꽃|돌|거|것)|이거|꽃|선물/.test(raw) && /주고\s*싶|줄게|줄까|줄래|선물(?:로|하|할|이야)|받아\s*줘|가져(?:가|도)|너\s*(?:줄|가져)/.test(raw) ? 'give' :
+    const act = /앉/.test(raw) ? 'sit' : /(?:이|그|저)\s*(?:꽃|돌|거|것)|이거|꽃|돌|선물/.test(raw) && /주고\s*싶|줄게|줄까|줄래|선물(?:로|하|할|이야)|받아(?:\s*줘)?[.!~\s]*$|받을래|가져(?:가|도)?[.!~\s]*$|너\s*(?:줄|가져)/.test(raw) ? 'give' :
       /보여\s*줄|이\s*(?:꽃|돌|거|것)[도은는을를]?\s*(?:좀\s*)?(?:봐|볼래|보여)|이것?\s*좀\s*봐|이거\s*봐|구경시켜/.test(raw) ? 'show' : '';
-    const done = /앉았|앉던|앉아\s*있었|줬어|줬잖|줬지|보여\s*줬|주려다|주려고\s*했|앉지\s*(?:마|말)|안\s*앉|앉기\s*싫|못\s*앉|주지\s*(?:마|말)|안\s*(?:줄|줘)|(?:래|자|라)고\s*(?:했|해서|하길래|하더라)|누가|누구|언제|몇\s*명|왜\s/.test(raw);
+    const said = /말고/.test(raw) ? raw.slice(raw.lastIndexOf('말고') + 2) : raw;
+    const done = /앉았|앉던|앉아\s*있었|줬어|줬잖|줬지|보여\s*줬|주려다|주려고\s*했|앉지\s*(?:마|말)|안\s*앉|앉기\s*싫|못\s*앉|주지\s*(?:마|말)|안\s*(?:줄|줘)|(?:래|자|라)고\s*(?:했|해서|하길래|하더라)|누가|누구|언제|몇\s*명|왜\s/.test(said);
     const remark = /예쁘|이쁘|귀엽|멋지|멋있|좋다[.!~\s]*$|좋네|어때[?？]*\s*$|뭐야|누구\s*거|어디서\s*났|색이|편해\s*보|않아[?？]\s*$|같아[?？.!~\s]*$/.test(raw);
-    const asking = act === 'sit' ? /앉아(?:\s*봐|\s*줘|\s*볼래|\s*줄래|\s*볼까)?[.!~?？\s]*$|앉자|앉을래|앉을까|앉아도\s*돼|앉고\s*싶|앉아서|앉아\s*있(?:어|자|을래)|의자[.!~\s]*$|깔개[.!~\s]*$|벤치[.!~\s]*$/.test(raw) : !!act;
+    const asking = act === 'sit' ? /앉아(?:\s*봐|\s*줘|\s*볼래|\s*줄래|\s*볼까)?[.!~?？\s]*$|앉자|앉을래|앉을까|앉아도\s*돼|앉고\s*싶|앉을게|앉아서|앉아\s*있(?:어|자|을래)|의자[.!~\s]*$|깔개[.!~\s]*$|벤치[.!~\s]*$/.test(raw) : !!act;
     const [before, after] = /말고/.test(raw) ? raw.split(/말고/).map(s => s.trim()) : ['', raw];
     const named = residents.find(r => raw.includes(r.name));
     const together = /우리|같이|함께|나란히|나랑|둘이|옆에|곁에/.test(raw);
-    const told = /앉아(?:\s*봐|\s*줘)?[.!~\s]*$|앉아\s*볼래|앉아\s*줄래|앉아\s*있어/.test(raw);
+    const told = /앉아(?:\s*봐|\s*줘)?[.!~\s]*$|앉아\s*볼래|앉아\s*줄래|앉아\s*있어|앉아서\s*(?:좀\s*)?(?:쉬어|기다려|있어)/.test(raw);
     const mine = /앉아도\s*돼|내가\s*(?:좀\s*)?앉|나\s*(?:좀\s*)?앉(?:을게|아도|고)|앉고\s*싶|앉을게/.test(raw);
     const actor = act === 'give' || act === 'show' ? 'me' : together ? 'both' : mine ? 'me' : told || /너는|네가|너도|너\s/.test(raw) || named && raw.indexOf(named.name) < 3 ? 'resident' : 'both';
     const target = describe(after), not = before ? describe(before) : null;
@@ -383,9 +384,10 @@
       const xs = pool.map(c => c.x), edge = t.side === 'left' ? Math.min(...xs) : Math.max(...xs);
       pool = pool.filter(c => c.x === edge); exact = true;
     }
-    if (intent.not) {
+    if (intent.not && (intent.not.kind || intent.not.tone)) {
       const n = intent.not, nearest = Math.min(...pool.map(far));
-      const rest = pool.filter(c => !((!n.kind || c.kind === n.kind) && (!n.tone || c.tone === n.tone) && (ctx.last ? c.id === ctx.last : far(c) === nearest)));
+      const recent = !!ctx.last && pool.some(c => c.id === ctx.last);
+      const rest = pool.filter(c => !((!n.kind || c.kind === n.kind) && (!n.tone || c.tone === n.tone) && (recent ? c.id === ctx.last : far(c) === nearest)));
       // "이 의자 말고": when the one that was turned down is the only one, there is no other to go to.
       if (!rest.length) return {missing:true, onlyOne:true, wanted:t.kind, only:pool[0], others:[]};
       pool = rest;

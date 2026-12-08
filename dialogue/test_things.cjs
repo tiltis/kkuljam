@@ -112,6 +112,11 @@ ok('who is asked to do what',()=>{
   i=P('이 의자 말고 창문 옆 의자.');assert.equal(i.corrects,true);assert.equal(i.target.kind,'chair');same([...i.target.words],['창문']);assert.equal(i.not.kind,'chair');assert.equal(i.request,true);
   i=P('이 꽃 토리한테 주고 싶어.');assert.equal(i.act,'give');assert.equal(i.target.group,'flower');assert.equal(i.request,true);
   i=P('이 꽃 좀 봐.');assert.equal(i.act,'show');
+  // shapes an unseen set showed were misread
+  i=P('나 의자에 앉을게.');assert.deepEqual([i.act,i.actor,i.request],['sit','me',true]);
+  i=P('의자에 앉아서 쉬어.');assert.deepEqual([i.act,i.actor,i.request],['sit','resident',true]);
+  i=P('이 꽃 받아.');assert.deepEqual([i.act,i.request],['give',true]);
+  i=P('의자에 앉지 말고 깔개에 앉아.');assert.deepEqual([i.act,i.target.kind,i.not.kind,i.request],['sit','rug','chair',true]);
 });
 ok('a remark, a refusal and a past event are not requests',()=>{
   for(const text of ['그 의자 예쁘지 않아?','저 의자 색이 예쁘다','저 의자 앉기 편해 보여','아까 저 의자에 앉았어','거기 앉지 마','나 안 앉을래','어제 밤이한테 꽃 줬어','엄마가 여기 앉으라고 했어',
@@ -137,6 +142,8 @@ ok('missing, one of several, and the only one: nothing else is picked in its pla
   assert.equal(R('이 벤치 말고 저 벤치에 앉자.',two,{position:{x:50,y:90}}).thing.id,'b2','the near one was turned down');
   assert.equal(R('이 벤치 말고 저 벤치에 앉자.',two,{position:{x:50,y:90},last:'b2'}).thing.id,'b1','the one just used was turned down');
   assert.equal(R('이 의자 말고 창문 옆 의자.').onlyOne,true,'the chair that was turned down is the only chair');
+  assert.equal(R('여기 말고 저 의자에 앉자.').thing.id,'chair','a place that was turned down takes no seat away');
+  assert.equal(R('의자에 앉지 말고 깔개에 앉아.').thing.id,'rug');
   const tones=[{id:'c1',kind:'chair',tone:'sage',label:'의자',x:40,y:80,free:1,capacity:1},{id:'c2',kind:'chair',tone:'plum',label:'의자',x:60,y:80,free:1,capacity:1}];
   assert.equal(R('보라색 의자에 앉아 봐.',tones).thing.id,'c2');assert.equal(R('초록 의자에 앉아 봐.',tones).thing.id,'c1');
 });
