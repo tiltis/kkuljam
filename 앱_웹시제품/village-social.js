@@ -10,6 +10,42 @@
   const pairNext=new Map();
   let sceneWorld=null, scheduleKey='', tickAt=-1, sites=new Map(), lastView=null, field=null, config={}, pulse=0, seenPreview=-1, held=null;
   const profiles=voices.profiles;
+  // Only witnessed world actions enter this short, session-local journal.
+  // Dialogue, player names and health records never enter public resident life.
+  const daybooks=new Map();
+  const interruptedTalks=new Map();
+  let observedAt=-Infinity;
+  const placeLabel=place=>place.startsWith('house:')?(names.get(place.slice(6))||'주민')+'네 집':
+    place==='cafe-room'?'찻잔 카페 안':window.KkulWorld?.places?.[place]||'';
+  function recordActivity(id,place,kind,activity,object='',partner=''){
+    if(!sceneWorld||!people.has(id)||!place||!activity)return;
+    let book=daybooks.get(id);
+    if(!book||book.day!==sceneWorld.dayKey){
+      book={day:sceneWorld.dayKey,events:[]};daybooks.set(id,book);
+    }
+    const prev=book.events.at(-1);
+    if(prev&&prev.place===place&&prev.kind===kind&&prev.activity===activity&&prev.object===object&&prev.partner===partner)return;
+    book.events.push({at:clockMs(),place,placeLabel:placeLabel(place),kind,activity,object,partner});
+    if(book.events.length>16)book.events.shift();
+  }
+  function actualActivity(a){
+    if(a.held&&a.heldActivity)return {kind:'together',activity:a.heldActivity};
+    if(a.path.length)return {kind:'walk',activity:'길을 걷고 있어요'};
+    if(a.use?.since)return {kind:a.use.action,activity:usePoses[a.use.action][2],object:a.use.label};
+    if(a.partner&&meetings.get(a.place)?.since)return {kind:'talk',activity:'이야기를 나눠요',partner:names.get(a.partner)};
+    if(a.trip==='inspect'&&a.object)return {kind:'look',activity:'가까이서 구경해요',object:a.object.label};
+    if(a.stopArrived&&a.stop?.text)return {kind:'stop',activity:a.stop.text};
+    if(a.seatedUntil>now())return {kind:'sit',activity:'앉아서 쉬고 있어요',object:a.seatedOn};
+    return {kind:'idle',activity:'잠깐 서 있어요'};
+  }
+  function dayContext(id){
+    const live=state(id),a=people.get(id);
+    if(!live||!a)return {current:null,events:[]};
+    const visible=field?.id===id&&!a.held?{kind:'talk',activity:'너와 이야기하고 있어요'}:actualActivity(a),book=daybooks.get(id);
+    return {current:{...visible,place:a.place,placeLabel:placeLabel(a.place),using:live.using,partner:visible.partner||''},
+      beforeTalk:field?.id===id&&field.beforeTalk?{...field.beforeTalk}:null,
+      events:book?.day===sceneWorld.dayKey?book.events.map(e=>({...e})):[]};
+  }
   const outdoors=place=>!!window.KkulJourney?.outdoor(place);
   const pace=a=>profiles[a.id].speed;
   function face(a,b){
@@ -255,7 +291,7 @@
     // A jump of the previewed clock is a different moment, not a walk: everyone settles where that time puts them.
     const jump=window.KkulRhythm?.previewSerial;
     if(jump!==undefined&&jump!==seenPreview){
-      if(seenPreview>=0){for(const [id,a] of Array.from(people))if(!a.held)people.delete(id);meetings.clear();nextMeeting.clear();scheduleKey='';sceneWorld=null;window.KkulRhythm?.dismiss();}
+      if(seenPreview>=0){for(const [id,a] of Array.from(people))if(!a.held)people.delete(id);daybooks.clear();observedAt=-Infinity;meetings.clear();nextMeeting.clear();scheduleKey='';sceneWorld=null;window.KkulRhythm?.dismiss();}
       seenPreview=jump;
     }
     // Refresh home stations only when public schedules, furniture or weather change.
@@ -599,6 +635,14 @@
       if(!a.partner&&!a.path.length&&t>=a.next)wander(a,t);
     }
     updateMeetings(t);
+    if(t-observedAt>=500){
+      observedAt=t;
+      for(const a of people.values()){
+        if(a.held||a.greeting||field?.id===a.id)continue;
+        const e=actualActivity(a);
+        if(!['idle','walk'].includes(e.kind))recordActivity(a.id,a.place,e.kind,e.activity,e.object,e.partner);
+      }
+    }
   }
   function hold(id,place,foot){
     const a=people.get(id);if(!a||!foot)return;
@@ -787,8 +831,12 @@
   function control(id,label,handler){
     const b=node('button','vs-control',label);b.type='button';b.dataset.v=id;b.addEventListener('click',handler);return b;
   }
-  function closeField(){
+  function closeField(preserve=false){
+    if(!preserve)interruptedTalks.clear();
     if(!field)return;
+    if(preserve&&!field.sensitive&&!field.leaveAfter&&field.history.some(row=>row.from==='me')){
+      interruptedTalks.set(field.id,field.history.slice(-80));
+    }
     // Whoever was asked to sit stays seated after a few words, until the sitting time is over.
     const a=people.get(field.id);if(a)a.next=Math.max(now()+1400,a.seatedUntil||0);
     const meeting=field.meeting;
@@ -814,9 +862,11 @@
     if(live&&Number.isFinite(live.x)&&!a.held){a.x=live.x;a.y=live.y;}
     if(distance(a,v.position)>76)return false;
     window.KkulRhythm?.dismiss();
-    closeField();const oldMate=a.partner,meet=oldMate&&meetings.get(a.place);
+    closeField(true);const oldMate=a.partner,meet=oldMate&&meetings.get(a.place);
     const joined=fromMeeting&&meet?.since?meet:null;
     const heard=joined?.lines[joined.turn]?.text;
+    const beforeTalk=actualActivity(a);
+    if(beforeTalk.kind!=='idle')recordActivity(id,a.place,beforeTalk.kind,beforeTalk.activity,beforeTalk.object,beforeTalk.partner);
     if(!joined)depart(a,now());
     plan(a,[],'');face(a,v.position);
     if(joined){const friend=people.get(oldMate);if(friend)face(friend,v.position);}
@@ -831,8 +881,11 @@
     if(!opening&&!served&&!joined&&!sceneWorld.quiet){try{opening=window.KkulNeighborTalk?.opening?.(id,{place:a.place,object:obj,visit})||'';}catch(_){opening='';}}
     const first=heard||opening|| (sceneWorld.quiet?'응. 옆에 있어.':
       served||peek?.text||a.person.line||profiles[id].answer);
-    const history=joined?joined.lines.slice(0,joined.turn+1).map(l=>({from:'pal',id:l.id,text:l.text})):[{from:'pal',text:first}];
-    field={id,place:a.place,at:{x:v.position.x,y:v.position.y},history,line:first,sending:false,object:obj,action:null,meeting:joined};
+    const previous=interruptedTalks.get(id)||[];
+    interruptedTalks.delete(id);
+    const heardNow=joined?joined.lines.slice(0,joined.turn+1).map(l=>({from:'pal',id:l.id,text:l.text})):[{from:'pal',id,text:first}];
+    const history=[...previous,...heardNow].slice(-80);
+    field={id,place:a.place,at:{x:v.position.x,y:v.position.y},beforeTalk,history,line:first,sending:false,object:obj,action:null,meeting:joined};
     const form=node('form','vs-field');form.setAttribute('aria-label',names.get(id)+' 현장 대화');
     const head=node('div','vs-field-head');
     head.append(node('span','',joined?joined.ids.map(i=>names.get(i)).join(', ')+' 곁에서':names.get(id)+'에게'),
@@ -851,7 +904,9 @@
       if(lastWords.isConnected){lastWords.textContent='내가 한 말, '+text;lastWords.hidden=false;}
       window.KkulRhythm?.setIntent(text);
       f.sending=true;send.disabled=true;input.value='';
-      const args={place:f.place,object:nearestObject(a),history:f.history.slice(-16),visit:window.KkulVillage?.visitContext?.(id)};
+      f.action=null;form.querySelector('[data-v="field-action"]')?.remove();
+      const turn=(f.turn||0)+1;f.turn=turn;
+      const args={place:f.place,object:nearestObject(a),history:f.history.slice(-80),visit:window.KkulVillage?.visitContext?.(id)};
       let reply;
       try{reply=await window.KkulNeighborTalk?.field(id,text,args);}
       catch(_){reply=null;}
@@ -859,7 +914,8 @@
       if(!form.isConnected){closeField();return;}
       f.sending=false;send.disabled=false;
       const words=typeof reply==='string'?reply:reply?.text;
-      f.history.push({from:'me',text},{from:'pal',text:words||''});if(f.history.length>32)f.history.splice(0,2);
+      if(reply?.safety||reply?.policy)f.sensitive=true;
+      f.history.push({from:'me',text},{from:'pal',id,text:words||''});if(f.history.length>80)f.history.splice(0,f.history.length-80);
       // The first real exchange of a visit is what the keepsake drawer remembers; a safety answer is never kept.
       if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;try{config.onTalk?.(id);}catch(_){}}
       f.line=words??'잠깐만. 방금 한마디만 다시 해 줄래?';
@@ -872,8 +928,8 @@
         // What the resident was asked to do alone ("저 의자에 앉아 봐") it simply does, a moment after answering.
         if(action&&f.action.auto){
           const act=f.action;f.action=null;
-          setTimeout(()=>{if(field===f){closeField();config.doAction(id,action,act.object,act);}},1300);
-        }else if(action&&label)form.append(control('field-action',label,()=>{const act=f.action,hint=act?.object;closeField();config.doAction(id,action,hint,act);}));
+          setTimeout(()=>{if(field===f&&f.turn===turn&&f.place===lastView?.place){closeField(true);config.doAction(id,action,act.object,act);}},1300);
+        }else if(action&&label)form.append(control('field-action',label,()=>{const act=f.action,hint=act?.object;closeField(true);config.doAction(id,action,hint,act);}));
       }
       if(reply?.ending||reply?.closing||reply?.close){f.leaveAfter=now()+2300;}
       paintBubble();
@@ -903,7 +959,7 @@
   }
   function paintBubble(){
     const v=lastView;if(!v?.canvas.isConnected)return;
-    if(field&&(field.place!==v.place||distance(field.at,v.position)>32||field.leaveAfter&&now()>=field.leaveAfter))closeField();
+    if(field&&(field.place!==v.place||distance(field.at,v.position)>32||field.leaveAfter&&now()>=field.leaveAfter))closeField(!field.leaveAfter);
     const test=debugOn&&testBubble;
     if(test?.kind==='field'&&field?.id===test.id)field.line=test.text;
     const greeting=!field&&window.KkulRhythm?.notice;
@@ -968,7 +1024,7 @@
     const fig=canvas.parentElement;
     if(!fig)return;
     if(lastView?.canvas!==canvas){
-      closeField();
+      closeField(true);
       const bubble=node('div','vs-bubble');bubble.hidden=true;
       bubble.setAttribute('aria-live','off');
       const by=node('b','vs-speaker'),line=node('span','vs-line');
@@ -990,6 +1046,7 @@
     },350);
   }
   function reset(){
+    daybooks.clear();observedAt=-Infinity;
     closeField();clearInterval(pulse);pulse=0;people.clear();meetings.clear();nextMeeting.clear();pairNext.clear();visits.clear();voices.clear();held=null;seenPreview=-1;sceneWorld=null;scheduleKey='';tickAt=-1;
   }
   window.document?.fonts?.addEventListener?.('loadingdone',paintBubble);
@@ -997,7 +1054,7 @@
     sync:world=>{if(sceneWorld)tick(world);},
     visitStatus:id=>people.get(id)?.visit||null,physicalPlace:id=>people.get(id)?.place,
     usersOf:(place,objectId)=>[...people.values()].filter(a=>a.place===place&&a.use?.objectId===objectId).map(a=>a.id),
-    openField,closeField,notice,persona:id=>profiles[id]||null,reset,
+    openField,closeField,notice,dayContext,recordActivity,persona:id=>profiles[id]||null,reset,
     inspect:id=>{if(!sceneWorld)return null;tick();const a=people.get(id);return a?why(a):null;},
     debug:on=>{debugOn=!!on;return debugOn;},drawHint,
     // Debug only (needs debug(true)): show a given line from a resident for bubble layout checks.

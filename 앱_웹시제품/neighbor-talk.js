@@ -22,7 +22,11 @@
       tail.match(new RegExp('(?:^|\\s)'+value+'(?:이라고|라고|으로|로)\\s*불러(?:줘|줄래|도\\s*돼|달라|주면)'));
     if(nick)return {kind:'nickname',value:nick[1],corrected};
     const taste=tail.match(/(?:^|나는\s*|난\s+|내가\s+|취향은\s+)([가-힣a-zA-Z]{1,12}(?:\s+[가-힣a-zA-Z]{1,9})?)(?:을|를|이|가)\s*(?:더\s*|제일\s*)?(?:좋아해|좋아하지|좋더라|좋아|좋아한다)(?:요|고)?$/);
-    if(taste)return {kind:'taste',value:taste[1].replace(/^(?:나는|내가|나는?\s|난\s)\s*/,''),corrected};
+    if(taste){
+      const value=taste[1].replace(/^(?:나는|내가|나는?\s|난\s)\s*/,'');
+      const explicitOther=/^(?:[^\s,]{1,10}(?:은|는|이|가)|넌|걘|쟨)\s/.test(t)&&!/^(?:나는|난|내가|저는|취향은)\s/.test(t);
+      if(!explicitOther&&!/(?:은|는|이가)\s/.test(value))return {kind:'taste',value,corrected};
+    }
     if(corrected && tail!==t){
       const old=t.split(/말고|아니라|아니고/)[0].trim();
       const prior=known.find(f=>f.value&&old.endsWith(f.value));
@@ -632,9 +636,10 @@
     if(!distress.test(text))tellMoment(id,text,ctx);
     const safe=d?.policyReply(id,text,'field',{history});if(safe)return safe;
     const cue=d?.sleepCue?.(id,text,{channel:'field',history});if(cue)return cue;
+    const referenceOnly=!!window.KkulThings?.parse?.(text)?.referenceOnly;
     if(!distress.test(text)){
       // A place or outing this village does not have is answered as it is, before any acceptance.
-      const gone=d?.absentPlace?.(text,window.KkulWorldSocial?.context?.(id)||{},id,false);
+      const gone=!referenceOnly&&d?.absentPlace?.(text,window.KkulWorldSocial?.context?.(id)||{},id,false);
       if(gone?.text)return {text:gone.text,grounded:true};
       // The shape of a proposal: what to do, then a proposing ending at the end of the clause ("앉아서 좀 쉴까?",
       // "걸으면서 얘기하자"). Measured without a model: "여기 앉아서 좀 쉴까?" got the resident's "모르겠다" line and no button.
@@ -646,11 +651,11 @@
       const putOff=/싫|혼자|말자|말고|나중|다음|담에|언젠가|조만간|안\s*(?:할|앉|걸|걷|갈|마실)|못\s*(?:앉|걸|걷|갈|마실)|내일|모레|이따/;
       const retoldInvite=/(?:자|까|래)고\s*(?:했|해서|하길래|하더라|그랬|그러더라|하는데|함)|하러\s*(?:오래|오랬|오라고|오라는)|(?:오래|오랬어|하재|하쟤|자더라|자길래|자던데)(?=[\s.!~ㅋㅎ]|$)/;
       // A seat or a thing that was named ("저 초록 의자에 앉아 봐", "이 꽃 너 줄게") is answered from what is really there.
-      if(!retoldInvite.test(text)&&!/했어|했는데|했더니|하다가|갔다|왔어|어제|아까|주말|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
+      if(!referenceOnly&&!retoldInvite.test(text)&&!/했어|했는데|했더니|하다가|갔다|왔어|어제|아까|주말|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
         const named=thingReply(id,text,ctx);if(named)return named;
       }
       const keptLine=keptReply(id,text,'field');if(keptLine)return keptLine;
-      let plan=!putOff.test(text)&&!retoldInvite.test(text)&&invites.find(([,pattern])=>pattern.test(text));
+      let plan=!referenceOnly&&!putOff.test(text)&&!retoldInvite.test(text)&&invites.find(([,pattern])=>pattern.test(text));
       // Reported or past talk only looks like a proposal: "엄마가 산책 가자 그래서 나갔다 왔어", "걸을까 말까 하다가 버스 탔어".
       if(plan&&/했어|했는데|했더니|하다가|갔다|왔어|탔어|말까|말았어|거절|(?:자|까|래)\s*(?:고\s*)?(?:했|해서|그래서|그랬|하길래|하더라)|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
         const kind=d?.intent?await d.intent('field/'+id,id,text):'';
@@ -662,7 +667,7 @@
       // "지금 나랑 물가 한 굽이만 돌까?" named no known verb and were never asked about (0 of 6 led to an action).
       const proposing=/(?<!니)[까자래](?=[.!~ㅋㅎ]*\s*$|[?？])|안\s*돼[?？]|어때[?？~.!\s]*$|고\s*싶/.test(text)&&
         /나랑|같이|우리|여기|저기|지금|잠깐|이쪽|저쪽|앉|쉬|걷|걸|산책|바퀴|차(?=\s|를|나|도|$)|티타임|마시|마실/.test(text);
-      if(!plan&&d?.intent&&proposing&&
+      if(!referenceOnly&&!plan&&d?.intent&&proposing&&
         !putOff.test(text)&&!retoldInvite.test(text)&&!/어제|아까|주말|했어|했는데|할\s*걸|랬어|래서|라더라/.test(text)){
         const kind=await d.intent('field/'+id,id,text);
         if(kind)plan=[kind];
@@ -698,9 +703,12 @@
       }
     }
     const turns=window.KkulTurn;
-    const told=!distress.test(text)&&turns?.answer(id,text,history,{channel:'field'});if(told)return told;
-    const known=contextual(id,text,history)||situated(id,text,history,ctx)||tastes(id,text,history);if(known)return known;
-    if(!distress.test(text)){
+    const told=!distress.test(text)&&turns?.answer(id,text,history,{channel:'field',visit:ctx.visit});
+    const known=told||contextual(id,text,history)||situated(id,text,history,ctx)||tastes(id,text,history);
+    // Confirmed facts and game operations are authoritative. General reactions to the
+    // conversation are offline candidates; the active model sees the player's own last line.
+    if(known&&!(d?.canSend?.('field/'+id)&&d.eligible(text,known,'field/'+id)))return known;
+    if(!known&&!distress.test(text)){
       const remark=sceneRemark(id,text,ctx,history);if(remark)return remark;
       const named=text.match(/(?:저|이|그)\s*(꽃|돌|화단|벤치)/)?.[1];
       if(ctx.object&&/이거|이것|이\s*돌|저거|저\s*(꽃|돌|화단|벤치)|이\s*(꽃|화단|벤치)|보여\s*줄게|닮았|들여다|같이\s*보자/.test(text)&&(!named||String(ctx.object.label||'').includes(named))){
@@ -711,12 +719,12 @@
       }
     }
     const scope='field/'+id,options={kind:'text',text,history,turn:history.length+1,bond:window.KkulDMStore?.thread(id).bond||0};
-    const fallback=window.KkulDMVoice.reply(id,options);
+    const fallback=known||window.KkulDMVoice.reply(id,options);
     if(d?.canSend(scope)&&d.eligible(text,fallback,scope)){
       // the talk held here also carries lines the model's room memory leaves out (a hospital word), so the wish to be heard and the strain come from it
       const response=await d.generate(scope,id,text,{bond:options.bond,listen:distress.test(text),strain:!!d.strain?.(text,history),noAdvice:!!d.wantsNoAdvice?.(text,history),visit:ctx.visit});
       if(response?.cancelled)return null;
-      if(response?.lines?.length)return {text:response.lines.join(' '),model:true};
+      if(response?.lines?.length)return {text:response.lines.join(' '),model:true,route:response.provider};
     }
     const seen=noticeMark(id,text);if(seen)return seen;
     // A correction the rule engine only nodded at is said back ("아, 작업실이구나.").
@@ -726,6 +734,7 @@
   }
   async function field(id,text,ctx={}){
     const scope='field/'+id,d=window.KkulDialogue;
+    const ticket=d?.startTurn?.(scope,id,text);
     const history=ctx.history||[];
     // The opening is a visible public line of this encounter. Later facts from a
     // private keepsake or a policy reply never enter the provider's volatile room.
@@ -734,13 +743,9 @@
     if(answer?.text&&!answer.policy)answer=d?.foodReview?.(text,history,answer.text,ctx.visit,!answer.model)||answer;
     if(answer?.text&&!answer.policy&&!answer.memoryId&&!answer.references?.length&&!answer.recalledMark&&!answer.closing)
       d?.observe(scope,id,text,[{from:'pal',text:answer.text}]);
-    // What was said face to face can be asked about later in the chat ("아까 무슨 얘기했지?"). Kept for this session only.
-    if(answer?.text&&!answer.policy&&window.KkulTurn){
-      const T=window.KkulTurn;T.note(id,'field','me',text);T.note(id,'field','pal',answer.text);
-      const act=typeof answer.action==='string'?answer.action:answer.action?.id;
-      const agreed={walk:'같이 걷기로 했잖아',sit:'같이 앉기로 했잖아',tea:'같이 차 마시기로 했잖아',photo:'같이 사진 찍기로 했잖아'}[act];
-      if(agreed)T.note(id,'field','event',agreed);
-    }
+    // The world records an event when the interaction succeeds. An offer can still be
+    // ignored, declined or cancelled, so it never becomes a shared memory at this point.
+    d?.finishTurn?.(ticket,answer);
     return answer;
   }
   window.KkulNeighborTalk=Object.freeze({field,dm,opening,itemReply:keptReply});

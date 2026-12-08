@@ -546,12 +546,12 @@
     const row=T.byId(readRoom(),id);
     if(!row||row.at!==place)return;
     const other=(window.KkulSocial?.usersOf?.(place,spot.id)||[]).find(who=>who!==peer);
-    if(other){settle((pronouns.get(other)?.name||'옆 친구')+' 손에 있어요. 잠깐 뒤에 볼까요.');return;}
+    if(other&&verb!=='read'){settle((pronouns.get(other)?.name||'옆 친구')+' 손에 있어요. 잠깐 뒤에 볼까요.');return;}
     if(verb==='recall'){const m=window.KkulKeepsakes?.items().find(x=>x.id===row.photoId&&x.kind==='photo');if(m){album('album',m.id);}else settle('빈 액자예요.');return;}
     if(verb==='smell'){facing='up';settle(T.label(row.kind)+'에 코끝을 대 봤어요.');return;}
     if(peer&&!presentFigures().some(f=>f.id===peer))return;
     residentId=peer;touched=spot.id;
-    startJoint(verb,true,null,{spot:spot.approach||KkulWorld.walkPoint(place,spot.x,spot.y+10),usedThing:id,label:T.label(row.kind)});
+    startJoint(verb,true,null,{spot:spot.approach||KkulWorld.walkPoint(place,spot.x,spot.y+10),focus:{x:spot.x,y:spot.y},reader:other,objectId:spot.id,usedThing:id,label:T.label(row.kind)});
   }
   function lookThing(id){
     const r=T.byId(readRoom(),id);if(!r)return;
@@ -648,8 +648,19 @@
     // Stop on the side the player comes from. Walking through a resident to their far side looked odd,
     // and a companion trailing behind ended up standing on top of them.
     const beside=spot.x>155?-23:spot.x<37?23:position.x<spot.x?-23:23;
-    const x=stand?.x??(spot.kind==='npc'?spot.x+beside:spot.x);
-    const y=stand?.y??(spot.kind==='npc'?spot.y+3:spot.y+14);
+    let x=stand?.x??(spot.kind==='npc'?spot.x+beside:spot.x);
+    let y=stand?.y??(spot.kind==='npc'?spot.y+3:spot.y+14);
+    if(spot.kind==='npc'&&!stand){
+      const neighbours=presentFigures().filter(f=>f.id!==spot.id);
+      const approaches=[[beside,3],[-beside,3],[beside,14],[-beside,14],[0,24],[0,-23]];
+      const arrival=approaches.map(([dx,dy])=>KkulWorld.walkPoint(place,spot.x+dx,spot.y+dy)).find(goal=>{
+        if(Math.hypot(goal.x-spot.x,goal.y-spot.y)<18||neighbours.some(f=>Math.hypot(goal.x-f.x,goal.y-f.y)<19))return false;
+        const end=KkulWorld.walkRoute(place,position,goal,room.placement).at(-1)||position;
+        return Math.hypot(end.x-goal.x,end.y-goal.y)<2;
+      });
+      if(!arrival){engaged=null;note='여긴 발 디딜 틈이 없네.';renderScene();return;}
+      x=arrival.x;y=arrival.y;
+    }
     walkTo(x,y,()=>{
       if(stand&&Math.hypot(position.x-x,position.y-y)>4){note='이쪽 길에서는 닿지 않아요.';renderScene();return;}
       if(spot.facing && spot.kind!=='npc')facing=spot.facing;
@@ -732,9 +743,9 @@
       .sort((a,b)=>b.y-a.y)[0];
     if(person){
       // A small thing right under the finger (a vase, a bloom) is meant even when a resident stands against it.
-      const small=objects.filter(o=>o.action==='thing'||o.action==='pluck'||o.craft&&String(o.id).startsWith('find-'))
+      const small=objects.filter(o=>['thing','pluck','read','tea','eat'].includes(o.action)||o.craft&&String(o.id).startsWith('find-'))
         .map(o=>({o,d:Math.hypot(x-o.x,y-o.y)})).filter(e=>e.d<=8).sort((a,b)=>a.d-b.d)[0];
-      return small&&small.d+3<Math.hypot(x-person.x,y-(person.y-15))?small.o:person;
+      return small&&(small.d<=3||small.d+3<Math.hypot(x-person.x,y-(person.y-15)))?small.o:person;
     }
     // Residents stand above the sole-centre; object coordinates are their visible centres.
     for(const p of [...objects,...npcs]){
@@ -1023,7 +1034,7 @@
   }
   function subpage(id, heading, trigger) {
     KkulRhythm.dismiss();
-    window.KkulSocial?.closeField();
+    window.KkulSocial?.closeField(true);
     returnControl = trigger;
     page = id; stopWalking();stopClock();
     overlay.replaceChildren(header(() => returnScene(trigger),'풍경으로',() => rest(),'오늘은 이만'), title(heading));
@@ -1034,7 +1045,7 @@
   }
   function album(tab,photoId='') {
     KkulRhythm.dismiss();
-    window.KkulSocial?.closeField();
+    window.KkulSocial?.closeField(true);
     returnControl='album'; page='album'; stopWalking();stopClock();
     const panel=el('div','vv-album');
     overlay.replaceChildren(panel); overlay.scrollTop=0;
@@ -1173,6 +1184,11 @@
             }
           }
           perform(session.kind,true,true);
+          if(['read','tea','sit','walk'].includes(session.kind)){
+            const item=site().objects.find(o=>o.id===session.objectId);
+            for(const guest of session.people.slice(1))KkulSocial.recordActivity(guest.id,session.place,session.kind,
+              jointActivities[session.kind],item?.label||session.seatLabel);
+          }
           if(joint===session&&session.phase==='hold'&&['photo','wave','gift'].includes(session.kind)){
             session.linger=setTimeout(()=>{
               if(joint===session&&page==='scene'&&session.phase==='hold')finishJoint(true);
@@ -1212,12 +1228,14 @@
     const reacting=session.afterPage;
     let name=reacting?'peek':list[session.beatIndex++%list.length];
     if(world.quiet&&!['pause','breathe'].includes(name))name='pause';
-    const mine=reacting?reacting.who!=='me':Math.random()<.4;
-    session.beat={name,who:mine?'me':session.peer.id,at:now,until:now+(name==='pause'?1500:1700)};
+    const readers=['me',...session.people.slice(1).map(p=>p.id)];
+    const who=reacting?readers[(readers.indexOf(reacting.who)+1)%readers.length]:readers[(session.beatIndex||0)%readers.length];
+    const mine=who==='me';
+    session.beat={name,who,at:now,until:now+(name==='pause'?1500:1700)};
     session.afterPage=name==='turn'?{who:session.beat.who}:null;
     session.beatAt=now+(session.afterPage?1000:2500+Math.random()*2800);
     // Every other beat is also told in words; a pause leaves the last line standing.
-    const words=name!=='pause'&&(session.beatIndex%2===0||name==='turn')&&beatWords[name]?.(pronouns.get(session.peer.id)?.name||'',mine,session.kind);
+    const words=name!=='pause'&&(session.beatIndex%2===0||name==='turn')&&beatWords[name]?.(pronouns.get(mine?session.peer.id:who)?.name||'',mine,session.kind);
     const line=words&&overlay.querySelector('.vv-presence .vv-note');
     if(line&&!overlay.querySelector('.vs-field')){note=words;line.textContent=words;}
   }
@@ -1263,8 +1281,10 @@
     let intent=T.parse(text,{resident:id}),only=null;
     if(!intent)return null;
     // A model read the sentence as a proposal to sit although no sitting word was found: the seat it names still counts.
-    if(read==='sit'&&!intent.act&&!intent.remark)intent={...intent,act:'sit',request:true};
-    const t=intent.target,open=pendingAsk&&pendingAsk.id===id&&Date.now()-pendingAsk.at<90000?pendingAsk:null;
+    if(intent.referenceOnly){pendingAsk=null;return null;}
+    if(read==='sit'&&!intent.act&&!intent.remark&&intent.speechAct!=='question'&&
+      (intent.target.kind||tappedSeat)&&/(?:해\s*줘|할래|하자|부탁|자리\s*잡)/.test(text))intent={...intent,act:'sit',request:true};
+    const t=intent.target,open=pendingAsk&&pendingAsk.id===id&&pendingAsk.place===place&&Date.now()-pendingAsk.at<90000?pendingAsk:null;
     // "왼쪽", "분수 곁": the short answer to "어느 쪽?" carries on the request that was left open, among the seats that were named.
     if(open&&!intent.act&&!intent.remark){
       const told=open.options.filter(o=>String(o.label||'').split(' ').some(w=>w.length>=2&&!Object.values(T.seatNames).includes(w)&&text.includes(w)));
@@ -1285,7 +1305,7 @@
     if(!intent.request&&intent.remark&&(!intent.resident||intent.resident===id)){pendingAsk=null;return remarkOn(intent,id);}
     if(!intent.request||intent.resident&&intent.resident!==id)return null;
     const answer=intent.act==='sit'?askSeat(intent,id,only):intent.act==='give'||intent.act==='show'?askThing(intent,id):null;
-    pendingAsk=answer?.ambiguous?{id,intent,options:answer.ambiguous,at:Date.now()}:null;
+    pendingAsk=answer?.ambiguous?{id,place,intent,options:answer.ambiguous,at:Date.now()}:null;
     return answer;
   }
   function remarkOn(intent,id){
@@ -1315,8 +1335,9 @@
     const seats=T.seating(site().objects,presentFigures()).filter(s=>gap(s)<=170&&(!only||only.includes(s.id)))
       .map(s=>({...s,where:s.object.where||[],name:seatLabel(s.object)}));
     // A correction ("이 의자 말고 저 의자") keeps whoever was asked to sit the first time.
-    const who=intent.corrects&&lastWho?lastWho:intent.actor==='resident'?'resident':intent.actor==='me'?'me':'both',need=who==='both'?2:1;
-    lastWho=who;
+    const previous=lastWho&&lastWho.id===id&&lastWho.place===place&&Date.now()-lastWho.at<90000?lastWho.actor:'';
+    const who=intent.corrects&&previous?previous:intent.actor==='resident'?'resident':intent.actor==='me'?'me':'both',need=who==='both'?2:1;
+    lastWho={id,place,actor:who,at:Date.now()};
     // The one who is asked may already be on a seat: it does not block itself, but it does block me.
     for(const s of seats)if(who!=='me'&&s.sitters.includes(id)){s.free++;s.sitters=s.sitters.filter(x=>x!==id);s.mine=true;}
     const others=except=>seats.filter(s=>s.id!==except?.id&&s.free>=need).sort((a,b)=>gap(a)-gap(b)).map(s=>({id:s.id,label:s.name}));
@@ -1423,9 +1444,9 @@
         const item=tap&&usable(tap)?tap:candidates.sort((a,b)=>Math.hypot(a.x-position.x,a.y-position.y)-Math.hypot(b.x-position.x,b.y-position.y))[0];
         if(item){
           const others=KkulSocial.usersOf(place,item.id).filter(id=>!guests.some(g=>g.id===id));
-          if(others.length)return {busyItem:item.label,user:pronouns.get(others[0])?.name};
+          if(others.length&&next!=='read')return {busyItem:item.label,user:pronouns.get(others[0])?.name};
           const foot=item.approach||KkulWorld.walkPoint(place,item.x,item.y+15);
-          return {spot:foot,objectId:item.id};
+          return {spot:foot,focus:{x:item.x,y:item.y},reader:others[0],objectId:item.id};
         }
       }
     }
@@ -1474,13 +1495,18 @@
       if(other)guests.push(other);
     }
     if(next==='picnic'&&!guests.length)return;
-    window.KkulSocial?.closeField();
+    window.KkulSocial?.closeField(true);
     const fromMenu=page!=='scene'||next!=='gift'&&!!overlay.querySelector('details[open]');
     if(fromMenu)overlay.querySelectorAll('details[open]').forEach(menu=>{menu.open=false;});
     stopWalking();KkulRhythm.dismiss();engaged=null;page='scene';action='idle';mediaCaption='';photoInSession='';
     party=guests.length>1?guests.map(g=>g.id):[];
     // A seat that was named or tapped is the plan itself; when it cannot be reached nothing else is taken in its place.
     const plan=given||jointPlan(next,atObject,figures,guests);
+    if(next==='read'&&plan?.reader){
+      const reader=figures.find(f=>f.id===plan.reader);
+      if(reader&&!guests.includes(reader))guests.push(reader);
+      if(guests.length>1)party=guests.map(g=>g.id);
+    }
     if(plan?.busyItem){note=(plan.user||'친구')+' 곁에 '+plan.busyItem+'이 놓여 있어요. 잠깐 기다릴게요.';renderScene();return;}
     if(plan?.spot&&!guests.length&&Math.hypot(plan.spot.x-position.x,plan.spot.y-position.y)>3){
       walkTo(plan.spot.x,plan.spot.y,()=>startJoint(next,true,offer,plan));return;
@@ -1726,11 +1752,11 @@
       row.append(button('thing-stow','주머니에 넣기',stowHeld,'vv-soft'));
       strip.append(tag,row);content.append(strip);
     }
-    if(p&&(!joint||joint.kind==='sit'&&joint.phase==='hold')){
+    if(p&&(!joint||['sit','read','tea','eat','listen','loaf'].includes(joint.kind)&&joint.phase==='hold'&&joint.people.some(actor=>actor.id===p.id))){
       const talk=button('field-talk','말 걸기',()=>{
         const peer=presentFigures().find(f=>f.id===p.id);
         if(!peer)return;
-        if(Math.hypot(position.x-peer.x,position.y-peer.y)<=38){
+        if(joint?.phase==='hold'||Math.hypot(position.x-peer.x,position.y-peer.y)<=38){
           stopWalking();residentId=peer.id;KkulSocial.openField(peer.id);
         }else if(!joint)visitSpot(peer,()=>{renderScene();KkulSocial.openField(peer.id);});
       },'vv-link');
@@ -2044,7 +2070,7 @@
   function travel(destination, preferred, via) {
     // The tea house is the 3D scene: stand at the shore sign first, then go in.
     if(destination==='brook'){travel('shore',preferred,via);standAtBrookSign();openBrook();return;}
-    window.KkulSocial?.closeField();
+    window.KkulSocial?.closeField(true);
     clearJoint();
     const from=place;
     parted=null;
@@ -2565,6 +2591,7 @@
       // A thing that was named in talk: the one in the hand, or one taken out of the pocket.
       if(kind==='gift'){if(T.held(readRoom())?.kind===object)giveHeld(id);else giveItem(object);return;}
       const target=object&&site().objects.find(o=>o.id===object);
+      if(object&&!target)return;
       // A seat that was named, and who was asked to sit on it.
       if(kind==='sit'&&act?.who&&target?.seats?.length){sitOn(id,target,act.who);return;}
       // The proposal named a seat or a table: go there with the resident, not to whatever is nearest.

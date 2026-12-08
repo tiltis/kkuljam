@@ -1419,7 +1419,7 @@ window.Kkul3Village = (() => {
       if(this.chat?.seated){const a=this.people[this.chat.id];if(a){a.look=null;a.lookUntil=0;a.faceUntil=0;}}
       if(this.chat){
         // the talk itself is kept for this visit: sitting down or walking on does not make the resident forget it
-        (this.talks||(this.talks={}))[this.chat.id]=this.chat.history.slice(-24);
+        (this.talks||(this.talks={}))[this.chat.id]=this.chat.history.slice(-80);
         // kept only while the talk memory itself stands: forgetting something or changing where answers are written clears it
         this.talkEpoch=window.KkulDialogue?.memoryEpoch?.();
         try{const D=window.KkulDialogue;if(D?.pause)D.pause('field/'+this.chat.id);else D?.cancel('field/'+this.chat.id);}catch{}
@@ -1596,10 +1596,10 @@ window.Kkul3Village = (() => {
         others:Object.values(this.people).filter(b=>b&&b.id!==id&&!b.away&&!b.hidden&&b.zone).map(b=>{const here=b.zone===this.zone;
           return {id:b.id,name:names[b.id],near:here&&dist(b,a)<9,place:here?this.placeAt(b):b.zone,placeName:here?(this.areaAt(b)?.title||''):(this.zoneMap(b.zone)?.title||''),activity:this.activity(b.id)};})};
       let reply;
-      try{reply=await window.KkulNeighborTalk.field(id,msg,{place,history:c.history.slice(-16),visit});}catch(e){console.warn('꿀잠마을 대화',e);}
+      try{reply=await window.KkulNeighborTalk.field(id,msg,{place,history:c.history.slice(-80),visit});}catch(e){console.warn('꿀잠마을 대화',e);}
       if(this.chat!==c||!this.alive)return;c.busy=false;this.form.querySelector('button').disabled=false;
       const words=(typeof reply==='string'?reply:reply?.text)||'잠깐만. 방금 한마디만 다시 해 줄래?';
-      c.history.push({from:'me',text:msg},{from:'pal',text:words});if(c.history.length>32)c.history.splice(0,2);
+      c.history.push({from:'me',text:msg},{from:'pal',id,text:words});if(c.history.length>80)c.history.splice(0,c.history.length-80);
       this.showLine(id,words,faceOf(reply));
       const g={ponder:'nod',wave:'wave',laugh:'cheer',nod:'nod',startle:'',tears:'',hide:'',yawn:'yawn',stretching:'stretch',dancing:'cheer'}[reply?.gesture];
       if(g)this.gestureNow(a,g);

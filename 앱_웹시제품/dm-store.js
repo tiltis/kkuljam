@@ -280,6 +280,7 @@
     sync();
     const rows = records(id), history = messages(rows);
     const quoted = history.find(m => m.id === input.replyTo), text = input.text.trim();
+    const ticket=input.kind==='text'&&dialogue?.startTurn?.(scope,id,text);
     const context = {...voiceContext(id, rows), kind:input.kind, text, quoted:quoted?.text || '',
       quotedKind:quoted?.kind, quotedShot:quoted?.shot, quotedId:quoted?.id, history};
     // The reply may already use the warmer voice of the stage reached this turn.
@@ -336,7 +337,6 @@
       const fuller=turns.enrich(id,text,history,answer,{channel:'dm'});
       if(fuller&&fuller.text!==answer.text){const next=incoming(palId,now,fuller);if(next){answer=fuller;pal=next;}}
     }
-    if(input.kind==='text'&&turns){turns.note(id,'dm','me',text);turns.note(id,'dm','pal',pal.text);}
     const refs = Array.from(new Set([...(answer.references || []),quoted?.id].filter(Boolean)));
     if(refs.length)row.references=refs;
     const me = {id:key + '/me', from:'me', kind:input.kind === 'sticker' ? 'sticker':'text', text, at:now};
@@ -361,17 +361,20 @@
     if(generate){
       const entryPolicy=chatSaved();
       // After a reload the model's room buffer is empty; the stored thread gives it the recent turns again.
-      if(chatSaved())dialogue.seed?.(scope,id,history);
+      if(chatSaved()){
+        const restorable=rows.filter(({key,row})=>!ephemeral.has(key)&&!row.memoryId&&!row.messages.some(m=>m.source==='settings'||m.source==='safety'||dialogue.privateLine?.(m.text)));
+        dialogue.seed?.(scope,id,messages(restorable));
+      }
       dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,noAdvice:!!dialogue.wantsNoAdvice?.(text,history),riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&(!riskCheck||!!answer.closing),checked:!!dialogue.checkedRecently?.(history),
         said:history.filter(m=>m.from==='me'&&m.kind!=='sticker').slice(-4).map(m=>m.text)}).then(result=>{
         sync();
         const stored=cache.get(key);
         if(!stored || stored.messages?.length!==1 || result?.cancelled || entryPolicy!==chatSaved())return;
-        // A dropped model line leaves the rule engine's own answer in place. If that answer is
-        // itself a bare nod ("접수.", "응."), the non-committal stand-in line is used instead.
-        const bareNod=/^(?:응+|으응|응응|그러게|접수|어어+|엉|음|아)[.!~… ]*$/u;
-        const fallback=!result?.lines&&bareNod.test(pal.text.trim())?(incoming(palId,now,{text:dialogue.fallback(id,text,history)})||pal):pal;
-        const replies=result?.lines?.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:line}))||[fallback];
+        // A risk-only pass preserves the authoritative on-device action. Failed free
+        // generation can never expose the speculative character answer prepared earlier.
+        const recovery=!result?.lines?.length&&modelTurn&&result?.fallback!=='rules'?dialogue.recovery(id,text,history,result):null;
+        const replies=result?.lines?.length?result.lines.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:line})):
+          [recovery?incoming(palId,now,{text:recovery.text}):pal];
         if(replies.some(item=>!item))return;
         for(const line of replies){line.source=result?.provider || result?.fallback || 'rules';if(result?.safety)line.safetyKind=result.safetyKind||'crisis';}
         // A generated answer may paraphrase any recent source from this interaction.
@@ -381,12 +384,15 @@
         stored.messages=[me,...replies];
         if(dependencies.some(ref=>Array.from(ephemeral.values()).some(r=>r?.messages?.some(m=>m.id===ref))))ephemeral.set(key,stored);
         dialogue.observe(scope,id,text,replies,me.id);
-        save(key,stored);trim(id);notify();
+        save(key,stored);
+        dialogue.finishTurn?.(ticket,{...answer,recovery:recovery?.kind,text:replies.map(r=>r.text).join(' ')},result?.provider||result?.fallback);
+        trim(id);notify();
       });
     }else if(input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.policy && dialogue){
       const allowed=dialogue.sources(scope);
       if(!refs.length || refs.every(ref=>allowed.includes(ref)))dialogue.observe(scope,id,text,[pal],me.id);
     }
+    if(!generate)dialogue?.finishTurn?.(ticket,answer);
     trim(id);
     notify();
     return true;

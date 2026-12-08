@@ -160,6 +160,29 @@
       const path=route(lead,plan.spot);
       reachable=hypot(path.at(-1)||lead,plan.spot)<2;
       if(reachable)lead.steps=path;
+    }else if(peer&&plan?.focus){
+      // The book or cup stays on its surface. Leave the foreground in front of it open.
+      const focus=plan.focus, foot=plan.spot;
+      const candidates=[];
+      const orders=people.length===2?[[0,1],[1,0]]:[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+      for(const spread of [18,22,26])for(const inset of [0,4,-4]){
+        const anchors=[{x:focus.x-spread,y:foot.y+inset},{x:focus.x+spread,y:foot.y-3+inset},{x:focus.x,y:focus.y-5}];
+        for(const order of orders){
+          const slots=order.map(i=>anchors[i]);
+          const goals=slots.map(g=>KkulWorld.walkPoint(place,g.x,g.y));
+          if(goals.some((g,i)=>hypot(g,slots[i])>5||goals.slice(i+1).some(q=>hypot(g,q)<22)||
+            bystanders.some(b=>hypot(b,g)<17)))continue;
+          const cost=goals.reduce((sum,g,i)=>sum+hypot(people[i],g),0);
+          candidates.push({goals,cost});
+        }
+      }
+      reachable=false;
+      for(const {goals} of candidates.sort((a,b)=>a.cost-b.cost)){
+        const paths=goals.map((g,i)=>route(people[i],g));
+        if(paths.some((path,i)=>hypot(path.at(-1)||people[i],goals[i])>1.5))continue;
+        if(!clearApproach(people,paths,15))continue;
+        people.forEach((p,i)=>p.steps=paths[i]);reachable=true;break;
+      }
     }else if(peer){
       // Take a couple of steps to meet; an object interaction takes place at
       // the player's current feet, while a greeting can meet halfway.
@@ -189,9 +212,10 @@
       }
     }
     const solo=plan?.only==='peer'&&!!state_seat;
-    const state={kind,place,id:peer?.id||'',people,player:lead,peer,reachable,phase:'approach',committed:false,weight:0,age:0,seat:state_seat,only:solo?'peer':''};
+    const state={kind,place,id:peer?.id||'',people,player:lead,peer,reachable,phase:'approach',committed:false,weight:0,age:0,seat:state_seat,focus:plan?.focus||null,only:solo?'peer':''};
     function next(phase){state.phase=phase;state.age=0;}
     function align(){
+      if(plan?.focus){for(const person of people)person.facing=facing(person,plan.focus);return;}
       // Alone on a seat: turned the way the seat faces, not the way the last step went.
       if(!peer){if(lead.sitFacing)lead.facing=lead.sitFacing;return;}
       const faceOut=['sit','loaf','read','fish','photo','picnic','stars'].includes(kind);

@@ -13,6 +13,22 @@
     podo: {interest:'책 귀퉁이와 책갈피', dislike:'읽던 장을 잃어버리는 것', hobby:'문장과 비슷한 풍경 찾기', voice:'평소에는 과묵하고 책 얘기만 한 문장 더 보탠다.', familiar:'읽다 멈춘 데를 펼쳐 보여 준다.', buddy:'bami', delight:'reading', tired:'breathe', gift:'press', objects:['books','library','bench'], speed:10, answer:'기억해 둘 만한 장면이네.'},
     sori: {interest:'찻물의 온도와 낮은 그늘', dislike:'뜨거운 첫 모금', hobby:'식는 차 곁에서 하늘 보기', voice:'느긋하게 말하고 스스로 마무리한다.', familiar:'기다릴 필요 없다고 먼저 말해 준다.', buddy:'nunu', delight:'tea', tired:'nod', gift:'tea', objects:['teapot','table','willow'], speed:6, answer:'나 이제 보인다. 조금 늦게 봤네.'}
   };
+  // How they relate to another person, independently of the objects that catch their eye.
+  const manners={
+    tori:['호기심이 많고 쉽게 우쭐하지만 틀렸으면 금방 웃는다','친한 친구의 놀림에 짧게 받아친다','눈에 띈 게 있을 때 먼저 다가간다'],
+    mugi:['조심스럽게 관찰하고 먼저 듣는다','스스로 잘못 본 것을 작게 웃어넘긴다','상대가 멈추면 가까이 간다'],
+    bami:['낯을 가려도 들은 이야기는 소중히 여긴다','둘만 아는 부분을 살짝 되짚는다','한 박자 기다렸다 말을 건다'],
+    nabi:['남과 쉽게 어울리고 곁을 내준다','실수했을 때 천연덕스럽게 인정한다','먼저 눈을 맞춘다'],
+    dori:['생각난 것을 바로 시도한다','자기보다 앞서 나간 계획을 웃어넘긴다','먼저 불러 세우고 손짓한다'],
+    nunu:['서두르지 않고 편한 침묵을 즐긴다','한참 있다 짧은 엉뚱한 말을 한다','곁에 있는 사람에게만 말을 건다'],
+    bibi:['말수가 적고 손으로 도와준다','무심하게 사실 하나를 덧붙인다','손이 필요할 때 한 발 다가간다'],
+    dot:['잠깐 스쳐 가는 차이를 잘 본다','시점을 바꾸면 달라지는 부분을 짚는다','재미있는 걸 발견하면 눈짓한다'],
+    podo:['남의 말을 끝까지 듣고 자기 생각을 고른다','방금 나온 표현을 가끔 슬쩍 빌린다','조용히 자리를 내준다'],
+    sori:['기다림이 편하고 상대의 속도를 따른다','급하게 굴었던 자기 얘기를 한다','나란히 있다가 말을 꺼낸다']
+  };
+  for(const [id,[temperament,humor,initiative]] of Object.entries(manners)){
+    Object.assign(profiles[id],{temperament,humor,initiative});
+  }
   const firstLook = {
     mugi:['이쪽 잎만 끝이 말렸네.','흙이 묻었나 했는데 점이구나.','손 대면 간지러울 것 같아.'],
     bami:['여기 살짝 접힌 자국 있어.','접어 둔 편지 귀퉁이 같아.','나 좀 더 보고 갈래.'],

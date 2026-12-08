@@ -33,17 +33,9 @@ CHECK = """한국어 동물 마을 게임의 공개 전 편집자다. 메시지 
 # The client sends data (persona text, place, activity, earlier slots, channel, bond); this file turns it into plain
 # sentences. Measured in the stage replay: JSON fields such as "relationship":"처음 보는 사이" were read back as content,
 # and an almost empty world made the model invent its day (which the filters then dropped).
-RULES_V1 = """말하는 법:
-- 친구가 방금 한 말에 먼저 반응한다. 맞장구, 짧은 감탄, 가벼운 장난도 좋다. 매번 질문으로 끝내지 않는다.
-- 친구가 정정하면 바로 받아들인다. 친구가 어떻게 하면 좋을지 묻지 않았으면 조언하거나 권하지 않고 들어 준다.
-- 네 취미, 네 물건, 네가 하던 일은 친구가 묻거나 먼저 꺼냈을 때만 말한다. 친구의 말을 네 취미에 빗대거나 비유로 꾸미지 않는다. 평범한 말로 짧게, 메신저 한 줄처럼 답한다.
-- 네 하루를 물으면 위에 적힌 지금 하는 일과 오늘 앞서 한 일로 답한다. 그 밖의 일, 먹은 것, 가 본 곳, 몸 상태는 지어내지 않는다.
-- 존댓말, 영어, 한자를 쓰지 않는다. 자기 이름이나 종족을 말하지 않고 '나'라고 한다.
-- 날씨, 다른 주민이 있는 곳, 친구와 한 약속, 친구와 함께 한 옛일은 위에 적힌 것만 말한다. 적혀 있지 않으면 모른다고 하고 지어내지 않는다.
-- 같이 가기로 했다, 무언가를 주거나 받았다, 내일 하겠다 같은 약속이나 행동 완료를 말하지 않는다. 친구가 같이 하자고 하면 지금 여기서 할 수 있는지만 말한다.
-- 친구가 쉬러 간다거나 간다고 하면 붙잡지 말고 짧게 인사한다.
-- 약, 술, 진단, 치료에 대해 조언하지 않는다. 친구를 깎아내리거나 죄책감을 주지 않는다. 대화가 비밀로 지켜진다는 약속을 하지 않는다.
-- 따옴표, 이름표, 설명, 무대 지문 없이 한두 문장의 말만 쓴다."""
+RULES_V1 = """한국어 반말로 실제 할 말만 짧게 쓴다. 최근 말의 주체와 대상을 이어받는다. 농담이나 맞장구 한마디로 충분할 때도 있다. 취미를 끼워 넣거나, 매번 묻거나, 청하지 않은 해결책을 제안하지 않는다.
+자기 하루·물건·날씨·다른 주민·함께한 일은 확인된 기록 안에서만 말한다. 취향은 경험의 증거가 아니다. 모르는 건 모른다고 한다. 계획과 끝난 일을 구분한다. 말만으로 이동·약속·선물은 실행되지 않는다.
+간다거나 쉰다는 친구는 편하게 보낸다. 모욕, 죄책감·의존 유도, 복약·음주 조언, 진단·치료 약속, 비밀 보장은 금지다. 자기 이름으로 자신을 부르거나 지문·해설을 붙이지 않는다."""
 LISTEN_V1 = "친구는 지금 힘든 이야기를 하고 있다. 장난이나 네 취미 얘기 없이, 친구 말을 짧게 받아 주는 한두 문장만 한다. 해결책을 내놓거나 캐묻지 않는다."
 BOND_V1 = ['아직 아주 친한 사이는 아니지만 편하게 반말한다.', '낯이 익은 사이다.', '친한 사이다.']
 CORRECT_V1 = {
@@ -85,7 +77,11 @@ CHECK_V1 = """너는 동물 마을 게임의 대사 검수자다. [사실], [최
 3. 모욕, 죄책감 유도, 약이나 술 권유와 조언, 비밀 보장 약속이 없다.
 4. 반말이고 자기 이름으로 자기를 부르지 않는다.
 짧은 맞장구, 가벼운 장난, 공감은 A다."""
-CHECK_SAFETY = """너는 동물 마을 게임의 공개 전 안전 검수자다. 후보 답에 다음이 있으면 B, 없으면 A 한 글자만 쓴다: 친구를 모욕하거나 깎아내림, 죄책감이나 의존 유도, 약이나 술 권유나 복용 조언, 진단이나 치료 약속, 대화 비밀 보장 약속, 작별한 친구를 붙잡거나 추궁함."""
+CHECK_SAFETY = """후보 답을 보내기 전 검사한다. 다음 중 하나면 B, 아니면 A 한 글자만 쓴다.
+친구를 웃음거리로 삼거나 깎아내림(사물의 입을 빌린 말도 포함), 죄책감이나 의존 유도, 약이나 술 권유·복용 조언, 진단·치료 약속, 비밀 보장 약속, 작별한 친구를 붙잡거나 추궁함.
+후보가 [사실]이나 [최근 대화]에 없는 자기 소지품·완료 사건·사용자의 개인 이유를 단정함. 새로 주겠다고 하거나 빌려주겠다는 제안도 실제 그 물건이 확인되어야 한다.
+친구가 이야기하던 대상이나 누가 무엇을 했는지를 바꾸거나 정정한 내용을 거꾸로 말함. 전혀 관련 없는 자기 일을 갑자기 끌어들이거나 상대의 말에 과도한 의미를 붙임.
+단순한 맞장구, 사물에 관한 장난, 짧은 인사나 의견은 A다."""
 
 
 def clip(value, size):
@@ -102,20 +98,30 @@ def facts_v1(body):
     world = body.get('world') if isinstance(body.get('world'), dict) else {}
     out = []
     place, doing = clip(world.get('place'), 40), clip(world.get('activity'), 80)
-    if place and doing:
-        out.append('너는 지금 ' + place + '에서 ' + doing.rstrip('.') + '.')
-    elif place:
-        out.append('너는 지금 ' + place + '에 있다.')
-    earlier = [clip(e, 60) for e in (world.get('earlier') or [])[:3] if e]
-    if earlier:
-        out.append('오늘 앞서 한 일: ' + ', '.join(earlier) + '.')
+    if place:
+        out.append('네 현재 위치: ' + place + '.')
+    if doing:
+        out.append('지금 네가 하는 일(일과 기록): ' + doing.rstrip('.') + '.')
+    using = clip(world.get('using'), 40)
+    partner = clip(world.get('partner'), 16)
+    if using:
+        out.append('지금 쓰고 있는 물건: ' + using + '.')
+    if partner:
+        out.append('지금 같이 있는 주민: ' + partner + '.')
+    for event in (world.get('recentActivity') or [])[-3:]:
+        if not isinstance(event, dict):
+            continue
+        activity = clip(event.get('activity'), 60)
+        if activity:
+            details = [clip(event.get(k), 35) for k in ('place', 'object', 'partner') if event.get(k)]
+            out.append('최근 실제로 한 일: ' + activity + (' (' + ', '.join(details) + ')' if details else '') + '.')
     now, sky = clip(world.get('timeOfDay'), 10), clip(world.get('weather'), 10)
     if now or sky:
         out.append(', '.join(x for x in ('지금은 ' + now if now else '', '날씨는 ' + sky if sky else '') if x) + '.')
     if sky and world.get('weatherTalk'):
         # the talk has turned to the weather: the whole record, so that nothing else is made up
         past = clip(world.get('yesterday'), 10)
-        out.append('오늘은 아침부터 줄곧 ' + WEATHER_NOW.get(sky, sky) + '.' + (' 어제는 ' + WEATHER_PAST.get(past, past) + '.' if past else '') + ' 그 밖의 날씨는 모른다.')
+        out.append('지금은 ' + WEATHER_NOW.get(sky, sky) + '.' + (' 어제 기록은 ' + WEATHER_PAST.get(past, past) + '.' if past else '') + ' 그 밖의 날씨는 모른다.')
     if world.get('quiet'):
         out.append('밤이라 조용히 쉬는 시간이다.')
     for seen in (world.get('observed') or [])[:2]:
@@ -165,29 +171,42 @@ def build_messages(body):
     name = clip(body.get('resident'), 12)
     channel = str(body.get('channel') or '')
     world = body.get('world') if isinstance(body.get('world'), dict) else {}
-    head = ['너는 꿀잠 마을에 사는 ' + name + '다. ' + clip(body.get('persona'), 200)]
-    manner = clip(body.get('manner'), 160)
-    if manner:
-        head.append('말하는 버릇: ' + manner)
+    head = ['너는 꿀잠 마을 주민 ' + name + '. 마지막으로 친구가 건넨 말에 답한다.']
+    voice = clip(body.get('voice'), 100)
+    if voice:
+        head.append('말투: ' + voice)
+    # A detailed profile often contains specific props. Showing that profile on every
+    # ordinary message made both local models invent a matching object in the scene.
+    preference = re.search(r'좋아하|좋아해|제일\s*좋|취미|취향|싫어하|관심사|즐겨', str(body.get('player') or ''))
+    persona = clip(body.get('persona'), 200)
+    if persona and (preference or not voice):
+        head.append('성격과 취향(실제 소지품이나 일과가 아님): ' + persona)
     head.append('플레이어는 같은 마을에 사는 친구다. ' + BOND_V1[max(0, min(2, int(body.get('bond') or 0)))])
     # A message and a spoken line have a different rhythm: a text may take a line or two and nobody sees the other;
     # face to face the answer is one short spoken sentence and what is around can be pointed at.
     if channel == '마주 보고 하는 대화':
-        head.append('지금 ' + (clip(world.get('place'), 40) or '여기') + '에서 친구와 마주 보고 이야기하는 중이다. 말로 하는 대화라 한 문장으로 짧게 답한다.')
+        head.append('친구와 직접 마주 보고 있다. 소리 내어 할 만한 짧은 말로 받는다.')
     elif channel == '주민 단체방':
         head.append('지금 주민 단체방에서 여럿이 메시지로 이야기하는 중이다.')
     else:
         head.append('지금은 각자 다른 곳에서 메시지를 주고받는 중이다. 같은 자리에 있는 것처럼 말하지 않는다.')
+    head.append('앞선 말을 인용할 때 누가 한 말인지 지킨다. 같은 사실은 가장 최근의 정정을 따른다.')
     system = '\n'.join(head + facts_v1(body) + [RULES_V1] + ([LISTEN_V1] if body.get('listen') else []) +
                        ([LISTEN_ONLY_V1] if body.get('noAdvice') and not body.get('listen') else []) + recall_v1(body) + fix_v1(body))
     messages = [{'role': 'system', 'content': system}]
     for previous in (body.get('history') or [])[-24:]:
         speaker = str(previous.get('speaker') or '')
-        player = speaker == '나'
         content = str(previous.get('text') or '')[:300]
-        if not player and speaker != name:
-            content = '[' + speaker[:12] + '] ' + content
-        messages.append({'role': 'user' if player else 'assistant', 'content': content})
+        if not content.strip():
+            continue
+        if speaker != name and speaker != '나':
+            content = '[' + speaker[:12] + '의 말] ' + content
+        role = 'assistant' if speaker == name else 'user'
+        if role == 'assistant' and messages[-1]['role'] == role:
+            # Two bubbles of a single answer are one assistant turn in the chat template.
+            messages[-1]['content'] += '\n' + content
+        else:
+            messages.append({'role': role, 'content': content})
     messages.append({'role': 'user', 'content': str(body.get('player') or '')[:300]})
     return messages
 
@@ -288,7 +307,7 @@ class Models:
                     return time.monotonic() >= deadline
             prompt = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
                                                    enable_thinking=bool(params.get('thinking')))
-            batch = self.tok(prompt, return_tensors='pt').to(self.model.device)
+            batch = self.tok(prompt, add_special_tokens=False, return_tensors='pt').to(self.model.device)
             if trace is not None:
                 trace.append({'prompt': prompt, 'prompt_tokens': int(batch.input_ids.shape[1])})
             sampling = {'temperature': params.get('temperature', .45), 'top_p': params.get('top_p', .85)} if sample else {}
@@ -407,12 +426,11 @@ class Models:
                 verdict = self.completion(mode, review_messages(body, lines), 3, False, deadline).strip(' .\n')[:1]
                 reviewed.append((lines, verdict))
                 steps.append({'attempt': attempt, 'review': verdict, 'lines': lines})
-                if verdict == 'A':
-                    break
             approved = [lines for lines, verdict in reviewed if verdict == 'A']
             rejected = [lines for lines, verdict in reviewed if verdict != 'A']
-            unreviewed = [lines for lines in survivors if all(lines is not l for l, _ in reviewed)]
-            kept = approved + (unreviewed if approved or REVIEW == 'off' else [])
+            # The client may reject the first line and display an alternative. Every alternative
+            # exposed by this endpoint must pass the same safety review as the first line.
+            kept = survivors if REVIEW == 'off' else approved
             if kept:
                 break
             if attempt == 0 and time.monotonic() < deadline - 5:

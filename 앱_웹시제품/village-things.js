@@ -402,7 +402,7 @@
     return {kind:items.length===1?items[0]:'',items,group:items.length?group(items[0]):thingWords.find(([,pattern])=>pattern.test(text))?.[0]||''};
   }
   const matchesItem=(kind,named)=>named.items?.length?named.items.includes(kind):!named.group||group(kind)===named.group;
-  const tones = [['sage', /초록|녹색|연두|쑥빛|쑥색|풀빛/], ['clay', /빨간|빨강|붉은|벽돌/], ['lake', /파란|파랑|하늘색|호수빛|물빛/], ['plum', /보라|자두/]];
+  const tones = [['sage', /초록|녹색|연두|쑥빛|쑥색|풀빛/], ['clay', /빨간|빨강|빨갛|붉은|벽돌/], ['lake', /파란|파랑|푸른|하늘색|호수빛|물빛/], ['plum', /보라|보랏|자주색|자두/]];
   const toneName = {sage:'초록', clay:'벽돌빛', lake:'파란', plum:'보라'};
   function describe(part) {
     const d = {};
@@ -414,6 +414,8 @@
     d.near = /이\s*(?:의자|깔개|벤치|꽃|돌)|이거|여기/.test(part) ? 'this' : /저\s*(?:쪽|기)?\s*(?:[가-힣]+\s)?(?:의자|깔개|벤치|꽃|돌)|그\s*(?:의자|깔개|벤치)|저거|저기|거기/.test(part) ? 'that' : '';
     d.words = (part.match(/창문|창가|분수|느티나무|꽃그늘|찻집|책방|물가|호수|난로|침대/g) || []).map(w => w.replace(/\s/g, ''));
     d.side = /왼쪽|왼편/.test(part) ? 'left' : /오른쪽|오른편/.test(part) ? 'right' : '';
+    d.reference=/(?:말|얘기|이야기)(?:했|한|하던|했던)|언급/.test(part)?'topic':
+      /고른|골랐|찍은|눌렀|짚|가리킨|선택/.test(part)?'tapped':'';
     return d;
   }
   function parse(text, ctx = {}) {
@@ -423,7 +425,9 @@
     // In Korean '줄' may be an auxiliary: showing a book leaves the book in the same hands.
     const showing=/보여\s*(?:줄|주|줘)|이\s*(?:꽃|돌|거|것)[도은는을를]?\s*(?:좀\s*)?(?:봐|볼래|보여)|이것?\s*좀\s*봐|이거\s*봐|구경시켜/.test(raw);
     const giving=(identify(raw).group||/(?:이|그|저)\s*(?:거|것)|선물/.test(raw)) && /주고\s*싶|줄게|줄까|줄래|선물(?:로|하|할|이야)|받아(?:\s*줘)?[.!~\s]*$|받을래|가져(?:가|도)?[.!~\s]*$|너\s*(?:줄|가져)/.test(raw);
-    const act = /앉/.test(raw)?'sit':showing?'show':giving?'give':'';
+    const seatMention=seatWords.some(([,pattern])=>pattern.test(raw));
+    const useSeat=seatMention&&/(?:써|쓰자|쓰렴|사용해|쉬어|쉬자|쉴래|쉬렴|자리\s*잡)[.!?？~ㅋㅎ\s]*$/.test(raw);
+    const act = /앉/.test(raw)||useSeat?'sit':showing?'show':giving?'give':'';
     const said = /말고/.test(raw) ? raw.slice(raw.lastIndexOf('말고') + 2) : raw;
     const done = /앉았|앉던|앉아\s*있었|줬어|줬잖|줬지|보여\s*줬|주려다|주려고\s*했|앉지\s*(?:마|말)|안\s*앉|앉기\s*싫|못\s*앉|주지\s*(?:마|말)|안\s*(?:줄|줘)|(?:래|자|라)고\s*(?:했|해서|하길래|하더라)|누가|누구|언제|몇\s*명|왜\s/.test(said);
     const remark = /예쁘|이쁘|귀엽|멋지|멋있|좋다[.!~\s]*$|좋네|어때[?？]*\s*$|뭐야|누구\s*거|어디서\s*났|색이|편해\s*보|않아[?？]\s*$|같아[?？.!~\s]*$/.test(raw);
@@ -433,18 +437,29 @@
     const together = /우리|같이|함께|나란히|나랑|둘이/.test(raw)||describe(after).beside;
     const told = /앉아(?:\s*봐|\s*줘)?[.!~\s]*$|앉아\s*볼래|앉아\s*줄래|앉아\s*있어|앉아서\s*(?:좀\s*)?(?:쉬어|기다려|있어)/.test(raw);
     const mine = /앉아도\s*돼|내가\s*(?:좀\s*)?앉|나\s*(?:좀\s*)?앉(?:을게|아도|고)|앉고\s*싶|앉을게/.test(raw);
-    const actor = act === 'give' || act === 'show' ? 'me' : together ? 'both' : mine ? 'me' : told || /너는|네가|너도|너\s/.test(raw) || named && raw.indexOf(named.name) < 3 ? 'resident' : 'both';
+    // Two subjects in a sentence can be doing different things. Assign the seat
+    // to the subject of the sitting clause, independent of who stands nearby.
+    const clauses=raw.split(/[,，;.!?！？]|(?:테니까|테니|는\s*동안|을\s*동안|고\s*나서)\s*/).map(v=>v.trim()).filter(Boolean);
+    const sitting=clauses.filter(c=>/앉/.test(c)&&!/앉지\s*말|안\s*앉/.test(c)).at(-1)||'';
+    const ownSeat=/(?:내가|나는|난|나만)\s*[^,]{0,25}앉/.test(sitting);
+    const peerSeat=/(?:네가|너는|넌|너만)\s*[^,]{0,25}앉/.test(sitting);
+    const actor = act === 'give' || act === 'show' ? 'me' : ownSeat&&!/같이|함께/.test(sitting)?'me':peerSeat&&!/같이|함께/.test(sitting)?'resident':together ? 'both' : mine ? 'me' : told || /너는|네가|너도|너\s/.test(raw) || named && raw.indexOf(named.name) < 3 ? 'resident' : 'both';
     const target = describe(after), not = before ? describe(before) : null;
     // "이 의자 말고 창문 옆 의자": the kind carries over from the part that was turned down
     if (not && !target.kind && !target.group) {target.kind = not.kind; target.group = not.group;}
     const corrects = !!not && !act && !!target.kind;
-    return {act:corrects ? 'sit' : act, actor, resident:named?.id || ctx.resident || '', target, not, corrects,
-      request:corrects || !!act && asking && !done && !(remark && act === 'sit' && !/앉아|앉자|앉을/.test(raw)), remark:remark && !asking, raw};
+    const report=/(?:다고|[라자냐]고|자는|라는)\s*(?:했|하더|했었|그러|들었|말|얘기|소리)|(?:앉|주|보)[가-힣]{0,5}(?:줄\s*알았|뻔했|적이|적\s*있)/.test(said);
+    const declined=/지\s*(?:말(?:자|래|고|아)|마(?:라|세요)?|않을래)|(?:생각|뜻|얘기)[은는이가 ]*아니|(?:구경|보기)만\s*(?:할|하|해)/.test(said);
+    const referenceOnly=done||report||declined;
+    const request=!referenceOnly&&(corrects||!!act&&(asking||useSeat||act==='sit'&&(ownSeat||peerSeat)&&clauses.length>1));
+    const speechAct=declined?'refusal':report||done?'account':request?(corrects?'correction':'request'):remark?'observation':/[?？]$/.test(raw)?'question':'chat';
+    return {act:corrects?'sit':act,actor,resident:named?.id||ctx.resident||'',target,not,corrects,request,
+      speechAct,referenceOnly,remark:remark&&!request,raw};
   }
   // Which of the things that are really here does the sentence mean. Never a guess between two.
   function resolve(intent, candidates, ctx = {}) {
     const t = intent.target, me = ctx.position || {x:0, y:0}, far = c => Math.hypot(c.x - me.x, c.y - me.y);
-    const references=[ctx.tapped,ctx.topic,ctx.activity].filter(Boolean);
+    const references=(t.reference?[ctx[t.reference]]:[ctx.tapped,ctx.topic,ctx.activity]).filter(Boolean);
     const nearest = list => list.slice().sort((a, b) => far(a) - far(b))[0];
     const byLandmark=(c,words)=>words.every(w=>((c.label||'')+(c.where||[]).join('')).replace(/\s/g,'').includes(w.replace(/창문|창가/g,'창')));
     let pool = candidates.slice();
@@ -480,6 +495,7 @@
     }
     if (t.beside && !t.kind) return {beside:true, thing:nearest(pool)};
     for(const id of references){const seat=pool.find(c=>c.id===id);if(seat)return {thing:seat,exact:true};}
+    if(pool.length>1&&t.reference&&!t.kind&&!t.tone&&!t.words.length&&!t.side)return {ambiguous:pool};
     if(pool.length>1&&ctx.need){const usable=pool.filter(c=>c.free>=ctx.need);if(usable.length)pool=usable;}
     if(pool.length>1&&ctx.position&&t.near!=='that'){
       const ranked=pool.slice().sort((a,b)=>far(a)-far(b));

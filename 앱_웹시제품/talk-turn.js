@@ -126,7 +126,9 @@
   // ---- notes of the session, shared by the chat and the talk in the village ---------------------------
   const logs = new Map();
   function note(id, channel, from, text) {
-    if (!id || !text) return;
+    // Raw words stay in the original conversation. Explicit personal memories have
+    // their own consent and deletion path in Keepsakes. Only game events bridge rooms.
+    if (!id || !text || from!=='event') return;
     const rows = logs.get(id) || [];
     rows.push({channel, from, text:String(text).slice(0, 240), at:Date.now()});
     if (rows.length > 60) rows.splice(0, rows.length - 60);
@@ -238,6 +240,8 @@
   const vowelEnd = ch => {const c = ch.charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 === 0;};
   const reasonEnd = {test(text) {
     const t = bare(text);
+    // "-다니까/라니까" repeats or insists on a statement. It does not answer "why".
+    if(/(?:다|라|자|냐)니(?:까|깐)$/.test(t))return false;
     if (/(?:니까|때문에|때문이야|느라)$/.test(t)) return true;
     if (!/서$/.test(t) || /(?:에서|혼자서|이서|여기서|거기서|저기서|어디서|로서|으로서|가서 볼게)$/.test(t)) return false;
     return t.length >= 3 && vowelEnd(t.slice(-2, -1));
@@ -277,17 +281,11 @@
     const neighbours = !!W.KkulSocial?.heard?.(id)?.lines?.length && !/우리|내가|나랑|나하고/.test(raw);
     // "아까 무슨 얘기했지?": this chat first, then what was said face to face today
     if (!neighbours && /(?:무슨|뭔|어떤)(?:얘기|이야기|말).{0,6}(?:했|하고있었|나눴|하다|하던)|어디까지(?:얘기|말)했/.test(s) && !/(?:랑|하고|와|과)(?:무슨|뭔)/.test(s.replace(/(?:나랑|너랑|우리)/g, ''))) {
-      const elsewhere = notes(id, other), mineThere = elsewhere.filter(r => r.from === 'me' && !small.test(r.text) && !isQuestion(r.text));
       const here = said.filter(m => m.text.trim() !== raw && !small.test(m.text) && !isQuestion(m.text));
-      const events = notes(id).filter(r => r.from === 'event').map(r => r.text);
+      const events = notes(id).filter(r => r.from === 'event');
       const parts = [];
       if (here.length) parts.push('네가 “' + bare(here.at(-1).text) + '”라고 했지');
-      else if (mineThere.length) parts.push((other === 'field' ? '아까 만났을 때 ' : '아까 문자로 ') + '네가 “' + bare(mineThere.at(-1).text) + '”라고 했지');
-      else {
-        const asked = elsewhere.filter(r => r.from === 'me' && !small.test(r.text)).at(-1), told = elsewhere.filter(r => r.from === 'pal').at(-1);
-        if (asked && told) parts.push((other === 'field' ? '아까 만났을 때 ' : '아까 문자로 ') + '네가 “' + bare(asked.text) + '” 하고 물었고, 나는 “' + bare(told.text).slice(0, 40) + '”라고 했지');
-      }
-      if (events.length) parts.push(events.at(-1));
+      if (events.length){const e=events.at(-1);parts.push((e.channel===other&&other==='field'?'아까 만났을 때 ':'')+e.text);}
       if (parts.length) return reply(parts.join('. 그리고 ') + '.');
       const o = occupation(id, {field:ctx.channel === 'field'});
       return reply('아직 별 얘기 안 했어. 이제 하자. ' + (o.activity ? '나는 ' + sentence(id, o) + '. ' : '') + ask(id, 'day'));
@@ -304,7 +302,133 @@
     return {text:line + ' ' + ask(id, 'ate'), grounded:true, beat:{topic:'food', act:'meal', asked:'ate'}};
   }
   function answer(id, text, history, ctx = {}) {
-    try {return recall(id, text, history, ctx) || meal(id, text, history) || about(id, text, history, ctx);} catch (_) {return null;}
+    try {return knownDetail(text,history) || observedReply(id,text,history,ctx) || recall(id, text, history, ctx) || meal(id, text, history) || about(id, text, history, ctx);} catch (_) {return null;}
+  }
+
+  // Short, explicit nominal facts in this conversation. Keep the noun the speaker qualified
+  // ("발표 순서", "발표 제목") as the key. A correction replaces one fact, never a whole topic.
+  function knownDetail(text,history){
+    const clean=s=>s.trim().replace(/^[,.:\s]+|[,!.~ㅋㅎ\s]+$/g,'');
+    const keyOf=s=>clean(s).replace(/^(?:(?:참|아참|근데|아니|아까|그리고|그런데|정정할게|아|그럼)[,\s]+)+/,'').replace(/^(?:내|나의|제)\s+/,'');
+    const claimValue=s=>clean(s).match(/^([가-힣A-Za-z0-9][가-힣A-Za-z0-9 ·-]{0,28}?)(?:이었어|였어|이야|야|이라고|라고|이에요|예요)$/)?.[1]?.trim();
+    const claims=new Map();
+    let recentClaim=null;
+    function read(raw,ref){
+      if(!raw||/[?？“”"]|(?:친구|선배|동생|교수님)(?:가|이|는|은)\s|았대|했대|랬대|라더라|모르겠|만약|아마|기억해|^(?:네|너의|니)\s/.test(raw))return;
+      const line=clean(raw);
+      const parts=line.split(/\s*(?:말고|아니라|아니고)\s*/);
+      const rhs=claimValue(parts.at(-1));
+      if(parts.length>1&&rhs){
+        const old=clean(parts[0]).replace(/^(?:아니|아),?\s*/,'').replace(/(?:이|가|은|는)$/,'');
+        const candidates=[...claims.values()].filter(c=>old===c.value||old.endsWith(' '+c.value));
+        if(candidates.length===1){
+          const fact={...candidates[0],value:rhs,ref,corrected:true};claims.set(fact.key,fact);recentClaim=fact;return fact;
+        }
+      }
+      const m=line.match(/^(.{1,28}?)(?:은|는)\s+(.{1,36})$/);
+      if(!m)return;
+      const key=keyOf(m[1]),value=claimValue(m[2]);
+      if(!value||!key||/^(?:나|너|이거|그거|저거|오늘|어제|내일|이번|지금|아까)$/.test(key)||/친구|선배|후배|동생|교수|너희|걔|네가|내가|나는|너는|이름|별명|취향|애칭/.test(key))return;
+      if(!/^[가-힣A-Za-z0-9]+(?:\s+[가-힣A-Za-z0-9]+){0,3}$/.test(key))return;
+      const fact={key,value,ref,corrected:claims.has(key)&&claims.get(key).value!==value};
+      claims.set(key,fact);recentClaim=fact;return fact;
+    }
+    for(const m of (history||[]).slice(-96))if(m?.from==='me'&&(!m.kind||m.kind==='text'))read(m.text,m.id);
+    if(/뭐|몇|어디|어떤|무슨|누구|기억|뭔|얼마/.test(text)&&isQuestion(text)&&!/(?:너|네|친구|선배|후배|동생|교수님)(?:의|가|는|네)?\s/.test(text)){
+      const query=text.replace(/\s+/g,'');
+      const named=[...claims.values()].filter(c=>query.includes(c.key.replace(/\s+/g,''))).sort((a,b)=>b.key.length-a.key.length);
+      const lastWord=[...claims.values()].filter(c=>query.includes(c.key.split(/\s+/).at(-1)));
+      const c=named[0]||(lastWord.length===1?lastWord[0]:null);
+      if(c)return {text:c.value+((hasFinal(c.value)?'이':'')+'라고 했어.'),grounded:true,itemFact:true,route:'user-fact-recall',references:c.ref?[c.ref]:[]};
+    }
+    const last=recentClaim, current=read(text);
+    if(current?.corrected)return {text:'아, '+josa(current.value,'이었구나.','였구나.'),grounded:true,itemFact:true,route:'user-fact-correction',references:last?.key===current.key&&last.ref?[last.ref]:[]};
+    return null;
+  }
+
+  // History belongs to the resident who actually performed an action. Never turn a timetable,
+  // a player's suggestion, or an unanswered DM into something this resident remembers doing.
+  function observedReply(id,text,history,ctx={}){
+    const raw=String(text||'').trim(),s=flat(raw);
+    if(!isQuestion(raw)||/내가|나는|내가준|라고|냐고|자고|할래|하자|할까|좋아|싫어|기억해|그때내/.test(s))return null;
+    if(ctx.visit?.scene==='village3d'||ctx.visit?.scene==='brook')return null;
+    if(!W.KkulSocial?.dayContext)return null;
+    let day=W.KkulSocial.dayContext(id);
+    if(!day?.current){live(id);day=W.KkulSocial.dayContext(id);}
+    if(!day?.current)return null;
+    const {current}=day, recent=Array.isArray(day.events)?day.events:[];
+    const referent=observedReferent(text,history,current,recent);
+    if(referent)return referent;
+    const ownPast=/아까|오늘|방금|조금전|좀전|했어|했니|있었|봤어|봤니|했었|다녀|다녔/.test(s);
+    const seeing=/구경|들여다|살펴|바라|보고있|봤|보던|보았|눈여겨/.test(s);
+    const where=/어디.{0,6}(?:있|다녀|갔|갔다|머물)|어디야/.test(s);
+    const interrogative=/뭐|뭘|무엇|무슨|어떤|어느/;
+    const what=interrogative.test(s)&&/(?:하(?:고|던|는)|했|해|보(?:고|던|는)|봤|읽|구경|들여다|살펴|바라|눈여겨|있었)/.test(s);
+    const together=current.kind==='together';
+    if(!together&&/우리(?:가|둘)/.test(s))return null;
+    const withWhom=together&&/누구(?:랑|와|하고)|누구랑|우리\s*둘|나랑/.test(s)&&/하고|하는|함께|같이/.test(s);
+    if(!what&&!where&&!withWhom)return null;
+    // Leave food, opinions and other people's doings to their own handlers.
+    if(/먹|마시|마셨|좋|싫|무슨얘기|무슨이야기|선물|이름|사진.{0,3}찍|약속|방법/.test(s)||(!withWhom&&/누구/.test(s))||
+      cast().some(p=>p.id!==id&&p.name&&s.includes(p.name)))return null;
+    const previous=ownPast?[...recent].reverse().find(e=>e.activity&&(!seeing||e.object||/구경|살펴|바라|관찰|들여다|보고/.test(e.activity))):null;
+    const witnessed=ownPast&&current.kind==='talk'&&day.beforeTalk?day.beforeTalk:current;
+    const activity=witnessed.activity||'';
+    const placeLabel=p=>W.KkulWorld?.places?.[p]||(/^[가-힣]/.test(p||'')?p:'');
+    const place=(previous||current).placeLabel||placeLabel(previous?.place||current.place);
+    const location=place?place+(where?'에':'에서 '):'';
+    const asSpeech=e=>{
+      const activity=e.activity||'',object=e.object||'';
+      let objectWord='';
+      if(object&&!activity.includes(object)){
+        if(e.kind==='look'||e.kind==='inspect')return josa(object,'을','를')+' 들여다보고 있어';
+        else if(e.kind==='read'||e.kind==='smell'||e.kind==='water')objectWord=object+' 곁에서 ';
+      }
+      const partnerName=nameOf(e.partner)||(/^[가-힣]/.test(e.partner||'')?e.partner:'');
+      return (partnerName&&!activity.includes(partnerName)?partnerName+'랑 ':'')+objectWord+sentence(id,{activity,partner:'',line:''});
+    };
+    const eventLine=e=>asSpeech(e).replace(/ 있어$/,' 있었어');
+    let line='';
+    if(withWhom&&!current.partner)line='너랑 같이 '+asSpeech({...current,activity}).replace(/^(?:너랑 |함께 |같이 )+/,'')+'.';
+    else if(previous)line=where&&place?location+' 있었어.':(place&&!previous.activity.includes(place)?location:'')+eventLine(previous)+'.';
+    else if(where&&place)line=(ownPast?'지금은 ':'')+location+' 있어.';
+    else if(seeing&&ownPast&&witnessed.kind==='idle')line='막 뭘 보고 있던 건 아니야. 잠깐 서 있었어.';
+    else if(activity)line=(ownPast&&witnessed===current?'지금은 ':'')+asSpeech({...witnessed,activity})+'.';
+    else return null;
+    return {text:tone(id,line),grounded:true,route:previous?'resident-event':'resident-current',beat:{topic:'village',act:'now'}};
+  }
+
+  function observedReferent(text,history,current,recent){
+    const still=/아직도|지금도|계속\s*(?:보고|하는|하고)/.test(text);
+    if(!still&&!/그거|그게|그건|그걸|그건데|그때|아까|방금|그\s*(?:물건|자리|곳|친구)/.test(text))return null;
+    const observations=[...recent,current].filter(e=>typeof e.object==='string'&&e.object);
+    if(!observations.length)return null;
+    const explicit=observations.findLast(e=>text.includes(e.object));
+    // A loose "그거" refers to the current exchange. Only an explicit return to an
+    // earlier topic can search farther back. Strings in user messages alone aren't events.
+    const dialogue=(history||[]).filter(m=>m?.text).slice(/아까|방금|그때/.test(text)?-20:-2).reverse();
+    let event=explicit;
+    for(const m of dialogue){
+      if(event)break;
+      if(m.from==='pal')event=observations.findLast(e=>m.text.includes(e.object));
+      else if(/말고|아니라|아니고/.test(m.text))break;
+    }
+    if(!event)return null;
+    const reply=line=>({text:line,grounded:true,itemFact:true,route:'resident-referent'});
+    if(still){
+      if(current.object===event.object&&current.kind===event.kind)return reply('응, 아직 '+event.object+' 옆에 있어.');
+      return reply('그건 아까. 지금은 '+sentence('',{activity:current.activity,partner:'',line:''})+'.');
+    }
+    if(/어디|어느\s*(?:곳|동네|근처)/.test(text)&&!/(?:있어\?|놓았|놨어|뒀|보관|옮겨)/.test(text)){
+      if(event.placeLabel)return reply(event.placeLabel+'에서 봤어.');
+    }
+    if(/누구(?:랑|하고|와)|누구랑\s*같이/.test(text)){
+      const mate=nameOf(event.partner)||(/^[가-힣]/.test(event.partner||'')?event.partner:'');
+      return reply(mate?mate+'랑 같이 있었어.':'누구랑 같이 있었는지는 기억 안 나.');
+    }
+    if(/뭐(?:였|라고|더라|였더라)|이름.{0,6}(?:뭐|뭔)|어떤\s*(?:거|물건)/.test(text))
+      return reply(josa(event.object,'이었어.','였어.'));
+    return null;
   }
 
   // ---- no turn ends on a bare nod -----------------------------------------------------------------------

@@ -183,21 +183,45 @@ final class PhoneDialogue {
                 + ". " + clean(state.optString("activity"), 60) + ".";
         String room = clean(scene.optString("channel"), 16);
         String relation = clean(scene.optString("relationship"), 22);
-        String guide = "너는 " + name + ". " + clean(scene.getString("voice"), 100) + " 친구와 " + room + "에서 얘기 중이야. "
-                + relation + "." + now + " 친구가 한 말을 네 경험으로 바꾸거나 없던 일을 덧붙이지 마. "
-                + "가볍게 한국어 반말 한두 마디. 이미 처리한 행동이나 선물은 주장하지 마.";
-        if (scene.optBoolean("listen")) guide += " 지금은 마음 쓰이는 이야기야. 농담이나 훈계는 거둬.";
+        String guide = "너는 " + name + ". " + clean(scene.optString("voice"), 60)
+                + " 친구와 " + room + "에서 얘기 중이야. " + relation + "." + now
+                + " 친구의 마지막 말에 한국어 반말로 짧게 답해. 친구의 일을 네 일로 바꾸거나 행동과 선물을 지어내지 마.";
+        if (state != null) {
+            String using = clean(state.optString("using"), 32), partner = clean(state.optString("partner"), 16);
+            if (!using.isEmpty()) guide += " 지금 쓰는 물건: " + using + ".";
+            if (!partner.isEmpty()) guide += " 곁에 있는 주민: " + partner + ".";
+            JSONArray events = state.optJSONArray("recentActivity");
+            if (events != null) for (int i = Math.max(0, events.length() - 2); i < events.length(); i++) {
+                JSONObject event = events.optJSONObject(i);
+                if (event != null && !event.optString("activity").isEmpty())
+                    guide += " 최근 네 일: " + clean(event.optString("place"), 16) + " "
+                            + clean(event.optString("activity"), 36) + ".";
+            }
+        }
+        if (scene.optBoolean("listen") || scene.optBoolean("noAdvice"))
+            guide += " 지금은 친구가 하는 말만 들어 줘. 농담이나 해결책은 거둬.";
         turn(text, "system", guide + (oldPack ? " /no_think" : ""), oldPack);
         JSONArray history = scene.optJSONArray("history");
-        if (history != null) for (int i = Math.max(0, history.length() - 8); i < history.length(); i++) {
+        int first = history == null ? 0 : history.length();
+        int chars = 0;
+        while (history != null && first > 0 && history.length() - first < 12) {
+            JSONObject entry = history.optJSONObject(first - 1);
+            chars += entry == null ? 0 : Math.min(140, entry.optString("text").length());
+            if (chars > 620) break;
+            first--;
+        }
+        if (history != null) for (int i = first; i < history.length(); i++) {
             JSONObject msg = history.getJSONObject(i);
             String speaker = clean(msg.optString("speaker"), 16), words = clean(msg.optString("text"), 140);
             if (!words.isEmpty()) turn(text, speaker.equals(name) ? "assistant" : "user",
                     speaker.equals(name) || speaker.equals("나") ? words : speaker + ": " + words, oldPack);
         }
         String words = clean(scene.getString("player"), 300);
-        String reminder = clean(scene.optString("reminder"), 140);
-        if (!reminder.isEmpty()) words += "\n(이 방에서 친구가 직접 한 말: " + reminder + ")";
+        JSONObject fix = scene.optJSONObject("fix");
+        if (fix != null && !fix.optString("right").isEmpty())
+            words += "\n(이번에 바로잡은 말: " + clean(fix.optString("right"), 32) + ")";
+        String reminder = clean(scene.optString("reminder"), 100);
+        if (!reminder.isEmpty()) words += "\n(이 방에서 내가 앞서 한 말: " + reminder + ")";
         turn(text, "user", words, oldPack);
         return text.append(oldPack ? "<|im_start|>assistant\n<think>\n\n</think>\n\n\n" : "<|start_header_id|>assistant<|end_header_id|>\n\n\n").toString();
     }

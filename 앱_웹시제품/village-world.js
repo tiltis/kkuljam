@@ -1111,17 +1111,19 @@
       let bob=!world.quiet&&!person.resting&&frame>0&&phase>23&&phase<33?1:0;
       if(alongside && ['sit','hug','picnic','loaf'].includes(action))bob=2;
       if(movingTogether)bob=frame%2;
+      if(mine&&beat.name==='peek'&&joint?.focus)bob+=1;
       const lean=alongside&&action==='hug'?Math.round((at.x>x?2:-2)*(joint?.weight??1)):0;
       const facePlayer=!joint&&alongside&&['tea','wave','listen','hug'].includes(action)||f.greeting==='wave';
       const atStation=(index)=>!alongside&&!f.greeting&&options.engaged?.id!==f.id&&f.station===gardenStations[index].station&&
         f.x===gardenStations[index].x&&f.y===gardenStations[index].y;
       const tending=atStation(0)&&life?.gesture==='watering';
       const atBench=atStation(5);
-      const heading=facePlayer||glance?(at.x<x?'left':'right'):f.travelling?f.facing:movingTogether?options.facing:f.facing,gesture=f.greeting||(tending?'watering':life?.gesture);
+      const lookingAt=glance&&joint?.focus?joint.focus:at;
+      const heading=facePlayer||glance?(lookingAt.x<x?'left':'right'):f.travelling?f.facing:movingTogether?options.facing:f.facing,gesture=f.greeting||(tending?'watering':life?.gesture);
       const huddled=gesture==='huddle'||gesture==='cold'||gesture==='nod'||gesture==='yawn';
       const seated=alongside?action:atBench||!f.travelling&&huddled?'sit':'idle';
       window.KkuljamCompanions.drawActor(ctx,person.id,x-16+lean,y-30,pose,{
-        stride:f.stride??(movingTogether?frame%4:-1),facing:heading,faceLeft:f.faceLeft,
+        stride:f.stride??(movingTogether?frame%4:-1),facing:heading,faceLeft:heading==='left'||heading!=='right'&&f.faceLeft,
         action:seated==='wave'?'idle':seated,frame,breath:bob,quiet:world.quiet,seatWeight:joint&&alongside?joint.weight:undefined,
         seat:!!f.seat||alongside&&action==='sit'&&!!joint?.seat&&joint.weight>.12,
         fidget:!alongside&&!world.quiet&&Number.isFinite(options.wanderSeconds)&&tick>0&&(tick+ids.indexOf(person.id)*13)%103===8});
@@ -1218,11 +1220,13 @@
     for(const a of actors.sort((a,b)=>a.y-b.y))a.paint();
     if(options.live)window.KkulThings?.glint(ctx,place,world,options);
     if(options.player!==false && action!=='idle'&&action!=='move'){
-      const x=action==='read'&&joint?.peer?Math.round((at.x+joint.peer.x)/2)-3:action==='picnic'?(joint?at.x+17:98):at.x+(options.direction===-1?-14:12);
-      if(joint?.kind!=='gift')actionProps(p,action,x,at.y-3,frame,options.giftType);
+      const book=action==='read'&&joint?.focus;
+      const x=book?Math.round(book.x)-5:action==='read'&&joint?.peer?Math.round((at.x+joint.peer.x)/2)-3:action==='picnic'?(joint?at.x+17:98):at.x+(options.direction===-1?-14:12);
+      const propY=book?Math.round(book.y)+4:at.y-3;
+      if(joint?.kind!=='gift')actionProps(p,action,x,propY,frame,options.giftType);
       if(action==='read'&&beat?.name==='turn'){
         // one page lifts from the right, stands for a moment and comes down on the left
-        const t=(Date.now()-beat.at)/260,bx=x,by=at.y-8;
+        const t=(Date.now()-beat.at)/260,bx=x,by=propY-5;
         if(t<1)p.poly('#fffaf0',[bx+5,by+1,bx+9,by-3,bx+10,by+2]);
         else if(t<2){p.r('#fffaf0',bx+5,by-4,1,6);p.r('#d9c6a0',bx+6,by-3,1,5);}
         else if(t<3)p.poly('#fffaf0',[bx+5,by+1,bx+1,by-3,bx,by+2]);

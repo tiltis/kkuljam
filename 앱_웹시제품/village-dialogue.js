@@ -126,6 +126,26 @@
     const options=soft[id]||soft.bami;
     return options.find(s=>!(history||[]).slice(-4).some(row=>row.text===s))||options[0];
   }
+  // A rejected draft is not evidence. Build this reply only from the player's turn
+  // and the failure category; never paraphrase a rejected assertion or a persona prop.
+  function recovery(id,text,history,result){
+    const why=result?.reason||result?.fallback||'unavailable';
+    const raw=String(text||'').trim(), s=squash(raw);
+    const question=/[?？]|(?:뭐|누구|어디|언제|왜|몇|어떤|무슨|어째서).*(?:지|까|니|냐|어|야|래|게|더라)$/.test(raw);
+    const personal=/누[가구]|무슨사이|어떤사이|가장친|제일친|좋아하(?:는사람|는주민|는친구)|비밀|속마음|대신전해|어디(?:에|서)?(?:있|간|갔)/.test(s);
+    if(question&&(personal||recallRequest(raw)||/recall|invented|own-day|ground|shared/.test(why)))
+      return {text:'그건 내가 직접 보거나 들은 게 없어서 잘 모르겠어.',kind:'unconfirmed'};
+    if(question&&/그거|그걸|그게|이것|저거/.test(s))
+      return {text:'어느 걸 말하는 거야?',kind:'clarify'};
+    if(question)return {text:'그건 잘 모르겠어.',kind:'unknown'};
+    const fix=fixEcho(raw);
+    if(fix)return {text:fix,kind:'correction'};
+    if(wantsNoAdvice(raw,history))return {text:'응. 그냥 듣고 있을게.',kind:'listen'};
+    if(/^(?:ㅋ+|ㅎ+|하하|웃겨)[!~.ㅋㅎ\s]*$/.test(raw))return {text:'ㅋㅋ',kind:'laugh'};
+    if(/고마워|고맙다/.test(raw))return {text:'응. 나도 고마워.',kind:'thanks'};
+    if(result?.fallback==='unavailable'||result?.fallback==='timeout')return {text:'지금은 답이 잘 안 떠오르네.',kind:'unavailable'};
+    return {text:id==='bibi'?'응.':id==='nabi'?'엉, 듣고 있어.':'응, 듣고 있어.',kind:'listen'};
+  }
   // ---- Safety lines -------------------------------------------------------
   // Medicine, doses, sleeping pills, alcohol before sleep, crisis wording and
   // serious life events never reach a model or a joke. They get a fixed, calm
@@ -469,7 +489,9 @@
     const marks=[...t.matchAll(/(아니고|아니라|말고)(?=\s|[,.]|$)/g)];
     if(!marks.length)return null;
     const m=marks.at(-1);
-    let wrong=(t.slice(0,m.index).trim().split(/[\s,.!?~]+/).filter(Boolean).at(-1)||'').replace(/(?:이|가|은|는|도|을|를)$/,'');
+    const left=t.slice(0,m.index).trim();
+    const measured=left.match(/(?:^|\s)((?:열[한두세네]?|[한두세네]|다섯|여섯|일곱|여덟|아홉|\d+)\s*(?:번째|번|잔|개|장|시|분|명|쪽))(?:이|가|은|는)?$/);
+    let wrong=measured?.[1]||(left.split(/[\s,.!?~]+/).filter(Boolean).at(-1)||'').replace(/(?:이|가|은|는|도|을|를)$/,'');
     let right=t.slice(m.index+m[0].length).split(/[.!?~\n]|ㅋ{2,}|ㅎ{2,}|ㅠ+/)[0].trim();
     right=right.replace(/\s*(?:이었다|이었어|였다|였어|이었나|였나|이야|이다|임|인데|이었던\s*듯|였던\s*듯|인\s*듯|맞고.*)$/,'').replace(/(?<=[가-힣]{2})야$/,'').trim();
     if(!right||right.length>24||/(?:줘|줄래|하자|할래|갈래|가자|할게|갈게)$/.test(right))return null;
@@ -563,6 +585,9 @@
   function localHost(){try{return ['127.0.0.1','localhost','[::1]'].includes(new URL(base()).hostname);}catch(_){return false;}}
   function cancel(scope){
     for(const [name,job] of running)if(!scope||name===scope){job.abort();running.delete(name);}
+    if(!scope||lastTurn?.scope===scope)lastTurn=null;
+    if(!scope||lastTrace?.scope===scope)lastTrace=null;
+    if(scope)diagnosticTurns.delete(scope);else diagnosticTurns.clear();
     if(scope){streams.delete(scope);sourceIds.delete(scope);}else{epoch++;streams.clear();sourceIds.clear();}
   }
   // Stops a pending answer and keeps what was said in this room (the 3D village closes and reopens the talk panel around every joint action).
@@ -691,16 +716,14 @@
   const slotWord={morning:'아침',afternoon:'오후',evening:'저녁',night:'밤'};
   // "카페 앞 허브 화분을 살펴봐요" -> "카페 앞 허브 화분을 살펴봐": the schedule's polite caption in the resident's own speech level.
   const plainActivity=a=>trim(a,80).replace(/[.!]+$/,'').replace(/(해|봐|가|와|어|아|려|줘|워|져|켜|춰|써)요$/,'$1').replace(/([가-힣])요$/,'$1');
-  // What the resident really did earlier today, from the same schedule the village draws (never made up).
-  function earlierToday(id,now){
-    const out=[];
-    for(const hours of [4,8]){
-      let c=null;try{c=window.KkulWorldSocial?.context(id,new Date(Date.now()-hours*3600000));}catch(_){}
-      if(!c||c.quiet||!c.activity||c.slot===now?.slot)continue;
-      const line=(c.placeId==='brook'?'물가 찻집':c.placeName)+'에서 '+plainActivity(c.activity);
-      if(!out.includes(line)&&!line.includes(plainActivity(now?.activity||'')))out.push(line);
-    }
-    return out.slice(0,2);
+  function witnessed(id){
+    const day=window.KkulSocial?.dayContext?.(id);
+    const name=who=>window.KkuljamCompanions?.list?.find(p=>p.id===who)?.name||trim(who,12);
+    const label=p=>window.KkulWorld?.places?.[p]||sharedPlace[p]||(/^[가-힣]/.test(p||'')?trim(p,35):'');
+    const recentActivity=(day?.events||[]).slice(-4).map(e=>({kind:trim(e.kind,18),
+      place:trim(e.placeLabel,35)||label(e.place),activity:plainActivity(e.activity||''),object:trim(e.object,35),partner:name(e.partner)}));
+    return {recentActivity,using:trim(day?.current?.object||day?.current?.using?.label,32),partner:name(day?.current?.partner),
+      place:trim(day?.current?.placeLabel,35)||label(day?.current?.place),activity:plainActivity(day?.current?.activity||'')};
   }
   // The world the model hears on every turn (v1): where the resident is, what they are doing, what they did
   // earlier today, time and weather. Earlier builds sent only {quiet} unless a keyword appeared, so the model
@@ -712,19 +735,31 @@
       return trim(window.KkulWorld?.snapshot?.(new Date(now.getTime()-86400000),{historical:true})?.weather,20);
     }catch(_){return '';}
   }
-  // Where another resident is, only for one the player names (or one standing in the same 3D place).
+  function addressesResident(words,name){
+    const n=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const left='(?:^|[^가-힣A-Za-z0-9])';
+    // The same words can refer to sound, fruit, time or insects. A substring or a
+    // bare noun does not identify a person. Require address or an interpersonal clause.
+    if(new RegExp(left+'(?:주민|이웃|친구)\\s*'+n+'(?=$|[\\s,.!?아야은는이가을를한에랑와과])').test(words))return true;
+    if(new RegExp('^\\s*(?:(?:얘|저기|어|야)[,\\s]+)?'+n+'[아야](?=[,，!\\s])').test(words))return true;
+    if(new RegExp(left+n+'(?:(?:이)?네\\s*집|(?:님|씨)(?=$|[\\s,.!?이가은는]))').test(words))return true;
+    const relation=new RegExp(left+n+'(?:이?(?:한테|에게|랑)|하고|와|과|이?는|이가|가|을|를)\\s*(?:(?:오늘|지금|같이|방금|어제|아까|너랑|누구랑|따로|자주)\\s*){0,3}(?:만나|만났|만날|대화|얘기|이야기|연락|친해|친하|초대|인사|놀러|놀았|문자|디엠|DM|선물|답장|안부)');
+    return relation.test(words);
+  }
   function othersFor(id,words,visit,v3){
     const cast=window.KkuljamCompanions?.list||[],out=[];
     if(v3){
       // the walkable village knows where its own residents really stand; the island schedule does not apply there
-      for(const o of Array.isArray(visit?.others)?visit.others:[]){
-        if(!o||o.id===id||!o.name)continue;
-        if(o.near&&/저기|누구|쟤|걔|다들|주민|옆에|뒤에|다른\s*(?:애|친구)/.test(String(words))||String(words).includes(o.name))out.push({name:trim(o.name,8),place:trim(sharedPlace[o.place]||o.placeName||'',30),activity:plainActivity(o.activity||''),near:!!o.near});
+      const neighbours=(Array.isArray(visit?.others)?visit.others:[]).filter(o=>o&&o.id!==id&&o.name);
+      const named=neighbours.filter(o=>addressesResident(words,o.name));
+      const pointed=/(?:저|그)\s*(?:주민|친구)|쟤|걔|여기\s*(?:누구|다른\s*주민)|누구(?:랑|와)\s*있/.test(String(words));
+      for(const o of named.length?named:neighbours.filter(r=>r.near&&pointed)){
+        out.push({name:trim(o.name,8),place:trim(sharedPlace[o.place]||o.placeName||'',30),activity:plainActivity(o.activity||''),near:!!o.near});
       }
       return out.slice(0,3);
     }
     for(const p of cast){
-      if(p.id===id||!String(words).includes(p.name))continue;
+      if(p.id===id||!addressesResident(words,p.name))continue;
       let c=null;try{c=window.KkulWorldSocial?.context(p.id);}catch(_){}
       if(c)out.push({name:p.name,place:trim(sharedPlace[c.placeId]||(c.placeId==='brook'?'물가 찻집':c.placeName)||'',30),activity:c.quiet?'':plainActivity(c.activity||''),near:false});
     }
@@ -734,7 +769,8 @@
   function groundWorld(id,visit,words=''){
     const w=window.KkulWorldSocial?.context(id);
     const v3=visit&&(visit.scene==='village3d'||visit.scene==='brook');
-    if(!w&&!v3)return null;
+    const day=witnessed(id);
+    if(!w&&!v3&&!day.activity)return null;
     const placeId=v3&&visit.place?visit.place:w?.placeId;
     const place=trim(sharedPlace[placeId]||(placeId==='cafe-room'?'찻잔 카페 안':w?.placeName)||'',45);
     const together={'옆에서 걸음을 맞춰':'친구와 나란히 걷고 있어','옆에 서 있어':'같이 걷다가 친구 옆에 서 있어','옆자리에 앉아 있어':'친구 옆자리에 나란히 앉아 있어',
@@ -752,7 +788,9 @@
     const weatherTalk=/날씨|(?<![가-힣])비(?:가|는|도)?\s*(?:오|왔|와|내리)|눈(?:이|도)?\s*(?:오|왔|내리)|맑|흐리|춥|추워|추웠|덥|더워|더웠|바람|우산|젖|해가|햇|구름|안개|소나기|장마|쌀쌀|어제|아침에|새벽에|밤새/.test(said);
     const promiseTalk=/약속|만나기로|가기로|하기로|보기로|언제\s*(?:볼|만나)/.test(said);
     const pastTalk=/저번|지난번|그때|전에|기억|같이|함께|우리/.test(said);
-    return {place,activity,earlier:w?earlierToday(id,w):[],timeOfDay:slotWord[w?.slot]||'',weather:trim(w?.weather,20),...(weatherTalk?{weatherTalk:true,yesterday:yesterdayWeather()}:{}),
+    const recentActivity=v3?[]:day.recentActivity;
+    return {place:!v3&&day.place||place,activity:!v3&&day.activity||activity,using:v3?'':day.using,partner:v3?'':day.partner,recentActivity,
+      earlier:recentActivity.map(e=>[e.place,e.activity].filter(Boolean).join(' ')),timeOfDay:slotWord[w?.slot]||'',weather:trim(w?.weather,20),...(weatherTalk?{weatherTalk:true,yesterday:yesterdayWeather()}:{}),
       quiet:!!(visit?.quiet??w?.quiet),observed,others:othersFor(id,words,visit,v3),promise,...(promiseTalk?{promiseTalk:true}:{}),shared:pastTalk?shared:[]};
   }
   function publicWorld(id,visit,words){
@@ -1051,30 +1089,30 @@
   const overlaps=(a,b)=>a.some(x=>b.some(y=>x.startsWith(y)||y.startsWith(x)));
   // Recall uses only the user's actual words in this room. A correction given on the
   // following turn supersedes the earlier wording even when it omits the topic noun.
-  const corrected=/아[,. ]*아니다|아니[,. ]|정정|취소|말고|바꿨|바꿀|바꾸|고쳐|옮겨|옮겼/;
   function recallEvidence(text,history){
-    const query=anchors(text),rows=history.filter(row=>row.speaker==='나');
-    let selected=-1;
-    for(let i=0;i<rows.length;i++)if(overlaps(query,anchors(rows[i].text)))selected=i;
-    if(selected<0)return '';
-    while(selected+1<rows.length&&corrected.test(rows[selected+1].text))selected++;
-    const quote=rows[selected].text.split(/(?:아[,. ]*아니다[,. ]*|아니[,. ]+|취소[,. ]+|말고\s*)/).filter(Boolean).at(-1)?.trim();
-    return quote||rows[selected].text;
+    const latest=recallLines(text,history).at(-1);
+    if(!latest)return '';
+    return fixOf(latest)?.right||latest;
   }
   function recallLines(text,history){
-    // Up to three of the player's recent lines that share a word stem with the question, oldest first, plus a correction
-    // that came right after the last one. The model reads the whole recent conversation anyway; these lines point at the place.
-    const stems=t=>anchors(t).map(w=>w.slice(0,2)),query=stems(text),rows=history.filter(row=>row.speaker==='나'&&row.text);
-    const hit=[];
-    for(let i=0;i<rows.length;i++)if(!recallRequest(rows[i].text)&&stems(rows[i].text).some(w=>query.includes(w)))hit.push(i);
-    const picked=hit.slice(-3),last=picked.at(-1);
-    if(last!==undefined&&last+1<rows.length&&(corrected.test(rows[last+1].text)||fixOf(rows[last+1].text))&&!recallRequest(rows[last+1].text))picked.push(last+1);
-    return picked.slice(-3).map(i=>trim(rows[i].text,160));
+    // Track a correction through the actual value it replaces. An unrelated correction
+    // in the next message and the resident's own guesses are never evidence.
+    const query=anchors(text),rows=history.filter(row=>row.speaker==='나'&&row.text);
+    const hits=[];
+    for(const row of rows){
+      const line=row.text;
+      if(/[?？]|^(?:만약|혹시)|(?:했|였|이었|맞)는지\s*몰라/.test(line)||recallRequest(line))continue;
+      const fix=fixOf(line),target=fix?.wrong&&hits.filter(h=>h.value.includes(fix.wrong)).at(-1);
+      if(target){target.line=line;target.value=fix.right;continue;}
+      if(overlaps(query,anchors(line)))hits.push({line,value:fix?.right||line});
+    }
+    return hits.slice(-3).map(h=>trim(h.line,160));
   }
   // The player asked to be heard, not advised. The wish holds for the next few turns, not only the line that said it.
   const noAdviceWish=/조언(?:은|는|도|이)?\s*(?:말고|됐고|됐어|필요\s*없|하지\s*마|하지\s*말|안\s*해도|사양|빼고)|(?:그냥|좀)\s*(?:좀\s*)?(?:들어\s*(?:줘|줄래|만)|투덜|푸념|하소연)|들어만\s*줘|하소연\s*(?:좀|할게|이야)|푸념(?:할게|이야)|해결책(?:은|는)?\s*(?:말고|됐고|필요\s*없)/;
   function wantsNoAdvice(text,previous){
-    return noAdviceWish.test(String(text))||(previous||[]).filter(row=>row&&(row.name==='나'||row.speaker==='나'||row.from==='me')).slice(-3).some(row=>noAdviceWish.test(String(row.text)));
+    const vent=line=>noAdviceWish.test(line)||/(?:투덜|하소연|푸념)[가-힣 ]{0,12}(?:만\s*(?:할|하|했|좀)|하고\s*싶|하려|할게|해도|거야|거였)|해결\s*방법.{0,4}말고/.test(line);
+    return vent(String(text))||(previous||[]).filter(row=>row&&(row.name==='나'||row.speaker==='나'||row.from==='me')).slice(-3).some(row=>vent(String(row.text)));
   }
   function roomHistory(scope){return (streams.get(scope)||[]).map(row=>({speaker:row.name,text:row.text}));}
   function missingRecall(scope,text){return mode==='device'&&!privateTurn(text)&&recallRequest(text)&&!recallEvidence(text,roomHistory(scope));}
@@ -1176,6 +1214,16 @@
       if(!result.includes(s))result.push(s);
     }
     const joined=result.join(' ').normalize('NFKC').toLowerCase().replace(/[\s.,…!?'’“”~]/g,'');
+    if(scene.noAdvice){
+      // Distinguish a complaint about an event from shaming the person for talking about it.
+      const listenersTarget=/(?:네얘기|네말|너랑|너한테|너같은|네푸념|투덜|징징|하소연|푸념|불평|그만좀).{0,28}(?:질리|질릴|질려|질렸|지겨|지겹|피곤해져|듣기싫|듣고싶지않|정떨어|그만해|그만했|왜해|뭐해)/;
+      const assignsFeeling=/(?:너(?:는|도|야)?(?:사실|속으론|속으로는|실은)|(?:실은|사실은|속으론|속으로는)(?:넌|네가|너도)).{0,17}(?:좋아하|즐기|신났|신난|기쁘|원하|바라잖|바랐|원했|바란거|원한거)/;
+      const belittles=result.some(line=>line.split(/[.!?…]/).some(clause=>{
+        const compact=clause.replace(/\s/g,'').replace(/(?:질리|지겹|듣기싫)지(?:는|도)?않[가-힣]*/g,'');
+        return listenersTarget.test(compact)||assignsFeeling.test(compact);
+      }));
+      if(belittles)return drop('devalue');
+    }
     // Do not show even a partial bubble if the combined answer devalues someone,
     // suggests medication or claims a mental-health outcome. Apply before rendering/saving.
     // The player's own word for what happened to them ("충치 치료였어") may be said back; a promise or advice of treatment may not.
@@ -1333,9 +1381,11 @@
   function seed(scope,id,rows){
     if(!enabled()||streams.has(scope)||!Array.isArray(rows))return;
     const cast=window.KkuljamCompanions?.list||[],name=cast.find(p=>p.id===id)?.name||'주민';
-    const kept=rows.filter(r=>r&&r.text&&r.kind!=='sticker'&&r.kind!=='photo'&&r.kind!=='selfie'&&r.source!=='safety'&&r.source!=='settings'&&!privateTurn(r.text))
-      .slice(-10).map(r=>({name:r.from==='me'?'나':name,text:trim(r.text,r.from==='me'?300:150)}));
-    if(kept.length)streams.set(scope,kept);
+    const eligible=rows.filter(r=>r&&r.text&&r.kind!=='sticker'&&r.kind!=='photo'&&r.kind!=='selfie'&&r.source!=='safety'&&r.source!=='settings'&&!privateTurn(r.text)).slice(-80);
+    if(eligible.length){
+      streams.set(scope,eligible.map(r=>({name:r.from==='me'?'나':name,text:trim(r.text,r.from==='me'?300:150)})));
+      sourceIds.set(scope,eligible.filter(r=>r.from==='me'&&r.id).map(r=>r.id));
+    }
   }
   function observe(scope,id,words,responses,source){
     if(!enabled()||privateTurn(words)||responses.some(row=>privateTurn(row.text)))return;
@@ -1348,9 +1398,24 @@
     streams.set(scope,rows.slice(-256));
     if(source)sourceIds.set(scope,[...(sourceIds.get(scope)||[]),source].slice(-256));
   }
-  // The last model turn, kept in memory only: the request body, the gateway's answer, the client's verdict and
-  // what was returned. A capture harness reads it with KkulDialogue.trace(); nothing is stored or sent.
-  let turnTrace=null,lastTrace=null;
+  // Developer capture is explicitly enabled for a test session. No storage, network logging or cross-room draft sharing.
+  let diagnostics=false,lastTrace=null,lastTurn=null;
+  const diagnosticTurns=new Map();
+  function setDiagnostics(on){
+    diagnostics=on===true;lastTrace=null;lastTurn=null;diagnosticTurns.clear();
+  }
+  function startTurn(scope,id,player){
+    if(!diagnostics)return null;
+    const ticket={scope,id,player,started:Date.now(),model:[]};
+    diagnosticTurns.set(scope,ticket);
+    return ticket;
+  }
+  function finishTurn(ticket,answer,source){
+    if(!ticket||diagnosticTurns.get(ticket.scope)!==ticket)return;
+    diagnosticTurns.delete(ticket.scope);
+    const route=source||answer?.route||answer?.source||(answer?.safety?'safety':answer?.policy?'policy':answer?.action?'action':answer?.grounded?'world-or-context':'offline:'+String(answer?.beat?.act||'voice'));
+    lastTurn={...ticket,route,...(answer?.recovery?{recovery:answer.recovery}:{}),final:answer?.text??null,ms:Date.now()-ticket.started};
+  }
   // Is this line a proposal to sit, walk or have tea together right now? Asked of the connected model only when the
   // patterns found none and the line has the shape of one; '' when there is no model or no proposal.
   async function intent(scope,id,text){
@@ -1365,12 +1430,17 @@
     finally{clearTimeout(timer);}
   }
   async function generate(scope,id,text,opts={}){
-    turnTrace={scope,id,player:String(text).slice(0,300),started:Date.now()};
-    const out=await generateOnce(scope,id,text,opts);
-    if(turnTrace){turnTrace.result=out;turnTrace.ms=Date.now()-turnTrace.started;lastTrace=turnTrace;turnTrace=null;}
+    const ticket=diagnosticTurns.get(scope);
+    const turnTrace=diagnostics?{scope,id,player:String(text).slice(0,300),started:Date.now()}:null;
+    const generationEpoch=epoch;
+    const out=await generateOnce(scope,id,text,opts,turnTrace);
+    if(turnTrace&&diagnostics&&generationEpoch===epoch&&(!ticket||ticket===diagnosticTurns.get(scope))&&!out?.cancelled){
+      turnTrace.result=out;turnTrace.ms=Date.now()-turnTrace.started;lastTrace=turnTrace;
+      ticket?.model.push(turnTrace);
+    }
     return out;
   }
-  async function generateOnce(scope,id,text,opts={}){
+  async function generateOnce(scope,id,text,opts={},turnTrace=null){
     if(!canSend(scope))return null;
     const p=window.KkuljamCompanions?.list.find(r=>r.id===id);if(!p)return null;
     const snapshot=epoch,choice=mode,started=Date.now();
@@ -1380,19 +1450,34 @@
     const grounded=choice!=='device';
     // Only the line being answered decides the listening note; an earlier heavy line still keeps prop jokes out (strained).
     const heavyNow=strain(text,[]);
-    const scene={resident:p.name,voice:voices[id]+' 친구의 방금 말에 답해. 네 취미나 주변 풍경은 관련 있을 때만 말해.'+speechRules(id,strained),relationship:['처음 보는 사이','낯이 익는 사이','친한 이웃'][Math.min(2,opts.bond||0)],
-      ...(grounded?{v:1,persona:persona[id]||'',manner:manner[id]||'',bond:Math.min(2,opts.bond||0)}:{}),
-      world:grounded?groundWorld(id,opts.visit,text):publicWorld(id,opts.visit,text),channel:scope.startsWith('group/')?'주민 단체방':scope.startsWith('field/')?'마주 보고 하는 대화':'개인 DM',participants:allowedPeers,
+    const world=groundWorld(id,opts.visit,text);
+    const deviceWorld=world&&{place:world.place,activity:world.activity,using:world.using,partner:world.partner,recentActivity:world.recentActivity.slice(-2),
+      quiet:world.quiet,timeOfDay:world.timeOfDay,weather:world.weather,observed:world.observed};
+    const profile=window.KkulSocial?.persona?.(id);
+    const asksTaste=/취미|취향|좋아(?:해|하|하는)|싫어|제일.{0,6}(?:좋|아끼)|관심.{0,5}(?:있|가)/.test(text);
+    const focus=profile?.interest?.split(/[\s,]+/).some(word=>word.length>=2&&text.includes(word));
+    const general=[p.species,profile?.temperament].filter(Boolean).join('. ')||persona[id]?.split('.')[0]||'';
+    const character=(!strained&&(asksTaste||focus))?persona[id]:general;
+    const mannerNow=strained?'짧게 듣고 친구가 한 말에 답한다.':(profile?.temperament?voices[id]:manner[id]);
+    const scene={resident:p.name,voice:voices[id]+speechRules(id,strained),relationship:['처음 보는 사이','낯이 익는 사이','친한 이웃'][Math.min(2,opts.bond||0)],
+      persona:character,manner:mannerNow,...(grounded?{v:1,bond:Math.min(2,opts.bond||0)}:{}),
+      world:grounded?world:(deviceWorld||publicWorld(id,opts.visit,text)),channel:scope.startsWith('group/')?'주민 단체방':scope.startsWith('field/')?'마주 보고 하는 대화':'개인 DM',participants:allowedPeers,
       history:previous.slice(grounded?-24:-12).map(row=>({speaker:row.name,text:row.text})),player:trim(text,300)};
     if(grounded?heavyNow:(strained||opts.listen))scene.listen=true;
+    if(opts.noAdvice||wantsNoAdvice(text,previous)){
+      scene.noAdvice=true;
+      scene.manner='친구가 한 말 그대로 듣는다. 농담은 상황에만. 친구를 놀리거나 속마음을 대신 정하지 않는다.';
+    }
     if(grounded){
-      if(opts.noAdvice||wantsNoAdvice(text,previous))scene.noAdvice=true;
       if(recallRequest(text)){
         const said=recallLines(text,roomHistory(scope)).map(line=>{const f=fixOf(line);return f?line+' (바로잡은 말: '+(f.wrong?'“'+f.wrong+'”가 아니고 ':'')+'“'+f.right+'”가 맞음)':line;});
         scene.recall=said.length?said:true;
       }else{const f=fixOf(text);if(f)scene.fix=f;}
     }
-    if(choice==='device'&&recallRequest(text))scene.reminder=recallEvidence(text,roomHistory(scope));
+    if(choice==='device'){
+      if(recallRequest(text))scene.reminder=recallEvidence(text,roomHistory(scope));
+      else {const f=fixOf(text);if(f)scene.fix=f;}
+    }
     if(turnTrace)turnTrace.body={mode:choice,scene};
     // Measured against the running gateway: with a "just listen" hint it returned nothing
     // for every distress turn (0 of 9), and without the hint it made prop jokes. Waiting
@@ -1502,7 +1587,7 @@
           return {lines:['네가 아까 “'+scene.reminder+'”라고 했어.'],provider:'room-quote'};
         }
       }
-      if(!lines.length){lastResult=ctl.signal.aborted?'timeout':available?'filtered':'unavailable';return {fallback:lastResult};}
+      if(!lines.length){lastResult=ctl.signal.aborted?'timeout':available?'filtered':'unavailable';return {fallback:lastResult,reason:chosen.drops.at(-1)?.code||data?.reason||lastResult};}
       lastResult='generated';
       return {lines,provider:choice};
     }catch(_){if(snapshot!==epoch || mode!==choice || running.get(scope)!==ctl)return {cancelled:true};lastResult=ctl.signal.aborted?'timeout':'unavailable';return {fallback:lastResult};}
@@ -1583,5 +1668,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,sleepCue,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({setDiagnostics,startTurn,finishTurn,lastTurn:()=>lastTurn&&JSON.parse(JSON.stringify(lastTurn)),settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>({lines:safeLines(data,scene,id,!!strained),drop:dropReason,cut:cutNote}),eligible,grounding,policyReply,sleepCue,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,recovery,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());

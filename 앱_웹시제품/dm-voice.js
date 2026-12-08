@@ -560,7 +560,7 @@
       return say(window.KkulConversation.line(id, 'nervous', turn, previous));
     }
     if (/[?？]|어디|언제|누구|어떻|무엇|뭐야|몇|무슨|알아$/.test(plain)) {
-      const sheet = window.KkulSocial?.persona?.(id), own = [...(window.KkulConversation ? [window.KkulConversation.line(id, 'unsure', turn, previous), window.KkulConversation.line(id, 'unsure', turn + 1, previous)] : []), sheet?.unsure].filter(Boolean);
+      const own = window.KkulConversation ? [window.KkulConversation.line(id, 'unsure', turn, previous), window.KkulConversation.line(id, 'unsure', turn + 1, previous)].filter(Boolean) : [];
       return say(own.length ? pick(own, turn, previous) : '그건 잘 모르겠어.');
     }
     if (quoted) return say(window.KkulConversation?.line(id, 'listen', turn + 1, previous) || '응, 그 얘기.');
