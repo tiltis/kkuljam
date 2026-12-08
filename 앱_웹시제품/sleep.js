@@ -83,11 +83,17 @@
     message = words;
     const before=conversation.at(-1);
     const explicit=key==='urgent' || !typed || (key==='awake' && conversation.length<=2);
-    const answer=explicit?null:window.KkulDialogue?.policyReply(resident.id,words,'night') ||
-      window.KkulDMVoice.reply(resident.id,{kind:'text',text:words,history:conversation,
-      bond:options.getBond(resident.id),night:true,previous:before?.text||''});
-    const wordsBack=answer?.text || (key==='deadline'?tomorrow[resident.id]:replies[key].words);
-    conversation.push({from:'me',kind:'text',text:words},{from:'pal',kind:'text',text:wordsBack,beat:answer?.beat});
+    const scripted=key==='deadline'?tomorrow[resident.id]:replies[key].words, T=window.KkulTurn;
+    let answer=explicit?null:window.KkulDialogue?.policyReply(resident.id,words,'night');
+    if(!explicit&&!answer){
+      // Sleepiness, the phone and a deadline are led towards the bed; a named worry gets the reply written for it once.
+      answer=T?.night(resident.id,words,conversation,key,{scripted,restLine:voices[resident.id][1]}) ||
+        window.KkulDMVoice.reply(resident.id,{kind:'text',text:words,history:conversation,
+        bond:options.getBond(resident.id),night:true,previous:before?.text||''});
+      if(answer&&T&&!answer.tool)answer=T.enrich(resident.id,words,conversation,answer,{channel:'night',night:true});
+    }
+    const wordsBack=answer?.text || scripted;
+    conversation.push({from:'me',kind:'text',text:words},{from:'pal',kind:'text',text:wordsBack,beat:answer?.beat,tool:answer?.tool});
     if(conversation.length>82)conversation.splice(2,2);
     show(key);
   }
@@ -179,16 +185,20 @@
       } else {
         // The talk hands over to something to try now: the techniques on the shelf for a head that will not stop,
         // the week's note for a bed that feels like a cage.
-        const next = el('div','ks-nav');
+        const next = el('div','ks-nav'), tool = conversation.at(-1)?.tool;
         next.append(button('nightInvite',visitText,visit,'ks-link'));
-        if (key === 'awake' && options.openMemo) next.append(button('nightMemo','이번 주에 해 볼 것 보기',options.openMemo,'ks-link'));
-        else if ((key === 'deadline' || key === 'thought' || key === 'comfort') && options.openBooks) next.append(button('nightBooks','잠 안 올 때 쓰는 기술 보기',options.openBooks,'ks-link'));
-        fragment.append(button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-primary'),next);
+        if (tool === 'phone' && options.openPhone) next.append(button('nightPhone','수면과 휴대폰 보기',options.openPhone,'ks-link'));
+        if ((tool === 'memo' || !tool && key === 'awake') && options.openMemo) next.append(button('nightMemo','이번 주에 해 볼 것 보기',options.openMemo,'ks-link'));
+        else if ((tool === 'books' || !tool && (key === 'deadline' || key === 'thought' || key === 'comfort')) && options.openBooks) next.append(button('nightBooks','잠 안 올 때 쓰는 기술 보기',options.openBooks,'ks-link'));
+        // When the talk has come to "자자", the way to bed is the first thing to press.
+        if (tool === 'rest' || tool === 'phone') fragment.append(button('nightSleepNow','폰 내려놓고 잘게',()=>options.rest(),'ks-primary'),button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-link'),next);
+        else fragment.append(button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-primary'),next);
         fragment.append(composer());
       }
       const nav = el('div','ks-nav');
-      nav.append(button('restDone','폰 내려놓고 쉴게',()=>options.rest()),
-        button('nightChooseAgain','다른 말 보내기',()=>{message='';show('home');}));
+      // the way to bed is already the first button when the talk has led there
+      if (!['rest','phone'].includes(conversation.at(-1)?.tool) || key === 'urgent') nav.append(button('restDone','폰 내려놓고 쉴게',()=>options.rest()));
+      nav.append(button('nightChooseAgain','다른 말 보내기',()=>{message='';show('home');}));
       fragment.append(nav,actions());
     }
     body.dataset.step = key;
