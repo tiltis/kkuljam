@@ -86,7 +86,9 @@
   function addOpening(){
     if(history(room).length||KkulKeepsakes.quiet())return;
     const a=members[0],b=members[1],p=roomId([a,b]),lines=pairLines[p];
-    if(!lines)return;
+    // A room whose first two have no written greeting still opens with what they are doing.
+    const promised=window.KkulTurn?.promises?.().some(r=>members.some(id=>r.members.includes(id))&&r.date===new Date().toISOString().slice(0,10));
+    if(!lines||promised){const rows=window.KkulTurn?.groupOpening?.(members)||[];if(rows.length)add(rows);return;}
     const first=leads[p],second=first===a?b:a;
     add([{from:first,text:lines[0]},{from:second,text:lines[1]}]);
   }
@@ -120,10 +122,20 @@
   };
   function outingReply(first,second,old,text,addressed,quiet){
     if(quiet || /걱정|싫|안\s*갈|힘들|부담|무섭|자해|죽고|취소/.test(text))return null;
+    // "나는 뭐 가져가면 돼?": asked about the player's own share, not about what each resident packs.
+    if(/(?:나는|난|내가|나도)\s*(?:뭘|뭐)\s*(?:가져|챙기|챙겨|들고|준비|싸)/.test(text)){
+      const rows=[{from:first,text:{dori:'너는 몸만 와도 돼! 먹을 건 우리가 챙길게.',bibi:'몸만 와. 나머진 우리가.',nabi:'넌 몸만 와. 쿠키는 내 담당.',nunu:'너는 그냥 와아. 방석은 내가 챙길게.'}[first]||'너는 몸만 와도 돼. 먹을 건 우리가 챙길게.'}];
+      if(!addressed)rows.push({from:second,text:{bibi:'들고 오고 싶으면 마실 거.',nabi:'뭐라도 들고 싶으면 마실 거 하나.',tori:'굳이 하나 든다면 마실 것. 내가 심사해 줄게.'}[second]||'그래도 하나 들고 오고 싶으면 마실 걸로.'});
+      return rows;
+    }
     if(/(?:뭘|뭐|어떤).{0,10}(?:챙|가져|먹|싸\s*갈|준비)|(?:소풍|피크닉).{0,8}(?:가자|갈래|가면|갈까|가고)/.test(text)){
       const [item,offer,reminder]=basket[first];
       const lastOffer=old.filter(m=>m.from===first && [offer,reminder,item+' 챙겼어.'].includes(m.text)).at(-1);
-      const answer=lastOffer ? (lastOffer.text===reminder ? item+' 챙겼어.' : reminder) : offer;
+      const said=lastOffer ? (lastOffer.text===reminder ? item+' 챙겼어.' : reminder) : offer;
+      // An invitation is accepted in words first, and the day is asked for if none was named.
+      const inviting=/(?:소풍|피크닉|나들이).{0,8}(?:가자|갈래|갈까|가고|어때)/.test(text)&&!lastOffer;
+      const noDay=inviting&&!window.KkulTurn?.dayIn?.(text);
+      const answer=(inviting?({dori:'좋아, 가자! ',nabi:'콜. ',tori:'접수. ',bibi:'가자. ',nunu:'으응, 가자아. ',sori:'응, 가자. '}[first]||'좋아, 가자. '):'')+said;
       const rows=[{from:first,text:answer}];
       if(!addressed){
         const hasFinal=(item.charCodeAt(item.length-1)-44032)%28!==0;
@@ -140,7 +152,7 @@
           sori:subject+' 먼저 가져가 줘. 나는 천천히 따라갈게.',
           mugi:subject+' 그늘에 뒀어. 자, 이제 출발?'
         };
-        rows.push({from:second,text:reactions[second]});
+        rows.push({from:second,text:reactions[second]+(noDay?' 근데 언제 갈까?':'')});
       }
       return rows;
     }
@@ -166,6 +178,8 @@
     }
     const policyAnswer=dialogue?.policyReply(first,text,'group');
     if(policyAnswer){add(rows.concat({from:first,text:policyAnswer.text,source:'settings'}));populate();return;}
+    const planned=!world.quiet&&window.KkulTurn?.groupPlan?.(text,old,members,basket);
+    if(planned){add(rows.concat(planned));populate();return;}
     const outing=outingReply(first,second,old,text,addressed,world.quiet);
     const bye=dialogue?.polite(first,text);
     if(bye){add(rows.concat({from:first,text:bye.text}));populate();return;}
@@ -173,11 +187,14 @@
     function answer(id,other,following){
       const data=KkulConversation.groupReply(id,{text,history:old.concat(rows.slice(1)),other,world,
         bond:KkulDMStore.thread(id).bond,following,lastSpeaker:rows.at(-1).from});
-      const line=typeof data==='string'?data:data?.text;
+      const full=typeof data==='string'||!data?data:(!following&&window.KkulTurn?.enrich(id,text,old.concat(rows.slice(1)),data,{channel:'group'})||data);
+      const line=typeof full==='string'?full:full?.text;
       return dialogue?.foodReview?.(text,old,line)?.text||line;
     }
     const reality=dialogue?.grounding(first,text);
-    const firstLine=reality?.text || answer(first,second,false);
+    // "다들 뭐 해?": each says what it is doing now, not a line from its stock.
+    const asksAll=/다들|너희|너네|얘들|모두|둘\s*다|셋\s*다/.test(text)&&/뭐\s*해|뭐\s*하|뭐하/.test(text);
+    const firstLine=asksAll&&window.KkulTurn?.now(first,{plain:true}) || reality?.text || answer(first,second,false);
     if(!reality && firstLine && dialogue?.eligible(text,{text:firstLine},scope)&&dialogue.canSend(scope)){
       const atRoom=room, chat=KkulKeepsakes.policy().chat, turn=add(rows);
       dialogue.generate(scope,first,text,{members,bond:KkulDMStore.thread(first).bond}).then(result=>{
@@ -189,7 +206,9 @@
     if(firstLine)rows.push({from:first,text:firstLine});
     const social=/소풍|쿠키|과자|가자|함께|같이|얘들|다들|너희|너네|ㅋㅋ|ㅎㅎ/.test(text);
     if(!addressed && social && !world.quiet && (prior%2===0||members.length===3)){
-      const next=answer(second,first,true);
+      // "다들 뭐 해?" is answered by each for itself.
+      const everyone=/다들|너희|너네|얘들|모두|둘\s*다|셋\s*다/.test(text)&&/뭐\s*해|뭐\s*하|뭐하|어디/.test(text);
+      const next=everyone&&window.KkulTurn?.now(second,{plain:true})||answer(second,first,true);
       if(next && next!==firstLine)rows.push({from:second,text:next});
     }
     add(rows);populate();

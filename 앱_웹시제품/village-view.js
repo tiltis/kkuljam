@@ -1287,6 +1287,12 @@
       if(f.id==='tree'||f.id==='snow'){cfg.openMail?.();return;}
       perform(f.place==='forest'?'read':f.place==='shore'?'fish':f.place==='garden'&&!world.quiet?'picnic':'tea');
     },'vv-list-button'));
+    // Days agreed with residents in a group room. Only the date, the kind of outing and who comes are kept.
+    for(const p of window.KkulTurn?.promises?.()||[]){
+      const [y,m,d]=p.date.split('-').map(Number),when=new Date(y,m-1,d),who=p.members.map(id=>world.residents.find(r=>r.id===id)?.name).filter(Boolean).join(', ');
+      const today=p.date===[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-');
+      book.append(button('promise-'+p.date,m+'월 '+d+'일 '+'일월화수목금토'[when.getDay()]+'요일, '+who+'와 '+p.label+(today?' (오늘)':''),()=>{travel('garden');if(today&&!world.quiet)perform('picnic');},'vv-list-button'));
+    }
     const archive=el('details','vv-doors');archive.append(el('summary','','다른 계절의 자리'));
     for(const [season,entry] of Object.entries(KkulRhythm.seasons)){
       archive.append(button('season-'+season,season+', '+entry[0],()=>{travel(entry[1]);perform(entry[1]==='shore'?'fish':entry[1]==='forest'?'read':'tea');},'vv-list-button'));
