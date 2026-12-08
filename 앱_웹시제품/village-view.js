@@ -1313,6 +1313,9 @@
   // by its own taste, once per thing, and not every time. At a thing somebody put down it says one line; at a
   // bloom it only crouches and looks, which is how the scenery shows that the bloom is worth a look.
   const noticedBlooms=new Set();
+  // Whoever likes that kind of thing goes to look at it. Anyone else does so for some things and not for others,
+  // and the same thing always gets the same answer, so it is not asked again and again until it says yes.
+  const sometimes=(id,thing)=>[...id+thing].reduce((sum,c)=>sum+c.charCodeAt(0),0)%5<3;
   function admire(){
     const t=performance.now();
     if(admiring){
@@ -1339,7 +1342,7 @@
     if(!rows.length)return;
     for(const f of presentFigures()){
       if(!f.id||f.id==='player'||f.id===companion())continue;
-      const r=rows.find(x=>T.likes(f.id,x.kind)&&!x.seen.includes(f.id)&&!noticedBlooms.has(f.id+'/'+x.bloom)&&Math.hypot(f.x-x.object.x,f.y-x.object.y)<=(x.bloom?90:400));
+      const r=rows.find(x=>(T.likes(f.id,x.kind)||x.thing&&sometimes(f.id,x.thing))&&!x.seen.includes(f.id)&&!noticedBlooms.has(f.id+'/'+x.bloom)&&Math.hypot(f.x-x.object.x,f.y-x.object.y)<=(x.bloom?90:400));
       if(!r||Math.random()<(r.bloom?.7:.4))continue;
       if(window.KkulSocial?.lookAt?.(f.id,r.object)){
         if(r.bloom)noticedBlooms.add(f.id+'/'+r.bloom);
