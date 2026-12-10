@@ -1387,7 +1387,11 @@
     const selected=touchedThing?.place===place&&Date.now()-touchedThing.at<120000?T.byId(r,touchedThing.id):null;
     const actual=id&&window.KkulSocial?.state?.(id),using=joint?.id===id&&joint?.committed&&joint.usedThing?
       {label:joint.seatLabel,action:joint.kind}:actual?.using||null;
-    return {held:inHand?{kind:inHand.kind,label:T.label(inHand.kind),group:T.group(inHand.kind)}:null,
+    // What is in view within reach of the player, so a remark about a thing that is really there (a book the resident is
+    // reading, a bench) is never answered as if it were missing.
+    let view=[];
+    try{if(active&&page==='scene')view=site().objects.filter(o=>o.label&&Math.hypot((o.approach||o).x-position.x,(o.approach||o).y-position.y)<=170).map(o=>o.label).slice(0,24);}catch(_){view=[];}
+    return {view,held:inHand?{kind:inHand.kind,label:T.label(inHand.kind),group:T.group(inHand.kind)}:null,
       selected:selected?.at===place?{kind:selected.kind,label:T.label(selected.kind)}:null,
       using,
       shown:shown&&Date.now()-shown.at<10*60000&&(!id||shown.id===id)?{kind:shown.kind,label:shown.label}:null,

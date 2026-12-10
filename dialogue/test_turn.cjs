@@ -90,7 +90,7 @@ assert.equal(say('nabi','나는 아직 안 먹었어').text,'아직이야? 배�
 const exam=talk('dori',['오늘 시험 봤어','생각보다 어려웠어','수학이 제일']);
 assert.match(exam[0].text,/어땠어\?$/);assert.equal(exam[1].text,'어려웠구나! 어디가 제일 막혔어?');assert.doesNotMatch(exam[2].text,/\?$/);
 assert.equal(say('mugi','나도 바질 좋아해').text,'너도 바질 좋아하는구나. 바질은 어떤 점이 좋아?');
-assert.match(say('mugi','저녁은 먹었어?').text,/^나는 바질빵\..*너는 뭐 먹었어\?$/);
+assert.match(say('mugi','저녁은 먹었어?').text,/^뭘 먹었는지는 흐릿해\..*너는 뭐 먹었어\?$/,'a meal question is not answered with the dish told as eaten');
 // each resident keeps its own way of asking
 assert.equal(T.enrich('bibi','과제가 밀렸어',[],{text:'응.',beat:{act:'listen'}}).text,'응. 언제까지?');
 assert.equal(T.enrich('nunu','과제가 밀렸어',[],{text:'으응.',beat:{act:'listen'}}).text,'으응. 언제까지야?');

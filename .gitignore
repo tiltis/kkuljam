@@ -139,6 +139,12 @@
 !/dialogue/test_turn_evidence.cjs
 !/dialogue/test_things.cjs
 !/dialogue/test_reply_engine.cjs
+!/dialogue/test_r2_clarify.cjs
+!/dialogue/test_r2_ownday.cjs
+!/dialogue/test_r2_meals.cjs
+!/dialogue/test_r2_field.cjs
+!/dialogue/test_r2_vent.cjs
+!/dialogue/test_r2_model.cjs
 !/dialogue/test_handoff.cjs
 !/dialogue/test_home_visits.cjs
 !/dialogue/risk_cases.json

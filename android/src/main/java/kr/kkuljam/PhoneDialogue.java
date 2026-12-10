@@ -198,6 +198,10 @@ final class PhoneDialogue {
                             + clean(event.optString("activity"), 36) + ".";
             }
         }
+        String style = clean(scene.optString("style"), 130);
+        if (!style.isEmpty()) guide += " 반응하는 방식: " + style;
+        int budget = scene.optInt("budget", 0);
+        if (budget >= 10 && budget <= 80) guide += " 답은 공백 포함 " + budget + "자 안쪽으로.";
         if (scene.optBoolean("listen") || scene.optBoolean("noAdvice"))
             guide += " 지금은 친구가 하는 말만 들어 줘. 농담이나 해결책은 거둬.";
         turn(text, "system", guide + (oldPack ? " /no_think" : ""), oldPack);

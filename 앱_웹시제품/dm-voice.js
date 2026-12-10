@@ -550,7 +550,8 @@
     if (/고마|고맙|감사|좋아해|사랑해|귀여워|귀엽|멋있|멋져/.test(short)) {
       return say(bond ? choose(voice.close, window.KkulConversation?.line(id, 'thanks', turn, previous) || voice.close) : (window.KkulConversation?.line(id, 'thanks', turn, previous) || '고마워.'), '💚');
     }
-    if (/ㅋㅋ|ㅎㅎ|웃겨|웃기|재밌|재미있|하하|🤣|😂/.test(plain)) {
+    if (/웃겨|웃기|재밌|재미있|하하|🤣|😂/.test(plain) || /^[ㅋㅎ\s!?.~]+$/.test(plain)) {
+      // A bare laugh or a line that says it was funny; a laugh that only softens a longer remark is not answered as a joke.
       return say(window.KkulConversation?.line(id, 'laugh', turn, previous) || choose('나도 웃었어.', '웃음이 나네.'), '😂');
     }
     if (/성공|해냈|끝냈|신나|행복|기쁘|기뻐|합격|뿌듯/.test(short)) {

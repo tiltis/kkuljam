@@ -7,15 +7,15 @@
   // different from the lines they use when the topic turns back to themselves.
   const voices = {
     mugi:{ack:['어어.','응, 그랬구나.','응, 따라가고 있어.'],laugh:['앗 ㅋㅋ','나 지금 잎 떨렸어.'],beside:'화분 이쪽으로 밀게. 여기 앉아.',close:'네 자리 쪽은 비워 놨어.',food:'나는 바질빵. 내가 키운 바질은 한 장만 넣었는데 냄새는 빵 하나를 다 차지하더라.',rest:'나는 화분들 사이에 서 있어. 도트가 아직도 날 못 찾았어.',trouble:'내가 또 뭘 해 보라고 하면 화분 뒤에 숨겨 줘.',detail:'아까 도트가 물뿌리개를 나한테도 기울였어.',comfort:['그랬구나. 나 여기서 듣고 있어.','오늘은 그 얘기만 해도 돼.'],would:'나였어도 그 자리에서 굳었을 거야. 넌 끝까지 있었잖아.',emoji:'🌱'},
-    bami:{ack:['응.','아…','읽고 있어.'],laugh:['풉.','웃다가 종이 구겼어 ㅎㅎ'],beside:'옆자리 비었어. 말 없어도 돼.',close:'너랑은 조용해도 안 어색하더라.',food:'나는 우유에 찍은 식빵 끝. 푹 담그면 떨어져서 딱 한쪽만.',rest:'책갈피 접는 중이야. 한쪽이 자꾸 내 귀처럼 접혀.',trouble:'나 같아도 그 말은 한참 귀에 남아.',detail:'포도가 책갈피를 쓰기 아깝대. 그래서 책갈피 보관용 책을 골랐어.',comfort:['…그랬구나.','천천히 말해도 돼. 듣고 있어.'],would:'나라면 목소리가 더 작아졌을 거야. 끝까지 한 것만으로도 큰일 한 거야.',emoji:'🍵'},
+    bami:{ack:['응.','아…','그래.'],laugh:['풉.','웃다가 종이 구겼어 ㅎㅎ'],beside:'옆자리 비었어. 말 없어도 돼.',close:'너랑은 조용해도 안 어색하더라.',food:'나는 우유에 찍은 식빵 끝. 푹 담그면 떨어져서 딱 한쪽만.',rest:'책갈피 접는 중이야. 한쪽이 자꾸 내 귀처럼 접혀.',trouble:'나 같아도 그 말은 한참 귀에 남아.',detail:'포도가 책갈피를 쓰기 아깝대. 그래서 책갈피 보관용 책을 골랐어.',comfort:['…그랬구나.','천천히 말해도 돼. 듣고 있어.'],would:'나라면 목소리가 더 작아졌을 거야. 끝까지 한 것만으로도 큰일 한 거야.',emoji:'🍵'},
     nabi:{ack:['엉.','아하.','어어, 듣는 중.'],laugh:['ㅋㅋㅋㅋ','아 나 빵 터짐'],beside:'옆으로 좀 붙어. 여기 볕 든다.',close:'이 방석은 너한테만 빌려줌.',food:'나? 쿠키. 한쪽만 탔으니까 반은 성공이지.',rest:'반죽에 발 찍고 있었어. 왼발 오른발 구별은 나만 함.',trouble:'오늘 내 쿠키도 가운데가 푹 꺼졌어. 이름은 분화구로 정함.',detail:'토리가 내 쿠키를 모자로 썼거든. 빵 부스러기 아직도 붙어 있어.',comfort:['아이고. 그건 속 쓰리겠다.','오늘은 장난 안 칠게. 말해 봐.'],would:'나였으면 아무 말이나 하고 집에 와서 이불 찼을걸. 그 정도면 잘 버틴 거야.',emoji:'🐾'},
     dori:{ack:['오케이.','응응!','그렇구나!'],laugh:['푸핫','ㅋㅋ 내 손수건 떨어짐'],beside:'벤치 끝에 손수건 깔아 뒀어. 반반 쓰자.',close:'네가 오면 먼저 한 칸 접어 두잖아.',food:'만두! 반 접으면 벌써 내 손수건이랑 닮았잖아.',rest:'손수건으로 배를 접었는데 도무지 안 떠. 재질이 문제였나 봐.',trouble:'일단 나는 삐걱대는 벤치 쪽 맡을게.',detail:'비비가 종이배에 자갈을 태웠어. 첫 손님이 너무 무거웠지.',comfort:['에고, 그랬구나.','나 지금 다 듣고 있어. 계속 해.'],would:'나라면 일단 웃고 넘겼다가 밤에 생각났을 거야. 다들 그래.',emoji:'🌊'},
     tori:{ack:['음!','어, 그러네.','그렇구나.'],laugh:['ㅋㅋㅋ','아, 들켰네 ㅋㅋ'],beside:'나 여기 있어.',close:'너한텐 얘기해도 되겠다.',food:'난 동그란 과자가 좋아. 끝에서부터 먹으면 계속 초승달이거든.',rest:'나 잠깐 쉬는 중.',trouble:'아, 그건 좀 속상하네.',detail:'동그란 건 옆에서 보면 모양이 또 다르더라.',comfort:['아… 그랬구나.','그 얘기였구나. 듣고 있어.'],would:'나였어도 얼었을걸. 그런 건 갑자기 오잖아.',emoji:'🌰'},
     nunu:{ack:['으응.','듣고 있어어.','음, 그랬어.'],laugh:['흐흐.','베개에 얼굴 묻고 웃는 중.'],beside:'옆으로 좀 굴렀어. 이제 한 자리 더 있어.',close:'내 베개 시원한 쪽, 네 쪽이야.',food:'따뜻한 우유. 나는 식기 전에 반 마시고 나머진 꼭 까먹어.',rest:'누워서 구름 하나 보는 중. 지나가면 다음 거 보고.',trouble:'나 오늘은 좋은 말 잘 안 떠올라. 이불은 넓어.',detail:'소리랑 구름 이름 하나 지었어. 다음 구름은 이름 짓기 전에 지나갔어.',comfort:['으응… 그랬구나아.','여기서 듣고 있어어.'],would:'나라면 눈만 깜빡였을 거야아. 너는 거기 서 있었잖아.',emoji:'☁️'},
     bibi:{ack:['응.','그렇지.','듣고 있어.'],laugh:['피식.','좀 웃겼어.'],beside:'여기. 옆에 앉아.',close:'네 몫도 뒀어.',food:'따뜻한 보리차랑 주먹밥. 부두에 가져가도 안 쏟아져.',rest:'돌 닦는 중. 물에 담그면 하나만 초록빛이 돌아.',trouble:'내가 그냥 좀 옆에 있을게.',detail:'도리가 띄운 종이배 건졌어. 선장이 배보다 먼저 물에 빠졌거든.',comfort:['그랬구나.','옆에 있을게.'],would:'나라도 그랬을 거야. 누구나 그래.',emoji:'🪨'},
     dot:{ack:['응, 맞아.','아. 그렇구나.','그랬구나.'],laugh:['푸흐.','가방이 달랑거릴 만큼 웃었어.'],beside:'병 하나 치우면 둘이 앉아. 잠시만.',close:'안주머니에 네가 줬던 것들 있어.',food:'빗소리 들으면서 먹는 잼 토스트. 모서리에 잼이 제일 많이 남아.',rest:'유리병에 비친 창문 보고 있어. 손가락만 한 집 같더라.',trouble:'말 안 해도 괜찮아. 나도 병에 떨어지는 소리 듣고 있었어.',detail:'무기가 잎사귀를 병에 받쳐 줬어. 물이 떨어질 때마다 딱 한 음씩 나.',comfort:['아… 그 순간이 그려진다.','말해 줘서 알았어. 듣고 있어.'],would:'나라면 한 박자 멈췄을 거야. 멈추는 것도 괜찮더라.',emoji:'🍄'},
-    podo:{ack:['응.','아, 그렇구나.','거기까지 읽었어.'],laugh:['아하하.','책 덮었어. 웃겨서 줄을 놓쳤다.'],beside:'책은 여기 접어 둘게. 같이 창문이나 보자.',close:'네가 좋아할 것 같은 쪽은 접어 놨어.',food:'나는 귤. 책 보면서 먹으면 목도리에 귤껍질이 꼭 하나 들어가.',rest:'밤이가 준 책갈피 끼우는 중. 책보다 책갈피를 더 오래 봤네.',trouble:'이건 얼른 결론을 내지 않아도 될 얘기 같아.',detail:'밤이가 책갈피 귀퉁이를 접어 놨더라. 책 사이로 귀만 빼꼼 보여.',comfort:['그랬구나.','서두르지 않아도 돼. 듣고 있어.'],would:'나라면 적어 두고 나중에 다시 봤을 거야. 그 자리에서 다 되는 사람은 드물어.',emoji:'📖'},
-    sori:{ack:['응…','천천히 듣고 있어.','응, 그렇구나.'],laugh:['후후.','나도 이제 웃겼어. 조금 늦었지.'],beside:'나는 여기 더 있을 거야. 네 쪽으로 조금씩 갈게.',close:'네 옆이면 도착한 셈이지.',food:'달큰한 배 한 조각. 한 입 먹고 잠깐 쉬어도 아직 남아 있어.',rest:'창틀까지 산책 중. 집은 등에 있으니까 돌아갈 걱정은 없어.',trouble:'지금 답을 정하지 않고 여기 있어도 좋더라.',detail:'누누랑 산책했다? 누누는 누워 있고 나는 베개를 한 바퀴 돌았어.',comfort:['그랬구나…','천천히 해. 나는 어디 안 가.'],would:'나라면 한참 뒤에야 떠올랐을 거야. 늦게 오는 것도 있더라.',emoji:'🐚'}
+    podo:{ack:['응.','아, 그렇구나.','그래.'],laugh:['아하하.','책 덮었어. 웃겨서 줄을 놓쳤다.'],beside:'책은 여기 접어 둘게. 같이 창문이나 보자.',close:'네가 좋아할 것 같은 쪽은 접어 놨어.',food:'나는 귤. 책 보면서 먹으면 목도리에 귤껍질이 꼭 하나 들어가.',rest:'밤이가 준 책갈피 끼우는 중. 책보다 책갈피를 더 오래 봤네.',trouble:'이건 얼른 결론을 내지 않아도 될 얘기 같아.',detail:'밤이가 책갈피 귀퉁이를 접어 놨더라. 책 사이로 귀만 빼꼼 보여.',comfort:['그랬구나.','서두르지 않아도 돼. 듣고 있어.'],would:'나라면 적어 두고 나중에 다시 봤을 거야. 그 자리에서 다 되는 사람은 드물어.',emoji:'📖'},
+    sori:{ack:['응…','그래…','응, 그렇구나.'],laugh:['후후.','나도 이제 웃겼어. 조금 늦었지.'],beside:'나는 여기 더 있을 거야. 네 쪽으로 조금씩 갈게.',close:'네 옆이면 도착한 셈이지.',food:'달큰한 배 한 조각. 한 입 먹고 잠깐 쉬어도 아직 남아 있어.',rest:'창틀까지 산책 중. 집은 등에 있으니까 돌아갈 걱정은 없어.',trouble:'지금 답을 정하지 않고 여기 있어도 좋더라.',detail:'누누랑 산책했다? 누누는 누워 있고 나는 베개를 한 바퀴 돌았어.',comfort:['그랬구나…','천천히 해. 나는 어디 안 가.'],would:'나라면 한참 뒤에야 떠올랐을 거야. 늦게 오는 것도 있더라.',emoji:'🐚'}
   };
 
   // Owner, meal and one more detail belong together, so “네가 만든 거야?” can
@@ -31,6 +31,32 @@
     dot:['잼 토스트','빵은 나비네 거야. 잼은 내가 직접 발랐어.','자두 잼. 가장자리까지 발라야 마지막 한 입이 맛있어.'],
     podo:['귤','소리가 건네준 귤이야. 껍질만 내가 깠지.','작고 신 귤. 한 쪽 먹고 책 한 장 넘겼어.'],
     sori:['배 한 조각','누누가 깎아 줬어. 아직 반이나 남았어.','달고 물 많은 배였어. 씨앗이 내 발보다 크더라.']
+  };
+  // Nothing in the day ledger records what a resident ate, so a meal question is never answered with a dish as if it
+  // had been eaten. The favourite dish is told as a taste, or as an honest blur, in the resident's own rhythm.
+  // ate: today's meals, ago: an earlier day, choose: the player is deciding what to eat, offer: the player offers the
+  // resident something to eat, cook: said after the dish the player is making right now ("{dish}" is filled in).
+  const meals={
+    mugi:{ate:'뭘 먹었는지는 흐릿해. 바질빵은 늘 좋아하지.',ago:'그날 일은 흐릿해. 바질빵은 지금도 좋아해.',again:'아직도 흐릿해. 바질빵 좋아하는 건 그대로야.',
+      choose:['고르는 게 제일 일이야. 빵 쪽은 어때? 나는 바질빵이 먼저 떠올랐어.','고민이구나. 따뜻한 국물 쪽으로 가 보는 건 어때?'],offer:'좋지. 나도 한 입 얻어먹을게.',cook:'맛있게 돼라.'},
+    bami:{ate:'먹은 건 기억이 안 나. 식빵 끝은 좋아해.',ago:'그날 건 가물가물해. 식빵 끝은 좋아하지만.',again:'여전히 기억이 안 나. 식빵 끝만 떠올라.',
+      choose:['고르기 어렵지. 가볍게 식빵 쪽은 어때.','뭐 먹을지 고민이구나. 따뜻한 거 어때.'],offer:'응. 조금만 나눠 줘.',cook:'다 되면 천천히 먹어.'},
+    nabi:{ate:'어… 뭐 먹었더라? 기억 없음 ㅋㅋ 쿠키 좋아하는 건 확실해.',ago:'그날? 기억 증발함 ㅋㅋ 쿠키 좋아하는 건 안 변했어.',again:'아직도 기억 없음 ㅋㅋ 쿠키만 선명해.',
+      choose:['메뉴 고르는 거 은근 큰일이잖아. 나는 일단 쿠키로 한 표 ㅋㅋ','고민이네. 면이든 밥이든 뜨끈한 쪽이 이겨.'],offer:'오 좋아. 나도 한 입만 ㅋㅋ',cook:'야 부럽다 ㅋㅋ 한 입만.'},
+    dori:{ate:'먹은 건 기억이 안 나! 좋아하는 건 만두야.',ago:'그날 건 가물가물해! 만두 좋아하는 건 안 잊었지.',again:'아직도 기억이 안 나! 만두만 떠올라!',
+      choose:['아 그거 은근 어렵지! 만두 어때? 나는 만두가 먼저 떠올랐어.','뭐 먹을지 고민이구나! 일단 뜨끈한 쪽으로 가 보자.'],offer:'좋아! 같이 먹자!',cook:'와 맛있겠다! 식기 전에 먹어!'},
+    tori:{ate:'뭘 먹었는지는 기억이 안 나네. 동그란 과자는 좋아하지.',ago:'그날 건 기억이 안 나네. 동그란 과자는 지금도 좋아해.',again:'아직도 기억이 안 나네. 동그란 과자만 떠올라.',
+      choose:['고르는 것도 일이지. 나는 동그란 거 쪽이 마음에 들어.','고민되겠다. 일단 한 가지만 정해서 가자.'],offer:'좋아. 맛은 내가 봐 줄게.',cook:'다 되면 맛이 어땠는지 알려 줘.'},
+    nunu:{ate:'뭐 먹었더라아. 잘 기억이 안 나. 따뜻한 우유는 좋아해.',ago:'그날 건 기억이 잘 안 나아. 따뜻한 우유는 좋아하지.',again:'아직도 기억이 안 나아. 따뜻한 우유만 떠올라.',
+      choose:['고르기 귀찮지이. 따뜻한 쪽으로 가면 실패가 없어.','뭐 먹을지 고민이구나아. 나는 따뜻한 우유부터 떠올랐어.'],offer:'으응, 좋아아. 조금만.',cook:'다 되면 따뜻할 때 먹어어.'},
+    bibi:{ate:'기억 안 나. 주먹밥은 좋아해.',ago:'그날 건 기억 안 나. 주먹밥은 좋아해.',again:'아직도 기억 안 나. 주먹밥만 떠올라.',
+      choose:['고민이네. 주먹밥은 어때.','고르기 귀찮지. 손에 들고 먹는 게 편해.'],offer:'좋아. 조금만.',cook:'다 되면 얼른 먹어.'},
+    dot:{ate:'뭘 먹었는지는 가물가물해. 잼 토스트는 좋아해.',ago:'그날 건 잘 안 떠올라. 잼 토스트는 좋아하지만.',again:'아직도 가물가물해. 잼 토스트만 떠올라.',
+      choose:['고르는 게 제일 오래 걸리더라. 잼 토스트 같은 가벼운 건 어때?','고민이구나. 국물 있는 쪽도 괜찮겠다.'],offer:'응, 좋아. 같이 먹자.',cook:'맛있게 되고 있겠다.'},
+    podo:{ate:'먹은 게 뭐였더라. 기억이 안 나네. 귤은 좋아해.',ago:'그날 건 기억이 안 나. 귤은 지금도 좋아해.',again:'아직도 기억이 안 나네. 귤만 떠올라.',
+      choose:['고르는 게 일이지. 나는 귤 같은 가벼운 게 떠올랐어.','국물인지 밥인지만 정해도 반은 끝나더라.'],offer:'응, 좋아. 조금만 나눠 줘.',cook:'기다리는 동안 배고프겠다.'},
+    sori:{ate:'뭘 먹었더라… 기억이 안 나. 배는 좋아해.',ago:'그날 건 천천히 떠올려 봐도 기억이 안 나네. 배 한 조각은 좋아해.',again:'아직도 기억이 안 나네. 배 한 조각만 떠올라.',
+      choose:['천천히 골라도 돼. 나는 배 한 조각 같은 가벼운 게 떠올랐어.','고민이구나. 따뜻한 쪽이 마음이 편하더라.'],offer:'응, 좋아. 천천히 같이 먹자.',cook:'천천히 해. 다 되면 맛있게 먹어.'}
   };
   const subjects = [
     ['talk','발표',/발표|세미나|프레[젠전]테이션|리허설|슬라이드|질의응답|발푠|발푱/],
@@ -80,7 +106,7 @@
     return '';
   }
   const feelings=[
-    ['lighter',/후련|안심|다행|홀가분|나아졌|괜찮아졌|기분이?\s*(?:나아|풀)|마음.{0,4}놓|한결|잘됐|뿌듯|후련/],
+    ['lighter',/(?:좀|많이|한결|훨씬)\s*낫(?:다|네|구나|군|겠다)|후련|안심|다행|홀가분|나아졌|괜찮아졌|기분이?\s*(?:나아|풀)|마음.{0,4}놓|한결|잘됐|뿌듯|후련/],
     ['tired',/피곤|녹초|지쳤|지쳐|지친|기운.{0,4}없|버겁|힘들|힘드|벅차|기진|피로|몸살|탈진|번아웃/],
     ['irritated',/짜증|빡치|빡쳐|열받|화나|화가 나|억울|킹받/],
     ['nervous',/걱정|불안|긴장|무서|무섭|두려|겁나|떨[려리]|겁나|망할|망치(?:면|까|지\s*않|게|는)|압박|부담|심장.{0,5}(?:뛰|두근|쿵|터)|두근거|조마조마|초조|가슴이?\s*(?:뛰|답답|콩닥)|콩닥/],
@@ -218,8 +244,18 @@
     const found=Array.from(t.matchAll(kinHeavy)).filter(m=>at<0||m.index<at);
     return found.at(-1)?.[0]||'';
   }
+  // Any word about the body or health: a line holding one is never taken as only a busy day.
+  const bodyWords=/감기|아파|아프|아픈|아팠|몸살|열이|열나|배탈|체했|체한|속이|속\s*쓰|쓰려|쓰리|입맛|식욕|토했|토할|구토|메스꺼|울렁|어지러|어질|현기증|쓰러|기절|핑\s*돌|눈앞|몸이|몸도|몸\s*상태|컨디션|기운|힘이\s*(?:없|안|빠)|머리가|두통|가슴|심장|숨이|숨\s*막|떨려|떨리|다이어트|살\s*(?:빼|쪘)|굶|병원|약\s|증상|죽|못\s*살/;
+  // Asking back what was said ("몇 시에 나간다고 했더라", "나간다 그랬지") is a recall whatever words of leaving it holds.
+  const leaveRecall=/(?=.*(?:몇\s*시|언제|어디|뭐|누구|며칠|몇\s*[가-힣]))(?=.*(?:그랬(?:지|더라|었|나)|했(?:더라|었|지|나|던)|[라다]고\s*(?:했|말|얘기)|얘기\s*했|이야기\s*했|말\s*했|정했|였지|였더라))|(?:[라다냐자]고)\s*했(?:더라|었|지|나)|했더라|했었지|뭐였|기억(?:나|하|해\s*\?)/;
+  const leaveKept=/이만|먼저|잘\s*자|굿나잇|잘\s*있어|쉴게|잘게|(?:나|난)\s*(?:갈게|가볼게)(?!\s*(?:라고|다고))/;
   function farewellKind(t){
     if(/죽고\s*싶|자해|자살|목숨을\s*끊/.test(t))return '';
+    // A recall wins over the words of leaving it holds; only an explicit leaving word keeps the goodbye.
+    if(leaveRecall.test(t)&&!leaveKept.test(t))return '';
+    // Ending a topic ("그 얘기는 이만 끝낼게") is not leaving the chat.
+    if(/(?:얘기|이야기|주제|질문|부분|건|거|것|말|농담)(?:은|는|도|을|를)?\s*이만\s*(?:쓸|접|줄일|끝낼|마칠)/.test(t))return '';
+    if(!/[?？]/.test(t)&&/이만\s*(?:쓸|접을|줄일|끝낼|마칠|나갈|빠질|들어갈)(?:게|래|께)/.test(t))return 'later';
     if(!/[?？]/.test(t)&&/잘\s*자|잘게|잘래|굿나잇|(?<![가-힣])바이(?![가-힣])|이만\s*(?:쉴|잘|자)|자러\s*(?:갈|가|간|감)|폰.{0,3}내려/.test(t))return 'sleep';
     if(!/[?？]/.test(t)&&/(?:잘|푹)\s*쉬(?:어|세요|셔|렴)요?[\s.!~…]*$/.test(t))return 'later';
     const complaint=/싶은데|싶지만|(?:하지만|그런데|근데)|잠이?\s*(?:안|못)|못\s*자|안\s*와|뒤척|불면|힘들|우울|무서|외로|슬퍼|속상/.test(t);
@@ -240,7 +276,8 @@
     const question=/[?？]|언제|며칠|몇\s*시|몇\s*(?:분|명|개|장|번|째)|누구|무슨\s*요일|뭐였|뭐랬|기억(?:해|나|하지|하고)|다시\s*(?:말해|알려)|어디(?:야|더라|라고|였)/.test(t) || /(?:뭐|뭘|누가|왜|어떤|어느).{0,38}(?:더라|했지|그랬지|랬지|기억)/.test(t) || /(?:다고|라고)\s*했(?:지|더라)/.test(t) || /(?:수\s*있을까|될까|괜찮을까|맞을까|나을까|있을까|나올까|걸릴까|비쌀까|많을까|힘들까|야\s*할까|야\s*될까)\s*$/.test(t) || /뭐\s*(?:[가-힣]{1,4}\s*)?(?:읽|하|먹|보|듣|마시|만들|그리|쓰)(?:고\s*있어|는\s*중|고\s*있니|니|냐)\s*$/.test(t);
     const correction=/말고|아니라|아니고|바뀌|바뀌었|바꼈|바꿨|바꾼|바꿔서|늦춰|늦췄|앞당|당겨졌|미뤄졌|미뤘|밀렸|정정|사실은|취소됐|변경|정확히는|잘못\s*(?:말|알)|아니[, ]|아니다|^아냐|^아니야/.test(t);
     // A question aimed at the resident ("무서운 거 있어?") is not the player's own feeling.
-    const firstPerson=/내가|나는|난\s|내\s|나도|우리|나한테|내게|나\s/.test(t);
+    // "지난 저녁" ends in "난 " and is not the player's "난"
+    const firstPerson=/내가|나는|(?<!지)난\s|내\s|나도|우리|나한테|내게|나\s/.test(t);
     const recallAsk=/기억(?:해|나|하|나니|하니|하고)|알(?:아|지|고\s*있)|했더라|더라|랬지|그랬지|였지|뭐였|뭐랬|뭐라고\s*했|다고\s*했|말했|말한|했지|다시\s*(?:말해|알려)/.test(t);
     const addressed=/너|넌|네가|니가|너희|너도/.test(t)||/^[가-힣]{1,4}[야아]\s/.test(t);
     const asksHabit=/잘\s*잤|잠(?:은|도)?\s*잘\s*자|(?:있어|없어|있니|있냐|좋아해|좋아하니|싫어해|무서워해|무섭니|무섭냐|무서워|뭐\s*해|뭐\s*하(?:니|냐|고\s*지내|고\s*놀)|뭐\s*할\s*거|뭐\s*할래|어때|뭘\s*좋아|지내)\s*[?？]*\s*$/.test(t)||/(?:제일|가장|요즘)\s*(?:즐거운|신나는|재밌는|설레는|기대되는|행복한|무서운|좋아하는)|비\s*오는|눈\s*오는|날씨|주말에\s*뭐|취미/.test(t);
@@ -315,8 +352,10 @@
       if(worry && !/(?:^|\s)(?:지금도\s*|아직도\s*|계속\s*)?(?:손|발|몸|목소리|다리|입술|가슴|심장|마음|머리|배|무릎|어깨|목|허리|눈|얼굴|손가락|이마)(?:이|가|은|는|도)?$/.test(worry) && feeling(value) && feeling(value)!=='lighter')facts.concern=worry;
       if(!facts.person&&(who || name))facts.person=name?.[1] || who[1];
       if(taste)facts.taste=taste[1].replace(/^나는\s*|^내가\s*/,'').trim();
-      if(/(?:내\s*(?:거|발표|차례|논문|일정)|내가\s*(?:하|해|발표))/.test(value))facts.owner='네';
-      if(/(?:친구|동기|후배|선배|동생|교수님)(?:\s*(?:차례|거|발표|논문|일정)|가\s*하|의\s*)/.test(value))facts.owner=(value.match(/친구|동기|후배|선배|동생|교수님/)||[])[0];
+      // "<thing>이 내 거야" says whose thing it is, not whose turn; the turn layer keeps that. Here the word means a turn or a plan.
+      const thingOwned=/[가-힣]\s*(?:이|가|은|는|게|건)\s+(?:내|네|동생|언니|누나|오빠|형|친구|동기|후배|선배|엄마|아빠)\s*(?:거|꺼)(?:야|이야|예요|이에요|지|이지|임|다)?[.!~\s]*$/.test(value)&&!/발표|논문|일정|차례|순서|순번|파트|과제|시험|면접|수업|회의|마감|담당|역할/.test(value);
+      if(!thingOwned&&/(?:내\s*(?:거|발표|차례|논문|일정)|내가\s*(?:하|해|발표))/.test(value))facts.owner='네';
+      if(!thingOwned&&/(?:친구|동기|후배|선배|동생|교수님)(?:\s*(?:차례|거|발표|논문|일정)|가\s*하|의\s*)/.test(value))facts.owner=(value.match(/친구|동기|후배|선배|동생|교수님/)||[])[0];
       if(/(?:아직|못|안)\s*(?:끝|마치|마쳤|냈|제출|시작)/.test(value))facts.status='남아 있는';
       else if(/끝났|끝냈|마쳤|통과했|제출했|보냈|완료|해냈|다 했/.test(value))facts.status='마친';
       else if(/취소됐|취소했|무산/.test(value))facts.status='취소된';
@@ -616,29 +655,29 @@
       sori:'응… 아직. 나는 원래 천천히 자.'
     },
     unsure:{
-      mugi:['어, 그건 나도 잘 모르겠어.','어느 쪽 얘기야?'],
+      mugi:['어, 그건 나도 잘 모르겠어.','글쎄, 그건 나도 몰라.'],
       bami:['…그건 잘 모르겠어.','글쎄.'],
       nabi:['나도 거기까진 모르겠는데.','글쎄, 그건 처음 듣네.'],
-      dori:['아, 거기까진 나도 몰라!','어, 어느 쪽 얘기야?'],
+      dori:['아, 거기까진 나도 몰라!','어, 그건 나도 몰라!'],
       tori:['음, 그건 나도 잘 모르겠어.','글쎄. 그건 아직 모르겠네.'],
       nunu:['으응… 몰라아.','그건 잠깐 생각해 봤는데 모르겠어어.'],
       bibi:['모르겠어.','글쎄.'],
-      dot:['거기까진 잘 모르겠어.','음, 어떤 거 말이야?'],
+      dot:['거기까진 잘 모르겠어.','음, 그건 본 적이 없어서 모르겠어.'],
       podo:['거기까지는 모르겠어.','글쎄. 생각이 안 나네.'],
       sori:['음… 거기까진 모르겠네.','그건 나도 잘 모르겠다.']
     },
     // Short statement answers for when nothing in particular can be picked up.
     listen:{
       mugi:['어어, 그랬구나.','응, 그 얘기. 이어서 해 줘.','나 잎 쫑긋하고 듣는 중.'],
-      bami:['응. 듣고 있어.','…그랬구나.','읽듯이 듣고 있어.'],
+      bami:['응. 듣고 있어.','…그랬구나.','응. 계속해.'],
       nabi:['엉, 그렇구나.','응, 계속해.','듣는 중. 옆자리 비었음.'],
       dori:['오케이, 알겠어!','응응, 그래서?','그랬구나! 계속 말해 봐.'],
       tori:['아, 그런 얘기였구나.','음, 그랬구나.','응. 듣고 있어.'],
       nunu:['으응, 그랬구나아.','듣고 있어어.','응… 계속 해도 돼.'],
       bibi:['응.','그렇구나.','듣고 있어.'],
       dot:['응, 알겠어.','아. 그렇구나.','응, 그 얘기구나.'],
-      podo:['응, 그렇구나.','아, 그 대목.','거기까지 읽었어.'],
-      sori:['응… 그랬구나.','천천히 듣고 있어.','그렇구나. 서두르지 않아도 돼.']
+      podo:['응, 그렇구나.','아, 그랬구나.','응, 이어서 해 줘.'],
+      sori:['응… 그랬구나.','응, 듣고 있어.','그렇구나… 더 해도 돼.']
     },
     feel:{
       mugi:{
@@ -801,6 +840,156 @@
       podo:['오, 잘됐다. 나도 줄을 놓칠 뻔했어.','그 얘기 좋다. 더 들려줘.'],
       sori:['잘됐다. 천천히 더 들려줘.','응, 그 얘기 좋다. 나도 기뻐.']
     },
+    // A plain remark that needs no answer of its own: a light reaction, never a reading or hurry-up line. These count as
+    // bare, so the day-to-day follow-up may still be added to them.
+    take:{
+      mugi:['오, 그렇구나.','어어, 그랬구나.','응, 그렇구나. 더 얘기해 줘도 돼.'],
+      bami:['오.','…그렇구나.','응. 그랬구나.'],
+      nabi:['오, 그렇군.','엉, 그렇구나.','아하, 접수.'],
+      dori:['오! 그렇구나!','오호, 그랬구나!','그렇구나! 알겠어!'],
+      tori:['오, 그렇구나.','음, 그렇구나.','아하, 그랬구나.'],
+      nunu:['오오, 그렇구나아.','으응, 그랬구나아.','그랬구나아.'],
+      bibi:['음.','그렇구나.','알겠어.'],
+      dot:['오, 그렇구나.','아, 그랬구나.','응, 알겠어.'],
+      podo:['오, 그렇구나.','아, 그랬구나.','응, 알겠어.'],
+      sori:['오… 그렇구나.','응, 그렇구나.','그랬구나…']
+    },
+    // The same kind of reaction for a line that stands alone and gets no follow-up added (not counted as bare).
+    light:{
+      mugi:['오, 그렇구나.','아, 그런 일이 있었구나.','응, 알겠어. 더 얘기해 줘도 돼.'],
+      bami:['오.','…그래?','…응, 그렇군.'],
+      nabi:['오, 그렇군.','헐, 그래?','아하. 접수.'],
+      dori:['오! 그랬군!','오호, 그래?!','오호! 그렇군!'],
+      tori:['아, 그랬어?','음, 그렇군.','오, 그건 몰랐네.'],
+      nunu:['오오, 그랬어어?','으응, 알겠어어.','그렇구나아.'],
+      bibi:['그렇군.','그래?','오.'],
+      dot:['아, 그렇군.','음, 그랬군.','오, 그래?'],
+      podo:['아, 그렇군.','오, 그래?','음, 그랬군.'],
+      sori:['오… 그래?','응, 그렇군.','오… 그랬군.']
+    },
+    // "내일은 마를까": a wondering the resident cannot know. It wonders along, and does not invent an answer.
+    wonder:{
+      mugi:['글쎄, 나도 궁금하다. 어떻게 될지 같이 보자.','그러게, 어떨까. 나도 궁금해.'],
+      bami:['…글쎄. 나도 궁금하네.','내일이면 알겠지.'],
+      nabi:['글쎄, 나도 모름. 내일 보면 알겠지.','오, 궁금하다. 같이 기다려 보자.'],
+      dori:['글쎄! 나도 궁금해! 내일 보면 알겠지!','어떨까! 나도 궁금해!'],
+      tori:['글쎄, 그건 두고 봐야지.','음, 나도 궁금해. 두고 보자.'],
+      nunu:['글쎄에. 내일 보면 알겠지이.','나도 궁금해애. 같이 기다려 보자아.'],
+      bibi:['글쎄. 내일 보자.','두고 보자.'],
+      dot:['글쎄, 나도 궁금해. 내일이면 알겠지.','어떨까. 나도 궁금하다.'],
+      podo:['글쎄. 다음 장에 나오겠지.','나도 궁금하네. 내일 보면 알겠지.'],
+      sori:['글쎄… 천천히 두고 보자.','그러게… 어떨까.']
+    },
+    // A story's tail laughed off that is not a small everyday ending: met gently, no joke, no verdict, nothing echoed.
+    tail:{
+      mugi:['웃으면서 말해도 쉽진 않았겠다. 말하고 싶은 만큼만 해.','그랬구나. 더 얘기하고 싶으면 나 여기 있어.'],
+      bami:['…웃고는 있어도 마음은 어땠을지. 천천히 말해도 돼.','그랬구나. 옆에 있을게.'],
+      nabi:['웃고 있어도 안 웃길 수 있잖아. 말하고 싶으면 해.','그렇구나. 오늘은 내가 들을게.'],
+      dori:['웃으면서 말하는 거 다 알아. 하고 싶은 말만 해!','그랬구나! 나 여기서 들을게.'],
+      tori:['웃으면서 한 말이어도 가볍진 않을 것 같아. 편할 때 말해.','그랬구나. 서두르지 않고 들을게.'],
+      nunu:['웃으면서 말해도 괜찮아아. 천천히 해도 돼.','그랬구나아. 나 여기 있을게.'],
+      bibi:['그랬구나. 말하고 싶으면 해.','웃어도 힘들 수 있어. 여기 있어.'],
+      dot:['웃고 있어도 마음이 편한 건 아닐 수 있잖아. 말하고 싶은 만큼만 해.','그랬구나. 여기 있을게.'],
+      podo:['웃으면서 말해도 가벼운 얘기는 아닌 것 같아. 천천히 해도 돼.','그랬구나. 나는 여기 있을게.'],
+      sori:['웃으며 말해도 쉽지 않았을 거야. 천천히 해도 돼.','그랬구나… 나 어디 안 가.']
+    },
+    // "그 얘기는 이만 끝낼게": a topic is closed, the chat goes on.
+    endTopic:{
+      mugi:['응, 그 얘기는 여기까지 하자. 다른 얘기도 좋아.','알겠어. 그건 접어 둘게.'],
+      bami:['응. 그건 여기까지.','알겠어. 접어 둘게.'],
+      nabi:['오케이, 그 얘기는 접자. 다른 얘기 ㄱㄱ','알겠음. 여기서 끝.'],
+      dori:['좋아, 그 얘기는 여기까지! 다른 얘기도 하자!','알겠어! 그건 접어 둘게!'],
+      tori:['응, 거기까지 하자. 다른 건 편할 때 말해.','알겠어. 그건 여기서 접자.'],
+      nunu:['응, 그 얘기는 여기까지 하자아.','알겠어어. 접어 둘게.'],
+      bibi:['응. 거기까지.','그건 접자.'],
+      dot:['응, 그 얘기는 여기까지 할게. 다른 얘기도 괜찮아.','알겠어. 접어 둘게.'],
+      podo:['응, 그 장은 여기서 덮자. 다른 얘기도 좋아.','알겠어. 거기까지.'],
+      sori:['응… 그 얘기는 여기까지 하자.','알겠어. 천천히 다른 얘기 해도 돼.']
+    },
+    // The body gives a warning (dizzy, faint, queasy): company and a push to rest and tell someone near, nothing else.
+    unwell:{
+      mugi:['어떡해, 일단 앉아서 쉬어. 계속 안 좋으면 곁에 있는 사람한테 꼭 말해.','몸이 먼저 신호를 보내네. 잠깐 앉아서 쉬자. 많이 안 좋으면 주변에 알려.'],
+      bami:['…일단 앉아. 많이 안 좋으면 주변 사람한테 말해.','몸이 먼저 말하네. 쉬어. 계속 그러면 누구한테든 말해.'],
+      nabi:['헉, 일단 앉아! 계속 안 좋으면 옆에 있는 사람한테 말해.','야 그건 쉬어야 돼. 많이 안 좋으면 주변에 꼭 알려.'],
+      dori:['어머, 일단 앉아서 쉬어! 계속 안 좋으면 곁에 있는 사람한테 말해!','몸이 신호 보내는 거야! 앉아서 쉬고, 심하면 꼭 주변에 알려!'],
+      tori:['일단 앉아서 쉬어. 계속 안 좋으면 주변 사람한테 알려.','몸이 보내는 신호야. 쉬고, 심해지면 곁의 사람한테 말해.'],
+      nunu:['어떡해애, 일단 앉아서 쉬어어. 계속 안 좋으면 곁에 있는 사람한테 말해.','몸이 힘들다고 하네에. 앉아서 쉬자아. 심하면 꼭 알려.'],
+      bibi:['일단 앉아. 계속 안 좋으면 주변에 말해.','쉬어. 심하면 곁의 사람한테 알려.'],
+      dot:['일단 앉아서 쉬어. 계속 안 좋으면 곁에 있는 사람한테 말해 줘.','몸이 보내는 신호 같아. 쉬고, 많이 안 좋으면 주변에 알려.'],
+      podo:['일단 앉아서 쉬어. 계속 안 좋으면 곁에 있는 사람한테 말해.','몸이 먼저 책장을 덮자고 하네. 쉬고, 심하면 주변에 알려.'],
+      sori:['어머… 일단 앉아서 쉬어. 계속 안 좋으면 곁의 사람한테 말해.','몸이 힘들다고 하나 봐. 천천히 쉬고, 심하면 꼭 알려.']
+    },
+    // "그냥 좀 그래ㅋㅋ": a flat mood said with a laugh. Received as it is, with no advice and no scene.
+    flat:{
+      mugi:['그런 날 있지. 말하고 싶은 만큼만 해.','응, 그런 날도 있어. 옆에 있을게.'],
+      bami:['…그런 날 있어. 말 안 해도 돼.','응. 그런 날이구나.'],
+      nabi:['그런 날 있지. 말하고 싶으면 해.','응, 그냥 그런 날. 옆에 있음.'],
+      dori:['그런 날 있어! 말하고 싶은 만큼만 해.','응응, 그냥 그런 날이구나.'],
+      tori:['그런 날 있지. 천천히 해.','응, 그런 날이구나.'],
+      nunu:['그런 날 있어어. 천천히 말해도 돼.','으응, 그냥 그런 날이구나아.'],
+      bibi:['그런 날 있지.','그냥 그런 날이네.'],
+      dot:['그런 날 있더라. 말하고 싶은 만큼만 해.','응, 그냥 그런 날이구나.'],
+      podo:['그런 날 있지. 말하고 싶을 때 해.','응, 그냥 그런 날이구나.'],
+      sori:['그런 날 있지… 천천히 해도 돼.','응, 그냥 그런 날이구나.']
+    },
+    // A small mishap told with a laugh ("벌써 더러워졌어ㅋㅋ"): a pang for the thing, not a scene to imagine.
+    oops:{
+      mugi:['아이고, 그건 좀 아깝다.','이런, 속상하겠다.'],
+      bami:['…아깝다.','아. 그건 아깝네.'],
+      nabi:['헉 아깝다.','아이고. 그건 속상하겠다 ㅋㅋ'],
+      dori:['에이, 아깝다!','아이고, 어쩌냐!'],
+      tori:['아, 그건 아깝네.','이런. 그건 좀 아깝다.'],
+      nunu:['아이고오, 아깝다아.','어머어, 속상하겠다아.'],
+      bibi:['아깝네.','그건 아깝다.'],
+      dot:['아, 아깝다.','이런, 그건 속상하겠다.'],
+      podo:['아, 아깝다.','이런. 아쉽겠다.'],
+      sori:['어머… 아깝다.','이런, 아쉽다.']
+    },
+    // The tail of a story told with a laugh ("그래서 그냥 다 먹었어ㅋㅋ"): how it ended is taken in, with a small grin.
+    wrap:{
+      mugi:['ㅋㅋ 그렇게 됐구나.','하하, 결국 그렇게 됐네.'],
+      bami:['…그렇게 됐구나.','풉. 그렇게 끝났구나.'],
+      nabi:['ㅋㅋ 그렇게 끝났구나.','아 결국 그렇게 됐네 ㅋㅋ'],
+      dori:['ㅋㅋ 그렇게 됐구나!','하하, 결국 그렇게 됐네!'],
+      tori:['ㅋㅋ 그렇게 됐구나.','하, 결국 그렇게 됐네.'],
+      nunu:['흐흐, 그렇게 됐구나아.','결국 그렇게 됐네에.'],
+      bibi:['그렇게 됐구나.','결국 그렇게 됐네.'],
+      dot:['ㅋㅋ 그렇게 됐구나.','푸흐, 결국 그렇게 됐네.'],
+      podo:['아하, 그렇게 됐구나.','ㅋㅋ 결국 그렇게 됐네.'],
+      sori:['후후, 그렇게 됐구나.','결국 그렇게 됐네…']
+    },
+    // "점심도 못 먹었어": a hard day said plainly. Felt with the player, no advice, no echo of the sentence.
+    skipped:{
+      mugi:['아이고, 정신없었겠다. 배도 고팠겠네.','끼니까지 걸렀어? 많이 바빴나 보다.'],
+      bami:['…정신없었겠다.','그랬구나. 하루가 길었겠다.'],
+      nabi:['헉, 굶고 버틴 거야? 고생했다.','아이고. 배에서 소리 났겠다.'],
+      dori:['에고, 정신없었겠다! 고생했어!','끼니까지 걸렀어? 진짜 바빴나 보다!'],
+      tori:['아, 그건 진이 빠지지. 고생했다.','끼니까지 거르고 달렸으면 오늘 꽤 바빴네.'],
+      nunu:['아이고오, 정신없었겠다아.','배고팠겠다아. 고생했어어.'],
+      bibi:['고생했네.','정신없었겠다.'],
+      dot:['아, 하루가 꽉 찼었구나. 고생했어.','끼니도 못 챙겼으면 많이 바빴겠다.'],
+      podo:['끼니까지 걸렀구나. 긴 하루였겠다.','고생했다. 쉴 틈이 없었겠네.'],
+      sori:['어머… 정신없었겠다.','고생했어. 하루가 길었겠다.']
+    },
+    // A test or event is over: each resident cheers in its own way.
+    over:{
+      mugi:['앗, 끝났구나! 수고했어.','고생했어. 이제 한숨 돌리자.'],
+      bami:['…수고했어.','끝났구나. 잘했어.'],
+      nabi:['오 끝났다! 박수 짝짝.','수고 많았음. 오늘은 좀 늘어져도 인정.'],
+      dori:['와, 끝났다! 고생했어!','해냈네! 진짜 수고했어!'],
+      tori:['오, 끝났어? 고생했다.','끝! 이제 좀 쉬어도 되겠다.'],
+      nunu:['끝났구나아. 수고했어어.','고생했어어. 이제 좀 늘어져도 돼.'],
+      bibi:['끝났네. 수고했어.','고생했다.'],
+      dot:['끝났구나. 수고했어.','아, 이제 끝이네. 고생했어.'],
+      podo:['끝났구나. 한 장 넘어갔네, 수고했어.','수고했어. 이제 책 덮어도 되겠다.'],
+      sori:['끝났구나… 수고했어.','고생했어. 이제 천천히 쉬어.']
+    },
+    // What the resident says when it was never told the thing asked about, in its own manner (follows the topic word and its particle).
+    unheard:{
+      mugi:' 아직 못 들었어. 알려 주면 기억할게.',bami:' 아직 못 들었어.',nabi:' 나 아직 못 들음. 말해 줘.',dori:' 아직 못 들었어! 말해 줘!',
+      tori:' 아직 얘기 안 나왔는데?',nunu:' 아직 못 들었어어.',bibi:' 아직 못 들었어.',dot:' 아직 말 안 해 줬어. 말해 주면 기억해 둘게.',
+      podo:' 아직 안 나왔어. 그 장은 아직이야.',sori:' 아직 못 들었어. 천천히 말해 줘도 돼.'
+    },
     drop:{
       mugi:'알겠어. 그 얘기는 여기서 접을게.',bami:'…응. 그만할게.',nabi:'오케이, 그 얘기는 넣어 둘게.',dori:'응응, 그 얘기는 여기까지!',
       tori:'접수. 그 얘기는 여기까지.',nunu:'으응. 그만할게.',bibi:'알겠어. 그만.',dot:'응, 그 얘기는 접자.',podo:'응. 거기까진 안 물을게.',sori:'으응. 그 얘기는 두자.'
@@ -890,7 +1079,10 @@
       const pool=talk[turn.farewell==='rest'?'quiet':'later'][id]||talk.quiet.mugi;
       return {...say(fresh(pool,state,seed),'bye'),closing:true};
     }
-    const memoryQuestion=/기억|어디였|봤었|했던|했더라|뭐였|저번|지난번/.test(t) && /우리|같이|함께|네가\s*(?:준|찍)|내가\s*(?:준|보낸)/.test(t);
+    // Closing a topic ("그 얘기는 이만 끝낼게"): the topic is dropped and the chat goes on, no goodbye and no filler.
+    if(!turn.question&&/(?:얘기|이야기|주제|질문|부분|건|거|것|말|농담)(?:은|는|도|을|를)?\s*이만\s*(?:쓸|접|줄일|끝낼|마칠)/.test(t)&&!/죽|자해|아프|병원/.test(t))
+      return say(fresh(talk.endTopic[id]||talk.endTopic.mugi,state,seed),'take');
+    const memoryQuestion=/기억|어디였|봤었|했던|했더라|뭐였|저번|지난번/.test(t) &&/우리|같이|함께|네가\s*(?:준|찍)|내가\s*(?:준|보낸)/.test(t);
     if(memoryQuestion && ctx.shared?.length){
       const pick=/사진|찍/.test(t)?'photo':/선물|건네|줬|준/.test(t)?'gift':/편지/.test(t)?'letter':'moment';
       const thing=ctx.shared.find(item=>item.kind===pick);
@@ -1002,9 +1194,10 @@
       if(value)return {...say(particle(value,'이라고 했어.','라고 했어.')+(done?' 그건 마쳤다고 했지.':''),'recall'),grounded:true,
         references:Array.from(new Set([ctx.quotedId,...hits.map(e=>e.ref)].filter(Boolean)))};
       if(!recalls && (lookingBack || turn.kinOwner || target)){
-        const named=keyWords(t).findLast(w=>/^[가-힣]{2,4}$/.test(w)&&!/(?:일정|시간|시각|날짜|요일|순서)$/.test(w));
-        const what=field==='schedule'&&named&&!turn.kinOwner?named:field==='attribute'?(attr?.kind||'그 부분'):turn.kinOwner?turn.kinOwner+' '+(turn.noun||'이름'):{schedule:'일정',order:'순서',concern:'걱정되는 거',place:'장소',stop:'들르는 곳',amount:'분량',person:'누구였는지',owner:'누구 차례인지',task:'맡은 부분',name:turn.noun||'이름'}[field]||'그건';
-        return {...say(particle(what,'은','는')+' 아직 못 들었어.','unknown'),grounded:true};
+        // A word with a verb ending ("나간다고") is not a thing that was told, so it is never named back.
+        const named=keyWords(t).findLast(w=>/^[가-힣]{2,4}$/.test(w)&&!/(?:일정|시간|시각|날짜|요일|순서)$/.test(w)&&!/(?:다고|한다|간다|온다|했|하는|[갔왔봤먹])$/.test(w)&&!/(?:더라|랬지|했지)$/.test(w));
+        const what=field==='schedule'&&/몇\s*시/.test(t)?'몇 시인지':field==='schedule'&&/언제|며칠/.test(t)?'언제인지':field==='schedule'&&named&&!turn.kinOwner?named:field==='attribute'?(attr?.kind||'그 부분'):turn.kinOwner?turn.kinOwner+' '+(turn.noun||'이름'):{schedule:'일정',order:'순서',concern:'걱정되는 거',place:'장소',stop:'들르는 곳',amount:'분량',person:'누구였는지',owner:'누구 차례인지',task:'맡은 부분',name:turn.noun||'이름'}[field]||'그건';
+        return {...say(particle(what,'은','는')+(talk.unheard[id]||talk.unheard.mugi),'unknown'),grounded:true};
       }
       if(recalls||turn.event){
         // Only what the question points at is quoted, never the first two things ever said.
@@ -1018,7 +1211,7 @@
           return {...say(answer,'recall'),references:rows.map(row=>row.ref).filter(Boolean)};
         }
       }
-      if(study.has(key)||turn.back||key.startsWith('open:'))return say(field==='person'||field==='owner'?'누구인지는 아직 못 들었어.':field==='schedule'?'시간은 아직 안 나왔어.':'거기까지는 아직 못 들었어.','unknown');
+      if(study.has(key)||turn.back||key.startsWith('open:'))return say((field==='person'||field==='owner'?'누구인지는':field==='schedule'?'시간은':'거기까지는')+(talk.unheard[id]||talk.unheard.mugi),'unknown');
     }
     // "내가 좋아하는 색깔이 뭐였지?", "내 생일 알아?": about the player, and nothing was ever said about it.
     if(turn.question&&turn.recallAsk&&!turn.toYou&&!turn.own&&!turn.addressed){
@@ -1028,7 +1221,7 @@
       const ledgerHit=words.length?state.ledger.findLast(e=>!e.old&&['taste','place','stop','plan','name','attribute'].includes(e.slot)&&(kinInAsk||!e.owner)&&words.some(w=>((e.value||'')+(e.target||'')).includes(w))):null;
       if(ledgerHit)return {...say(particle(ledgerHit.value,'이라고 했어.','라고 했어.'),'recall'),grounded:true,references:[ledgerHit.ref].filter(Boolean)};
       if(hitRow)return {...say('“'+hitRow.text.replace(/[.!?~…]+$/,'')+'”라고 했지.','recall'),grounded:true,references:[hitRow.ref].filter(Boolean)};
-      return {...say(fresh(['그건 아직 못 들었어.','그 얘기는 내가 아직 못 들었어.','거기까진 아직 안 들었어.'],state,seed),'unknown'),grounded:true};
+      return {...say('그건'+(talk.unheard[id]||talk.unheard.mugi),'unknown'),grounded:true};
     }
     // Two clauses can carry different emotions. A deliberately cheerful word beside a
     // mishap also reads differently from straightforward good news.
@@ -1050,8 +1243,38 @@
       return say(id==='bibi'?pick+'. 한 표.':id==='tori'?'심사 끝. '+pick+' 당선.':id==='nabi'?pick+'. 이유는 지금 붙여 볼게 ㅋㅋ':'나는 '+pick+' 쪽.','choice');
     }
     const menu=kitchen[id]||kitchen.mugi;
-    const foodStory=state.palLines.includes(v.food)||state.palLines.includes(menu[1])||state.palLines.some(line=>line.includes(menu[0]));
+    // The dish story counts as told when its lines were said; a taste, a blur or an idea that only names the dish does not.
+    const nameOnly=line=>[meals[id]?.again,meals[id]?.ate,meals[id]?.ago,meals[id]?.offer,...(meals[id]?.choose||[])].some(x=>x&&line.includes(x));
+    const foodStory=state.palLines.includes(v.food)||state.palLines.includes(menu[1])||state.palLines.some(line=>line.includes(menu[0])&&!nameOnly(line));
     const mealHere=key==='food'||key==='bake';
+    const mealSheet=meals[id]||meals.mugi;
+    {
+      // Food the player is deciding on, offering or cooking is answered as that, before anything about the resident's own dish.
+      const toResident=/(?:^|\s)(?:너|넌|너는|너도|네가|니가|우리)(?=\s|$|[?？!~,])/.test(t);
+      // Only the player's own open choice at the end of the line ("뭐 먹지", "뭐 먹을까", "뭐 먹을지 모르겠다"). A question to the
+      // resident ("뭐 먹을래?"), a past story ("뭐 먹지 하다가 잠들었어") or a refusal is left to the other paths.
+      const choosing=/(?:뭐|무엇|뭘)\s*(?:골라\s*)?먹(?:지|을까|을지\s*(?:모르겠|고민|정하지|못\s*정|고르겠)[가-힣]*|어야\s*(?:하나|할까|할지|하지))\s*[?？!~.ㅠㅜㅎㅋ]*$/.test(t);
+      const sensitiveFood=/약|수면제|영양제|술|소주|맥주|와인|막걸리|위스키|담배|독|아프|병원|죽고|죽을|자해|다이어트|살\s*빼|살쪘|굶|폭식|토했|비밀번호/;
+      const wishes=!grave&&!turn.feel&&!turn.trouble&&choosing&&!toResident&&!sensitiveFood.test(t)&&!/(?:뜻.{0,3}아|건\s*아니|아냐|아니야|안\s*먹|먹기\s*싫)/.test(t);
+      if(wishes)return say(fresh(mealSheet.choose,state,seed),'meal');
+      const notDish=/^(?:뭐|뭘|아무|그거|이거|저거|저녁|점심|아침|오늘|지금|뭔가|같이|그냥|우리|나|너|다|좀|안|못|밥|혼자|빨리|내일|이따|그만|이제|더|조금|많이|일단)$/;
+      const dishy=/찌개|국$|밥$|면$|빵$|탕$|죽$|전$|튀김|고기|피자|치킨|파스타|샐러드|햄버거|만두|떡|볶이|과자|케이크|쿠키|토스트|샌드위치|김치|라면|우동|국수|수제비|볶음|구이|말이|순대|족발|회$|스시|타코|김밥|분식|간식|야식|디저트|아이스크림|과일|귤|사과|딸기|바나나|초콜릿|고구마|감자|계란|달걀/;
+      const calm=!grave&&!turn.feel&&!turn.trouble&&!sensitiveFood.test(t);
+      // A bare "<dish> 먹을래" (optionally "나/너도/같이/우리" in front) is an offer to the resident, or the player's own pick. Any other
+      // clause ("배고파서 라면 먹을래") is the player talking about themselves and is left alone.
+      const offerM=calm&&t.trim().match(/^(?:(나|난|나도|내가|나는)\s+)?(?:(?:같이|우리|너도|너)\s+)?([가-힣]{2,8}?)(?:을|를)?\s*먹을래\s*[?？!~.ㅎㅋ]*$/);
+      if(offerM&&dishy.test(offerM[2])&&!notDish.test(offerM[2])){
+        if(offerM[1]&&!toResident)
+          return say(fresh([offerM[2]+' 좋지. 맛있게 먹어.','그래. 맛있게 먹고 와.'],state,seed),'meal');
+        return say(mealSheet.offer,'meal');
+      }
+      // "<dish> <cooking verb>는 중": only when the player is the one cooking, with nothing in front of the dish but "지금/나/난" and
+      // nothing reported ("~래", "~대") at the end.
+      const making=calm&&!turn.question&&t.trim().match(/^(?:(?:(?:나는|난|나|내가)\s+)?(?:지금|방금)\s+|(?:나는|난|나|내가)\s+)?([가-힣]{2,8}?)(?:을|를)?\s*(끓이|굽|볶|데우|튀기|삶|만들|먹)(?:는|고)\s*(?:중|있)(?:이야|이에요|인데|임|이다|어|야|어요|는데)?\s*[ㅋㅎ~.!]*$/);
+      if(making&&dishy.test(making[1])&&!notDish.test(making[1])){
+        return say(particle(making[1],'이구나. ','구나. ')+(making[2]==='먹'?'맛있게 먹어.':mealSheet.cook),'meal');
+      }
+    }
     if(foodStory && (mealHere||last?.act==='meal') && /누가|네가|니가|직접|만든|구운|구웠/.test(t) && turn.question)return say(menu[1],'meal');
     if(foodStory && mealHere && turn.back && state.palLines.includes(menu[2])){
       const crumbs=id==='nabi'?'토리가 그 버터 쿠키를 모자로 써 봤거든. 귀 옆에 부스러기 붙은 줄도 모르고 ㅋㅋ':
@@ -1148,11 +1371,12 @@
       return say(fresh(['나는 그런 일은 겪어 본 적이 없어.','그건 내가 겪어 본 적이 없어서 잘 모르겠어.'],state,seed),'unknown');
     if(turn.own){
       if(/같이|누구랑/.test(t)&&other)return say(other+'랑 나란히 앉아 있었어. '+v.detail,'own');
-      if(/오늘|방금|아침|점심|저녁/.test(t) && /먹었|먹은|드셨/.test(t)){
-        const favorites={nabi:'내가 고르라면 버터 쿠키. 모서리만 바삭한 거.',bibi:'먹고 싶은 건 주먹밥.',nunu:'나는 따뜻한 우유 쪽이야아.',podo:'나는 귤. 책 읽으면서 한 쪽씩 먹기 좋거든.'};
-        // asked what it ate: its own dish, then the same question back
-        const ate=state.palLines.includes(v.food)?menu[2]:v.food;
-        return say(ate+' '+({bibi:'너는?',nabi:'넌 뭐 먹었어?'}[id]||'너는 뭐 먹었어?'),'meal','ate');
+      if(/오늘|방금|아침|점심|저녁|어제|그제|그저께/.test(t) && /먹었|먹은|드셨/.test(t)){
+        // asked what it ate: nothing records it, so its taste or an honest blur, then the same question back
+        const ago=/어제|그제|그저께|엊그제|지난|며칠/.test(t);
+        const blur=ago?mealSheet.ago:mealSheet.ate;
+        const line=state.palLines.some(l=>l.includes(blur))?mealSheet.again:blur;
+        return say(line+' '+({bibi:'너는?',nabi:'넌 뭐 먹었어?'}[id]||'너는 뭐 먹었어?'),'meal','ate');
       }
       if(!declinedFood&&(mealChoice||appetite||/뭘\s*먹|뭐\s*먹|(?:음식|끼니|요리|간식|쿠키).{0,6}(?:먹|좋아|즐겨|만들어)/.test(t)))return say(state.palLines.includes(v.food)?fresh([menu[1],menu[2]],state,seed):v.food,'meal');
       if(last?.act==='own')return say(fresh([v.detail,v.food,v.rest],state,seed),'own');
@@ -1205,6 +1429,12 @@
       const box=!name&&!facts.place&&/분실물|보관함/.test(turn.t||'');
       return say((name?particle(name,'을','를')+' ':box?'잃어버렸던 걸 ':'')+'찾았구나. '+(facts.place?facts.place+'에 있었구나. ':box?'보관함에 있었다니 ':'')+'다행이다.','done');
     }
+    // Dizzy, faint or queasy, said as it is: never taken as a busy day and never echoed. Figures of speech about a room or the world are left out.
+    if(!turn.question&&!['sick','sickSelf','loss','conflict'].includes(turn.trouble)&&/어지러|어질어질|몸이\s*(?:안\s*좋|별로)|컨디션\s*(?:이\s*)?(?:안\s*좋|별로)|속이\s*(?:안\s*좋|쓰려|쓰리)|쓰러질|쓰러지겠|쓰러질\s*것|기절할|기절하겠|핑\s*돌|메스꺼|울렁/.test(t)&&!/방|책상|세상|사무실|집이|마음|생각|정신|서랍|옷장|상태|분위기|사회|정치|뉴스|화면|글씨|소리/.test(t))
+      return say(fresh(talk.unwell[id]||talk.unwell.mugi,state,seed),'emotion');
+    // A hard stretch told plainly ("meetings back to back, no lunch"): taken in as it is, no advice, no echo of the sentence.
+    if(!turn.question&&!['sick','sickSelf','loss','conflict'].includes(turn.trouble)&&/(?:점심|저녁|아침|밥|끼니)(?:도|을|를)?\s*(?:못|안)\s*(?:먹|챙겨|챙기|챙겼)/.test(t)&&/(?:연속|연달아|연강|쉴\s*틈|정신없|바빠|바빴|바쁜|회의|야근|수업|실습|일이\s*많)/.test(t)&&!bodyWords.test(t))
+      return say(fresh(talk.skipped[id]||talk.skipped.mugi,state,seed),'emotion');
     if(turn.trouble && ['sick','sickSelf','long','worst','fail'].includes(turn.trouble) && state.turns.slice(-5,-1).some(r=>r.serious))
       return {...say(fresh(talk.solemn[id]||v.comfort,state,seed),'emotion'),grounded:true};
     if(turn.trouble){
@@ -1276,7 +1506,7 @@
     // Waking in the night is a sleep worry, not an appointment to repeat back.
     if(key==='rest'&&!turn.question&&!/(?:컵|그릇|접시|유리|화분|병|액정|안경)[을를이가도]?\s*깼/.test(t)&&(facts.clock||/깨|깼|뒤척|못\s*자|안\s*와/.test(t)))
       return say(fresh(['그 시간에 깨면 다시 잠들기 쉽지 않지.','깨고 나면 밤이 길게 느껴지지.',v.comfort[1]],state,seed),'emotion');
-    if(facts.status==='마친')return say(/제출|보냈/.test(t)?'보내기 눌렀구나. 아, 이제 네 손 떠났다.':fresh(['끝났다! 고생했어.',v.ack[0]+' 이제 끝난 거네.'],state,seed),'done');
+    if(facts.status==='마친')return say(/제출|보냈/.test(t)?'보내기 눌렀구나. 아, 이제 네 손 떠났다.':fresh(talk.over[id]||talk.over.mugi,state,seed),'done');
     if(facts.finishedStep==='책' && !turn.question)return say(fresh(['끝까지 읽었구나. 한 권 덮은 거네.','다 읽었구나. 마지막 장은 마음에 남았어?','한 권을 끝냈구나. 오늘은 그걸로 충분하다.'],state,seed),'done');
     if(facts.finishedStep)return say(particle(facts.finishedStep,'은','는')+' 끝났구나. '+(talk.done[id]||talk.done.mugi),'done');
     if(facts.order)return say(particle(facts.order,'이네.','네.'),'fact');
@@ -1307,13 +1537,36 @@
     // A story with a laugh at the end is different from a laugh by itself.
     // Reuse the player's own comparison when it describes a thing changing
     // shape. A self-directed or unkind label should never be echoed back.
-    if(!turn.question&&!turn.trouble&&!turn.feel&&!turn.laugh&&/[ㅋㅎ]{2,}|웃겼|웃기더라|웃겨서/.test(t)){
+    // "그냥 좀 그래ㅋㅋ", "벌써 더러워졌어ㅋㅋ", "그래서 그냥 다 먹었어ㅋㅋ": the laugh only softens a plain remark, so the
+    // answer goes to what was said and no scene is "imagined". The imagining lines stay for a line that says it was funny.
+    const plainLine=!turn.question&&!turn.trouble&&!turn.feel&&!turn.laugh;
+    const saysFunny=/웃겼|웃기더라|웃겨서|웃긴|웃겨|빵\s*터|터졌/.test(t)||/(?:^|\s)[가-힣]{2,12}(?:이|가)\s*(?:돼\s*버|돼버|됐|되었|되더)/.test(t);
+    if(plainLine&&!saysFunny){
+      const softened=/[ㅋㅎ]{2,}/.test(t);
+      if(/(?:그냥|뭔가|좀|조금)\s*(?:좀\s*)?(?:그래|그렇네|그렇다|별로(?:야|네|다)?|그러네|애매(?:해|하네|하다)?)[.!~\s]*(?:[ㅋㅎ]+[.!~\s]*)?$/.test(t))return say(fresh(talk.flat[id]||talk.flat.mugi,state,seed),'emotion');
+      // A small mishap to a thing: only a physical object, never a bond, a body or a plan.
+      if(/더러워|더럽혀|얼룩|구겨|찢어|깨먹|엎었|쏟았|망가|번졌|묻었/.test(t)&&/벌써|또|그새|어느새|금방/.test(t)&&/옷|신발|운동화|양말|얼룩|먼지|흙|자국|때가|셔츠|티셔츠|바지|치마|모자|가방|컵|접시|그릇|머그|책|폰|화면|바닥|식탁|이불|벽|흰|하얀|새로\s*산|새\s*(?:옷|신발|거)|빨래|커튼/.test(t)&&!/사이|관계|마음|친구|사람|몸|살|체중|기분|연락/.test(t))return say(fresh(talk.oops[id]||talk.oops.mugi,state,seed),'reflect');
+      // The tail of a story laughed off. The grin ("that is how it went") is only for a small everyday ending: food,
+      // a chore, an errand. That is a positive list, so anything else (a loss, a body, a parting, a wound, a medicine)
+      // is met gently with no joke, no verdict and no echo of what was said.
+      if(softened&&/^(?:그래서|결국|그러다가?|그러고|그러니까)\s/.test(t)){
+        const everyday=/(?:먹|마셨|마셔|시켰|샀|사버|사\s*왔|질렀|주문|청소|빨래|설거지|정리|장\s*봤|산책|씻|샤워|낮잠|늦잠|눌렀|켰|껐|버렸|돌아왔|도착)[가-힣]*[.!~\s]*[ㅋㅎ]/.test(t);
+        const heavy=/약|술|소주|맥주|와인|담배|수면|독|락스|세제|가스|칼|피\s*(?:가|를|났)|베였|다쳤|상처|병원|아프|아파|죽|유산|임신|아기|낙태|파혼|이혼|헤어|쫓겨|해고|퇴사|사고|넘어|떨어|울었|빚|비밀번호|비번|통장|주소|[0-9]{3,}/.test(t);
+        if(everyday&&!heavy)return say(fresh(talk.wrap[id]||talk.wrap.mugi,state,seed),'reflect');
+        return say(fresh(talk.tail[id]||talk.tail.mugi,state,seed),'emotion');
+      }
+    }
+    if(!turn.question&&!turn.trouble&&!turn.feel&&!turn.laugh&&saysFunny){
       const shape=t.match(/(?:^|\s)([가-힣]{2,12})(?:이|가)\s*(?:돼\s*버|돼버|됐|되었|되더)/);
       const personal=/(?:나[는도]|내가|난|너[는도]|네가|넌|친구가|동생이|사람|놈|년|자식|쓰레기|바보|멍청|한심|실패자|폐급|민폐|루저|죽)/.test(t);
       const echo=shape&&!personal?shape[1]+' ㅋㅋ ':''; 
-      const replies=id==='bibi'?['그 장면 좀 보고 싶네.','상상했어. 웃기네.']:id==='nabi'?['잠깐, 나 그 장면 상상함 ㅋㅋ','아 그 타이밍 ㅋㅋ']:['상상하니까 웃긴데.','나 지금 그 장면 떠올렸어 ㅋㅋ'];
+      const replies=id==='bibi'?['그 장면 좀 보고 싶네.','상상했어. 웃기네.']:id==='nabi'?['잠깐, 나 그 장면 상상함 ㅋㅋ','아 나 빵 터짐']:['상상하니까 웃긴데.','나 지금 그 장면 떠올렸어 ㅋㅋ'];
       return say(echo?echo+replies[0]:fresh(replies,state,seed),'laugh');
     }
+    // "내일은 마를까": wondering aloud about something nobody can know. Hope along, never a stock "몰라".
+    // Only a wondering about how a thing will turn out; a proposal or a question to the resident ("같이 앉을까") is not one.
+    if(!turn.question&&!turn.topic&&!turn.trouble&&!turn.feel&&/(?:마를|갤|그칠|풀릴|나을|나아질|붙을|합격할|통과할|맑을|추울|더울|따뜻할|내릴|오를|괜찮을)까[?？!.~ㅋㅎ\s]*$/.test(t)&&!/같이|우리|함께|너|네가|나랑|해줄|줄래/.test(t))
+      return say(fresh(talk.wonder[id]||talk.wonder.mugi,state,seed),'take');
     if(turn.laugh)return say(fresh(v.laugh.concat(v.ack[0]+' ㅋㅋ'),state,seed),'laugh');
     if(turn.ack)return say(fresh(grave?[...v.comfort,v.ack[0]]:v.ack,state,seed),'ack');
     if(/^(?:ㅠ|ㅜ|🥲|😢|😭)+$/.test(s))return say(fresh([...v.comfort,v.ack[0]+' 여기 있어.'],state,seed),'emotion');
@@ -1328,6 +1581,12 @@
     if(key==='bake' && /먹을|한\s*입|하나만|반쪽|나눠/.test(t))return say(f.taste?f.taste.value+' 한 조각 떼어 놨어. 나머진 내 거.':'접시 이쪽으로 밀게. 하나 골라 봐.','share');
     if(turn.more && frame.count>1)return say(fresh([...(talk.listen[id]||[]),v.detail],state,seed),'listen');
     // Leave the explicit games, stickers and their authored continuations to DMVoice.
+    // A short plain remark softened by a laugh ("오늘 비 오네ㅋㅋ") with nothing before it is met with a light reaction, not the
+    // idle "what I am doing" opener. Requests, games, bodies and anything grave are left to the other paths.
+    if(!previous && !turn.topic && plainLine && !grave && /[가-힣]{2,}[^가-힣]*[ㅋㅎ]{2,}[.!~\s]*$/.test(t) && t.length<=24
+      && !/가위|바위|퀴즈|게임|사진|찍|스티커|노래|그려|놀자|하자|해\s*줘|줄래|볼래|할래|[?？]/.test(t) && !bodyWords.test(t) && !seriousRE.test(t)
+      && !/약|술|소주|맥주|와인|담배|수면|독|칼|피\s*(?:가|를|났)|상처|유산|임신|파혼|이혼|헤어|쫓겨|해고|퇴사|사고|빚|죽/.test(t))
+      return say(fresh(talk.light[id]||talk.light.mugi,state,seed),'take');
     if(!previous && !turn.topic)return null;
     if(turn.question && !turn.topic){
       // "그럴 땐 어떻게 해?" asks what the resident does; answer in their own way instead of deflecting.
@@ -1343,6 +1602,8 @@
       return say(key.startsWith('open:')?label+' 얘기구나.':fresh([label+' 얘기네. '+v.ack[0],v.ack[1]],state,seed),'listen');
     }
     if(/고마|고맙|감사/.test(t))return say(fresh(talk.thanks[id]||[v.ack[0]],state,seed),'ack');
+    // A plain remark with nothing to pick up gets a light reaction. The "listening" lines stay for talk that is heavy or goes on.
+    if(!grave&&!turn.more&&!turn.topic&&!turn.feel&&!turn.trouble)return say(fresh(talk.take[id]||talk.take.mugi,state,seed),'listen');
     return say(fresh(grave?[...v.comfort,v.ack[0]]:[...v.ack,...(talk.listen[id]||[])],state,seed),'listen');
   }
   function groupReply(id,ctx={}){
@@ -1357,7 +1618,7 @@
     return (ok.length?ok:list)[Math.abs(seed)%(ok.length||list.length)];
   }
   // What the turn-taking layer may reuse of a resident's voice: the short nods, the meal lines.
-  function sheet(id){const v=voices[id]||voices.mugi;return {ack:v.ack,listen:talk.listen[id]||[],food:v.food,rest:v.rest,detail:v.detail,menu:kitchen[id]||kitchen.mugi};}
+  function sheet(id){const v=voices[id]||voices.mugi;return {ack:v.ack,listen:talk.listen[id]||[],food:v.food,rest:v.rest,detail:v.detail,menu:kitchen[id]||kitchen.mugi,meals:meals[id]||meals.mugi};}
   // A line that only hands the turn back.
   function hollow(id,line){const v=voices[id]||voices.mugi;return v.ack.includes(line)||(talk.listen[id]||[]).includes(line);}
   window.KkulConversation=Object.freeze({reply,groupReply,line,farewell:farewellKind,sheet,hollow});

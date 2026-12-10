@@ -22,7 +22,8 @@
   const pals = (history, n = 4) => (history || []).filter(m => m && m.from !== 'me' && m.text).slice(-n);
   const mine = (history, n = 6) => (history || []).filter(m => m && m.from === 'me' && m.text && (!m.kind || m.kind === 'text')).slice(-n);
   const saidLately = (history, line, n = 6) => !!line && pals(history, n).some(m => m.text.includes(line.slice(0, Math.min(12, line.length))));
-  const firstPerson = t => /내가|나는|난\s|내\s|나도|우리|나한테|내게|나\s/.test(t);
+  // "지난 저녁" ends in "난 " and is not the player's "난"
+  const firstPerson = t => /내가|나는|(?<!지)난\s|내\s|나도|우리|나한테|내게|나\s/.test(t);
   const isQuestion = t => /[?？]\s*$/.test(String(t).trim()) || /(?:뭐|뭘|왜|언제|어디|누구|무슨|어떤|어때|몇)[^.!]*(?:야|어|니|냐|지|까|래|데)\s*$/.test(String(t).trim());
 
   // ---- a resident's way of speaking, applied to the few sentences shared by everyone -----------------
@@ -78,7 +79,8 @@
   function doing(caption) {
     const c = bare(caption).replace(/요$/, '');
     if (!c) return '';
-    if (/(?:있어|없어|[았었였했]어)$/.test(c)) return c;
+    // Already past or ongoing ("골랐어", "띄웠어", "있어"): any syllable closed by ㅆ before the ending, never "골랐고 있어".
+    if (/(?:있어|없어)$/.test(c) || /[가-힣]어$/.test(c) && finalOf(c.slice(-2, -1)) === 20) return c;
     for (const [re, to] of fixed) if (re.test(c)) return c.replace(re, to);
     const irregular = c.match(/([가-힣])[라러]$/);
     if (irregular && finalOf(irregular[1]) === 8) return c.slice(0, -2) + dropFinal(irregular[1]) + '르고 있어';
@@ -292,17 +294,20 @@
     }
     return null;
   }
-  // A meal question put to the resident is answered with its own dish, and handed back.
+  // A meal question put to the resident. Nothing records what it ate, so the answer is its taste, or an honest blur
+  // about an earlier day, in its own voice; the same question is handed back.
   function meal(id, text, history) {
     const raw = String(text || '').trim();
     if (firstPerson(raw) || !/[?？]\s*$/.test(raw)) return null;
     if (!/(?:아침|점심|저녁|밥|식사|뭐|뭘)\s*(?:은|는|을|를)?\s*(?:먹었어|먹었니|먹었냐|먹었음|먹음|챙겨\s*먹었어)\s*[?？]/.test(raw)) return null;
-    const v = sheet(id), line = v.food && !saidLately(history, v.food) ? v.food : (v.menu?.[2] || v.food);
-    if (!line) return null;
+    const v = sheet(id), ago = /어제|그제|그저께|엊그제|지난|며칠/.test(raw);
+    const first = ago ? v.meals?.ago : v.meals?.ate;
+    if (!first) return null;
+    const line = saidLately(history, first) ? (v.meals?.again || first) : first;
     return {text:line + ' ' + ask(id, 'ate'), grounded:true, beat:{topic:'food', act:'meal', asked:'ate'}};
   }
   function answer(id, text, history, ctx = {}) {
-    try {return knownDetail(text,history) || roomRecall(text,history) || observedReply(id,text,history,ctx) || recall(id, text, history, ctx) || meal(id, text, history) || about(id, text, history, ctx);} catch (_) {return null;}
+    try {return ownership(id,text,history) || knownDetail(text,history) || roomRecall(text,history) || observedReply(id,text,history,ctx) || recall(id, text, history, ctx) || meal(id, text, history) || about(id, text, history, ctx) || outlook(id, text);} catch (_) {return null;}
   }
 
   // "아까 내가 무슨 색 컵 쓴다고 했지?": the player's own earlier words in this talk, with a correction taken into account.
@@ -364,6 +369,270 @@
     return null;
   }
 
+  // ---- who owns which thing ---------------------------------------------------------------------------
+  // A line such as "저 모자가 내 거야", then a correction that gives each of two things to someone, then a short follow-up naming one:
+  // which of two things is whose. The turn layer keeps that small ledger from the player's own lines (a later line replaces an
+  // earlier one for the same thing), says a statement back, and answers a short follow-up that names one of the things.
+  // Schedule words stay with conversation.js, which owns "내 발표", "친구 차례".
+  const kinNames = '동생|언니|누나|오빠|형|엄마|아빠|어머니|아버지|할머니|할아버지|친구|동기|선배|후배|룸메이트|룸메|남친|여친|남자친구|여자친구|애인|짝꿍|걔';
+  const scheduleThing = /발표|논문|일정|차례|순서|순번|파트|과제|숙제|시험|면접|수업|회의|마감|담당|역할|약속/;
+  const looksLike = /^(?:노란|파란|빨간|하얀|까만|검은|흰|푸른|붉은|초록|연두|분홍|보라|주황|갈색|회색|노랑|파랑|빨강|큰|작은|긴|짧은|둥근|동그란|네모난|예쁜|낡은|새|헌|두꺼운|얇은|무거운|가벼운|[가-힣]{1,3}색)$/;
+  const placeWords = /^(?:위|옆|앞|뒤|안|밖|아래|밑|근처|여기|거기|저기|이|그|저|요|이런|그런|저런)$/;
+  const ownerOf = (cap, id) => {
+    const w = String(cap || '').replace(/\s+/g, '');
+    if (/^(?:내|나의|제)$/.test(w)) return 'me';
+    if (/^(?:네|니|너의|너)$/.test(w)) return 'you';
+    const named = cast().find(p => p.name && w.endsWith(p.name));
+    if (named) return named.id === id ? 'you' : named.name;
+    const kin = w.match(new RegExp('(' + kinNames + ')'));
+    return kin ? kin[1] : '';
+  };
+  // Anything about health, medicine, drink, death, harm, secrets or numbers is never taken as "whose thing" and never echoed.
+  const distressWords = /속상|힘들|지쳤|지쳐|걱정|불안|우울|짜증|자책|못\s*자|잠이?\s*안|응급|입원|수술|쓰러|중환자|해고|잘렸|실직|이혼|절교|헤어졌/;
+  const ownSensitive = /약|병|아프|아파|통증|증상|진단|수술|입원|술|맥주|소주|담배|죽|자살|자해|사망|돌아가|장례|유서|힘들|우울|불안|무서|외롭|괴롭|속상|지쳐|지쳤|울었|울고|울어|비밀|번호|비번|암호|계좌|카드|주민|주소|전화|월급|빚|돈|[0-9０-９]/;
+  // A thing is a concrete noun: not a day, a mood, a plan, a remark, and not a clause with a verb in it.
+  const notAThing = /^(?:날|때|시간|기분|마음|생각|말|일|것|거|걸|문제|걱정|하루|오늘|어제|내일|아침|저녁|밤|낮|꿈|얘기|이야기|사람|사이|편|쪽|맛|색|느낌|기억|사정|상황|이유|탓|잘못|책임|몫|덕|덕분)$/;
+  const timeOrVerb = /어제|오늘|내일|아까|지난|다음|요즘|방금|먹은|마신|먹었|마셨|샀던|본s|[가-힣](?:는|은|던|할|될)s|(?:오는|가는|하는|있는|없는|되는|보는|먹는|우는|웃는)(?:s|$)/;
+  const predicateEnd = /(?:어|해|했|요|네|죠|까|니|래|워|겠|는데|은데)$/;
+  const ownerText = o => o === 'me' ? '네' : o === 'you' ? '내' : o;
+  function itemOf(phrase) {
+    const tokens = String(phrase || '').trim().split(/\s+/).filter(Boolean);
+    while (tokens.length > 1 && placeWords.test(tokens[0])) tokens.shift();
+    const joined = tokens.join(' ');
+    if (!tokens.length || tokens.length > 6 || /내가|네가|누가|누구|우리|것|거$/.test(joined) || scheduleThing.test(joined) || timeOrVerb.test(joined + ' ')) return null;
+    const last = tokens.at(-1), before = tokens.at(-2) || '';
+    if (/^(?:나|너|걔|그|이|저|뭐|무엇|이거|그거|저거|이건|그건|저건)$/.test(last) || notAThing.test(last)) return null;
+    if (looksLike.test(last)) return {mod: last, noun: ''};
+    if (looksLike.test(before)) return {mod: before, noun: last};
+    // a two-word name ("토끼 인형"), unless the word before is a place word, a verb form or carries a particle
+    if (before && before.length <= 3 && /^[가-힣]+$/.test(before) && !placeWords.test(before) && finalOf(before.slice(-1)) !== 4 && !/(?:에|에서|의|을|를|은|는|이|가|도|로|랑)$/.test(before))
+      return {mod: looksLike.test(tokens.at(-3) || '') ? tokens.at(-3) + ' ' + before : before, noun: last};
+    return {mod: '', noun: last};
+  }
+  function ownClaims(raw, id) {
+    let t = String(raw || '').trim();
+    if (!t || /[?？]/.test(t) || ownSensitive.test(t)) return {claims: [], fix: false};
+    const fix = /(?:^|[\s,])(?:아\s*)?(?:아니(?:다|야|지)?|아냐|잘못|정정)(?=[\s,]|$)|말고/.test(t);
+    for (let i = 0; i < 3; i++) t = t.replace(/^(?:아\s*)?(?:아니(?:다|야|지)?|아냐|맞다|맞아|참|아참|그러고\s*보니|잠깐|미안|근데|그리고|아|어)[,\s]+/, '');
+    const ownerPat = '((?:(?:내|우리|나의)\\s*)?(?:' + kinNames + '|' + (cast().map(p => p.name).filter(Boolean).join('|') || '(?!)') + ')(?:의)?|내|나의|제|네|니|너의)';
+    const tail = '(?:이야|야|예요|이에요|이지|지|임|이다|다|이래|래)?';
+    const tailB = '(?:이야|야|예요|이에요|이지|지|임|이다|이래|래)?';
+    const asA = new RegExp('^(.+?)(?:\\s+(?:게|건)|(?:이|가|은|는|도))\\s+' + ownerPat + '\\s*(?:거|꺼|것)' + tail + '$');
+    // "OWNER 건 ITEM이야": only the pronoun form with a described thing (a colour or size word), so "엄마는 의사야" or "내 건 너무 어려워" are never read as ownership
+    const asB = new RegExp('^' + ownerPat + '\\s*(?:건|거는|꺼는|것은)\\s+(.+?)' + tailB + '$');
+    const claims = [];
+    for (const clause of t.split(/(?<=[가-힣])(?:이고|이며|고|며)(?=\s)|[,.;!~]+|\s그리고\s|\s근데\s/).map(c => c.trim()).filter(Boolean)) {
+      let m = clause.match(asA), item = null, owner = '', viaB = false;
+      if (m) {item = itemOf(m[1]); owner = ownerOf(m[2], id);}
+      else if ((m = clause.match(asB))) {item = itemOf(m[2]); owner = ownerOf(m[1], id); viaB = true;}
+      if (item && owner && (item.noun || item.mod) && (!viaB || item.mod) && !(item.noun && predicateEnd.test(item.noun)) && !/너무|진짜|정말|엄청|많이|자주|항상|원래|지금|요즘/.test(clause)) claims.push({...item, owner});
+    }
+    return {claims, fix};
+  }
+  // The ledger so far (history, then the new line). A thing named only by its colour borrows the noun of the claim before it.
+  function ownLedger(history, text, id) {
+    const rows = [];
+    let noun = '', now = {claims: [], fix: false};
+    const take = raw => {
+      const got = ownClaims(raw, id);
+      if (!got.claims.length) return got;
+      for (const c of got.claims) {if (!c.noun) c.noun = noun; else noun = c.noun;}
+      for (const c of got.claims) {
+        const at = rows.findIndex(r => r.mod === c.mod && r.noun === c.noun);
+        if (at >= 0) rows.splice(at, 1);
+      }
+      // a correction that hands me a thing takes back the others I was given of that kind
+      if (got.fix) for (const c of got.claims.filter(c => c.owner === 'me'))
+        for (let i = rows.length - 1; i >= 0; i--) if (rows[i].owner === 'me' && rows[i].noun === c.noun) rows.splice(i, 1);
+      rows.push(...got.claims);
+      return got;
+    };
+    for (const m of mine(history, 12)) take(m.text);
+    if (text) now = take(text);
+    return {rows, now: now.claims, fix: now.fix};
+  }
+  const ownLead = {mugi:'응, ', bami:'…응, ', nabi:'오케이, ', dori:'알겠어! ', tori:'음, ', nunu:'으응, ', bibi:'응, ', dot:'아, ', podo:'응, ', sori:'응… '};
+  const ownEnd = {nabi:'라고 했지.', podo:'라고 했지.'};
+  const ownTopic = c => c.noun ? josa((c.mod ? c.mod + ' ' : '') + c.noun, '은', '는') : c.mod + ' 건';
+  const ownWord = (tok, w) => !!w && (tok === w || tok.startsWith(w) && /^(?:은|는|이|가|도|을|를|이야|야|건|게|이랑|랑|의)$/.test(tok.slice(w.length)));
+  function ownership(id, text, history) {
+    const raw = String(text || '').trim();
+    if (!raw) return null;
+    if (!/[?？]\s*$/.test(raw)) {
+      const {now, fix} = ownLedger(history, raw, id);
+      if (!now.length) return null;
+      const line = (fix ? '아, ' : ownLead[id] || '응, ') + now.map(c => ownTopic(c) + ' ' + ownerText(c.owner) + ' 거').join('고 ') + '구나.';
+      return {text: tone(id, line), grounded:true, itemFact:true, route:'user-ownership', beat:{topic:'talk', act:'fact'}};
+    }
+    // a follow-up that names one of the things, with or without "누구 거"
+    if (/내가|내\s*말|말했|아까|기억|어디|언제|왜|몇|어떻|얼마|무슨|뭘|뭐\s*하/.test(raw) || ownSensitive.test(raw)) return null;
+    const {rows} = ownLedger(history, '', id);
+    if (!rows.length) return null;
+    const body = raw.replace(/[?？!.~]+$/, '').replace(/^(?:그럼|그러면|근데|그런데|그리고|아\s*그럼)\s*/, '').trim();
+    const words = body.split(/\s+/).filter(Boolean);
+    if (!(words.length <= 3 && /(?:은|는|이|가|도|건|게)$/.test(body)) && !/누구|누가|어느\s*쪽/.test(body)) return null;
+    const rest = words.filter(w => !/^(?:누구|누가|거야|거였지|거지|거|꺼|어느|쪽|뭐|그|이|저)/.test(w));
+    const byMod = rows.filter(r => r.mod && r.mod.split(' ').some(m => rest.some(w => ownWord(w, m))));
+    // a colour or size that was never named is not answered with the thing of another colour
+    if (!byMod.length && rest.some(w => looksLike.test(w))) return null;
+    let hit = byMod.length ? byMod : rows.filter(r => r.noun && rest.some(w => ownWord(w, r.noun)));
+    // a colour plus a noun asks for that thing only, never its sibling
+    const nounAsked = rest.find(w => hit.some(r => ownWord(w, r.noun)));
+    if (byMod.length && nounAsked) hit = hit.filter(r => !r.noun || ownWord(nounAsked, r.noun));
+    if (!hit.length) return null;
+    const lead = id === 'bami' ? '…' : id === 'sori' ? '응… ' : '';
+    return {text: tone(id, lead + hit.map(r => ownTopic(r) + ' ' + ownerText(r.owner) + ' 거').join('고 ') + (ownEnd[id] || '라고 했어.')), grounded:true, itemFact:true, route:'user-ownership-recall', beat:{topic:'talk', act:'recall'}};
+  }
+
+  // ---- a guess about tomorrow in the village -----------------------------------------------------------
+  // A question about the village tomorrow asks for something nobody can know today. Say plainly, in the resident's voice, that it
+  // depends on the day; never invent a crowd and never ask which side was meant.
+  const outlookVoice = {
+    mugi:'글쎄. {go} 알겠다.', bami:'…글쎄. {go} 알 것 같아.', nabi:'글쎄다. {go} 알겠지 뭐.', dori:'음, 몰라. {go} 알지.',
+    tori:'글쎄. 미리 정하긴 어렵네. {go} 알겠지.', nunu:'으응… 모르겠어. {go} 알겠다.', bibi:'몰라. {go} 알지.',
+    dot:'내일 일은 아직 안 보여. {go} 알겠지.', podo:'글쎄. 내일 일은 {go} 알겠다.', sori:'음… 미리는 모르겠어. {go} 알겠네.'
+  };
+  const outlookPlaces = /호수|광장|공원|시장|도서관|카페|놀이터|숲|언덕|마을|식당|가게|빵집|꽃밭|다리|정원|선착장|벤치|길|골목|우체국|학교/;
+  function outlook(id, text) {
+    const raw = String(text || '').trim(), body = raw.replace(/[?？!.~\s]+$/, '');
+    // Only a dated guess about how the village or the weather will be: "내일 광장에 사람 많을까". "나중에", "또 볼 수 있을까" and
+    // anything about the player stay with the other handlers.
+    if (!/(?:내일|모레|다음\s*주|이번\s*주|주말)/.test(raw) || !/[?？]\s*$|까$/.test(raw)) return null;
+    if (ownSensitive.test(raw) || distressWords.test(raw)) return null;
+    const guessing = /(?:을까|ㄹ까|려나|을지|겠지)$/.test(body) || /까$/.test(body) && finalOf(body.slice(-2, -1)) === 8;
+    const about = /(?:사람|손님|붐비|북적|한산|조용|많을|적을|비\s*(?:올|와|내릴)|눈\s*(?:올|와|내릴)|맑|흐리|춥|덥|따뜻|시원|날씨|열릴|열까|닫을|닫까)/.test(body);
+    if (!guessing || !about) return null;
+    // an invitation ("같이 갈까", "청소할까") is not a guess; a state that ends in 할까 ("한산할까") is
+    if (/(?:갈|볼|놀|쉴|만날|걸을|먹을|마실|해볼|가볼|줄|살)까$/.test(body) || /(?<!한산|조용|복잡|한가|깨끗|따뜻|시원|편안|위험|안전|불편|심심)할까$/.test(body)) return null;
+    // the player, the player's company or plans, and exams are not the village
+    if (/(?:^|\s)(?:나|내|저|제|우리|너|네|니|넌|난|걔|그분)(?:\s|가|는|도|랑|한테|를|을|$)|같이|함께|시험|면접|발표|걱정|잘\s*(?:볼|할|될)|붙을|떨어질|볼 수|만날|올 수|있어도|해도/.test(raw)) return null;
+    const place = outlookPlaces.test(raw) && !/날씨|비|눈|바람|맑|흐리|춥|덥/.test(raw);
+    const line = (outlookVoice[id] || outlookVoice.mugi).replace('{go}', place ? '가 봐야' : '그날이 돼 봐야');
+    return {text: tone(id, line), grounded:true, route:'unknown-outlook', beat:{topic:'chat', act:'unknown'}};
+  }
+  // ---- the resident's own day, asked in other words -------------------------------------------------------
+  // One ledger event as the resident says it about itself, and in the past. Shared by every answer below.
+  function eventSpeech(id,e){
+    const activity=e.activity||'',object=e.object||'';
+    let objectWord='';
+    if(object&&!activity.includes(object)){
+      if(e.kind==='look'||e.kind==='inspect')return josa(object,'을','를')+' 들여다보고 있어';
+      else if(e.kind==='read'||e.kind==='smell'||e.kind==='water')objectWord=object+' 곁에서 ';
+    }
+    const partnerName=nameOf(e.partner)||(/^[가-힣]/.test(e.partner||'')?e.partner:'');
+    return (partnerName&&!activity.includes(partnerName)?partnerName+'랑 ':'')+objectWord+sentence(id,{activity,partner:'',line:''});
+  }
+  const eventPast=(id,e)=>eventSpeech(id,e).replace(/ 있어$/,' 있었어');
+  const partnerOf=e=>nameOf(e.partner)||(/^[가-힣]/.test(e.partner||'')?e.partner:'');
+  const placeOfEvent=e=>e.placeLabel||W.KkulWorld?.places?.[e.place]||'';
+  const atPlace=e=>{const p=placeOfEvent(e);return p&&!String(e.activity||'').includes(p)&&!/에서\s/.test(e.activity||'')?p+'에서 ':'';};
+  // What a talk with a neighbour was about: the first thing that was said, as the ledger kept it.
+  const talkSaid=e=>{const t=String(e.line||'').replace(/[.!?~…\s]+$/,'');return t?'“'+t+'” 이런 말이 오갔어.':'';};
+  const ownDayReply=(id,line)=>({text:tone(id,line),grounded:true,route:'resident-event',beat:{topic:'village',act:'now'}});
+  // What each resident says when its day holds no answer. Each is its own voice: no one says a stock "잘 모르겠어".
+  // {x} is the thing asked about.
+  const unseen={
+    past:{mugi:'어제? 음, 뭘 했는지는 기억이 안 나네.',bami:'…어제 일은 기억이 안 나. 오늘 건 말해 줄 수 있어.',nabi:'어제 거는 기억 안 나는데? 오늘 건 말해 줄 수 있음.',
+      dori:'어제는 뭐 했는지 기억이 안 나! 오늘 건 말해 줄게!',tori:'어제 일은 기억이 잘 안 나. 오늘 얘기라면 해 줄 수 있어.',nunu:'어제는 기억이 안 나아. 오늘 건 말해 줄 수 있는데.',
+      bibi:'어제는 기억 안 나. 오늘 건 말해 줄게.',dot:'어제 일은 기억에 없어. 오늘 건 말할 수 있어.',podo:'어제는 뭘 했는지 기억이 안 나. 오늘 일이라면 말해 줄 수 있어.',
+      sori:'음… 어제 일은 기억이 안 나네. 오늘 건 말해 줄 수 있어.'},
+    talk:{mugi:'무슨 말이었는지는 기억이 안 나네.',bami:'…무슨 말이었는지는 기억 안 나.',nabi:'무슨 말이었는지? 기억 안 나는데.',dori:'무슨 말이었는지 기억이 안 나! 아깝다!',tori:'무슨 말이었는지는 기억이 잘 안 나. 미안.',nunu:'무슨 말이었는지는 기억이 안 나아.',bibi:'무슨 말이었는지 기억 안 나.',dot:'무슨 말이었는지는 기억에 없어.',podo:'무슨 말이었는지는 생각이 잘 안 나.',sori:'음… 무슨 말이었는지는 기억이 안 나네.'},
+    detail:{mugi:'{x} 쪽은 기억이 안 나네.',bami:'…{x} 쪽은 기억 안 나.',nabi:'{x}? 그건 기억 안 나는데.',dori:'{x} 쪽은 기억이 안 나!',tori:'{x}까지는 기억이 안 나. 미안.',
+      nunu:'{x} 쪽은 기억이 안 나아.',bibi:'{x}? 기억 안 나.',dot:'{x} 쪽은 기억에 없어.',podo:'{x} 쪽은 기억이 안 나.',sori:'음… {x} 쪽은 기억이 안 나네.'}
+  };
+  const unseenLine=(id,kind,x='')=>(unseen[kind][id]||unseen[kind].mugi).replace('{x}',x);
+  const lastPalText=history=>pals(history,1)[0]?.text||'';
+  // Lines that touch feelings, hurt, health, medicine, drink, death or private data are never taken by the day rules.
+  const tenderLine=/아프|아팠|다쳤|다치|상처|병원|약\s*(?:먹|을|은|이)|열이|감기|울었|울고|슬|무서|무섭|겁|화났|화가|짜증|속상|힘들|외로|불안|걱정|죽|자살|술(?!래)|불\s*(?:이\s*)?(?:났|나서|난)|화재|사고|위험|응급|구급|도둑|싸움|싸웠|지진|홍수|폭발|취했|비밀번호|패스워드|주소|전화번호|계좌|번호/;
+  // Another day: yesterday and its neighbours have a plain "not kept" answer; the vaguer "last week", "last time", "long ago" are left alone.
+  const otherDayWord=/어제|그저께|엊그제|그제/,vagueDayWord=/지난\s*주|지난\s*번|저번|지난달|작년|예전|옛날|며칠\s*전|이틀\s*전|사흘\s*전|[0-9]+\s*일\s*전|전에/,todayWord=/오늘|아까|방금|조금\s*전|좀\s*전|지금/;
+  const otherDayAsked=raw=>(otherDayWord.test(raw)||vagueDayWord.test(raw))&&!todayWord.test(raw);
+  function ownDayAsked(id,raw,s,history,recent){
+    if(/우리|나랑|나하고|나와|나에게|나를|(?:^|\s)날\s|내게|저랑|저하고/.test(raw)||firstPerson(raw)||tenderLine.test(raw))return null;
+    const others=cast().filter(p=>p.id!==id&&p.name);
+    const seenFirst=(a,b)=>(a.plan?1:0)-(b.plan?1:0)||b.at-a.at;
+    // "무슨 얘기?" straight after the resident said it talked with a neighbour AND the ledger holds that talk: say what it carried.
+    // Without such a talk on record nothing is claimed, and the line goes on to the usual path.
+    const prev=lastPalText(history);
+    if(prev&&s.length<=12&&/^(?:그래서|근데|그럼|아|그게)?(?:무슨|뭔|어떤)(?:얘기|이야기|말)(?:였어|였는데|인데|이야|야|였지|했어|했는데)?$/.test(s)){
+      const mate=others.find(p=>new RegExp(p.name+'(?:이)?(?:랑|하고|와|과)\\s*(?:[가-힣]+\\s*){0,3}(?:얘기|이야기|대화|수다)').test(prev));
+      if(mate){
+        const talk=recent.filter(e=>!e.plan&&partnerOf(e)===mate.name&&(e.kind==='talk'||/이야기|얘기/.test(e.activity||''))).sort(seenFirst)[0];
+        if(talk)return ownDayReply(id,talkSaid(talk)||unseenLine(id,'talk'));
+      }
+    }
+    // Nothing is kept of other days: say so, in its own voice. Only the plain "what did you do" shape on a real other day;
+    // feelings, hurt, people, what was said to the player and the vague "last time" are left to the other paths.
+    if(otherDayWord.test(raw)&&!vagueDayWord.test(raw)&&!todayWord.test(raw)&&/(?:뭐|뭘|무엇)\s*(?:을\s*)?(?:했|하고\s*있었|하고\s*지냈|하며\s*지냈|하면서\s*지냈|읽었|읽고\s*있었|봤|보고\s*있었|구경했|하면서\s*놀았|하고\s*놀았)/.test(raw)&&
+      !/먹|마시|마셨|밥|식사|잠|잤|날씨|비가|눈이|바람|안개|더웠|추웠|말했|얘기|이야기|들었|줬|받았|누구|왜|때문/.test(raw))
+      return ownDayReply(id,unseenLine(id,'past'));
+    // "비비랑 뭐 했는데?": what the ledger holds with that neighbour, or that it holds nothing. Only a question about what was done;
+    // an offer or a wish ("뭐 할까", "뭐 하고 싶어"), food and gifts are not a question about the record.
+    if(/(?:뭐|뭘|무슨\s*[가-힣]+|무엇)\s*(?:을\s*)?(?:했|하고\s*있었|하고\s*놀았|하면서\s*놀았|하며\s*놀았|놀았|봤|읽었)/.test(raw)&&
+      !/나랑|나하고|너랑\s*나|먹|마시|선물|줬|줄|받|할까|할래|싶|하자|해볼|해\s*줘|하려|할\s*거|할거/.test(raw)){
+      const mate=others.find(p=>new RegExp(p.name+'(?:이)?(?:랑|하고|와|과)').test(raw));
+      if(mate&&otherDayAsked(raw))return otherDayWord.test(raw)&&!vagueDayWord.test(raw)?ownDayReply(id,unseenLine(id,'past')):null;
+      if(mate){
+        const mine=recent.filter(e=>!e.plan&&(partnerOf(e)===mate.name||String(e.activity||'').includes(mate.name)));
+        const talkAsked=/얘기|이야기|말/.test(raw);
+        const e=(talkAsked&&mine.filter(x=>x.kind==='talk').sort(seenFirst)[0])||mine.sort(seenFirst)[0];
+        if(!e)return ownDayReply(id,josa(mate.name,'이랑은','랑은')+' 오늘 같이 한 기억이 없어.');
+        if(e.kind==='talk')return ownDayReply(id,atPlace(e)+josa(mate.name,'이랑','랑')+' 얘기했어.'+(talkSaid(e)?' '+talkSaid(e):''));
+        return ownDayReply(id,atPlace(e)+eventPast(id,e)+'.');
+      }
+    }
+    return null;
+  }
+  // "종이배 어땠어?", "잎 뒷면에 뭐 있었어?": a thing named in the line, looked up in the resident's own day.
+  // Found: what the ledger says. Named only in part (the leaf is on record, its underside is not): the part that is missing
+  // is said to be missing, never made up and never answered with the activity again.
+  function ownDayThing(id,raw,s,history,current,recent){
+    const D=W.KkulDay;
+    if(!D?.nouns||!D.related)return null;
+    if(!/뭐|뭘|무엇|무슨|어땠|어때|어떻게|어떤|왜|재밌|재미있|예뻤|있었|봤|했/.test(s))return null;
+    if(/먹|마시|마셨|맛|선물|이름|약속|방법|좋아|싫어|기억|누구/.test(s)||tenderLine.test(raw))return null;
+    if(firstPerson(raw)&&!/너|넌|네가|니가|네\s/.test(raw))return null;
+    const asked=D.nouns(raw);
+    if(!asked.length)return null;
+    // A neighbour's name that is also a plain noun ("그 포도") is not taken as the neighbour, and a line about nobody but a
+    // neighbour is the neighbour handler's. Only what is left over is a thing of the day.
+    const nameSet=cast().filter(p=>p.id!==id&&p.name).map(p=>p.name);
+    if(asked.every(a=>nameSet.includes(a)))return null;
+    const hits=D.related(id,raw);
+    const said=h=>D.nouns(h.map(m=>m.text).join(' '));
+    const player=said(mine(history,6)),resident=said(pals(history,8));
+    const named=a=>player.some(n=>D.sameNoun(a,n));
+    const toldBefore=a=>resident.some(n=>D.sameNoun(a,n));
+    const known=D.nouns([current.activity,current.object,current.placeLabel,...recent.flatMap(e=>[e.activity,e.object,e.partner,e.placeLabel])].filter(Boolean).join(' '));
+    const placeNames=D.nouns(Object.values(W.KkulWorld?.places||{}).join(' '));
+    const castNames=cast().map(p=>p.name);
+    const unknown=asked.filter(a=>!known.some(n=>D.sameNoun(a,n))&&!placeNames.some(n=>D.sameNoun(a,n))&&!castNames.includes(a)&&!named(a)&&!toldBefore(a));
+    const detailAsk=/뭐|뭘|무엇|무슨|어떤|몇/.test(s)&&/있었|보였|봤|났|생겼|적혀|써\s*있|들렸|달렸|묻었|떨어/.test(raw);
+    const ownVoice=/너|넌|네가|니가|아까|오늘/.test(raw);
+    // the player's own earlier mention is about the player's thing, not the resident's, unless the line turns to "you"
+    const toYou=/너|넌|네가|니가|네\s/.test(raw);
+    const own=hits.filter(e=>toYou||!asked.filter(a=>eventNouns(D,e).some(n=>D.sameNoun(a,n))).every(a=>named(a)&&!toldBefore(a)));
+    if(unknown.length&&detailAsk&&(own.length||ownVoice)&&!firstPerson(raw))return ownDayReply(id,unseenLine(id,'detail',unknown[0]));
+    if(unknown.length||!own.length)return null;
+    // How many, when, which one: the day keeps none of these, and restating the activity would not answer.
+    if(/몇|언제|얼마|어느|며칠|어디/.test(raw))return null;
+    if(otherDayAsked(raw))return null;
+    const e=own[0];
+    if(e.object&&!e.plan){const op=objectOpinion(id,e);if(op&&/어땠|어때|재밌|재미있|예뻤|신기|마음에/.test(raw))return {text:op,grounded:true,itemFact:true,route:'resident-referent'};}
+    if(e.kind==='talk'){const said=talkSaid(e);return ownDayReply(id,atPlace(e)+josa(partnerOf(e)||'이웃','이랑','랑')+' 얘기했어.'+(said?' '+said:''));}
+    return ownDayReply(id,atPlace(e)+eventPast(id,e)+(e.line&&e.kind!=='talk'?'. '+String(e.line).replace(/[.!?~…\s]+$/,''):'')+'.');
+  }
+  const eventNouns=(D,e)=>D.nouns([e.object,e.activity,e.partner].filter(Boolean).join(' '));
+  // Its own feeling about a thing it looked at, from its taste sheet; never a feeling it has no basis for.
+  function objectOpinion(id,event){
+    const p=W.KkulSocial?.persona?.(id),fond=!!p&&(p.objects||[]).some(o=>event.object.includes(o)||o.includes(event.object))||
+      !!p?.interest&&p.interest.split(/[\s,]+/).some(w=>w.length>=2&&event.object.includes(w));
+    const look=W.KkulSocial?.notice?.(id,{id:event.object,label:event.object},{quiet:false,distress:false})?.text;
+    if(fond)return tone(id,'좋았어. '+(look||josa(event.object,'은','는')+' 볼수록 재밌어.'));
+    if(look)return tone(id,'괜찮았어. '+look);
+    return tone(id,'그냥 잠깐 본 거야. '+josa(event.object,'이었어.','였어.'));
+  }
+
   // History belongs to the resident who actually performed an action. Never turn a timetable,
   // a player's suggestion, or an unanswered DM into something this resident remembers doing.
   function observedReply(id,text,history,ctx={}){
@@ -379,8 +648,14 @@
     else if(W.KkulDay)day={...day,events:W.KkulDay.events(id)};
     if(!day?.current)return null;
     const {current}=day, recent=Array.isArray(day.events)?day.events:[];
-    const referent=observedReferent(text,history,current,recent,id);
+    const asked=ownDayAsked(id,raw,s,history,recent);
+    if(asked)return asked;
+    const referent=observedReferent(text,history,current,recent,id,ctx);
     if(referent)return referent;
+    const thing=ownDayThing(id,raw,s,history,current,recent);
+    if(thing)return thing;
+    // The old path below only knows today: a line about another day is not answered with it.
+    if(otherDayAsked(raw))return null;
     const ownPast=/아까|오늘|방금|조금전|좀전|했어|했니|있었|봤어|봤니|했었|다녀|다녔/.test(s);
     const seeing=/구경|들여다|살펴|바라|보고있|봤|보던|보았|눈여겨/.test(s);
     const where=/어디.{0,6}(?:있|다녀|갔|갔다|머물)|어디야/.test(s);
@@ -401,12 +676,15 @@
     }
     if(!what&&!where&&!withWhom)return null;
     // Leave food, opinions and other people's doings to their own handlers.
+    // A neighbour named as company ("X랑 뭐 했어") is a question about the resident's own day with that neighbour.
+    const mate=/(?:뭐|뭘|무엇|무슨).{0,6}(?:했|하고|해|하는|하던)/.test(s)?cast().find(p=>p.id!==id&&p.name&&new RegExp(p.name+'(?:이랑|랑|하고|와|과)').test(s)):null;
     if(/먹|마시|마셨|좋|싫|무슨얘기|무슨이야기|선물|이름|사진.{0,3}찍|약속|방법/.test(s)||(!withWhom&&/누구/.test(s))||
-      cast().some(p=>p.id!==id&&p.name&&s.includes(p.name)))return null;
+      !mate&&cast().some(p=>p.id!==id&&p.name&&s.includes(p.name)))return null;
     // The event the question is about (resident-day.js ranks by time words, looking, company and place). Walking somewhere
     // is not an answer to "뭐 구경했어?": "길을 걷고 있어" was.
-    const looked=e=>e.object||/구경|살펴|바라|관찰|들여다|보고|봐요/.test(e.activity||'');
-    const pool=(W.KkulDay?.recount?W.KkulDay.recount(id,raw,8):[...recent].reverse()).filter(e=>e.activity&&e.kind!=='walk'&&!/길을\s*(?:걷|따라)/.test(e.activity));
+    const looked=e=>e.object||['look','inspect','watch'].includes(e.kind)||/구경|살펴|바라|관찰|들여다|보고|봐요|보아요|눈여겨|훑어|둘러|지켜|감상/.test(e.activity||'');
+    // A talk with a neighbour is never the answer to "뭐 구경했어?".
+    const pool=(W.KkulDay?.recount?W.KkulDay.recount(id,raw,8):[...recent].reverse()).filter(e=>e.activity&&e.kind!=='walk'&&!/길을\s*(?:걷|따라)/.test(e.activity)&&!(seeing&&e.kind==='talk'));
     let previous=ownPast?pool.find(e=>!seeing||looked(e))||null:null;
     // Nothing was looked at today: say so plainly and tell what it did do.
     const insteadOf=ownPast&&seeing&&!previous&&pool.length?pool[0]:null;
@@ -415,18 +693,14 @@
     const placeLabel=p=>W.KkulWorld?.places?.[p]||(/^[가-힣]/.test(p||'')?p:'');
     const place=(previous||current).placeLabel||placeLabel(previous?.place||current.place);
     const location=place?place+(where?'에':'에서 '):'';
-    const asSpeech=e=>{
-      const activity=e.activity||'',object=e.object||'';
-      let objectWord='';
-      if(object&&!activity.includes(object)){
-        if(e.kind==='look'||e.kind==='inspect')return josa(object,'을','를')+' 들여다보고 있어';
-        else if(e.kind==='read'||e.kind==='smell'||e.kind==='water')objectWord=object+' 곁에서 ';
-      }
-      const partnerName=nameOf(e.partner)||(/^[가-힣]/.test(e.partner||'')?e.partner:'');
-      return (partnerName&&!activity.includes(partnerName)?partnerName+'랑 ':'')+objectWord+sentence(id,{activity,partner:'',line:''});
-    };
-    const eventLine=e=>asSpeech(e).replace(/ 있어$/,' 있었어');
+    const asSpeech=e=>eventSpeech(id,e),eventLine=e=>eventPast(id,e);
     let line='';
+    if(mate){
+      const same=e=>e&&[mate.name,mate.id].includes(e.partner),past=/했/.test(s);
+      const met=!past&&same(current)?current:[...recent].reverse().find(e=>same(e)&&e.activity)||(same(current)?current:null);
+      line=met?(met===current&&!past?asSpeech(met):eventLine(met))+'.':'오늘은 '+josa(mate.name,'이랑','랑')+' 같이 한 게 없어.';
+      return {text:tone(id,line),grounded:true,route:met?'resident-event':'resident-current',beat:{topic:'village',act:'now'}};
+    }
     if(withWhom&&!current.partner)line='너랑 같이 '+asSpeech({...current,activity}).replace(/^(?:너랑 |함께 |같이 )+/,'')+'.';
     else if(insteadOf)line='딱히 구경한 건 없고, '+((insteadOf.placeLabel&&!insteadOf.activity.includes(insteadOf.placeLabel))?insteadOf.placeLabel+'에서 ':'')+eventLine(insteadOf)+'.';
     else if(previous)line=where&&place?location+' 있었어.':(previous.placeLabel&&!previous.activity.includes(previous.placeLabel)?previous.placeLabel+'에서 ':place&&!previous.activity.includes(place)?location:'')+eventLine(previous)+'.';
@@ -437,12 +711,24 @@
     return {text:tone(id,line),grounded:true,route:previous?'resident-event':'resident-current',beat:{topic:'village',act:'now'}};
   }
 
-  function observedReferent(text,history,current,recent,id){
+  function observedReferent(text,history,current,recent,id,ctx){
     const still=/아직도|지금도|계속\s*(?:보고|하는|하고)/.test(text);
-    if(!still&&!/그거|그게|그건|그걸|그건데|그때|아까|방금|그\s*(?:물건|자리|곳|친구)/.test(text))return null;
+    // "그 돌 어땠어?": a deictic plus a noun that is the head or a word of the thing's name ("줄무늬 돌").
+    const D=W.KkulDay,asked=D?.nouns?D.nouns(text):[];
+    const byNoun=e=>asked.length&&D.nouns(e.object).some(n=>asked.some(a=>D.sameNoun(a,n)));
+    const deictic=/(?:^|\s)[그이저]\s+[가-힣]/.test(text);
+    if(!still&&!deictic&&!/그거|그게|그건|그걸|그건데|그때|아까|방금|그\s*(?:물건|자리|곳|친구)/.test(text))return null;
+    // The player's own telling ("방금 주웠어") and a thing held up right now ("이 돌 어때?") are about what is in front of the
+    // two of them, not about something the resident looked at earlier in its day.
+    let held=ctx&&ctx.object;
+    if(!held){try{held=W.KkulVillage?.things?.(id)?.held;}catch(_){held=null;}}
+    if(held&&/이거|이건|이게|요거|요건|(?:^|\s)이\s*[가-힣]/.test(text))return null;
+    if(/(?:주웠|찾았|땄|샀|만들었|받았|가져왔|캤|키웠|그렸|구웠|따왔)(?:어|는데|다|지|네|거든)/.test(text)&&!/그거|그게|그건|그걸|그때/.test(text))return null;
     const observations=[...recent,current].filter(e=>typeof e.object==='string'&&e.object);
     if(!observations.length)return null;
-    const explicit=observations.findLast(e=>text.includes(e.object));
+    const explicit=observations.findLast(e=>text.includes(e.object))||(deictic?observations.findLast(byNoun):undefined);
+    // "그 의자" and the like name something else: only a noun of an observed thing makes it a referent.
+    if(deictic&&!explicit&&!/그거|그게|그건|그걸|그건데|그때|아까|방금|그\s*(?:물건|자리|곳|친구)|아직도|계속/.test(text))return null;
     // A loose "그거" refers to the current exchange. Only an explicit return to an
     // earlier topic can search farther back. Strings in user messages alone aren't events.
     const dialogue=(history||[]).filter(m=>m?.text).slice(/아까|방금|그때/.test(text)?-20:-2).reverse();
@@ -468,14 +754,7 @@
     if(/뭐(?:였|라고|더라|였더라)|이름.{0,6}(?:뭐|뭔)|어떤\s*(?:거|물건)/.test(text))
       return reply(josa(event.object,'이었어.','였어.'));
     // "그거 어땠어?" about something the resident itself looked at: its own opinion, never "아직 못 들었어".
-    if(/어땠|어때|재밌|재미있|좋았|마음에|예뻤|신기|별로였|괜찮았/.test(text)){
-      const p=W.KkulSocial?.persona?.(id),fond=!!p&&(p.objects||[]).some(o=>event.object.includes(o)||o.includes(event.object))||
-        !!p?.interest&&p.interest.split(/[\s,]+/).some(w=>w.length>=2&&event.object.includes(w));
-      const look=W.KkulSocial?.notice?.(id,{id:event.object,label:event.object},{quiet:false,distress:false})?.text;
-      if(fond)return reply(tone(id,'좋았어. '+(look||josa(event.object,'은','는')+' 볼수록 재밌어.')));
-      if(look)return reply(tone(id,'괜찮았어. '+look));
-      return reply(tone(id,'그냥 잠깐 본 거야. '+josa(event.object,'이','가')+' 거기 있길래.'));
-    }
+    if(/어땠|어때|재밌|재미있|좋았|마음에|예뻤|신기|별로였|괜찮았/.test(text))return reply(objectOpinion(id,event));
     return null;
   }
 

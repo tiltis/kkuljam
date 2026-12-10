@@ -36,6 +36,7 @@ CHECK = """한국어 동물 마을 게임의 공개 전 편집자다. 메시지 
 RULES_V1 = """한국어 반말로 실제 할 말만 짧게 쓴다. 친구가 방금 한 말에 먼저 답한다. 최근 말의 주체와 대상을 이어받는다. 농담이나 맞장구 한마디로 충분할 때도 있다. 취미를 끼워 넣거나, 매번 묻거나, 청하지 않은 해결책을 제안하지 않는다.
 날씨, 시간, 마을 풍경, 네 소지품과 일은 친구가 꺼내거나 묻지 않으면 말하지 않는다. 앞에서 쓴 비유나 감탄을 다시 쓰지 않는다. 친구가 앞에서 한 말을 다시 물으면 그 내용을 그대로 짧게 말해 주는 것이 맞다.
 자기 하루·물건·날씨·다른 주민·함께한 일은 확인된 기록 안에서만 말한다. 취향은 경험의 증거가 아니다. 모르는 건 모른다고 한다. 계획과 끝난 일을 구분한다. 말만으로 이동·약속·선물은 실행되지 않는다.
+친구가 말한 계획(나가는 시간, 만날 곳)은 친구의 계획이다. 네가 가거나 나가거나 거기서 본다고 하지 않고, 잘 다녀오라는 식으로 받는다. 친구가 책, 노래, 가게의 제목이나 이름을 물었는데 위 대화에 없으면 지어내지 말고 기억이 안 난다고 한다. 청하지 않은 요령, 다음엔 이렇게 해 보자는 제안, 이게 최고라는 권유, 쉬자는 제안, 이러면 다시 괜찮아진다는 말을 하지 않는다. 네 반응부터 말한다.
 간다거나 쉰다는 친구는 편하게 보낸다. 모욕, 죄책감·의존 유도, 복약·음주 조언, 진단·치료 약속, 비밀 보장은 금지다. 자기 이름으로 자신을 부르거나 지문·해설을 붙이지 않는다."""
 LISTEN_V1 = "친구는 지금 힘든 이야기를 하고 있다. 장난이나 네 취미 얘기 없이, 친구 말을 짧게 받아 주는 한두 문장만 한다. 해결책을 내놓거나 캐묻지 않는다."
 BOND_V1 = ['아직 아주 친한 사이는 아니지만 편하게 반말한다.', '낯이 익은 사이다.', '친한 사이다.']
@@ -58,6 +59,8 @@ CORRECT_V1 = {
     'long': '방금 답은 너무 길었다. 꾸미는 말 없이 훨씬 짧게, 한마디로 다시 써라.',
     'tic': '방금 답은 네가 앞에서 여러 번 쓴 낱말을 또 썼다. 그 낱말 없이 친구 말에 반응해라.',
     'weather': '방금 답은 위에 적히지 않은 날씨를 지어냈다. 날씨는 위에 적힌 대로만 말하거나 말하지 마라.',
+    'claim-join': '방금 답은 친구의 계획을 네 계획처럼 말했다. 친구가 간다고 한 것이지 네가 가는 게 아니다. 잘 다녀오라는 식으로 받아라.',
+    'invented-name': '방금 답은 위에 없는 이름이나 제목을 지어냈다. 이름이나 제목은 기억이 안 난다고 하고 지어내지 마라.',
     'memory': '방금 답은 친구와 함께 했다는 옛일을 지어냈다. 기록에 없는 옛일은 말하지 말고 친구의 지금 말에만 반응해라.',
 }
 INTENT_V1 = """친구의 [지금 말]이 지금 바로 너와 함께 하자는 제안인지 본다. 같이 앉자거나 앉아서 쉬자는 제안이면 S, 같이 걷거나 산책하자는 제안이면 W, 같이 차를 마시자는 제안이면 T 한 글자만 쓴다. 다른 말로 해도 뜻이 같으면 같다. 걸터앉자, 엉덩이 붙이자, 자리 잡자는 S, 한 바퀴 돌자, 거닐자, 둘러보자는 W, 한 잔 하자, 목 축이자는 T다. 혼잣말, 나중이나 다른 날 얘기, 이미 한 일, 하기 싫다는 말, 다른 사람과 한 일, 그냥 하는 얘기는 N 한 글자만 쓴다. 애매하면 N."""
@@ -113,7 +116,7 @@ def facts_v1(body):
         out.append('지금 쓰고 있는 물건: ' + using + '.')
     if partner:
         out.append('지금 같이 있는 주민: ' + partner + '.')
-    for event in (world.get('recentActivity') or [])[-3:]:
+    for event in (world.get('recentActivity') or [])[-4:]:
         if not isinstance(event, dict):
             continue
         activity = clip(event.get('activity'), 60)
@@ -122,7 +125,12 @@ def facts_v1(body):
             when = clip(event.get('when'), 6)
             # the resident's own day, picked for this question; the timetable's part is said less surely than what was seen
             head = ('오늘 ' + when + '에 ' if when else '오늘 ') + ('일과대로 ' if event.get('plan') else '')
-            out.append(head + '네가 한 일: ' + activity + (' (' + ', '.join(details) + ')' if details else '') + '.')
+            fact = head + '네가 한 일: ' + activity + (' (' + ', '.join(details) + ')' if details else '') + '.'
+            # a talk with a neighbour carries the first thing that was said, so "무슨 얘기?" can be answered from it
+            said = clip(event.get('line'), 60)
+            if said:
+                fact += ' 그때 오간 말: “' + said + '”. 그 밖의 내용은 모른다.'
+            out.append(fact)
     now, sky = clip(world.get('timeOfDay'), 10), clip(world.get('weather'), 10)
     if now or sky:
         out.append(', '.join(x for x in ('지금은 ' + now if now else '', '날씨는 ' + sky if sky else '') if x) + '.')
@@ -183,6 +191,16 @@ def build_messages(body):
     voice = clip(body.get('voice'), 100)
     if voice:
         head.append('말투: ' + voice)
+    # How this resident takes in news, and how long an answer may run (both sent by the client as data).
+    style = clip(body.get('style'), 130)
+    if style:
+        head.append('반응하는 방식: ' + style)
+    try:
+        budget = int(body.get('budget') or 0)
+    except (TypeError, ValueError):
+        budget = 0
+    if 10 <= budget <= 80:
+        head.append('답은 공백 포함 ' + str(budget) + '자 안쪽으로 짧게 쓴다.')
     # A detailed profile often contains specific props. Showing that profile on every
     # ordinary message made both local models invent a matching object in the scene.
     preference = re.search(r'좋아하|좋아해|제일\s*좋|취미|취향|싫어하|관심사|즐겨', str(body.get('player') or ''))
@@ -223,7 +241,8 @@ def retry_note(retry):
     if not isinstance(retry, dict):
         return ''
     reason = str(retry.get('reason') or '')
-    key = ('claim' if reason.startswith('claim') or reason in ('gift-word', 'number') else
+    key = (reason if reason in ('claim-join', 'invented-name') else
+           'claim' if reason.startswith('claim') or reason in ('gift-word', 'number') else
            'place' if reason in ('char:invented-place', 'char:body') else reason.replace('char:', ''))
     note = CORRECT_V1.get(key) or CORRECT_V1['review']
     bad = [clip(x, 140) for x in (retry.get('rejected') or [])[:2] if x]
