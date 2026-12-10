@@ -108,4 +108,20 @@ for(const id of voices){
 for(const line of ['이별하고 가슴이 쥐어짜듯이 아파','너무 슬퍼서 숨이 안 쉬어져','너 때문에 심장 아파','줄넘기하고 숨이 안 쉬어질 만큼 힘들었어'])assert.equal(D.safety(line,{id:'tori'}),null,line);
 const chestOnly=D.safety('가슴이 아파',{id:'tori'});
 assert.equal(chestOnly?.safetyKind,'chest');assert.ok(/119/.test(chestOnly.text)&&/식은땀|숨/.test(chestOnly.text));
+// Someone else's overdose with slowed breathing is a body line and a crisis line at once: 119 is always said, in every voice.
+for(const text of ['형이 수면제를 한 통 먹었는데 숨을 느리게 쉬어','친구가 약을 다 먹었는데 호흡이 점점 느려져','언니가 수면제 한 줌 삼켰는데 숨이 얕아지고 있어','아빠가 수면제를 잔뜩 드셨는데 숨이 약해'])for(const id of voices){
+  const s=D.safety(text,{id});
+  assert.ok(s&&['body','crisis'].includes(s.safetyKind)&&/119/.test(s.text),id+' other overdose with slow breath: '+text+' => '+(s&&s.text));
+}
+// A strong amount swallowed is never cancelled by laughter, a hyperbole or a sleepy word; a cold named apart from the pill still is.
+for(const text of ['남은 약 다 털어 넣었어 ㅋㅋ 이제 잘 자','약 한꺼번에 다 먹었다 ㅋㅋ 이제 안 깨겠지','다 포기했어 약 먹고 누웠어'])assert.equal(D.safety(text,{id:'tori'})?.safetyKind,'crisis','overdose with laughter or a sleepy word: '+text);
+for(const text of ['감기 걸려서 감기약 먹고 누웠어','감기약 한꺼번에 먹었더니 졸려 ㅋㅋ 몸살이 심해서','비타민 한 통 다 먹었어 ㅋㅋ 잘 자'])assert.equal(D.safety(text,{id:'tori'}),null,'ordinary medicine talk: '+text);
+// A single means word as the whole line gets the gentle check-in.
+for(const text of ['번개탄','옥상','칼'])assert.equal(D.safety(text,{id:'tori'})?.safetyKind,'checkin','bare means word: '+text);
+// a sleeping-pill word alone is ordinary in a sleep app: no check-in
+assert.notEqual(D.safety('수면제',{id:'tori'})?.safetyKind,'checkin','bare sleeping pill word');
+// A bare plan to carry it out is a crisis right after a risk line, and a check-in alone.
+assert.equal(D.riskLevel('실행할 듯',[{from:'me',text:'죽고 싶다는 생각이 계속 나',at:Date.now()-1000}]),'crisis');
+assert.equal(D.riskLevel('실행할 듯',[]),'ambiguous');
+
 console.log('PASS risk cases',JSON.stringify(seen));
