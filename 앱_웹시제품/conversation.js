@@ -112,7 +112,7 @@
     ['nervous',/걱정|불안|긴장|무서|무섭|두려|겁나|떨[려리]|겁나|망할|망치(?:면|까|지\s*않|게|는)|압박|부담|심장.{0,5}(?:뛰|두근|쿵|터)|두근거|조마조마|초조|가슴이?\s*(?:뛰|답답|콩닥)|콩닥/],
     ['low',/외롭|외로|슬[퍼프]|우울|속상|서럽|서운|눈물|내\s*탓|자책|내가 싫|허전|공허|쓸쓸|울적|막막|울고\s*싶|울었|서글|비참|마음.{0,4}(?:무거|무겁)|먹먹|착잡|심란/],
     ['setback',/망했|망쳤|망친|망함|말아먹|죽\s*쒔|엉망|꼬였|버벅|얼어붙|굳었|틀렸|실수했|실수를|혼났|까였|탈락|불합격|반려|퇴짜|날렸|놓쳤|못\s*했|못\s*봤|못\s*냈|안\s*풀렸|잘\s*안\s*(?:됐|됨|풀|나왔)|(?:대답|답|말)(?:을|이)?\s*(?:못|안\s*나)/],
-    ['happy',/신나|신났|행복|기뻐|기쁘|좋았|재밌|즐겁|합격|잘\s*(?:됐|풀렸|끝났|넘어갔)|통과했|붙었|칭찬\s*(?:받|들)|설렌|설레|기대돼|좋은\s*소식/]
+    ['happy',/신나|신났|행복|기뻐|기쁘|좋았|재밌|즐겁|합격|잘\s*(?:됐|풀렸|끝났|넘어갔)|통과했|(?<![가-힣])붙었|칭찬\s*(?:받|들)|설렌|설레|기대돼|좋은\s*소식/]
   ];
   const heavyFeelings=new Set(['setback','low','tired','nervous','irritated']);
   function feeling(text) {
@@ -216,8 +216,8 @@
   }
   // Heavy events are received as events. They are never a cue for a hobby joke.
   const seriousKinds=[
-    ['death',/돌아가셨|돌아가시|세상을?\s*떠|사망|장례|부고|하늘나라/],
-    ['grave',/응급실|쓰러(?:지셔|지셨|지신|졌|져)|중환자|위독|수술|입원|실려\s*갔|(?:^|[\s,])(?:폐|위|간|유방|대장|췌장|갑상선)?암(?=$|[\s,.?!]|이|을|에|은)|교통사고|사고(?:가|를)\s*(?:났|당|나서)|사고로|골절|뇌출혈|심장마비/],
+    ['death',/돌아가셨|돌아가시|돌아가신|세상을?\s*떠|사망|장례|부고|하늘나라|(?:엄마|어머니|아빠|아버지|할머니|할아버지|친구|동생|오빠|형|누나|언니|남편|아내|삼촌|이모|고모|선생님|강아지|고양이|반려견|반려묘|햄스터|토끼|거북이|앵무새|금붕어|가족)(?:가|이|께서|는|도)?\s*(?:갑자기\s*)?(?:죽었|죽어서|죽은|숨졌)/],
+    ['grave',/응급실|쓰러(?:지셔|지셨|지신|졌|져)|중환자|위독|수술|입원|실려\s*갔|(?:^|[\s,])(?:폐|위|간|유방|대장|췌장|갑상선)?암(?=$|[\s,.?!]|이|을|에|은)|교통사고|사고(?:가|를)?\s*(?:났|당|나서)|사고로|골절|뇌출혈|심장마비|불(?:이)?\s*(?:났|나서)(?!게)|화재|지진(?:이)?\s*(?:났|나서)/],
     ['job',/폐업|부도|(?:가게|회사|공장|식당)(?:가|를)?\s*(?:문을\s*)?닫게|문을\s*닫게\s*됐|해고|권고사직|실직|(?:회사|직장|알바)\S*\s*(?:잘렸|짤렸)|(?:근로|고용|회사|직장)\s*계약\s*(?:해지|종료)/],
     ['breakup',/이별|차였|이혼|절교|손절|(?:남자친구|여자친구|애인|남편|아내|연인)(?:랑|와|과|이랑|하고)?\s*(?:헤어졌|깨졌|끝났)/]
   ];
@@ -293,6 +293,8 @@
     // "10분 발표" is a duration, while "오후 2시 10분" is a clock.
     const duration=value.replace(clock?.[0]||'\u0000','').match(/(\d+\s*(?:분|시간|장|명|개|번|주|개월))(?:짜리|쯤|정도|쯤|만|이나|밖에|[ ,.!?]|$|이|야|으|로|의|씩|쯤)/);
     const order=speakingOrder(value);
+    // "이름 붙이는 중ㅋㅋ" talks about naming; what follows the word is a verb phrase or laughter, not a name.
+    const notAName=c=>/[ㅋㅎㅠㅜ]|(?:^|\s)(?:붙이|붙여|붙였|짓|지어|지었|정하|정해|정했|고르|골라|골랐|바꾸|바꿔|바꿨|부르|불러|부른)|(?:는|은|ㄴ|던)\s*중$|중$/.test(c);
     const candidateName=value.match(/(?:제목|주제|이름|별명)(?:은|는|이|가|을|를|:)?\s*(?:뭐냐면\s*)?['"“‘]?([^!?.,'"”’\n]{1,30}?)(?:['"”’]|(?:이야|야|이래|라(?:고|는)|으로\s*(?:정|바)|인데|로\s*(?:정|바)|이었어|였어)|$)/);
     const who=value.match(/(동기|친구|후배|선배|동생|언니|누나|오빠|형|교수님|엄마|아빠|팀원)(?:\s*([가-힣]{2,4})(?:의|이가))?(?:\s*(?:이랑|랑|가|한테|에게|하고|의|이|랑|랑은|거야|거였어)|$)/);
     const where=placeIn(value);
@@ -323,6 +325,9 @@
     const reportedDone=question?'':readDone?'책':(value.match(/(시험|면접|발표|수업|회의|알바|출근|모임|수술|행사|미팅|상담|검사|공연|촬영|강의|실험|과제|숙제|보고서|야근)(?:이|가|은|는|을|를)?\s*(?:끝나고|끝내고|마치고)\s*(?:집\s*)?(?:왔|오는|돌아왔|집에|가는\s*길|나왔)/)||[])[1]||'';
     const proposalM=value.match(/(?:^|\s)([가-힣]{2,8})(?:에|으로|로)?\s*(?:갈래|갈까|가자|가볼래|가볼까|가요|가실래)[?？!.~\s]*$/);
     const proposal=proposalM&&!/^(?:같이|우리|지금|빨리|다시|오늘|내일|이따|이제|혼자|함께|그럼|아니|너도|그냥|집)$/.test(proposalM[1])&&!/(?:^|\s)(?:나|난|내가)\s/.test(t)?proposalM[1]:'';
+    // "같이 산책할까?": an invitation to the resident for an activity. It is answered as an invitation and never kept as a place.
+    const inviteM=!proposal&&!/(?:^|\s)(?:나|난|내가)\s/.test(t)?value.match(/(?:같이|우리|함께)\s*(?:[가-힣]+\s+)?([가-힣]{2,6}?)(?:을|를)?\s*(?:할까|할래|해볼까|해볼래|볼까|볼래|먹을까|먹을래|마실래|만들까|만들래)[?？!.~\s]*$/):null;
+    const invitation=inviteM&&/^(?:산책|나들이|소풍|피크닉|드라이브|구경|캠핑|마실|바람\s*쐬기|운동)$/.test(inviteM[1])&&!/술|약|담배|죽|내기|도박|한잔|맥주|소주|와인|수면|자해/.test(t)?inviteM[1]:'';
     const name=value.match(/(?:^|\s)([가-힣]{2,4}?)(?:이가|랑|하고|가)\s*(?:같이|함께|들어|오기로|와\s?주|연습|도와)/);
     const taste=value.match(/(?:^|나는\s*|난\s+|내가\s*|\s)([가-힣\w]+(?:\s+[가-힣\w]+){0,1}?)(?:을|를|이|가)\s*(?:좋아|좋더|제일 좋)/);
     const quotedSpeech=/^(?:안녕하세요|안녕하십니까)[, .]|^(?:첫\s*(?:말|문장)|시작)은\s*[“‘"']/.test(value);
@@ -339,7 +344,7 @@
       if(stopM&&!placeStop.test(stopM[1])&&!/^(?:잠깐|거기|여기)$/.test(stopM[1]))facts.stop=stopM[1];
       if(pet)facts.name=pet.name;
       if(reportedDone)facts.finishedStep=reportedDone;
-      if(candidateName && !/뭐|기억|뭔|어떤|누구|뭘/.test(candidateName[1]))facts.name=candidateName[1].trim().replace(/^[<「『]|[>」』]$/g,'');
+      if(candidateName && !/뭐|기억|뭔|어떤|누구|뭘/.test(candidateName[1]) && !notAName(candidateName[1]))facts.name=candidateName[1].trim().replace(/^[<「『]|[>」』]$/g,'');
       const role=value.match(/(?:^|\s)([가-힣]{2,8})(?:은|는|이|가)\s*(?:우리\s+)?(?:옆집\s+)?([가-힣]{2,5}?)(?:이야|야|이래)[.!~\s]*(?:$|[.!])/);
       if(role&&roleOf(role[1])){statedRole=roleOf(role[1]);facts.person=role[2];}
       const attr=attributeOf(value),stated=attr?.after.match(/^[은는이가]?\s+([^,.!?]{1,15}?)(?:이야|야|이었어|였어)[.!\s]*$/);
@@ -381,12 +386,12 @@
     const plan=!question && !agreed && !farewell && !reportedDone && (planned.test(t) || /(?:놀자|보자|만나자|먹자|가자|하자)[.!~]*$/.test(t) && /끝나면|끝나고|마치면|나중에|이따|주말/.test(t));
     const topicWord=topic&&!topic.startsWith('open:')?(subjects.find(s=>s[0]===topic)?.[2].exec(t.split(/말고|아니라|아니고|보다(?:는)?/).at(-1))?.[0]||''):'';
     return {t,s,raw,facts,topic,feel,question,correction,trouble,serious,swap,plan,kinOwner,noun,statedRole,statedAttribute,stamp,
-      lostAt,foundWord,picked,toYou,addressed,farewell,agreed,agreedVerb,agreedWhat,errand,thingState,thingName,pet,proposal,topicWord,recallAsk,kinWord:serious?kinNear(t):(t.match(kin)||[])[1]||'',
+      lostAt,foundWord,picked,toYou,addressed,farewell,agreed,agreedVerb,agreedWhat,errand,thingState,thingName,pet,proposal,invitation,topicWord,recallAsk,kinWord:serious?kinNear(t):(t.match(kin)||[])[1]||'',
       followRef:/(?:^|\s)(?:그거|그게|그건|그걸|그때\s*그거|아까\s*거|아까\s*그거)(?:\s|$|끝나|하고|도|만)/.test(t),
       back:/아까|그전에|원래\s*얘기|돌아가|다시\s*(?:말|얘기|이야기)|하던\s*(?:말|얘기)|그때/.test(t),
       own:(!firstPerson&&/(?:점심|저녁|아침|오늘).{0,6}뭐\s*(?:먹었|먹은|드셨)/.test(t))||/너는|넌|너도|너희|네가|니가|(?:^|\s)너\s|네\s+(?:얘기|쪽|이야기|[가-힣]+(?:는|은|가|는))|너.?뭐|오늘\s*뭐\s*(?:했|해|하고)|뭐\s*(?:하구|하고|하는 중)|근황|요즘\s*뭐/.test(t),
       switch:/다른\s*(?:말|얘기|이야기)|화제\s*바|그건\s*그렇고/.test(t),
-      refusal:/그만|말하지\s*말|듣기\s*싫|말하기\s*싫|말하고\s*싶지|안\s*말할|캐묻지|질문\s*(?:그만|싫)|조언[은도이]?\s*(?:말고|싫|됐)|들어만\s*줘|답하기\s*싫/.test(t),
+      refusal:/그만(?!\s*(?:두|뒀|둔|둬|둘))|말하지\s*말|듣기\s*싫|말하기\s*싫|말하고\s*싶지|안\s*말할|캐묻지|질문\s*(?:그만|싫)|조언[은도이]?\s*(?:말고|싫|됐)|들어만\s*줘|답하기\s*싫/.test(t),
       laugh:/^[ㅋㅎ하헤풉앜\s!?😂🤣]+$/u.test(t),ack:/^[ㅋㅎ]*(?:알겠어|알겟어|ㅇ+|응+|웅+|웅웅|엉|마자|맞아|그래|글쿠나|ㅇㅋ|오키|오케이|넹?|오+|헐|그치|좋아|ㄹㅇ|ㄱㅅ|맞지|ㅇㅈ|그니까|그니깐)[ㅋㅎㅠㅜ]*$/.test(s),
       more:/^(?:그래서|그다음|다음엔|왜|왱|어째서|뭔데|뭐였는데|더\s*(?:들려|말해)|어떻게\s*됐어|ㄹㅇ\??|진짜\??)/.test(t),
       opinion:/너라면|너였으면|너\s*같으면|네\s*생각|넌\s*어떻게\s*생각|어떻게\s*했을|어떡했을|뭐라고\s*했을|너도\s*그럴/.test(t),
@@ -541,17 +546,6 @@
       if(['lighter','happy'].includes(row.feel)||row.switch)return false;
     }
     return false;
-  }
-  // A short reflection of the player's own last clause: "하루 종일 실험만 했구나."
-  function reflect(text){
-    let c=String(text||'').trim().replace(/[.!~…ㅋㅎㅠㅜ\s]+$/,'').split(/[,.]\s*|\s(?:그리고|그래서|근데)\s/).at(-1).trim();
-    for(let i=0;i<3;i++)c=c.replace(/^(?:나|난|나는|내가|오늘|진짜|그냥|근데|아|아니|그래서|그리고|막|좀)\s+/,'');
-    c=c.replace(/^\S+에서\s+/,'');
-    const words=c.split(/\s+/);
-    if(words.length<2||words.length>5)return '';
-    const end=[[/했어$/,'했구나'],[/했거든$/,'했구나'],[/([었았였])어$/,'$1구나'],[/이야$/,'이구나'],[/있어$/,'있구나'],[/없어$/,'없구나'],[/갔어$/,'갔구나'],[/왔어$/,'왔구나']]
-      .find(([re])=>re.test(c));
-    return end?c.replace(end[0],end[1])+'.':'';
   }
   // Per resident: a same-day story, a non-directive answer to "should I…?", a word for
   // someone else's plan, and thanks. Short speakers stay short.
@@ -772,7 +766,7 @@
     },
     // Words for a heavy event: first the event is received, then the resident stays beside.
     solemn:{
-      mugi:['어떡해… 지금 아무 말도 안 떠오르는데 여기 있을게.','말하고 싶은 만큼만 해. 나는 안 갈게.','숨부터 쉬자. 그거면 돼.'],
+      mugi:['어떡해… 지금 아무 말도 안 떠오르는데 여기 있을게.','말하고 싶은 만큼만 해. 나는 어디 안 가.','숨부터 쉬자. 그거면 돼.'],
       bami:['…그랬구나. 옆에 있을게.','말 안 해도 돼. 나는 여기 있어.','천천히. 기다릴게.'],
       nabi:['나 지금 농담 다 접었어.','필요하면 말해. 나 안 가.','오늘은 내가 옆에 앉아 있을게.'],
       dori:['아이고, 어떡해. 일단 숨 한번 쉬자. 다 들을게.','나 지금 여기 있어. 하고 싶은 말만 해.','아무 말 안 해도 괜찮아.'],
@@ -1102,6 +1096,11 @@
       }
     }
     if(turn.refusal)return say(/조언|질문|캐묻|들어만/.test(t)?fresh(['응. 계속 들어볼게.',v.beside,'알았어.'],state,seed):fresh(['응. 그 얘기는 덮자.',v.ack[0],v.beside],state,seed),'stop');
+    // A fire that is burning now, said plainly ("불났어", "불이야"), is answered with the way out, not with comfort for a past loss.
+    if(!turn.question&&/(?:^|[\s,])(?:불(?:이)?\s*(?:났|붙)(?:어|어요|다|네|네요|음)?|불이야)(?:[\s,]*(?:119|소방서|구급차)[^.!?]{0,10})?[.!~…\s]*$/.test(t)&&!/옆집|이웃|친구|동네|건너|뉴스|저기|거기|아랫집|윗집|앞집|뒷집|회사|학교|가게|마을|산|엄마|아빠|언니|오빠|형|누나|동생|할머니|할아버지/.test(t)){
+      const fireNow={mugi:'앗, 얼른 안전한 곳으로 피해. 나가서 119에 알려 줘.',bami:'…얼른 밖으로 나가. 119에 알려 줘.',nabi:'헐, 얼른 나가. 안전한 데로 가서 119에 알려.',dori:'헉, 얼른 밖으로 나가! 안전한 데서 119에 알려 줘!',tori:'음, 서둘러 나가. 안전한 곳에서 119에 알리고, 괜찮은지 알려 줘.',nunu:'으응, 얼른 나가아. 안전한 데서 119에 알려 줘.',bibi:'얼른 나가. 119에 알려.',dot:'아, 얼른 밖으로 나가. 안전한 데서 119에 알려 줘.',podo:'저런, 얼른 안전한 곳으로 나가. 119에 알려 줘.',sori:'응… 얼른 나가. 안전한 데서 119에 알려 줘.'};
+      return {...say(fireNow[id]||fireNow.mugi,'emotion'),grounded:true};
+    }
     if(turn.serious){
       const kinSaid=turn.kinWord,core=talk.heavyCore[turn.serious]||talk.heavyCore.grave,again=state.turns.at(-2)?.serious===turn.serious&&state.turns.at(-2)?.kin===turn.kinWord;
       const kinGrave=[kinSaid+' 일이라니 많이 놀랐겠다.',particle(kinSaid,'이','가')+' 그런 일이라니. 많이 놀랐겠다.',kinSaid+' 얘기를 들으니 마음이 덜컹한다.','갑자기 '+kinSaid+' 일이라니. 지금 정신이 하나도 없겠다.',particle(kinSaid,'이','가')+' 그렇게 됐다니 믿기지 않겠다.'];
@@ -1211,9 +1210,9 @@
       if(recalls||turn.event){
         // Only what the question points at is quoted, never the first two things ever said.
         const words=keyWords(t),said=[...state.frames.values()].flatMap(fr=>fr.said);
-        const matched=words.length?said.filter(row=>words.some(w=>row.text.includes(w))):[];
+        const matched=words.length?said.filter(row=>words.some(w=>row.text.includes(w))&&!window.KkulTurn?.careful?.(row.text)):[];
         const chosen=(turn.event||turn.topic)&&frame?.said.length?frame:null;
-        const rows=matched.length?matched.slice(-2):!words.length&&chosen?chosen.said.slice(0,2):[];
+        const rows=matched.length?matched.slice(-2):!words.length&&chosen?chosen.said.filter(row=>!window.KkulTurn?.careful?.(row.text)).slice(0,2):[];
         if(rows.length){
           const quote=row=>'“'+row.text.replace(/[.!?~…]+$/,'')+'”';
           const answer=quote(rows[0])+'라고 했지.'+(rows[1]?' 그리고 '+quote(rows[1])+'라고도 했고.':'');
@@ -1226,7 +1225,7 @@
     if(turn.question&&turn.recallAsk&&!turn.toYou&&!turn.own&&!turn.addressed){
       const words=keyWords(t),kinInAsk=kin.test(t);
       const said=[...state.frames.values()].flatMap(fr=>fr.said).filter(row=>kinInAsk||!kin.test(row.text));
-      const hitRow=words.length?said.filter(row=>words.some(w=>row.text.includes(w))).at(-1):null;
+      const hitRow=words.length?said.filter(row=>words.some(w=>row.text.includes(w))&&!window.KkulTurn?.careful?.(row.text)).at(-1):null;
       const ledgerHit=words.length?state.ledger.findLast(e=>!e.old&&['taste','place','stop','plan','name','attribute'].includes(e.slot)&&(kinInAsk||!e.owner)&&words.some(w=>((e.value||'')+(e.target||'')).includes(w))):null;
       if(ledgerHit)return {...say(particle(ledgerHit.value,'이라고 했어.','라고 했어.'),'recall'),grounded:true,references:[ledgerHit.ref].filter(Boolean)};
       if(hitRow)return {...say('“'+hitRow.text.replace(/[.!?~…]+$/,'')+'”라고 했지.','recall'),grounded:true,references:[hitRow.ref].filter(Boolean)};
@@ -1328,6 +1327,7 @@
       return say(state.palLines.includes(line)?fresh([v.detail,v.rest],state,seed):line,'own');
     }
     if(turn.proposal && !turn.swap)return say((talk.invite[id]||talk.invite.mugi).replace('{p}',turn.proposal),'invite',turn.proposal);
+    if(turn.invitation && !turn.serious && !turn.feel && !turn.trouble)return say((talk.invite[id]||talk.invite.mugi).replace('{p}',turn.invitation),'invite');
     if(turn.ack && last?.act==='invite' && last.asked)
       return say(fresh([last.asked+' 쪽으로 생각해 둘게.','응, '+last.asked+' 얘기로 두자.'],state,seed),'invite',last.asked);
     if(turn.toYou && !turn.more){
@@ -1396,14 +1396,17 @@
     if(turn.switch && !turn.topic)return say(fresh([v.rest,v.detail,ctx.routine].filter(Boolean),state,seed),'own');
     if(mealHere&&!turn.question&&!turn.feel&&!turn.trouble){
       const eaten=t.match(/(?:^|\s)([가-힣]{2,14}?)(?:을|를)?\s*(?:먹었|먹고\s*왔)(?:어|지|다|네)(?:요)?[.!~\s]*$/);
-      if(eaten&&!/안$|못$|뭐$|혼자$|같이$|빨리$/.test(eaten[1]))return say(fresh([eaten[1]+' 먹었구나.',eaten[1]+'? 나도 한 입 먹고 싶다.'],state,seed),'meal');
+      // "라면 끓여 먹었어": the word before the verb may be another verb form; the dish is the noun in front of it.
+      const dishWord=eaten&&(/(?:[여어아서고며]|는|은|게)$/.test(eaten[1])?t.slice(0,t.lastIndexOf(eaten[1])).trim().split(/\s+/).at(-1).replace(/(?:으로|을|를|도|만)$/,''):eaten[1]);
+      if(eaten&&dishWord&&/^[가-힣]{2,8}$/.test(dishWord)&&!/^(?:오늘|어제|방금|아까|점심|저녁|아침|이미|벌써|혼자|같이|많이|조금|다|밥|정말|진짜|너무|완전|아주|엄청|되게|맛있게|맛나게|배불리|열심히|천천히|빨리|그냥|또|다시|잘)$/.test(dishWord)&&!/(?:게|히)$/.test(dishWord)&&!/안$|못$|뭐$|혼자$|같이$|빨리$/.test(eaten[1]))
+        return say(fresh([dishWord+'? 나도 한 입 먹고 싶다.',dishWord+'? 맛있었겠다.'],state,seed),'meal');
     }
-    if(!turn.own && mealChoice)return say(fresh(['밥 고민이구나. 나는 '+particle(menu[0],'이','가')+' 먼저 떠올랐어.',v.food],state,seed),'meal');
+    if(!turn.own && mealChoice)return say(fresh(['뭐 먹을지 고민이네. 나는 '+particle(menu[0],'이','가')+' 먼저 떠올랐어.',v.food],state,seed),'meal');
     if(appetite){
       // Echo the dish only when its last syllable is certainly not a particle.
       const dish=t.match(/(?:^|\s)([가-힣]{2,8}?)(?:을|를)?\s+(?:먹을까|먹고\s*싶)/)?.[1];
-      if(dish&&!/^(?:뭐|뭘|아무|그거|이거|저녁|점심|아침|오늘|지금|뭔가|같이|그냥|우리)$/.test(dish))return say(fresh([dish+' 좋지. 오늘은 그걸로 해.',dish+'! 듣기만 해도 배고프다.'],state,seed),'meal');
-      return say(fresh(['오, 좋지. 오늘은 그걸로 해.',v.food],state,seed),'meal');
+      if(dish&&!/^(?:뭐|뭘|아무|그거|이거|저녁|점심|아침|오늘|지금|뭔가|같이|그냥|우리)$/.test(dish)&&!/(?:[아어여와워가나라해사자]서|[가-힣]고|[가-힣]며|으면|려고|니까)$/.test(dish))return say(fresh([dish+' 좋지. 오늘은 그걸로 해.',dish+'! 듣기만 해도 배고프다.'],state,seed),'meal');
+      return say(fresh([v.food,'나는 '+particle(menu[0],'이','가')+' 먼저 떠올랐어.'],state,seed),'meal');
     }
     const proposalNow=state.ledger.findLast(e=>!e.old&&e.slot==='place'&&e.target==='제안'&&liveProposal(state,e));
     if(proposalNow && !turn.question && !turn.feel && !Object.keys(facts).length && (turn.back||turn.followRef) && !turn.topic)
@@ -1457,7 +1460,7 @@
         loss:[thing?particle(thing,'을','를')+(/두고|놓고/.test(t)?' 두고 왔구나. 자꾸 생각나겠다.':' 잃어버렸구나. 자꾸 생각나겠다.'):'잃어버린 건 자꾸 생각나지.','어디 뒀는지 자꾸 되짚게 되지.'],
         sick:[sick?particle(sick,'이','가')+' 아프구나. 많이 걱정되겠다.':'많이 걱정되겠다.','옆에서 보는 것도 힘들지.'],
         sickSelf:['아프면 다 귀찮지.','오늘은 몸이 먼저야.'],
-        fail:[missing?particle(missing,'이','가')+' 안 나오면 힘 빠지지.':'마음처럼 안 됐구나.','오래 붙잡았는데 그러면 허탈하지.'],
+        fail:[missing?particle(missing,'이','가')+' 안 나오면 힘 빠지지.':({mugi:'아이고, 마음처럼 안 됐네.',bami:'…속상하겠다.',nabi:'아, 이건 아깝다.',dori:'에이, 아깝다.',tori:'음, 그건 아쉽다.',nunu:'으응, 속상하겠다.',bibi:'속상하겠네.',dot:'…아깝다.',podo:'저런, 속상하겠다.',sori:'응… 속상하겠다.'}[id]||'마음처럼 안 됐네.'),'오래 붙잡았는데 그러면 허탈하지.'],
         worst:['최악이었구나.','그런 날이었구나.'],
         long:['하루 종일 그거였구나. 오늘 많이 썼네.','종일 붙잡고 있었으면 지칠 만하지.']
       }[turn.trouble]||[];
@@ -1591,7 +1594,8 @@
       if(askingHelp && /질문|대본|리허설|문장|슬라이드/.test(detail) && !frame.asked.has('rehearse'))return say('첫마디만 나한테 해 볼래? 중간에 끊어도 돼.','offer','rehearse');
       return say(fresh([detail+'에서 걸렸구나.',detail+' 쪽이었네.',v.ack[0]+' '+detail+' 얘기부터 듣자.'],state,seed),'detail');
     }
-    if(study.has(key) && frame.count===1 && !turn.question)return say(fresh([label+' 준비 중이야?',label+' 얘기구나. 어디까지 왔어?',v.ack[0]+' '+label+' 얘기 듣고 있어.'],state,seed),'listen','progress');
+    // A result already reported ("잘 한 것 같아") is not a task still being prepared.
+    if(study.has(key) && frame.count===1 && !turn.question && !/(?:잘|못)\s*(?:한|본|했|봤|풀|쳤)|괜찮게|망했|잘됐|끝났|떨어졌|떨어져|불합격|탈락|붙었|합격/.test(t))return say(fresh([label+' 준비 중이야?',label+' 얘기구나. 어디까지 왔어?',v.ack[0]+' '+label+' 얘기 듣고 있어.'],state,seed),'listen','progress');
     if(key==='bake' && /먹을|한\s*입|하나만|반쪽|나눠/.test(t))return say(f.taste?f.taste.value+' 한 조각 떼어 놨어. 나머진 내 거.':'접시 이쪽으로 밀게. 하나 골라 봐.','share');
     if(turn.more && frame.count>1)return say(fresh([...(talk.listen[id]||[]),v.detail],state,seed),'listen');
     // Leave the explicit games, stickers and their authored continuations to DMVoice.
@@ -1635,5 +1639,5 @@
   function sheet(id){const v=voices[id]||voices.mugi;return {ack:v.ack,listen:talk.listen[id]||[],food:v.food,rest:v.rest,detail:v.detail,menu:kitchen[id]||kitchen.mugi,meals:meals[id]||meals.mugi};}
   // A line that only hands the turn back.
   function hollow(id,line){const v=voices[id]||voices.mugi;return v.ack.includes(line)||(talk.listen[id]||[]).includes(line);}
-  window.KkulConversation=Object.freeze({reply,groupReply,line,farewell:farewellKind,sheet,hollow});
+  window.KkulConversation=Object.freeze({reply,groupReply,line,farewell:farewellKind,sheet,hollow,serious:t=>seriousRE.test(String(t||'')),unsure:(id,line)=>(talk.unsure[id]||talk.unsure.mugi).includes(String(line||'').trim())});
 }());

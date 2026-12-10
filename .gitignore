@@ -146,6 +146,8 @@
 !/dialogue/test_r2_field.cjs
 !/dialogue/test_r2_vent.cjs
 !/dialogue/test_r2_model.cjs
+!/dialogue/test_r2_dmopen.cjs
+!/dialogue/test_r2_echo.cjs
 !/dialogue/test_handoff.cjs
 !/dialogue/test_home_visits.cjs
 !/dialogue/test_life_r1.cjs

@@ -83,7 +83,7 @@ assert.doesNotMatch(T.answer('bami','아까 무슨 얘기했지?',[],{channel:'d
 
 // 5. No turn ends on a bare nod.
 const mugi=talk('mugi',['오늘 좀 피곤해','과제가 너무 많아서','내일 아침 9시까지 내야 돼','세 개 남았어']);
-assert.equal(mugi[1].text,'과제가 너무 많아서 그랬구나. 언제까지야?');
+assert.equal(mugi[1].text,'아이고, 그랬겠다. 언제까지야?','a reason is met with a feeling, not said back');
 assert.equal(mugi[2].text,'내일 아침 9시까지구나. 얼마나 남았어?');
 assert.match(mugi[3].text,/^세 개 남았구나\./);assert.doesNotMatch(mugi[3].text,/\?$/,'after two questions in a row the resident stops asking');
 assert.equal(say('nabi','나는 아직 안 먹었어').text,'아직이야? 배고프겠다. 얼른 뭐라도 먹어.');
@@ -94,7 +94,7 @@ assert.match(say('mugi','저녁은 먹었어?').text,/^뭘 먹었는지는 흐�
 // each resident keeps its own way of asking
 assert.equal(T.enrich('bibi','과제가 밀렸어',[],{text:'응.',beat:{act:'listen'}}).text,'응. 언제까지?');
 assert.equal(T.enrich('nunu','과제가 밀렸어',[],{text:'으응.',beat:{act:'listen'}}).text,'으응. 언제까지야?');
-assert.equal(T.enrich('nunu','손님이 너무 많아서',[],{text:'으응.',beat:{act:'listen'}}).text,'손님이 너무 많아서 그랬구나아.','Nunu drawls a statement, not every question');
+assert.equal(T.enrich('nunu','손님이 너무 많아서',[],{text:'으응.',beat:{act:'listen'}}).text,'으응, 그랬겠다아.','Nunu drawls a statement, not every question');
 // read from lines nobody had tuned for: a new subject is not taken as the answer to the last question, a verb is not echoed as a noun
 const prepAsked=[me('이번 주에 면접 있어'),pal('면접 이번 주구나. 준비는 어디까지 했어?')];
 assert.doesNotMatch(say('tori','금요일까지 자기소개서 내야 해',prepAsked).text,/거기까지만 하고 덮자/);
@@ -103,10 +103,10 @@ const bestAsked=[me('맛있었어'),pal('맛있었구나. 뭐가 제일 좋았�
 assert.doesNotMatch(say('nunu','내일 여행 가',bestAsked).text,/목소리가 밝다|가구나/);
 assert.match(say('nunu','내일 여행 가',bestAsked).text,/어디로 가\?$/);
 assert.equal(say('nunu','짐을 아직 안 쌌어',[me('내일 여행 가'),pal('어디로 가?'),me('제주도'),pal('잘 다녀와.')]).text,'아직이구나아. 언제 하려고?');
-assert.equal(say('tori','반쯤 썼어',[me('금요일까지 자기소개서 내야 해'),pal('금요일까지구나. 얼마나 남았어?')]).text.startsWith('반쯤 썼구나.'),true,'what is done is not said back as what is left');
+assert.equal(say('tori','반쯤 썼어',[me('금요일까지 자기소개서 내야 해'),pal('금요일까지구나. 얼마나 남았어?')]).text.startsWith('그만큼 했으면'),true,'what is done is not said back as what is left');
 const movie=talk('bibi',['어제 영화 봤어','생각보다 별로였어','결말이 이상했어']);
-assert.equal(movie[1].text,'별로였구나. 뭐가 별로였어?','a dislike is not asked about as a place where one got stuck');assert.match(movie[2].text,/^결말이 이상했구나\./);
-assert.match(T.enrich('nunu','수학을 못 봐서',[me('나 오늘 시험 망쳤어'),pal('마음처럼 안 됐구나.')],{text:'응.',beat:{act:'listen'}}).text,/^수학을 못 봐서 그랬구나/);
+assert.equal(movie[1].text,'별로였구나. 뭐가 별로였어?','a dislike is not asked about as a place where one got stuck');assert.match(movie[2].text,/^결말\? 그건 좀 아쉽다\./);
+assert.match(T.enrich('nunu','수학을 못 봐서',[me('나 오늘 시험 망쳤어'),pal('마음처럼 안 됐구나.')],{text:'응.',beat:{act:'listen'}}).text,/그랬겠다/);
 // lines that only hand the turn back are gone from a run of ordinary statements
 const hollow=/^(?:응+|어어|엉|음|아하|오케이|접수)?[.,!\s]*(?:그랬구나|그렇구나|계속해|계속 말해 봐|이어서 해 줘|따라가고 있어|듣고 있어|듣는 중)[.!\s]*$/;
 for(const id of ['mugi','nabi','dori','bami','podo','bibi','nunu','tori','dot','sori'])
@@ -114,7 +114,7 @@ for(const id of ['mugi','nabi','dori','bami','podo','bibi','nunu','tori','dot','
     assert.doesNotMatch(say(id,line).text,hollow,id+' '+line);
 
 // a mishap is said back and asked about; the resident's own day is not pushed onto the player's news
-assert.equal(say('mugi','컵 깼어').text,'컵 깼구나. 어쩌다 그랬어?');
+assert.equal(say('mugi','컵 깼어').text,'컵? 아이고. 어쩌다 그랬어?');
 assert.doesNotMatch(say('mugi','어제 친구 만났어',[me('안녕'),pal('반가워!'),me('오늘 더웠어'),pal('그랬구나.'),me('집에 있었어'),pal('집에 있었구나.')]).text,/허브 화분/);
 // the neighbours' own talk is left to the village's answer
 window.KkulSocial.heard=()=>({with:'nunu',lines:[{id:'mugi',text:'오늘 길이 짧게 느껴져.'},{id:'nunu',text:'같이 걸어서 그런가.'}]});
@@ -122,8 +122,8 @@ assert.equal(T.answer('mugi','방금 무슨 얘기 하고 있었어?',[],{channe
 assert.notEqual(T.answer('mugi','아까 우리 무슨 얘기했지?',[],{channel:'field'}),null);
 delete window.KkulSocial.heard;
 
-assert.equal(say('dori','나 오늘 이사했어').text,'오늘 이사했구나! 어땠어?','the player\'s "나" is not said back');
-assert.equal(say('tori','나 방금 넘어졌어').text,'방금 넘어졌구나. 괜찮아?');
+assert.equal(say('dori','나 오늘 이사했어').text,'오, 그랬어? 어땠어?','the player\'s "나" is not said back');
+assert.equal(say('tori','나 방금 넘어졌어').text,'어이쿠, 아프겠다. 괜찮아?');
 assert.equal(say('dori','아직 다 못 풀었어',[me('나 오늘 이사했어'),pal('오늘 이사했구나! 어땠어?')]).text,'아직이구나! 언제 하려고?');
 
 // 6. What must not be touched: safety and policy lines, grounded answers, a player in distress, small words.

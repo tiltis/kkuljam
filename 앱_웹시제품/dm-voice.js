@@ -548,7 +548,8 @@
     if (/비밀|속마음/.test(short)) {
       return say(bond === 2 ? choose(voice.close, voice.secret) : bond === 1 ? voice.familiar : voice.favorite);
     }
-    if (/보고싶|반가워|오랜만|안녕|하이|ㅎㅇ/.test(short)) {
+    // a greeting word inside a longer line ("안녕 나 오늘 기분 안좋아") is not a greeting: that line has its own point
+    if (/보고싶|반가워|오랜만|안녕|하이|ㅎㅇ/.test(short) && short.replace(/보고싶|반가워|오랜만|안녕하세요|안녕|하이|ㅎㅇ/g, '').length <= 6) {
       if (bond === 2) return say(choose('왔구나. '+voice.close, voice.familiar), '💚');
       return say(choose(bond ? voice.familiar : '반가워! '+voice.day, voice.game));
     }
