@@ -36,6 +36,7 @@
 !/dialogue/test_guard.cjs
 !앱_웹시제품/resident-atlas.png
 !앱_웹시제품/village-art.js
+!앱_웹시제품/village-light.js
 !앱_웹시제품/village-rhythm.js
 !앱_웹시제품/village-expression.js
 !앱_웹시제품/village-craft.js
@@ -74,6 +75,8 @@
 !앱_웹시제품/talk-turn.js
 !앱_웹시제품/art/ui/
 !앱_웹시제품/art/ui/*.png
+!앱_웹시제품/art/ui/night/
+!앱_웹시제품/art/ui/night/*.png
 !/android/
 !/android/settings.gradle
 !/android/build.gradle

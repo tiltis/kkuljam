@@ -1045,6 +1045,7 @@
       if(height>H)artist?.paintIsland(ground,place,world);
       else artist?.paint?.(ground,{world,place,garden,placement,baking,quilt:options.quilt,lamp:options.lamp});
       if(height===H)window.KkulVillageCraft?.paint(ground,place,world,options);
+      if(inside)window.KkulVillageLight?.fixtures(ground,place);
       const scenery=[...(artist?.props?.(place,world,garden,height>H?terrainFeatures(place):[])||[]),...(window.KkulVillageCraft?.props(place,world,options)||[]),...(window.KkulThings?.props(place,world,options)||[])];
       if(place==='home')scenery.push({x:133,y:73,width:45,height:21,depth:88,paint(ctx){
         const b=pen(ctx);
@@ -1072,12 +1073,16 @@
         cache.back.getContext('2d').drawImage(sprite,prop.x,prop.y);
         return {...prop,sprite};
       });
+      // The lamp and window glow is baked with the scene; each frame only composites it.
+      cache.light=window.KkulVillageLight?.bake({place,props:cache.props,inside,height,placement,lamp:options.lamp,world})||null;
       cache.key=key;
     }
     const ctx=cache.scene.getContext('2d'),p=pen(ctx);
     if(options.ground){
       ctx.setTransform(canvas.width/W,0,0,canvas.height/height,0,0);ctx.imageSmoothingEnabled=false;
       ctx.clearRect(0,0,W,height);
+      // The evening tint multiplies the picture, so the ground goes under it instead of beside it.
+      if(window.KkulVillageLight?.active(world))ctx.drawImage(cache.back,0,0);
     }
     else ctx.drawImage(cache.back,0,0);
     if(baking){
@@ -1252,16 +1257,8 @@
       }
     }
     if(place==='home'&&options.lamp==='off')p.r('#3b425968',0,0,W,height);
-    {
-      // The light changes over an hour around 18:00, 22:00 and 06:00, not at one instant.
-      const dl=window.KkulVillageArt?.daylight?.(world)||{night:world.quiet?1:0,dusk:world.slot==='evening'?1:0};
-      const nightColor=inside?[69,71,90]:[52,61,85],nightAlpha=inside?.157:.333,duskColor=[200,128,106],duskAlpha=.094;
-      const an=dl.night*nightAlpha,ad=(1-dl.night)*dl.dusk*duskAlpha,total=an+ad;
-      if(total>.004){
-        const c=nightColor.map((v,i)=>Math.round((v*an+duskColor[i]*ad)/total));
-        p.r('rgba('+c.join(',')+','+total.toFixed(3)+')',0,0,W,height);
-      }
-    }
+    // The light changes over an hour around 18:00, 22:00 and 06:00, not at one instant (see village-light.js).
+    window.KkulVillageLight?.apply(ctx,world,cache.light,{inside,height});
     if(!options.ground){
       const out=canvas.getContext('2d');out.imageSmoothingEnabled=false;
       out.drawImage(cache.scene,0,0,canvas.width,canvas.height);

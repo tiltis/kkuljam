@@ -436,3 +436,31 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-held-row {display:flex;flex-wrap:wrap;gap:8px}
 #villageOv .vv-held-row>button {flex:1 1 auto;white-space:nowrap}
 #villageOv .vv-pocket-row {flex-wrap:wrap}
+
+/* Evening and night: the page around the scene follows the same light as the picture (set from
+   KkulVillageLight.mood in village-art.js). Dusk warms the paper a little. Night swaps in a dim warm
+   palette: dark plum paper, lantern gold accents, light type, and recoloured copies of the pixel
+   frames (art/ui/night). Nothing is blended over the page, so every frame stays as crisp as by day
+   and the scene keeps its own light. Speech bubbles and fields inside the scene keep their day look. */
+#villageOv#villageOv[data-dim=dusk] {--v-paper:#f1e1c8;--paper:#f1e1c8;--v-wash:#e4d6b8;--wash:#e4d6b8;--moss:#2f5a43;--v-leaf:#37574a}
+#villageOv#villageOv[data-dim=night] {
+  --v-paper:#2c242f;--paper:#2c242f;--v-wash:#3a313b;--wash:#3a313b;--oat:#3a313b;--v-line:#4d404b;--rule:#4d404b;
+  --v-ink:#f0e2c6;--ink:#f0e2c6;--v-muted:#cdbca0;--muted:#cdbca0;--v-leaf:#e6c987;--moss:#e6c987;--line:#130e13;
+  --wood:#6a5140;--wood-light:#7c6250;--wood-dark:#473629;
+  --f-panel:url("art/ui/night/panel.png") 5 fill/calc(var(--px)*5) stretch;
+  --f-tab:url("art/ui/night/tab.png") 4 fill/calc(var(--px)*4) stretch;
+  --f-field:url("art/ui/night/field.png") 4 fill/calc(var(--px)*4) stretch;
+  --f-slot:url("art/ui/night/field.png") 4/calc(var(--px)*4) stretch;
+  --f-leaf:url("art/ui/night/plate-leaf.png") var(--slice-plate);
+  --f-wood:url("art/ui/night/plate-wood.png") var(--slice-plate);
+  --f-quiet:url("art/ui/night/plate-paper.png") var(--slice-plate);
+  --i-leaf-down:url("art/ui/night/plate-leaf-down.png");--i-wood-down:url("art/ui/night/plate-wood-down.png");--i-quiet-down:url("art/ui/night/plate-paper-down.png");
+  --m-go:url("art/ui/night/mark-go-leaf.png");--m-go-ink:url("art/ui/night/mark-go.png");--m-back:url("art/ui/night/mark-back.png");
+  --m-down:url("art/ui/night/mark-down.png");--m-up:url("art/ui/night/mark-up.png");
+  color:var(--v-ink);
+}
+#villageOv#villageOv[data-dim=night] .vv-title {color:var(--v-ink)}
+#villageOv[data-dim=night] .vv-figure :is(.vs-bubble,.vs-field) {
+  --ink:#44362e;--muted:#6e5f50;--moss:#3f6b52;--v-ink:#44362e;--v-muted:#6e5f50;--v-leaf:#3f6b52;
+  --f-field:url("art/ui/field.png") 4 fill/calc(var(--px)*4) stretch;
+}

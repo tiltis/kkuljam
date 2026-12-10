@@ -536,6 +536,8 @@
   function dress(panel,world,place){
     panel.dataset.landscape=place.startsWith('house:')?'house':place;
     panel.dataset.light=world.quiet?'night':world.slot;
+    // The page chrome follows the same light as the scene (see village.css).
+    panel.dataset.dim=window.KkulVillageLight?.mood(world)||'day';
     const indoors=place==='home'||place==='cafe-room'||place.startsWith('house:');
     panel.dataset.sky=indoors?(world.quiet?'lamplight':'timber'):world.quiet?'stars':
       world.slot==='evening'?'dusk':['눈','비','안개'].includes(world.weather)?'mist':'clear';
