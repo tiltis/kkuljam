@@ -1574,10 +1574,9 @@
     }
     return out;
   }
-  async function generateOnce(scope,id,text,opts={},turnTrace=null){
-    if(!canSend(scope))return null;
-    const p=window.KkuljamCompanions?.list.find(r=>r.id===id);if(!p)return null;
-    const snapshot=epoch,choice=mode,started=Date.now();
+  // The scene sent to the model for one turn: who speaks, how, what of the world the talk is about, recent turns, and the
+  // player's own earlier words when asked back. Exported (sceneFor) so stage tests send the very same scene.
+  function buildScene(scope,id,text,opts,choice,p){
     const previous=streams.get(scope)||[];
     const allowedPeers=(opts.members||[id]).map(peer=>window.KkuljamCompanions?.list.find(r=>r.id===peer)?.name).filter(Boolean);
     const strained=!!opts.strain||strain(text,previous.map(row=>({speaker:row.name,text:row.text})));
@@ -1603,7 +1602,7 @@
       scene.manner='친구가 한 말 그대로 듣는다. 농담은 상황에만. 친구를 놀리거나 속마음을 대신 정하지 않는다.';
     }
     if(grounded){
-      if(recallRequest(text)){
+      if(recallRequest(text)||restates(text)){
         const said=recallLines(text,roomHistory(scope)).map(line=>{const f=fixOf(line);return f?line+' (바로잡은 말: '+(f.wrong?'“'+f.wrong+'”가 아니고 ':'')+'“'+f.right+'”가 맞음)':line;});
         scene.recall=said.length?said:true;
       }else{const f=fixOf(text);if(f)scene.fix=f;}
@@ -1612,6 +1611,13 @@
       if(recallRequest(text))scene.reminder=recallEvidence(text,roomHistory(scope));
       else {const f=fixOf(text);if(f)scene.fix=f;}
     }
+    return {previous,strained,grounded,scene};
+  }
+  async function generateOnce(scope,id,text,opts={},turnTrace=null){
+    if(!canSend(scope))return null;
+    const p=window.KkuljamCompanions?.list.find(r=>r.id===id);if(!p)return null;
+    const snapshot=epoch,choice=mode,started=Date.now();
+    const {previous,strained,grounded,scene}=buildScene(scope,id,text,opts,choice,p);
     if(turnTrace)turnTrace.body={mode:choice,scene};
     // Measured against the running gateway: with a "just listen" hint it returned nothing
     // for every distress turn (0 of 9), and without the hint it made prop jokes. Waiting
@@ -1802,5 +1808,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({setDiagnostics,startTurn,finishTurn,lastTurn:()=>lastTurn&&JSON.parse(JSON.stringify(lastTurn)),settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,postFilter:(data,scene,id,strained)=>{const v=vet(data,scene,id,!!strained);return {lines:v.lines,drop:v.drop,family:v.drop?.family||null,repaired:v.repaired,cut:v.cut};},roomRecall,isRecall:t=>recallRequest(String(t||''))||restates(String(t||'')),eligible,grounding,policyReply,sleepCue,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,recovery,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({setDiagnostics,startTurn,finishTurn,lastTurn:()=>lastTurn&&JSON.parse(JSON.stringify(lastTurn)),settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,sceneFor:(scope,id,text,opts={})=>{const p=window.KkuljamCompanions?.list.find(r=>r.id===id);return p?JSON.parse(JSON.stringify(buildScene(scope,id,text,opts,mode,p).scene)):null;},postFilter:(data,scene,id,strained)=>{const v=vet(data,scene,id,!!strained);return {lines:v.lines,drop:v.drop,family:v.drop?.family||null,repaired:v.repaired,cut:v.cut};},roomRecall,isRecall:t=>recallRequest(String(t||''))||restates(String(t||'')),eligible,grounding,policyReply,sleepCue,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,recovery,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());
