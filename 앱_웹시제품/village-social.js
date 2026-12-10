@@ -8,6 +8,8 @@
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const now=()=>performance.now();
   const pairNext=new Map();
+  // Seconds of walking that a path planned while catching up already owes (see tick).
+  let resumeSec=0;
   let sceneWorld=null, scheduleKey='', tickAt=-1, sites=new Map(), lastView=null, field=null, config={}, pulse=0, seenPreview=-1, held=null;
   const profiles=voices.profiles;
   // Only witnessed world actions enter this short, session-local journal.
@@ -17,11 +19,19 @@
   let observedAt=-Infinity;
   const placeLabel=place=>place.startsWith('house:')?(names.get(place.slice(6))||'주민')+'네 집':
     place==='cafe-room'?'찻잔 카페 안':window.KkulWorld?.places?.[place]||'';
-  function recordActivity(id,place,kind,activity,object='',partner=''){
+  // Calls, uses of a gift and the small habits of a room are told once, not every few seconds: the same thing
+  // at the same place within twenty minutes is one event.
+  const toldLately=new Map();
+  function recordActivity(id,place,kind,activity,object='',partner='',habit=false){
     if(!sceneWorld||!people.has(id)||!place||!activity)return;
     let book=daybooks.get(id);
     if(!book||book.day!==sceneWorld.dayKey){
       book={day:sceneWorld.dayKey,events:[]};daybooks.set(id,book);
+    }
+    if(kind==='visit'||kind==='use'||habit){
+      const key=[id,sceneWorld.dayKey,kind,place,activity,object,partner].join('/'),last=toldLately.get(key);
+      if(last!==undefined&&clockMs()-last<20*60000)return;
+      toldLately.set(key,clockMs());
     }
     const prev=book.events.at(-1);
     if(prev&&prev.place===place&&prev.kind===kind&&prev.activity===activity&&prev.object===object&&prev.partner===partner)return;
@@ -30,10 +40,30 @@
     // The same event in the resident's own day, which outlives a reload (resident-day.js).
     window.KkulDay?.record(id,{kind,place,placeLabel:placeLabel(place),activity,object,partner,withPlayer:kind==='together'});
   }
+  // A call on a friend: guest and host are in the same place and the schedule row says what they do together.
+  function callOf(a){
+    const pal=a.person?.joint&&a.person.partner?people.get(a.person.partner):null;
+    if(!pal||a.held||pal.held||a.place!==a.home.place||pal.place!==a.place||a.path.length||distance(a,pal)>110)return null;
+    return {kind:a.person.joint,activity:a.person.activity,partner:names.get(pal.id)||''};
+  }
+  // The habit actions are recorded as a look or a use; the older actions keep their own name.
+  const habitKinds={window:'look',door:'look',tidy:'look',tend:'look'};
+  function giftText(action,kind){
+    const things=window.KkulThings,name=things?.label?.(kind)||'선물',object=things?.josa?.(name,'을','를')||name;
+    return {smell:'받은 '+name+'의 향기를 맡아요',water:'받은 '+name+'에 물을 조금 줘요',eat:'받은 '+name+' 한 입을 맛봐요',read:'받은 '+object+' 펼쳐 읽어요',
+      tea:'받은 '+object+' 따라 마셔요',recall:'받은 '+object+' 한참 들여다봐요',show:'받은 '+object+' 손에 올려 살펴봐요'}[action]||'받은 '+object+' 가까이서 들여다봐요';
+  }
   function actualActivity(a){
     if(a.held&&a.heldActivity)return {kind:'together',activity:a.heldActivity};
     if(a.path.length)return {kind:'walk',activity:'길을 걷고 있어요'};
-    if(a.use?.since)return {kind:a.use.action,activity:usePoses[a.use.action][2],object:a.use.label};
+    const call=callOf(a);
+    if(call)return {kind:'visit',activity:call.activity,partner:call.partner};
+    if(a.use?.since&&a.use.object?.kept&&a.place==='house:'+a.id){
+      const name=window.KkulThings?.label?.(a.use.object.craft)||'선물';
+      return {kind:'use',activity:giftText(a.use.action,a.use.object.craft),object:name};
+    }
+    // Looking out of a window or stepping to the door is not about a thing: no object is told.
+    if(a.use?.since)return {kind:habitKinds[a.use.action]||a.use.action,activity:usePoses[a.use.action][2],object:['window','door'].includes(a.use.action)?'':a.use.label,habit:!!habitKinds[a.use.action]};
     if(a.partner&&meetings.get(a.place)?.since)return {kind:'talk',activity:'이야기를 나눠요',partner:names.get(a.partner)};
     if(a.trip==='inspect'&&a.object)return {kind:'look',activity:'가까이서 구경해요',object:a.object.label};
     if(a.stopArrived&&a.stop?.text)return {kind:'stop',activity:a.stop.text};
@@ -59,6 +89,7 @@
     if(a.seatFrom&&points.length){points=[a.seatFrom,...points];a.seatFrom=null;}
     if(points.length)a.seatedUntil=0;
     a.path=points.map(p=>({x:p.x,y:p.y}));a.trip=tag;a.stride=-1;
+    a.owed=points.length&&resumeSec>0?resumeSec:null;
   }
   // Debug record of the last route request (cheap: one small object per request).
   function notePath(a,tag,to,route,place){
@@ -69,7 +100,9 @@
     a.global=false;
     let route;
     if((a.place==='home'||a.place.startsWith('house:'))&&['room-use','exit','meet'].includes(tag)){
-      const others=[...people.values()].filter(b=>b!==a&&b.place===a.place&&!b.path.length);
+      // A friend on a call is not in the way: the two stand close on purpose.
+      const friend=a.person?.joint&&a.person.partner;
+      const others=[...people.values()].filter(b=>b!==a&&b.place===a.place&&!b.path.length&&b.id!==friend);
       if(lastView?.place===a.place)others.push(lastView.position);
       route=window.KkulJoint?.footpath(a.place,a.seatFrom||a,to,others,lastView?.placement);
     }
@@ -163,10 +196,7 @@
     if(!outdoors(place)||person.work||person.resting||sceneWorld.quiet)return empty;
     const list=window.KkulIsland?.stations?.(place)||[];
     if(list.length<3)return empty;
-    // A world partner, or the resident's own best friend when both are free in the same place, plan one day together.
-    const buddy=profiles[a.id].buddy,pal=person.partner||(buddy&&profiles[buddy]?.buddy===a.id?buddy:'');
-    const mate=pal&&sceneWorld.residents.find(r=>r.id===pal&&r.place===place&&!r.work&&!r.resting&&(!r.partner||r.partner===a.id)&&!r.homeward);
-    const pair=mate?[a.id,pal].sort().join('/'):a.id;
+    const pal=mateOf(a),pair=pal?[a.id,pal].sort().join('/'):a.id;
     const seed=hash([sceneWorld.dayKey,sceneWorld.slot,place,pair].join('/'));
     const side=pair===a.id?0:a.id<pal?-1:1;
     const taken=(sites.get(place)?.npcs||[]).filter(n=>n.id!==a.id&&n.id!==pal);
@@ -222,11 +252,43 @@
     const total=stops.reduce((n,st)=>n+st.hold,0);
     return {key,stops,total,offset:seed%total};
   }
+  // A world partner, or the resident's own best friend when both are free in the same place, plan one day together.
+  // A friend who is held by the player (a joint action, a walk) is not counted: the one left behind plans alone.
+  function mateOf(a){
+    const buddy=profiles[a.id].buddy,pal=a.person.partner||(buddy&&profiles[buddy]?.buddy===a.id?buddy:'');
+    if(!pal||people.get(pal)?.held)return '';
+    const place=a.home.place;
+    return sceneWorld.residents.some(r=>r.id===pal&&r.place===place&&!r.work&&!r.resting&&(!r.partner||r.partner===a.id)&&!r.homeward)?pal:'';
+  }
   function planOf(a){
-    const key=[sceneWorld.dayKey,sceneWorld.slot,sceneWorld.weather,a.home.place,a.id,a.person.life?.gesture,a.person.activity].join('/');
+    if(a.solo){
+      if(a.solo.until>now()&&a.solo.place===a.home.place)return a.solo.plan;
+      a.solo=null;
+    }
+    const key=[sceneWorld.dayKey,sceneWorld.slot,sceneWorld.weather,a.home.place,a.id,a.person.life?.gesture,a.person.activity,mateOf(a)].join('/');
     if(a.plan?.key!==key)a.plan=buildPlan(a,key);
     return a.plan;
   }
+  // Where nothing else is planned (a place with a single free station, a plan with nothing in it) the resident
+  // still goes somewhere on purpose: to a station of the area it has not stood at, to look, sit or tidy up there.
+  function soloStop(a,t){
+    const place=a.place;
+    if(!outdoors(place)||place!==a.home.place)return false;
+    const list=window.KkulIsland?.stations?.(place)||[],turn=a.round++;
+    const others=[...people.values()].filter(b=>b!==a&&b.place===place);
+    const pick=list.map(([x,y,words,facing,isSeat],i)=>({at:KkulIsland.stand(place,x,y),raw:{x,y},words,facing,isSeat,i}))
+      .filter(c=>c.at&&distance(c.at,a)>20&&!others.some(b=>distance(b,c.at)<18))
+      .sort((l,r)=>hash(a.id+'/e'+turn+'/'+l.i)-hash(a.id+'/e'+turn+'/'+r.i))[0];
+    if(!pick)return false;
+    const k=stationKind(pick.words,sceneWorld.weather,a.id,!!pick.isSeat,sceneWorld.season,turn);
+    const stop={x:pick.at.x,y:pick.at.y,facing:pick.facing,...k,sit:k.body==='seat',seatAt:k.body==='seat'?pick.raw:null,hold:12+hash(a.id+'/h'+turn)%10};
+    if(stop.seatAt){const foot=KkulIsland.stand(place,stop.seatAt.x,stop.seatAt.y);if(foot){stop.x=foot.x;stop.y=foot.y;}}
+    a.solo={place,until:t+stop.hold*1000+1500,plan:{key:'solo/'+a.id+'/'+turn,stops:[stop],total:stop.hold,offset:0}};
+    return true;
+  }
+  // A resident marked as resting naps for four minutes of every six and is up for two: it stretches, looks about
+  // and uses the room before lying down again. Nothing here wakes a resident at night.
+  const dozing=a=>!!a.person.resting&&(sceneWorld.quiet||(Math.floor(clockMs()/60000)+hash(a.id)%6)%6<4);
   function segmentAt(plan){
     const sec=clockMs()/1000+plan.offset+(plan.shift||0),at=((sec%plan.total)+plan.total)%plan.total;
     let from=0;
@@ -303,7 +365,7 @@
     }
     // Refresh home stations only when public schedules, furniture or weather change.
     if(world===sceneWorld&&scheduleKey)return;
-    const key=[world.dayKey,world.slot,world.weather,world.quiet,...world.residents.map(r=>[r.id,r.place,r.work,r.gardenStation,r.life?.gesture].join(':'))].join('/');
+    const key=[world.dayKey,world.slot,world.weather,world.quiet,...world.residents.map(r=>[r.id,r.place,r.work,r.gardenStation,r.life?.gesture,r.joint,r.partner].join(':'))].join('/');
     sceneWorld=world;
     if(key===scheduleKey)return;
     scheduleKey=key;sites=new Map();
@@ -330,7 +392,7 @@
       if(person.place==='home'&&a.departedSlot===world.dayKey+'/'+world.slot)a.home.place='house:'+a.id;
       if(a.greeting&&(world.quiet||person.work||person.resting||prior!==person.place))window.KkulRhythm?.dismiss();
       if(a.place!==a.home.place&&!a.visit&&!a.held&&!a.greeting&&(a.trip!=='transfer'||prior!==person.place)){
-        a.use=null;a.remark=null;
+        a.use=null;a.remark=null;a.solo=null;
         depart(a,t);transfer(a);
       }
       if(world.quiet&&a.partner)depart(a,t);
@@ -377,12 +439,23 @@
     }
   }
   const usePoses={
+    window:['breathe','stand','창가에 서서 바깥을 내다봐요'],door:['breathe','stand','문가에 나와 바깥 공기를 쐬어요'],
+    tidy:['ponder','stand','물건을 하나씩 가지런히 놓아요'],tend:['watering','crouch','화분 잎을 살펴보고 물을 줘요'],
     read:['reading','stand','책장을 한 장씩 넘겨요'],tea:['tea','stand','잔을 들어 한 모금 마셔요'],
     smell:['ponder','crouch','가까이 몸을 숙여 향기를 맡아요'],water:['watering','crouch','흙에 물을 조금 부어요'],
     eat:['eat','stand','한입 맛을 봐요'],sit:['breathe','seat','자리에 앉아 쉬어요'],
     look:['ponder','crouch','고개를 기울여 들여다봐요'],show:['look','stand','손을 대 보고 모양을 살펴요'],
     recall:['ponder','stand','액자 앞에서 한참 사진을 봐요']
   };
+  // What a room invites besides tea, a book or a seat: look out of the window, tidy a shelf, tend a plant, step to the door.
+  function habitOf(a,o){
+    const own=a.place==='house:'+a.id;
+    if(o.action==='rain')return 'window';
+    if(o.action==='travel')return 'door';
+    if(o.action==='bakery'||(own&&['wardrobe','cook'].includes(o.action)))return 'tidy';
+    if(/화분|허브|꽃|풀/.test(o.label||'')&&o.kind==='object'&&!o.craft)return 'tend';
+    return '';
+  }
   function objectsFor(a){
     if(lastView?.place===a.place&&lastView.objects)return lastView.objects;
     return config.roomObjects?.(a.place)||KkulWorld.layout(sceneWorld,a.place,undefined,lastView?.placement).objects;
@@ -396,23 +469,33 @@
   function chooseRoomUse(a,t){
     const turn=a.homeTurns||0,things=window.KkulThings,choices=[];
     const objects=objectsFor(a);
+    // On a call the two do the same thing at the same time: the tea, the book, or a thing looked at together.
+    const pal=a.person?.joint&&a.person.partner?people.get(a.person.partner):null,joint=pal&&pal.place===a.place&&!pal.held?a.person.joint:'';
+    const shared={tea:['tea'],read:['read','sit'],show:['show']}[joint]||[];
     for(const o of objects){
       if(window.KkulVillage?.usingObject?.(a.place)===o.id)continue;
       const seat=o.seats?.[0];
+      const habit=habitOf(a,o);
       const actions=seat?['sit']:o.craft?(o.uses||things?.uses?.(o.craft)||['look']):
-        ['read','tea'].includes(o.action)?[o.action]:[];
+        ['read','tea'].includes(o.action)?[o.action]:joint==='show'&&o.kind==='object'&&o.label&&!['travel','sleep','wash','decor'].includes(o.action)?['show']:habit?[habit]:[];
       const fits=actions.filter(action=>usePoses[action]&&(action!=='water'||o.thing)&&(!sceneWorld.quiet||!['water','show'].includes(action)));
       if(!fits.length)continue;
       const base=o.approach||{x:o.x,y:o.y+14};
       const stops=seat?seat.pair:[base,{x:base.x-13,y:base.y+4},{x:base.x+13,y:base.y+4}];
       for(const stop of stops){
         const point=KkulWorld.walkPoint(a.place,stop.x,stop.y);
-        if(occupancy(a,point)||[...people.values()].some(b=>b!==a&&b.place===a.place&&b.use?.objectId===o.id&&!seat))continue;
+        const mate=joint&&a.person.partner;
+        if(occupancy(a,point,joint?9:13)||[...people.values()].some(b=>b!==a&&b.place===a.place&&b.use?.objectId===o.id&&!seat&&!(mate&&b.id===mate)))continue;
         const action=fits[turn?hash(a.id+'/'+turn+'/'+o.id)%fits.length:0];
         const preferred=profiles[a.id].objects.some(key=>[o.id,o.craft,({read:'books',tea:'teapot',sit:'bench'})[action]].includes(key));
-        const score=(o.id===a.lastUsed?-120:0)+(o.craft&&turn===0?70:0)+
+        // On a call the two do the same thing: the tea, the book or the thing that was brought.
+        const together=mate&&turn%4!==3&&shared.includes(action)?90+(pal.use?.objectId===o.id?200:0):0;
+        const gift=o.kept&&a.place==='house:'+a.id?30:0;
+        const score=(o.id===a.lastUsed&&!together?-120:0)+(o.craft&&turn===0?70:0)+together+gift+
           (o.craft&&things?.likes(a.id,o.craft)?25:0)+(preferred?20:0)+hash(a.id+'/'+turn+'/'+o.id)%36;
-        choices.push({objectId:o.id,label:o.label,action,point,seat,object:o,score});break;
+        choices.push({objectId:o.id,label:o.label,action,point,seat,object:o,score});
+        // On a call every free side of the thing is a candidate: the friend may stand in the way of one of them.
+        if(!joint)break;
       }
     }
     choices.sort((l,r)=>r.score-l.score);
@@ -431,10 +514,10 @@
       const u=a.use;
       if(distance(a,u.point)>4||occupancy(a,u.point,9)){a.use=null;a.next=t+800;return;}
       if(u.seat)a.facing=u.seat.facing||'down';else face(a,u.object);
-      u.since=t;a.lastUsed=u.objectId;a.next=t+5500+hash(a.id+'/'+a.homeTurns)%5000;
+      u.since=t;a.lastUsed=u.objectId;a.next=t+5500+hash(a.id+'/'+a.homeTurns)%5000+(a.person.joint&&a.person.partner?3500:0);
       if(sceneWorld.quiet)a.next+=4500;
-      if(u.object.craft&&a.visit&&a.homeTurns%3===1&&!sceneWorld.quiet){
-        const line=window.KkulThings?.reaction(a.id,u.object.craft,'home')?.text;
+      if(u.object.craft&&(a.visit||u.object.kept)&&a.homeTurns%3===1&&!sceneWorld.quiet){
+        const line=window.KkulThings?.reaction(a.id,u.object.craft,u.object.kept?'kept':'home')?.text;
         if(line)a.remark={line,until:t+3300};
       }
       if(a.visit==='inside')window.KkulCollection?.saveGuestFoot?.(a.id,a);
@@ -443,6 +526,7 @@
     a.use=null;chooseRoomUse(a,t);
   }
   function transfer(a){
+    a.solo=null;
     const from=a.place,to=travelGoal(a);
     if(from==='brook'){
       // Out of the tea house: they appear at the foot of the signpost and walk on from there.
@@ -542,18 +626,33 @@
       const away=distance(a,a.home)>3,turn=a.workTurn=(a.workTurn||0)+1;
       let to=null;
       if(away)to={x:a.home.x,y:a.home.y};
-      else for(const dx of hash(a.id+'/w'+turn)%2?[12,-12]:[-12,12]){
-        const route=KkulWorld.walkRoute(a.place,a,{x:a.home.x+dx,y:a.home.y+2},lastView?.placement)||[];
-        const end=route.at(-1);if(end&&Math.hypot(end.x-a.home.x-dx,end.y-a.home.y-2)<3){to={x:a.home.x+dx,y:a.home.y+2};break;}
+      else{
+        // Indoors the shift takes the worker to the things of the room (the oven, the kettle); elsewhere a step to the side.
+        const near=outdoors(a.place)?[]:objectsFor(a).filter(o=>o.kind==='object'&&['bakery','watch-work','cook'].includes(o.action)&&distance(a.home,o)<90)
+          .map(o=>({x:o.x+(hash(a.id+'/s'+o.id)%2?9:-9),y:o.y+9})).sort((l,r)=>hash(a.id+'/o'+turn+l.x)-hash(a.id+'/o'+turn+r.x));
+        for(const spot of near){
+          const point=KkulWorld.walkPoint(a.place,spot.x,spot.y),route=KkulWorld.walkRoute(a.place,a,point,lastView?.placement)||[];
+          const end=route.at(-1);if(end&&Math.hypot(end.x-point.x,end.y-point.y)<6&&distance(end,a.home)>14){to={x:end.x,y:end.y};break;}
+        }
+        if(!to)for(const dx of hash(a.id+'/w'+turn)%2?[12,-12]:[-12,12]){
+          const route=KkulWorld.walkRoute(a.place,a,{x:a.home.x+dx,y:a.home.y+2},lastView?.placement)||[];
+          const end=route.at(-1);if(end&&Math.hypot(end.x-a.home.x-dx,end.y-a.home.y-2)<3){to={x:a.home.x+dx,y:a.home.y+2};break;}
+        }
       }
       if(to)localPath(a,to,'work');else a.stride=-1;
-      // Back at the spot the shift goes on for a while; a step aside is short.
-      a.next=t+(away?18000+hash(a.id+'/n'+turn)%12000:5000+hash(a.id+turn)%3000);
+      // Back at the spot the shift goes on for a while; a step aside lasts a few seconds once there.
+      const walkMs=a.path.reduce((sum,p,i)=>sum+Math.hypot(p.x-(i?a.path[i-1].x:a.x),p.y-(i?a.path[i-1].y:a.y)),0)/pace(a)*1000;
+      a.next=t+(away?walkMs+22000+hash(a.id+'/n'+turn)%16000:walkMs+5000+hash(a.id+turn)%3000);
       return;
     }
-    if(a.person.resting||a.person.work||sceneWorld.quiet){a.stride=-1;a.stop=null;a.stopArrived=false;return;}
-    if(a.place==='house:'+a.id||a.place==='home'){roomUse(a,t);return;}
+    if(dozing(a)||a.person.work||sceneWorld.quiet){
+      if(a.use){a.use=null;a.remark=null;plan(a,[],'');}
+      a.stride=-1;a.stop=null;a.stopArrived=false;a.next=t+1500;return;
+    }
+    if(!outdoors(a.place)){roomUse(a,t);return;}
+    if(a.person.resting){a.stride=-1;a.stop=null;a.stopArrived=false;a.next=t+1500;return;}
     if(routine(a,t))return;
+    if(!a.solo&&soloStop(a,t)&&routine(a,t))return;
     a.stop=null;a.stopArrived=false;
     const seated=a.home.station==='bench'||a.home.station==='water';
     const i=Array.from(names.keys()).indexOf(a.id);
@@ -618,7 +717,12 @@
   }
   function tick(world=sceneWorld,t=now()){
     if(!world)return;
+    // After a pause (overlay closed, tab hidden) a change of the schedule is walked from where each resident was,
+    // for as long as it has really been under way: at most the time since the hour, never the whole pause at once.
+    const gap=tickAt<0?0:t-tickAt;
+    if(gap>8000){const d=new Date(clockMs());resumeSec=Math.min(gap/1000,d.getMinutes()*60+d.getSeconds());}
     readSchedule(world,t);
+    resumeSec=0;
     if(tickAt>=0&&t-tickAt<15)return;
     const dt=tickAt<0?0:Math.min(t-tickAt,3600000)/1000;tickAt=t;
     const invitations=window.KkulCollection?.visits?.()||[],stamp=Date.now();
@@ -638,7 +742,7 @@
         if(!a.path.length)face(a,a.greeting.look);
         continue;
       }
-      if(a.path.length){step(a,pace(a)*dt);if(!a.path.length&&a.trip==='inspect'&&a.lookAt)face(a,a.lookAt);}
+      if(a.path.length){const owed=a.owed;a.owed=null;step(a,pace(a)*(owed??dt));if(!a.path.length&&a.trip==='inspect'&&a.lookAt)face(a,a.lookAt);}
       if(!a.partner&&!a.path.length&&t>=a.next)wander(a,t);
     }
     updateMeetings(t);
@@ -647,7 +751,7 @@
       for(const a of people.values()){
         if(a.held||a.greeting||field?.id===a.id)continue;
         const e=actualActivity(a);
-        if(!['idle','walk'].includes(e.kind))recordActivity(a.id,a.place,e.kind,e.activity,e.object,e.partner);
+        if(!['idle','walk'].includes(e.kind))recordActivity(a.id,a.place,e.kind,e.activity,e.object,e.partner,e.habit);
       }
     }
   }
@@ -707,7 +811,7 @@
     const gesture=currentGesture(a,now());
     const aside=a.trip==='work'&&a.path.length>0;
     const activity=aside?a.person.activity:a.greeting?(a.path.length?'인사하러 몇 걸음 다가와요':'당신 쪽을 바라봐요'):a.held&&a.heldActivity?a.heldActivity:a.partner?names.get(a.partner)+(a.path.length?'에게 다가가요':'와 이야기를 나눠요'):a.path.length?'길을 따라 걷고 있어요':
-      a.use?.since?usePoses[a.use.action][2]:a.trip==='inspect'&&a.object?a.object.label+' 곁에 쪼그려 앉았어요':(a.seatedUntil||0)>now()?(a.seatedOn?a.seatedOn+'에 앉아 있어요':'자리에 앉아 있어요'):a.stop&&a.stopArrived&&a.stop.text?a.stop.text:a.visit==='inside'?'방 안을 둘러봐요':a.person.activity;
+      callOf(a)?a.person.activity:a.use?.since&&a.use.object?.kept&&a.place==='house:'+a.id?giftText(a.use.action,a.use.object.craft):a.use?.since?usePoses[a.use.action][2]:a.trip==='inspect'&&a.object?a.object.label+' 곁에 쪼그려 앉았어요':(a.seatedUntil||0)>now()?(a.seatedOn?a.seatedOn+'에 앉아 있어요':'자리에 앉아 있어요'):a.stop&&a.stopArrived&&a.stop.text?a.stop.text:a.visit==='inside'?'방 안을 둘러봐요':a.person.activity;
     const out={id:a.id,place:a.place,x:a.x,y:a.y,facing:a.facing,partner:a.partner,gesture,activity,
       visit:a.visit||null,using:a.use?.since?{objectId:a.use.objectId,label:a.use.label,action:a.use.action}:null,
       looking:a.use?.since?a.use.objectId:a.trip==='inspect'&&!a.path.length&&a.object?a.object.id:'',seated:((a.seatedUntil||0)>now()||a.use?.since&&a.use.action==='sit')&&!a.path.length,
@@ -762,7 +866,7 @@
     if(a.use?.since&&!a.held&&!a.partner&&!a.path.length&&!a.greeting&&field?.id!==a.id){
       const pose=usePoses[a.use.action];
       const inspectingStone=a.use.action==='show'&&window.KkulThings?.group(a.use.object.craft)==='stone';
-      return {body:pose[1],prop:a.use.action==='water'?'soil':inspectingStone?'stone':'',look:['read','smell','water','look','eat'].includes(a.use.action)?'down':''};
+      return {body:pose[1],prop:a.use.action==='water'||a.use.action==='tend'?'soil':inspectingStone?'stone':'',look:['read','smell','water','look','eat','tidy','tend'].includes(a.use.action)?'down':['window','door'].includes(a.use.action)?'up':''};
     }
     if(!sceneWorld||a.held||a.greeting||a.partner||a.path.length||sceneWorld.quiet||field?.id===a.id||a.overlayUntil>now())return null;
     if(a.trip==='inspect'&&a.object)return {body:'crouch',prop:'',look:'down'};
@@ -810,7 +914,7 @@
       if(a.place!==place)continue;
       const s=anchors.get(a.id)||{};
       const gesture=currentGesture(a,now());
-      const person={...a.person,...(a.visit?{resting:false,work:null}:{}),place,partner:a.partner,life:{...a.person.life,gesture}};
+      const person={...a.person,...(a.visit?{resting:false,work:null}:a.person.resting&&!dozing(a)?{resting:false}:{}),place,partner:a.partner,life:{...a.person.life,gesture}};
       const point=options.engaged?.id===a.id?options.engaged:a;
       const sitting=(a.use?.since&&a.use.action==='sit'||!!a.stop?.sit&&a.stopArrived||(a.seatedUntil||0)>now())&&!a.path.length&&!a.greeting&&a.place===place;
       const pose=options.engaged?.id===a.id?null:poseOf(a);
@@ -1053,7 +1157,7 @@
     },350);
   }
   function reset(){
-    daybooks.clear();observedAt=-Infinity;
+    daybooks.clear();toldLately.clear();observedAt=-Infinity;
     closeField();clearInterval(pulse);pulse=0;people.clear();meetings.clear();nextMeeting.clear();pairNext.clear();visits.clear();voices.clear();held=null;seenPreview=-1;sceneWorld=null;scheduleKey='';tickAt=-1;
   }
   window.document?.fonts?.addEventListener?.('loadingdone',paintBubble);

@@ -67,9 +67,19 @@
       if(world.visitor===id)world.visitor=null;
       Object.assign(r,{place,activity,line,work});
     }
-    if(range(date))relocate('nabi','house:nabi','앞발 도장 쿠키를 구워요','한 판 나왔어. 테두리가 제일 바삭해.','cookie');
-    if(date.getHours()>=9&&date.getHours()<18)
-      relocate('sori','cafe-room','조리대에서 박하차를 우려요','찻잎이 이제 막 펴졌어. 향 한번 맡아 봐.','cafe-tea');
+    // Work is not nine hours at one spot: twice a shift Nabi and Sori step out for half an hour.
+    const clock=date.getHours()*60+date.getMinutes();
+    const outside=(from,to)=>clock>=from&&clock<to;
+    if(range(date)){
+      if(outside(10*60+35,11*60+5))relocate('nabi','cafe','식힌 쿠키를 접시에 담아 찻집에 가져가요','갓 구운 거야. 한 개만 먹어 봐.');
+      else if(outside(15*60+35,16*60))relocate('nabi','square','광장 벤치에 앉아 쿠키 부스러기를 털어요','오븐 앞에만 있었더니 바람이 반가워.');
+      else relocate('nabi','house:nabi','앞발 도장 쿠키를 구워요','한 판 나왔어. 테두리가 제일 바삭해.','cookie');
+    }
+    if(date.getHours()>=9&&date.getHours()<18){
+      if(outside(11*60+40,12*60+15))relocate('sori','cafe','카페 앞 의자에 앉아 잠깐 숨을 돌려요','가게 안 열기가 이쪽엔 없어. 바람이 좋네.');
+      else if(outside(15*60+25,15*60+55))relocate('sori','garden','꽃밭 옆 길을 천천히 걸으며 허브 향을 맡아요','가게 안에서는 못 맡는 냄새가 있어.');
+      else relocate('sori','cafe-room','조리대에서 박하차를 우려요','찻잎이 이제 막 펴졌어. 향 한번 맡아 봐.','cafe-tea');
+    }
     // Preview dates change the season and the daily schedule. An accepted invitation
     // still lasts 45 actual minutes in that landscape.
     const plan=!historical && planAt(window.KkulRhythm?.preview ? Date.now() : date.getTime());

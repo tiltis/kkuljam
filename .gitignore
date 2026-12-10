@@ -147,4 +147,5 @@
 !/dialogue/test_r2_model.cjs
 !/dialogue/test_handoff.cjs
 !/dialogue/test_home_visits.cjs
+!/dialogue/test_life_r1.cjs
 !/dialogue/risk_cases.json

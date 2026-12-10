@@ -32,13 +32,22 @@
     const b = load(), list = b.events[id] || (b.events[id] = []);
     const row = {at: e.at || nowDate().getTime(), kind: clip(e.kind, 16) || 'stop', place: clip(e.place, 24), placeLabel: clip(e.placeLabel, 24),
       activity: clip(e.activity, 60), object: clip(e.object, 24), partner: clip(e.partner, 12), line: clip(e.line, 60), withPlayer: !!e.withPlayer};
+    // A call or the use of a gift is told once a day however often it is seen.
+    if ((row.kind === 'visit' || row.kind === 'use') && list.some(e => e.kind === row.kind && e.place === row.place && e.activity === row.activity && e.object === row.object && e.partner === row.partner)) return;
     const prev = list.at(-1);
     if (prev && prev.kind === row.kind && prev.place === row.place && prev.activity === row.activity && prev.object === row.object && prev.partner === row.partner) {
       if (row.line && !prev.line) { prev.line = row.line; save(); }
       return;
     }
     list.push(row);
-    if (list.length > MAX) list.splice(0, list.length - MAX);
+    // The oldest ordinary event goes first: a call on a friend or a use of a gift stays in the day longer.
+    // At most six of them are kept, so that talks and stops still find room.
+    const told = e => e.kind === 'visit' || e.kind === 'use';
+    while (list.filter(told).length > 6) list.splice(list.findIndex(told), 1);
+    while (list.length > MAX) {
+      const old = list.findIndex(e => !told(e));
+      list.splice(old < 0 ? 0 : old, 1);
+    }
     save();
   }
   // The timetable for the hours of today that already passed: where the resident was and what it did, slot by slot.

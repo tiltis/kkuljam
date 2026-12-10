@@ -102,8 +102,73 @@
     }
     return Math.max(0,day-firstDay);
   }
+  // Friends call on each other now and then. In three short windows of the day one free resident goes to a friend:
+  // for tea at the friend's house (or on the tea house terrace), to read side by side, or to show something found.
+  // Everything follows from the date, so the same time of day gives the same call however the village was opened.
+  const callWindows = [[10*60+20,12],[14*60+5,24],[16*60+15,36]], callLength = 24;
+  const callKinds = ['tea','read','show'];
+  const friendRing = [3,7];
+  const showText = {mugi:'주운 잎을 펼쳐 서로 보여 줘요',bami:'접은 종이를 꺼내 서로 보여 줘요',nabi:'굽다 만 쿠키를 꺼내 서로 보여 줘요',dori:'접은 종이배를 꺼내 서로 보여 줘요',tori:'모자 속 도토리를 꺼내 서로 보여 줘요',
+    nunu:'구름 그림 수첩을 펼쳐 서로 보여 줘요',bibi:'납작한 돌을 꺼내 서로 보여 줘요',dot:'빛이 든 병을 들어 서로 보여 줘요',podo:'책갈피를 꺼내 서로 보여 줘요',sori:'조개껍데기를 꺼내 서로 보여 줘요'};
+  const spin = (day,salt,n) => {
+    let h = Math.imul(day*31+salt,2654435761);
+    h = Math.imul(h ^ h>>>15,2246822519);h = Math.imul(h ^ h>>>13,3266489917);h ^= h>>>16;
+    return mod(h,n);
+  };
+  function friendsCall(world,minutes,day) {
+    const rows = new Map(world.residents.map(r => [r.id,r]));
+    const invited = new Set((window.KkulCollection?.visits?.() || []).map(v => v.id));
+    const free = r => !!r && !['sori','nabi'].includes(r.id) && !invited.has(r.id) && !window.KkulCollection?.away?.(r.id) && !r.work && !r.partner && !r.resting && !r.homeward && !['home','brook','cafe-room'].includes(r.place) && world.visitor !== r.id;
+    callWindows.forEach(([from,salt]) => {
+      const start = from + spin(day,salt,25);
+      if (minutes < start || minutes >= start + callLength) return;
+      const order = ids.map((id,i) => [spin(day,salt+i*7+1,1000),id]).sort((x,y) => x[0]-y[0]).map(x => x[1]);
+      const guest = order.find(id => free(rows.get(id)));
+      if (!guest) return;
+      const at = ids.indexOf(guest), buddy = pairs.find(p => p.indexOf(guest) === 0 || p.indexOf(guest) === 1);
+      const mine = [buddy ? buddy[buddy.indexOf(guest) ? 0 : 1] : '', ...friendRing.map(n => ids[(at+n)%ids.length])].filter(Boolean);
+      const first = spin(day,salt+99,mine.length);
+      const host = [...mine.slice(first),...mine.slice(0,first)].find(id => id !== guest && free(rows.get(id)));
+      if (!host) return;
+      const one = rows.get(guest), other = rows.get(host), wet = world.weather === '비' || world.weather === '눈';
+      const kind = callKinds[spin(day,salt+5,3)];
+      let place = other.place;
+      if (place !== 'cafe' && (kind === 'tea' || wet)) place = 'house:' + host;
+      const indoors = place.startsWith('house:');
+      const lines = {
+        tea:[indoors ? names[host] + '네 집에서 차를 나눠 마셔요' : '찻잔을 나란히 놓고 차를 나눠 마셔요','오는 길에 네 생각이 났어. 차 한 잔만 하고 갈게.','잘 왔어. 마침 물이 끓었어.','손님 잔에 따뜻한 차를 따라요'],
+        read:['나란히 앉아 같은 책을 읽어요','여기 앉아서 읽어도 돼? 책은 내가 가져왔어.','응, 자리 비워 뒀어. 한 장씩 넘기자.','나란히 앉아 같은 책을 읽어요'],
+        show:[showText[guest],'이거 보여 주려고 왔어. 아직 아무한테도 안 보여 줬어.','와, 가까이서 봐도 돼?','친구가 꺼낸 것을 가까이 들여다봐요']
+      }[kind];
+      Object.assign(one,{place,partner:host,relation:'놀러 온 친구',activity:lines[0],line:lines[1],joint:kind});
+      Object.assign(other,{place,partner:guest,relation:'반가운 친구',activity:lines[3],line:lines[2],joint:kind});
+    });
+  }
+  // Several minutes after the hour a resident whose place changes at that hour is still where it was, so the village
+  // does not empty in one wave. Whoever is held over gets the row of the previous hour, and a pair that no longer
+  // stands together is split so that nobody shares an activity with a friend who is somewhere else.
+  const staggerMinutes = 8;
+  function stagger(world,date,minutes,day,weather,options) {
+    const into = minutes % 60;
+    const before = snapshot(new Date(date.getTime() - (into + 1) * 60000),{...options,raw:true,previous:true,fixedWeather:weather});
+    if (before.quiet) return;
+    const was = new Map(before.residents.map(r => [r.id,r]));
+    world.residents.forEach((one,i) => {
+      const old = was.get(one.id);
+      if (!old || old.place === one.place || one.work || old.work || one.place === 'home' || old.place === 'home' || old.place === 'brook' || one.place === 'brook' || world.visitor === one.id || before.visitor === one.id) return;
+      const lag = spin(day,minutes - into + one.id.charCodeAt(0) * 131 + one.id.charCodeAt(1),staggerMinutes);
+      if (into >= lag) return;
+      world.residents[i] = {...old};
+    });
+    for (const r of world.residents) {
+      if (!r.partner) continue;
+      const friend = world.residents.find(x => x.id === r.partner);
+      if (friend && friend.partner === r.id && friend.place === r.place) continue;
+      Object.assign(r,{partner:null,relation:null,joint:undefined,activity:'한쪽에 자리를 잡고 잠시 쉬어요',line:'여기 조금 더 있다 갈래.'});
+    }
+  }
   function snapshot(date = new Date(), options = {}) {
-    date=window.KkulRhythm?.dateFor(date,options.historical)||date;
+    date=window.KkulRhythm?.dateFor(date,options.historical||options.previous)||date;
     const month = date.getMonth(), hour = date.getHours(), minutes = hour*60 + date.getMinutes();
     const day = Math.floor(Date.UTC(date.getFullYear(),month,date.getDate()) / dayMs);
     const bedtime = options.bedtimeMinutes;
@@ -115,7 +180,7 @@
     const season = ['겨울','봄','여름','가을'][seasonIndex];
     const wetWeather = seasonIndex === 0 ? '눈' : '비';
     const dailyWeather=['맑음','구름','맑음',wetWeather,'맑음','안개','바람'][mod(Math.imul(day,2654435761)>>>12,7)];
-    const weather=window.KkulRhythm?.weatherFor(dailyWeather,options.historical)||dailyWeather;
+    const weather=options.fixedWeather||window.KkulRhythm?.weatherFor(dailyWeather,options.historical)||dailyWeather;
     const age = friendshipAge(day);
     const byId = {};
     for (const [id,profile] of Object.entries(profiles)) {
@@ -200,6 +265,10 @@
     const dayKey = [date.getFullYear(),String(month+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
     const world={dayKey,day,hour,slot,quiet,weather,season,residents,event,visitor};
     const settled=window.KkulWorldSocial?.settle(world,date,options.historical)||world;
+    if(!quiet)friendsCall(settled,minutes,day);
+    // The previous hour is read raw, only for the stagger below.
+    if(options.raw)return settled;
+    if(!quiet&&!options.historical&&minutes%60<staggerMinutes)stagger(settled,date,minutes,day,weather,options);
     if(!quiet){
       let until=mod(22*60-minutes,1440);
       if(Number.isFinite(bedtime)&&bedtime>=0&&bedtime<1440)until=Math.min(until,mod(bedtime-60-minutes,1440));
