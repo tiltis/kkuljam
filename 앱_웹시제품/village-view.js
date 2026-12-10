@@ -1996,11 +1996,8 @@
   }
   function openBrook(){
     const scene=window.Kkul3Village;
-    if(typeof scene?.open!=='function')return false;
-    if(scene.supported?.()===false){
-      // No WebGL here: stay on the shore and say so once, in plain words.
-      stopWalking();note='이 기기에서는 물가 찻집이 열리지 않아요. 마을 길은 그대로 걸을 수 있어요.';renderScene();return true;
-    }
+    // The village is 2D (decided 2026-12-10). The 3D tea house stays switched off and is never offered or mentioned.
+    if(typeof scene?.open!=='function'||scene.supported?.()!==true)return false;
     brookFrom={place,x:Math.round(position.x),y:Math.round(position.y)};
     try{sessionStorage.setItem('kkuljam.village.brook.v1',JSON.stringify(brookFrom));}catch(_){}
     stopWalking();

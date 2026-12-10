@@ -170,7 +170,8 @@
       if(state.placeId==='brook'){
         // The waterside tea house is the 3D scene; the village comes back to the signpost when it closes.
         const scene=window.Kkul3Village,door=KkulWorld.portal?.('brook')?.outside||{x:68,y:166};
-        if(typeof scene?.open!=='function'||scene.supported?.()===false)return {ok:false,label:'지금은 물가 찻집 문이 열리지 않아요.'};
+        // 2D village only: a resident recorded at the switched-off tea house is met on the shore instead.
+        if(typeof scene?.open!=='function'||scene.supported?.()!==true){window.KkulVillage?.show?.('shore',id);return {ok:true,label:'물가로 가요.'};}
         scene.open({from:{place:'shore',x:door.x,y:door.y}});
         return {ok:true,label:'물가 찻집에 도착했어요.',placeId:'brook'};
       }
