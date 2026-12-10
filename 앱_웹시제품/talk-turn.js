@@ -218,11 +218,15 @@
     if (/^(?:그거)?(?:재밌어|재미있어|재밌니|할만해|좋아)$/.test(s) && question && topical)
       return reply(tone(id, '응, 재밌어. 하다 보면 시간이 금방 가.') + unsaid);
     // until when, and what then
-    if (!/했더라|랬지|였지|기억|했어|갔어|왔어|봤어/.test(raw) && (/언제|몇시(?:까지|에끝|쯤)/.test(s) || /(?:이따|그다음|다하면|끝나면)(?:에|엔|가)?뭐/.test(s)) && (topical || /이따|그다음|끝나면|다하면/.test(s))) {
+    // "배는 언제 와?" asks when something else comes, not until when the resident keeps at its work.
+    const otherComes = /[가-힣]+(?:는|은|이|가)\s*언제\s*(?:와|오|올|도착|나와|열|닫|시작)/.test(raw) && !/(?:^|\s)(?:너|넌|네가|니가)(?:\s|$)/.test(raw);
+    if (!otherComes && !/했더라|랬지|였지|기억|했어|갔어|왔어|봤어/.test(raw) && (/언제|몇시(?:까지|에끝|쯤)/.test(s) || /(?:이따|그다음|다하면|끝나면)(?:에|엔|가)?뭐/.test(s)) && (topical || /이따|그다음|끝나면|다하면/.test(s))) {
       const next = nextChange(id, o);
       if (next) {
         const until = next.hour === 12 ? '점심때' : clockWord(next.hour) + '쯤';
-        const then = next.quiet ? '그다음엔 집에 가서 불 낮추고 쉴 거야.' : '그다음엔 ' + (next.place ? next.place + '에서 ' : '') + doing(next.activity).replace(/고 있어$/, '고 있을 거야').replace(/있어$/, '있을 거야') + '.';
+        // going home is said once ("집에 가서"), never "집에서 집으로 들어가"
+        const homeward = /집으로\s*들어가|집에\s*(?:가|들어가)/.test(String(next.activity || ''));
+        const then = next.quiet || homeward ? '그다음엔 집에 가서 불 낮추고 쉴 거야.' : '그다음엔 ' + (next.place && !String(next.activity || '').includes(next.place) ? next.place + '에서 ' : '') + doing(next.activity).replace(/고 있어$/, '고 있을 거야').replace(/있어$/, '있을 거야') + '.';
         return reply(until + '까지는 이거 하고 있을 거야. ' + then);
       }
     }

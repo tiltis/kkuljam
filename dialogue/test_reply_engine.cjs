@@ -81,6 +81,10 @@ const lore=vet(['비뚤어졌어? 그거 꿀잠 마을 전통 쿠키네.'],scene
 assert.ok((lore.drop?.code||lore.repaired?.code)==='lore'&&!lore.lines.join(' ').includes('마을'),JSON.stringify(lore));
 assert.equal(vet(['비뚤어졌어? 그래도 맛은 똑같잖아.'],scene({player:'어제 쿠키 구웠는데 다 비뚤어졌어'})).lines.length,1);
 
+// 5c. Found in automated play through the real UI: asking when something else comes is not a question about the resident's schedule.
+assert.doesNotMatch(T.answer('dori','배는 언제 와?',[],{channel:'field'})?.text||'',/까지는 이거 하고/);
+assert.doesNotMatch(T.answer('dori','버스는 언제 와?',[],{channel:'dm'})?.text||'',/까지는 이거 하고/);
+
 // 6. The resident's own day, with the village never opened today (DM only): from the ledger and the timetable.
 K.forget();
 K.record('tori',{at:new Date(2026,11,10,10,20).getTime(),kind:'look',place:'forest',placeLabel:'솔숲 길',activity:'가까이서 구경해요',object:'줄무늬 돌'});
