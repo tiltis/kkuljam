@@ -238,8 +238,16 @@
     const before = isSessionOnly();
     sync();
     if (!residents.length || occupant || window.KkulKeepsakes?.quiet()) return false;
+    // With the player's agreement, a hello waits near the usual bedtime and through the morning after a short night.
+    const soft = window.KkulKeepsakes?.gentle?.() || {};
+    if (soft.nearBed || soft.shortNight) return false;
     const now = Date.now(), day = localDay(now), all = records();
     const last = all.filter(item => item.key.startsWith('hello/')).at(-1);
+    // Being away never stacks hellos: while one still waits unread, no second one is written.
+    if (all.some(item => item.key.startsWith('hello/') && item.row.messages.length && !cache.has('read/' + item.row.messages[0].id))) {
+      if (before !== isSessionOnly()) notify();
+      return false;
+    }
     if (last && day - last.row.day < 2) {
       if (before !== isSessionOnly()) notify();
       return false;

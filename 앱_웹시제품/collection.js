@@ -274,7 +274,7 @@
     change(s => {
       if (s.visits.some(v=>v.id===id)) { admitted=true; return false; }
       if (s.visits.length>=guestLimit) return false;
-      const now = new Date(), quiet = now.getHours() >= 22 || now.getHours() < 6;
+      const now = new Date(), quiet = options?.quiet?.(now) ?? window.KkulWorld?.quietAt?.(now) ?? false;
       const minutes = (quiet ? 4 : 8) + [...friendById.keys()].indexOf(id) % 5;
       s.visits.push({id,until:now.getTime()+minutes*60000});
       delete s.farewells[id];

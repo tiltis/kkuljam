@@ -182,7 +182,7 @@
       });
       body.querySelector('h2')?.focus({preventScroll:true});
     },'dmMemorySettings'));
-    details.append(anchor,action('잠이 안 와, 밤 문자하기','dm-text-link',()=>config.openNight(peer),'dmNight'));
+    details.append(anchor,action('밤 이야기하기','dm-text-link',()=>config.openNight(peer),'dmNight'));
     const history = node('div','dm-history'); history.id = 'dmHistory';
     history.setAttribute('role','region'); history.setAttribute('aria-label', pal.name+'와 나눈 메시지');
     const foot = node('div','dm-footer');

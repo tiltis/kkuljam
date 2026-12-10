@@ -2533,7 +2533,16 @@
     if (!active) {cfg.open('villageOv');active=true;}
     page='rest';stopWalking(); stopSound(); stopClock(); note=''; mediaCaption=''; photoInSession='';
     const pane=el('div','vv-still');
-    pane.append(el('span','vv-rest-window'),title('편안히 쉬어요.'),button('resume','마을로 돌아가기',()=>show('home'),'vv-return'));
+    // Three plain ways out: back into the village, to the first screen, or close the app. Nothing here nudges to stay.
+    // By day a rest is a short break; say so, so nobody expects a silent village until the next morning.
+    const brief=KkulRhythm.intent;
+    const hint=brief&&brief.until-Date.now()<=91*60000?el('p','vv-rest-hint','낮에는 한 시간 반쯤 쉬어요. 그 뒤엔 마을이 다시 인사해요.'):null;
+    pane.append(el('span','vv-rest-window'),title('편안히 쉬어요.'),...(hint?[hint]:[]),button('resume','마을로 돌아가기',()=>show('home'),'vv-return'),
+      button('rest-home','첫 화면으로',()=>cfg.close('villageOv'),'vv-return'),
+      button('rest-close','앱 닫기',()=>{
+        if(cfg.closeApp?.()||pane.querySelector('.vv-rest-note'))return;
+        const note=el('p','vv-rest-note','이 창은 직접 닫아 주세요.');note.setAttribute('role','status');pane.append(note);
+      },'vv-return'));
     overlay.replaceChildren(pane);overlay.scrollTop=0; pane.querySelector('h2').focus({preventScroll:true});
     cfg.onRest?.();
   }

@@ -167,13 +167,21 @@
       Object.assign(r,{partner:null,relation:null,joint:undefined,activity:'한쪽에 자리를 잡고 잠시 쉬어요',line:'여기 조금 더 있다 갈래.'});
     }
   }
+  // The one night clock for the whole app: quiet from 22:00 to 06:00. A bedtime the player agreed to share
+  // (minutes after midnight) widens it from an hour before to two hours after that time. The home screen
+  // and the message holder ask this same function, so nobody disagrees about whether it is night.
+  const nightFrom = 22, nightTo = 6;
+  function quietAt(date = new Date(), bedtime) {
+    const hour = date.getHours(), minutes = hour*60 + date.getMinutes();
+    const personal = Number.isFinite(bedtime) && bedtime >= 0 && bedtime < 1440 && mod(minutes - bedtime + 60,1440) < 180;
+    return hour >= nightFrom || hour < nightTo || personal;
+  }
   function snapshot(date = new Date(), options = {}) {
     date=window.KkulRhythm?.dateFor(date,options.historical||options.previous)||date;
     const month = date.getMonth(), hour = date.getHours(), minutes = hour*60 + date.getMinutes();
     const day = Math.floor(Date.UTC(date.getFullYear(),month,date.getDate()) / dayMs);
     const bedtime = options.bedtimeMinutes;
-    const personalQuiet = Number.isFinite(bedtime) && bedtime >= 0 && bedtime < 1440 && mod(minutes - bedtime + 60,1440) < 180;
-    const quiet = hour >= 22 || hour < 6 || personalQuiet;
+    const quiet = quietAt(date,bedtime);
     const slot = quiet ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
     const shift = slot === 'morning' ? 0 : slot === 'afternoon' ? 1 : 2;
     const seasonIndex = Math.floor(((month+1)%12)/3);
@@ -263,14 +271,14 @@
     const selected = scenes[mod(day+shift,scenes.length)];
     const event = quiet || weather === '비' ? null : {place:selected[0],text:selected[1]};
     const dayKey = [date.getFullYear(),String(month+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
-    const world={dayKey,day,hour,slot,quiet,weather,season,residents,event,visitor};
+    const world={dayKey,day,hour,slot,quiet,weather,season,residents,event,visitor,gentle:options.gentle||null};
     const settled=window.KkulWorldSocial?.settle(world,date,options.historical)||world;
     if(!quiet)friendsCall(settled,minutes,day);
     // The previous hour is read raw, only for the stagger below.
     if(options.raw)return settled;
     if(!quiet&&!options.historical&&minutes%60<staggerMinutes)stagger(settled,date,minutes,day,weather,options);
     if(!quiet){
-      let until=mod(22*60-minutes,1440);
+      let until=mod(nightFrom*60-minutes,1440);
       if(Number.isFinite(bedtime)&&bedtime>=0&&bedtime<1440)until=Math.min(until,mod(bedtime-60-minutes,1440));
       if(until<=homewardMinutes){
         for(const one of settled.residents){
@@ -1359,5 +1367,5 @@
     }catch(_){return 0;}
   }
   settleSaved();
-  window.KkulWorld={settleSaved,seats:KkulIsland.seats,snapshot,draw,invalidate:canvas=>surfaces.delete(canvas),layout,staging,walkPoint,walkStep,walkRoute,clear,portal,places,furniturePlan,pieceNames,fabrics,terrainFeatures,outdoorHeight,width:W,height:H};
+  window.KkulWorld={quietAt,settleSaved,seats:KkulIsland.seats,snapshot,draw,invalidate:canvas=>surfaces.delete(canvas),layout,staging,walkPoint,walkStep,walkRoute,clear,portal,places,furniturePlan,pieceNames,fabrics,terrainFeatures,outdoorHeight,width:W,height:H};
 }());

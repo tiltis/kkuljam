@@ -153,7 +153,7 @@ details .ev{margin-top:10px}
   <div id="nightShortcut">
     <button type="button" id="sleepEntry" class="sleep-action">
       <canvas id="textPortrait" width="32" height="32" aria-hidden="true"></canvas>
-      <span class="sleep-action-text"><strong>지금 잠이 안 와요</strong><small class="sleep-action-hint" id="textRecipient">무기에게 문자 보내기</small></span>
+      <span class="sleep-action-text"><strong>밤 이야기하기</strong><small class="sleep-action-hint" id="textRecipient">무기에게 문자 보내기</small></span>
       <span class="sleep-action-arrow" aria-hidden="true"></span>
     </button>
     <nav id="sleepLinks" aria-label="수면 기록과 도구">
@@ -302,6 +302,9 @@ details .ev{margin-top:10px}
       
       <label class="data-choice"><input type="checkbox" id="rhythmLight"> 워치 기록에 맞춰 마을을 조금 일찍 어둡게 하기</label>
       <p class="quiet" id="rhythmNote"></p>
+      <p class="quiet">이 설정은 최근 취침 시각 하나만 써요.</p>
+      <label class="data-choice"><input type="checkbox" id="sleepGentle"> 잠자리 무렵엔 인사를 드물게, 잠이 짧았던 아침엔 조용히 하기</label>
+      <p class="quiet" id="gentleNote">이 설정은 취침 시각과 지난밤에 잔 시간만 써요. 마을 인사와 제안이 오는 횟수와 세기만 줄이고, 직접 부탁한 쉬는 시간은 그대로 지켜요. 기록 얘기는 먼저 꺼내지 않아요. 처음엔 꺼져 있고, 언제든 끌 수 있어요.</p>
       <div class="links"><button class="link" id="dataMemory">기억과 저장 설정</button><button class="link" id="dataWeek" hidden>수면 흐름 보기</button><button class="link" id="useDemo">예시 데이터로 보기</button><button class="link" id="guideToggle"></button><button class="link" id="wipe">내 기록 지우기</button></div>
     </div>
   </section>
@@ -373,14 +376,14 @@ var app=document.getElementById('app'),talk=document.getElementById('talk'),stag
 var KEY='sumyeon.proto.v4';
 var store={records:{},worry:null,nights:null,source:'none',guide:true,exp:null,sosWorry:[],demo:false};
 var canSave=true,sessionFeeling=null;
-store.rhythmLight=false;store.keepFeelings=false;
+store.rhythmLight=false;store.keepFeelings=false;store.sleepGentle=false;
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){
   if(o.records&&typeof o.records==='object'&&!Array.isArray(o.records))store.records=o.records;
   if(o.worry&&typeof o.worry.text==='string')store.worry=o.worry;
   if(Array.isArray(o.nights))store.nights=o.nights.filter(function(n){return n&&/^\d{4}-\d{2}-\d{2}$/.test(n.date)&&Number.isFinite(n.onset)&&Number.isFinite(n.wake)});
   if(o.source==='file'&&store.nights&&store.nights.length)store.source='file';
 
-  store.rhythmLight=o.rhythmLight===true;store.keepFeelings=o.keepFeelings===true;
+  store.rhythmLight=o.rhythmLight===true;store.keepFeelings=o.keepFeelings===true;store.sleepGentle=o.sleepGentle===true;
   if(typeof o.guide==='boolean')store.guide=o.guide;
   if(o.exp&&validNightDate(o.exp.start)&&typeof o.exp.id==='string'&&
     ((o.exp.source==='file'&&store.source==='file'&&Number.isFinite(o.exp.base))||
@@ -409,15 +412,36 @@ function demoNights(){
   return out;
 }
 var deviceNights=[],onAndroid=location.origin==='https://appassets.androidplatform.net',watchPending=onAndroid;
-function worldOptions(){
-  var options={pending:onAndroid&&watchPending&&store.rhythmLight};
-  if(!store.rhythmLight || deviceNights.length<3)return options;
+/* A time of day the last two weeks agree on: at least 3 nights, two thirds of them within 90 minutes of the middle. */
+function steadyTime(pick){
   var cutoff=ymd(addDays(today0(),-13));
-  var starts=deviceNights.filter(function(n){return n.date>=cutoff}).map(function(n){return ((n.onset%1440)+1440)%1440});
-  if(starts.length<3)return options;
-  var ordered=wakeTimes(starts),mid=Math.round(median(ordered))%1440;
-  if(starts.filter(function(v){return clockDifference(v,mid)<=90}).length>=Math.ceil(2*starts.length/3))options.bedtimeMinutes=mid;
+  var times=deviceNights.filter(function(n){return n.date>=cutoff&&Number.isFinite(pick(n))}).map(function(n){return ((pick(n)%1440)+1440)%1440});
+  if(times.length<3)return null;
+  var mid=Math.round(median(wakeTimes(times)))%1440;
+  return times.filter(function(v){return clockDifference(v,mid)<=90}).length>=Math.ceil(2*times.length/3)?mid:null;
+}
+/* Each purpose the player switched on reads only what it needs: rhythmLight the usual bedtime for the village light,
+   sleepGentle the bedtime, wake time and last night's length for how often and how strongly the village greets.
+   With both off nothing is read and nothing here changes. */
+function worldOptions(){
+  var options={pending:onAndroid&&watchPending&&(store.rhythmLight||store.sleepGentle)};
+  if(!(store.rhythmLight||store.sleepGentle)||deviceNights.length<3&&!store.sleepGentle)return options;
+  var bed=steadyTime(function(n){return n.onset});
+  if(store.rhythmLight&&bed!==null)options.bedtimeMinutes=bed;
+  if(store.sleepGentle)options.gentle=gentleNow(bed);
   return options;
+}
+function gentleNow(bed){
+  var now=new Date(),minutes=now.getHours()*60+now.getMinutes(),g={nearBed:false,shortNight:false};
+  // from an hour and a half before the usual bedtime until an hour after it
+  if(bed!==null){var d=((minutes-bed+1440+720)%1440)-720;g.nearBed=d>=-90&&d<=60}
+  var key=todayKey(),mine=deviceNights.concat(store.source==='file'&&Array.isArray(store.nights)?store.nights:[]);
+  var last=mine.filter(function(n){return n.date===key}).pop();
+  if(last&&now.getHours()<12){
+    var slept=Number.isInteger(last.asleepMinutes)?last.asleepMinutes:last.wake-last.onset;
+    g.shortNight=Number.isFinite(slept)&&slept<330;
+  }
+  return g;
 }
 function cardTime(minutes){
   var dayMinute=((minutes%1440)+1440)%1440;
@@ -467,7 +491,7 @@ function nativeNights(payload){
   return Array.from(out.values()).sort(function(a,b){return a.date.localeCompare(b.date)});
 }
 /* The Android wrapper asks this before reading sleep records for the village light; with the setting off nothing needs reading. */
-window.roomSleepWanted=function(){return !!store.rhythmLight};
+window.roomSleepWanted=function(){return !!(store.rhythmLight||store.sleepGentle)};
 window.suspendRoomSleep=function(){
   watchPending=onAndroid;
   deviceNights=[];
@@ -590,7 +614,8 @@ var P={
   leaf:['#3a5c49','#55775a','#758f63','#99ab76','#baca91']
 };
 var ORDER=['morning','day','evening','night'];
-function autoTod(){var h=new Date().getHours();if(h>=5&&h<10)return 'morning';if(h>=10&&h<17)return 'day';if(h>=17&&h<23)return 'evening';return 'night'}
+/* Night here is the village's own night (KkulWorld.quietAt), with the shared bedtime window when the player allowed it. */
+function autoTod(){var d=new Date(),h=d.getHours();if(KkulWorld.quietAt(d,worldOptions().bedtimeMinutes))return 'night';if(h<10)return 'morning';if(h<17)return 'day';return 'evening'}
 var demoTod=ORDER.indexOf(qs.get('t'))>=0?qs.get('t'):null;
 var tod=demoTod||autoTod();
 var LIGHT={
@@ -1344,7 +1369,8 @@ function refreshPorch(){
   var closed=function(name){return /[가-힣]/.test(name.slice(-1))&&(name.charCodeAt(name.length-1)-44032)%28};
   var subject=pal?(mate?pal.name+(closed(pal.name)?'과 ':'와 ')+mate.name+(closed(mate.name)?'이':'가'):pal.name+(closed(pal.name)?'이':'가')):'';
   document.getElementById('villageLife').textContent=pal?subject+' '+pal.activity.replace(/[.!?]$/,'')+'.':world.quiet?'작은 등 하나가 켜져 있어요.':'느티나무 아래, 볕이 들어요.';
-  document.getElementById('porchRest').hidden=!world.quiet;
+  // The way to end the day is always there, not only at night.
+  document.getElementById('porchRest').hidden=false;
   document.getElementById('porchSit').textContent=pal?'옆에 앉기':'잠깐 앉기';
   document.getElementById('worldEntry').setAttribute('aria-label',KkulWorld.places[porchPlace]+'에서 마을 둘러보기');
   // The picture is taken in the walkable village (by place, light and season). If it cannot be shown, the island drawing is.
@@ -1390,9 +1416,14 @@ document.getElementById('openMemory').onclick=function(){showShelf('settings')};
 document.getElementById('dataMemory').onclick=function(){showShelf('settings')};
 document.getElementById('porchMail').onclick=function(){KkulFriends.open()};
 document.getElementById('oldRoom').ontoggle=requestSceneFrame;
-document.getElementById('rhythmLight').onchange=function(){
-  store.rhythmLight=this.checked;save();refreshVillageLife();openData();
-};
+/* Turning the last purpose off drops the records read for it at once. */
+function consentChanged(){
+  save();
+  if(!store.rhythmLight&&!store.sleepGentle){deviceNights=[];watchPending=onAndroid}
+  refreshVillageLife();openData();
+}
+document.getElementById('rhythmLight').onchange=function(){store.rhythmLight=this.checked;consentChanged()};
+document.getElementById('sleepGentle').onchange=function(){store.sleepGentle=this.checked;consentChanged()};
 function openFeelingRecords(){
   var rows=document.getElementById('feelingRows');
   rows.replaceChildren();
@@ -1424,6 +1455,7 @@ var wipeArmed=false;
 function openData(){
   document.getElementById('dataWeek').hidden=!nights().length;
   document.getElementById('rhythmLight').checked=store.rhythmLight;
+  document.getElementById('sleepGentle').checked=store.sleepGentle;
   var bed=worldOptions().bedtimeMinutes;
   document.getElementById('rhythmNote').textContent=Number.isInteger(bed)?'최근 기록의 가운데 시작 시각은 '+cardTime(bed)+'예요. 이 무렵 마을이 조용해져요.':'최근 14일에 비슷한 시각의 자동 기록이 3밤 이상 있으면 조명에 반영해요.';
   var files=nights('file');
@@ -1442,7 +1474,7 @@ document.getElementById('wipe').addEventListener('click',function(){
   if(!wipeArmed){wipeArmed=true;this.textContent='한 번 더 누르면 수면·기분 기록, 내 주민과 방, 정원, 우편함, 개인·단체 대화와 추억 서랍을 지워요';return}
   store.records={};store.worry=null;store.nights=null;store.source='none';store.demo=false;store.exp=null;store.sosWorry=[];
   var gatheringCleared=KkulGathering.reset(),roomCleared=KkulCollection.reset(),mailCleared=KkulFriends.reset(),dmCleared=KkulDMStore.reset();
-  sessionFeeling=null;store.keepFeelings=false;store.rhythmLight=false;
+  sessionFeeling=null;store.keepFeelings=false;store.rhythmLight=false;store.sleepGentle=false;
   var brookCleared=Kkul3Village.reset();
   var worldCleared=KkulVillage.reset()&&brookCleared,memoryCleared=KkulKeepsakes.reset(),calendarCleared=KkulWorld.clear();
   var playerCleared=KkulAvatar.reset(),groupCleared=KkulGroup.reset(),boardCleared=KkulBoard.reset();
@@ -1557,12 +1589,20 @@ KkulVillage.mount({open:openOv,close:function(){closeOv()},worldOptions:worldOpt
   onRest:function(){
   clearTimeout(porchTimer);
   if(onAndroid)location.href='kkuljam://rest';
-}});
+},
+  // Closing the app: the Android wrapper closes itself; a browser tab can only be closed by the script that opened it,
+  // so there the rest page keeps a plain note that the tab can be closed by hand.
+  closeApp:function(){
+    if(onAndroid){location.href='kkuljam://rest';return true}
+    window.close();
+    return !!window.closed;
+  }});
 KkulKeepsakes.setOpenRecords(openFeelingRecords);
 KkulGathering.mount({body:document.getElementById('roomGathering'),onChange:requestSceneFrame});
 KkulCollection.mount({
   openWindow:function(view){windowView=view;openWindow()},
   openCollection:function(){openOv('ovCollection')},closeCollection:function(){closeOv()},
+  quiet:function(d){return KkulWorld.quietAt(d,worldOptions().bedtimeMinutes)},
   onChange:function(){paintRoomPortrait();updateVillageHome();refreshScene(false)}
 });
 document.getElementById('roomEntry').addEventListener('click',function(){KkulCollection.open()});
@@ -1591,7 +1631,8 @@ KkulFriends.mount({
 });
 function updateVillageDM(){
   var rows=KkulDMStore.inbox(), incoming=rows.find(function(row){return row.unread>0});
-  var total=rows.reduce(function(sum,row){return sum+Number(row.unread)},0);
+  // One waiting hello at most is shown, even if an older save kept more.
+  var total=Math.min(1,rows.reduce(function(sum,row){return sum+Number(row.unread)},0));
   var entry=document.getElementById('dmEntry');
   entry.setAttribute('aria-label',total?'마을 DM 열기, 새 메시지 '+total+'개':'마을 DM 열기');
   var quiet=KkulWorld.snapshot(new Date(),worldOptions()).quiet||worldOptions().pending;

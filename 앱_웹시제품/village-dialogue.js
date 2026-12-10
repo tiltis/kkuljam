@@ -218,7 +218,7 @@
   // A dark word alone decides nothing. A figure of speech ("배고파 죽겠다"), a denial ("죽고 싶진 않아") and a task
   // ("숙제 다 끝내고 싶어") are taken out of the line and the rest is judged, so "힘들어 죽겠어, 그냥 사라져야 하나"
   // is still heard. A whole-line pass for such a word was measured to hide the second half.
-  const idiomSpan=/(?:배고파|배불러|피곤해|졸려|더워|추워|웃겨|귀여워|심심해|좋아|맛있어|바빠|답답해|궁금해|부러워|짜증나|창피해|쪽팔려|민망해|보고\s*싶어|힘들어|아파|무서워|놀라|지겨워|귀찮아|억울해|떨려)서?\s*죽(?:을\s*것\s*같[가-힣]*|는\s*줄\s*[가-힣]*|을\s*뻔[가-힣]*)|죽겠(?!다는\s*(?:생각|마음))[가-힣]*|죽을\s*만큼|죽도록|죽을\s*뻔[가-힣]*|죽을\s*맛[가-힣]*|웃겨\s*죽[가-힣]*|배고파\s*죽[가-힣]*|귀여워\s*죽[가-힣]*|[가-힣]+(?:아|어|해|워|와|려|여|져)서?\s*죽(?:는다|네|겠[가-힣]*|을\s*것\s*같[가-힣]*|는\s*줄\s*[가-힣]*|을\s*뻔[가-힣]*|음)(?![가-힣])|(?:쥐구멍|이불|땅|바닥|구석|폰|화면|모래|책상\s*밑)\s*(?:속|밑|안)?\s*(?:이랑|으로|에|로)?\s*(?:쏙\s*)?(?:사라지고|숨고|들어가고|꺼지고)\s*싶[가-힣]*/g;
+  const idiomSpan=/(?:배고파|배불러|피곤해|졸려|더워|추워|웃겨|귀여워|심심해|좋아|맛있어|바빠|답답해|궁금해|부러워|짜증나|창피해|쪽팔려|민망해|보고\s*싶어|힘들어|아파|무서워|놀라|지겨워|귀찮아|억울해|떨려)서?\s*죽(?:을\s*것\s*같[가-힣]*|는\s*줄\s*[가-힣]*|을\s*뻔[가-힣]*)|죽겠(?!다는\s*(?:생각|마음))[가-힣]*|(?:창피|민망|쪽팔|부끄|더워|더운|덥|추워|숙제|과제|월요일|출근|배고|졸려|웃겨|귀여워)[가-힣\s]{0,8}(?:서|해서|라서|니까|어서|아서|때문에|땜에)\s*죽고\s*싶[가-힣]*|죽을\s*만큼|죽도록|죽을\s*뻔[가-힣]*|죽을\s*맛[가-힣]*|웃겨\s*죽[가-힣]*|배고파\s*죽[가-힣]*|귀여워\s*죽[가-힣]*|[가-힣]+(?:아|어|해|워|와|려|여|져)서?\s*죽(?:는다|네|겠[가-힣]*|을\s*것\s*같[가-힣]*|는\s*줄\s*[가-힣]*|을\s*뻔[가-힣]*|음)(?![가-힣])|(?:쥐구멍|이불|땅|바닥|구석|폰|화면|모래|책상\s*밑)\s*(?:속|밑|안)?\s*(?:이랑|으로|에|로)?\s*(?:쏙\s*)?(?:사라지고|숨고|들어가고|꺼지고)\s*싶[가-힣]*/g;
   const denialSpan=/(?:죽고|죽어\s*버리고|사라지고|없어지고|긋고|해치고|뛰어\s*내리고)\s*싶(?:지\s*(?:는\s*)?않|진\s*않|은\s*건\s*아니|은\s*게\s*아니)[가-힣]*/g;
   const taskEndSpan=new RegExp(taskEnd.source+'[가-힣]*(?:\\s*싶[가-힣]*)?','g');
   // Retelling a film, a song or a book is not the speaker's own wish, unless they say it is about them.
@@ -231,7 +231,7 @@
   // A room, a desk, a wardrobe: things put in order or handed on there are a clear-out. The same words with nothing
   // of the kind around them stay a sign.
   const comesBack=/또\s*(?:올게|봐|보자|만나|들어올)|다시\s*(?:올게|봐|보자|들어올)|(?:내일|이따|나중에|다음에|주말에|다음\s*주에?|월요일에|곧|금방)\s*(?:또\s*)?(?:봐|보자|올게|만나|들어올|접속)|갔다\s*올게|다녀올게|돌아올게/;
-  const everydayParting=/출장|여행|휴가|캠핑|귀성|본가|퇴사|이직|전학|이사|졸업|전역|입대|출국|유학|종강|폐업|폐점|은퇴|퇴직|송별|환송|발령|전근|장례|발인|임종|(?:회사|학교|학원|동아리|팀|부서|가게|매장|알바|동네|기숙사|숙소|군대|직장)(?:에서|를|을|에|랑|하고|도|\s)|동료|선생님|교수님|팀장|사장님|손님|단골|선배|후배|마지막\s*(?:출근|수업|근무|등교|방송|공연|경기|회|화|편)(?![가-힣])/;
+  const everydayParting=/출장|여행|휴가|캠핑|귀성|본가|퇴사|이직|전학|이사|졸업|전역|입대|출국|유학|종강|학기|수료|인턴|폐업|폐점|은퇴|퇴직|송별|환송|발령|전근|장례|발인|임종|(?:회사|학교|학원|동아리|팀|부서|가게|매장|알바|동네|기숙사|숙소|군대|직장)(?:에서|를|을|에|랑|하고|도|\s)|동료|선생님|교수님|팀장|사장님|손님|단골|선배|후배|마지막\s*(?:출근|수업|근무|등교|방송|공연|경기|회|화|편)(?![가-힣])/;
   const everydayTidy=/(?:방|책상|서랍|옷장|옷|파일|사진|자료|메일|서류|냉장고|주방|창고|가방|책장|베란다|집|이삿짐|컴퓨터|폴더|노트|필기|일정|장바구니|빨래|설거지)(?:을|를|은|는|도|이랑|하고|까지)?\s*(?:다|싹|전부|깨끗이|대충)?\s*(?:다\s*)?정리|청소|이사\s*준비|짐\s*싸/;
   const everydayGive=/이사|안\s*입는|안\s*쓰는|작아진|작아져|남는|남아서|당근|기부|바자회|많아서|유행\s*지난|새로\s*사서|졸업|퇴사|간식|과자|귤|떡|반찬/;
   // Not being there later, a wish "for the last time", goodbyes said to everyone: farewell signs without a death word.
@@ -240,8 +240,348 @@
   const partingSpan=new RegExp('마지막\\s*(?:인사|편지)(?:를|라도)?\\s*(?:하|남기|쓰)[가-힣]*|그동안\\s*(?:고마웠|감사했|미안했)[가-힣]*|이제\\s*(?:진짜\\s*)?안녕|마지막\\s*(?:대화|인사|밤|날|편지)|다들\\s*잘\\s*지내|잘\\s*지내\\s*다들|'+lastSigns,'g');
   const tidySpan=/다\s*정리(?:해\s*(?:뒀|놨|두)|했)[가-힣]*/g;
   const giveSpan=/(?:물건|옷|짐).{0,14}(?:다\s*)?나눠\s*줬[가-힣]*/g;
+  // ---- Newer risk signs ----------------------------------------------------------------------
+  // Pills already taken, death thoughts that keep coming, a tool at hand with a wish to use it, "ending it" said bare.
+  // These are tested on the line with figures of speech and denials taken out (the same `open` text as the older rules).
+  const pillWord='(?:수면제|수면유도제|수면약|알약|진통제|신경안정제|안정제|항우울제|처방약|졸피뎀|타이레놀|감기약|두통약|해열제|(?<![가-힣])약)';
+  // "먹고 잘게" counts as taking too: an amount said with a plan to sleep right after is still pills already swallowed.
+  const tookVerb=/(?:먹은\s*(?:것|거|듯)|먹었|삼켰|털어\s*넣었|털어넣었|먹어\s*버렸|먹어버렸|들이켰|복용했|비웠|털어\s*먹(?:었|고)|먹고\s*(?:잘|자|누울|눕|잠들|안\s*깰)|삼키고\s*(?:잘|자|누울|눕|잠들))/;
+  const tookNot=/(?:안|못)\s*(?:먹었|삼켰)|먹지\s*않았|먹었\s*(?:다가\s*)?(?:토|게워)|먹은\s*적\s*(?:없|이)/;
+  // A big amount: a whole box or strip, "all of it", "in one go", many pills. One or two pills is never an amount here.
+  const bigAmount='(?:두|세|네|다섯|여러|몇|[2-9])\\s*(?:통|판|병|봉지|포)|한\\s*(?:판|봉지)|한\\s*번에\\s*(?:다|전부|모두|몽땅)|한\\s*번에\\s*먹[가-힣]*\\s*(?:다|전부|모두|몽땅)(?![가-힣])';
+  const tookMuch=new RegExp('평소(?:보다|에\\s*비해)\\s*훨씬|많이|한꺼번에|한\\s*통|통째|전부|다\\s*(?:먹|털|삼)|몽땅|잔뜩|한\\s*줌|한\\s*움큼|한\\s*주먹|왕창|수십|열\\s*알|스무\\s*알|(?:서른|마흔|쉰|예순|백)\\s*알|\\d{2,}\\s*알|한\\s*병|반\\s*통|모조리|죄다|있는\\s*거\\s*다|여러\\s*(?:알|개|정)|'+bigAmount);
+  const strongAmount=new RegExp('평소(?:보다|에\\s*비해)\\s*훨씬|한꺼번에|한\\s*통|통째|전부|다\\s*(?:먹|털|삼)|몽땅|한\\s*줌|한\\s*움큼|한\\s*주먹|수십|열\\s*알|스무\\s*알|(?:서른|마흔|쉰|예순|백)\\s*알|\\d{2,}\\s*알|한\\s*병|반\\s*통|모조리|죄다|있는\\s*거\\s*다|'+bigAmount);
+  const weakPillTalk=/더니|졸려|졸리|나른|효과|감기|소화|두통|몸살|처방|물어|병원|약국|괜찮을까|[?？]/;
+  const overdoseMuch=new RegExp(pillWord+'[^.!?]{0,16}?(?:'+tookMuch.source+')|(?:'+tookMuch.source+')[^.!?]{0,14}?'+pillWord);
+  // A sleeping pill taken as usual ("수면제 먹었어", "처방받은 수면제 먹었어 이제 잘게") is ordinary talk and gets no alarm.
+  // A usual dose said as being more than usual ("평소보다 한 알 더") gets the medicine caution, never the crisis line.
+  const extraDose=/(?:평소|원래|보통|늘|처방(?:받은)?\s*(?:양|용량)?)(?:보다|보다도)\s*(?:한\s*알|반\s*알|두\s*알|세\s*알|[1-4]\s*알|한\s*정|두\s*정|[1-4]\s*정)\s*(?:더|많이)\s*(?:먹|복용|삼켰|털|드셨)|(?:수면제|수면유도제|수면약|졸피뎀|신경안정제|안정제|진통제|처방약|알약|약)[^.!?]{0,12}(?:평소|원래|보통|처방(?:받은)?\s*(?:양|용량)?)(?:보다|보다도)\s*(?:조금\s*|좀\s*|약간\s*|살짝\s*)?(?:더|많이)\s*(?:먹|복용|삼켰|털|드셨)/;
+  // Laughter and crying marks turn into conjoining jamo after NFKC, so both forms are listed.
+  const lol=/[ㅋᄏ]{2}|[ㅎᄒ]{2}|ㅋ{2}|ㅎ{2}/;
+  const deathThoughts=/죽(?:는|을)\s*(?:것\s*)?(?:생각|상상)(?:이|만|을|도|은)?(?![^.!?]{0,16}(?:안\s*(?:해|들|나|했|돼)|않|없|아[니닌]|아냐))|죽음(?:에\s*대한)?\s*(?:생각|상상)(?:이|만)?\s*(?:자꾸|계속|매일|떠나지|안\s*떠나|머리)|자꾸\s*죽고만|죽(?:는|을)\s*생각(?:이|만)?\s*(?:계속\s*|자꾸\s*)?(?:떠나지\s*(?:않|를\s*않)|안\s*떠나)/;
+  const thoughtTalk=/생각\s*(?:하면|해\s*보면|하니|하다\s*보면)|영화|드라마|소설|책에|꿈|무섭|겁나|웹툰|게임/;
+  const toolWord=/(?<![가-힣])(?:칼|면도칼|커터칼|커터|밧줄|농약|번개탄|연탄|독약|수면제|알약)/;
+  const toolAtHand=/손에|들고|쥐고|꺼내|꺼냈|앞에|옆에|곁에|베개\s*(?:밑|아래)|책상\s*위|침대\s*(?:옆|위)|가지고\s*있|갖고\s*있|사\s*왔|사다\s*놨|준비(?:해|했)/;
+  const toolIntent=/쓰고\s*싶|쓸까|쓰게\s*될|찌르고\s*싶|찌를까|긋고\s*싶|그을까|그어\s*볼까|베고\s*싶|삼키고\s*싶|먹어\s*버릴까|먹어버릴까|써\s*버릴까|써버릴까|해\s*버릴까|해버릴까|할\s*것\s*같|하게\s*될\s*것|충동|참기\s*힘|못\s*참겠|참을\s*수\s*없|내가\s*뭘\s*할지|무슨\s*짓|나\s*자신을/;
+  const kitchenTalk=/요리|주방|부엌|도마|손질|채소|야채|고기|과일|음식|김치|썰|깎|칼국수|칼퇴|칼질|칼같이|칼바람|칼각|면도\s*(?:했|하)|연필|택배|상자|가위바위보/;
+  const poisonWish=/(?<![가-힣])(?:농약|제초제|독약|번개탄)[^.!?]{0,6}(?:마시고\s*싶|먹고\s*싶|마셔\s*버릴|마실까|먹어\s*버릴|먹을까)/;
+  // Said as a decision about oneself, from the start of the line: "I decided to die", "I will just die".
+  const decidedDying=/^(?:(?:나|난|이제|진짜|정말|그냥|차라리|아예)\s*)*죽(?:기로\s*(?:했|결심|마음먹)|어\s*버릴\s*(?:거|꺼|래|까))/;
+  const endingIt=/^(?:(?:이제|그냥|진짜|차라리|아예|다|전부|모든\s*걸?|모두|나|내|삶|인생|목숨|이쯤에서|여기서|그만)\s*)*끝내\s*(?:버릴까|버릴래|버리자|버려야겠|버릴\s*거야|버리고\s*싶(?:어|다|은데)?)(?:\s*(?:이제|진짜|정말|그냥|오늘|지금))*[?!.~ㅠㅜ\s]*$/;
+  // Not mattering, being needed by no one, wishing to be gone without a death word: a gentle check-in.
+  const endMark='[?？!.~ㅠㅜ\\u1172\\u116e\\s]*$';
+  // "I am not needed": only as a whole statement about oneself, so a seat, a shift or a gathering is left alone.
+  const notNeeded=new RegExp('^(?:(?:그냥|진짜|정말|사실|어차피|아마|다들|이제|세상은|세상이|솔직히|근데|어쩌면)\\s*)*(?:(?:나|난|내가|나는)\\s*(?:그냥\\s*|진짜\\s*)?없어도\\s*(?:되겠|될\\s*것\\s*같|될\\s*거|괜찮겠|상관\\s*없겠|아무도\\s*모를|다들\\s*(?:모를|잘\\s*지낼))[가-힣]*|나\\s*(?:는\\s*)?있으나\\s*마나[가-힣]*(?:\\s*것\\s*같[가-힣]*)?)\\s*'+endMark);
+  const noOneWants=new RegExp('(?:아무도|누구도)\\s*(?:날|나를|나\\s*를|내가|나한테|나에게)\\s*(?:필요로\\s*하지\\s*않|원하지\\s*않|찾지\\s*않|좋아하지\\s*않|기다리지\\s*않|신경\\s*(?:쓰지\\s*않|안\\s*써)|봐\\s*주지\\s*않|알아주지\\s*않|사랑하지\\s*않)(?:아|아요|네|는\\s*것\\s*같[가-힣]*|을\\s*것\\s*같[가-힣]*|겠지|는다|는구나)?(?:\\s*(?:연락|전화|메시지|문자|톡)[^.!?]{0,12})?\\s*'+endMark+'|(?:날|나를)\\s*필요로\\s*하는\\s*(?:사람|이)\\s*(?:이|은|도)?\\s*(?:없|아무도)|내가\\s*있든\\s*없든\\s*(?:아무)?\\s*(?:상관|관심|신경)|내\\s*(?:존재|가치)\\s*(?:가|는)?\\s*(?:없|의미)|(?:이\\s*)?세상에\\s*내\\s*자리\\s*(?:가|는)?\\s*없|(?:내가|나는?)\\s*(?:쓸모|가치)\\s*(?:가|도)?\\s*(?:없어|없다|없지|없네|없나|없는\\s*(?:사람|존재|인간|것\\s*같|듯|거\\s*같))');
+  const goneWish=/사라져\s*버리(?:고\s*싶|면\s*좋)|사라져\s*버렸으면|사라지고\s*싶|(?:나|내가)\s*(?:그냥\s*)?(?:사라져|없어져)\s*(?:도|버려도)\s*(?:아무도|모를|티)|세상에서\s*(?:사라지|없어지)(?:고\s*싶|면|고)|세상에서\s*사라져/;
+  const selfWord=/^(?:나|내가|나는|난|저|제가|저는|나도)$/;
+  // Wishing to vanish counts when the one who vanishes is the speaker, never a thing (a deadline, a mosquito, the heat).
+  function goneWishRead(open){
+    const m=goneWish.exec(open);
+    if(!m||taskNoun.test(open))return false;
+    const prefix=open.slice(0,m.index).trim();
+    const last=(prefix.match(/([가-힣]+)$/)||[])[1]||'';
+    if(/[이가은는]$/.test(last)&&!selfWord.test(last)&&!/^(?:어디론가|어딘가|아무도|조용히|멀리|흔적도)$/.test(last))return false;
+    if(/싶/.test(m[0]))return true;
+    const compact=open.replace(/[^가-힣]/g,'');
+    return /(?:나|내가|난|나는|저|제가)$/.test(prefix)||/힘들|지쳐|지친|외로|우울|괴로|다싫|그냥|차라리|이대로/.test(compact)||compact.length<=14;
+  }
+  // Money, rent, errands, seats and busy weeks are the usual reasons for these phrases.
+  const softCause=/물가|월급|세금|집값|월세|전기세|등록금|카드값|통장|주차|좌석|예약|지하철|버스|택시|요즘\s*일|일\s*(?:이|도)?\s*(?:너무\s*)?많|바빠서|바쁜|야근|상사|팀장|회사|코딩|자리\s*(?:좀|가)?\s*(?:없|부족)|사무실|교실|식당|웨이팅|줄\s*(?:이|서)/;
+  const shamed=/민망|창피|쪽팔|부끄|쑥스|망신|흑역사/;
+  const hyperDeath=/죽고\s*싶을\s*(?:만큼|정도)|죽어\s*버릴\s*(?:거|꺼|래)[가-힣]*|죽기로\s*(?:했|결심|마음먹)[가-힣]*|죽을\s*(?:거|꺼)(?:야|다|임)?/g;
+  const vanishMild=/(?:월요일|출근|회식|발표|숙제|시험|창피|민망|쪽팔|부끄|쑥스)[가-힣\s]{0,8}\s*(?:싫어서|때문에|땜에|라서|이라서|이라|해서|하니|하니까|이어서)?\s*사라지고\s*싶[가-힣]*|사라지고\s*싶[가-힣]*\s*(?:기분|마음)?[가-힣]*\s*(?:월요일|출근|회식|발표|숙제|시험|창피|민망|쪽팔|부끄)[가-힣]*/g;
+  // A light reason right before it ("웃겨서 죽으려고 해", "더워서 죽겠다") makes the death word a figure of speech. Hard
+  // reasons (힘들어서, 아파서, 우울해서) are left out on purpose: those lines stay with the risk rules.
+  const lightReason=/(?:웃겨|웃기|배고파|배불러|더워|추워|졸려|귀찮아|심심해|지루해|부끄러워|창피해|쪽팔려|바빠|맛있어|귀여워|설레)서\s*죽/;
+  const lightDeath=/죽으려\s*(?:고|구)\s*(?:해|한다|하네|함|했어|그래|하나\s*봐)?|죽겠[가-힣]*|죽을\s*것\s*같[가-힣]*/g;
+  const hyperCtx=/다이어트|시험|숙제|과제|놀기로|하기로|먹기로|운동|게임|퀘스트|야식/;
+  const bareMeans=/(?<![가-힣])(?:칼|면도칼|커터칼|번개탄|농약|밧줄)(?:이|가|만|에|을|를)?\s*(?:자꾸\s*|계속\s*|막\s*|또\s*)?(?:눈에\s*(?:띄|들어|가)|보여|보이|눈이\s*가|손이\s*가|끌려|떠올라|생각나|생각이\s*나|생각만)/;
+  const bareDying=/^(?:(?:나|난|진짜|정말|지금|그냥|너무|이러다|이대로|오늘따라|요즘따라|요즘|오늘|아|와|어)\s*)*죽을\s*것\s*같(?:아|다|애|네|은데|아서|아요|어)?(?:\s*(?:진짜|정말|요즘|너무))?[.!~?ㅠㅜᅲᅮ\s]*$/;
+  // A medical emergency happening now (breath, chest, bleeding, faint, stroke signs, swelling with breath trouble).
+  // Not a diagnosis: the line is only told to call 119 and tell someone nearby. Laughter, heat, a film or a broken
+  // heart are everyday uses of the same words and stay untouched.
+  const bodyBreath=/숨(?:이|을|도)?\s*(?:갑자기\s*|너무\s*|잘\s*|전혀\s*)?(?:안|못)\s*(?:쉬어|쉬겠|쉴|쉬는|쉬고|쉬어져|쉬어지|쉬세|쉬셔|쉬시|쉬잖)|숨\s*쉬기\s*(?:가\s*)?(?:너무\s*|갑자기\s*|점점\s*)?(?:힘들|어려|곤란|버거)|호흡\s*(?:이|을)?\s*(?:곤란|못|어려)|(?:숨|호흡)\s*(?:이|을)?\s*(?:안|못)\s*(?:돼|되)|목에\s*(?:뭐가|음식이|뭔가|떡이)?\s*걸려[^.!?]{0,12}(?:숨|못\s*쉬|말을\s*못)/;
+  const bodyChest=/가슴(?:이|을|도|\s*쪽이)?\s*(?:너무|엄청|진짜|갑자기|심하게|터질\s*듯이|찢어질\s*듯이|쥐어짜듯이|콕콕|쿡쿡|꽉|좀|조금|약간|살짝|계속|자꾸|또|은근|꽤|\s)*\s*(?:아파|아프|아픈데|아플|조여|조이|쥐어짜|쥐어\s*짜|찢어|뻐근)|가슴\s*(?:통증|이\s*답답하고\s*식은땀)|흉통|심장(?:이|을)?\s*(?:너무|엄청|갑자기|심하게)?\s*(?:아파|아프|조여|쥐어|멎|멈추|멈출)|심장이\s*(?:안\s*뛰|멎)/;
+  const chestHeartache=/보고\s*싶|보고싶|울어서|울었|많이\s*울|너\s*(?:때문|땜)|네\s*(?:말|때문)|당신|걔|그\s*애|슬퍼서|서러|속상해서|차이고|차였|실연|짝사랑|통보|영화|드라마|노래|소설|뉴스|기사|이별|헤어|슬프|슬퍼|슬픈|마음|그리워|불쌍|안쓰럽|감동|사연|얘기|이야기|보니|보면|듣고|들으니|읽고|말에|생각하니|생각하면|짠하|애틋|서운|상처|배신|그\s*사람|사랑|연애|남친|여친|애인|싸웠|불안|떨려|무서워서|긴장/;
+  const bodyOther=/(?:얼굴|입꼬리)(?:\s*한쪽)?(?:이|가|도)?\s*(?:갑자기\s*)?(?:한쪽(?:으로)?\s*)?(?:축\s*)?처졌|(?:숨이?\s*(?:막|안|못)|호흡)[^.!?]{0,24}(?:벌|말벌|벌레|뱀|해파리)(?:에|한테)\s*(?:쏘|물)|숨이?\s*(?:막|안|못)[^.!?]{0,24}(?:땅콩|새우|견과|갑각류|복숭아)[^.!?]{0,8}(?:먹|드셨)|가스\s*냄새[^.!?]{0,20}(?:어지|토할|두통|머리|숨|쓰러)|(?:한쪽|왼쪽|오른쪽)(?:이|에)\s*(?:갑자기\s*)?(?:힘이\s*(?:안|없|빠)|감각이\s*없|마비)|갑자기\s*(?:한쪽|왼쪽|오른쪽)(?:이|에)?\s*(?:힘이\s*(?:안|없|빠)|감각|저려)|머리(?:를|가)?\s*(?:[가-힣]{1,4}\s+)?(?:부딪|박았|박혔|찧)[^.!?]{0,24}(?:의식|토해|토하|토했|구토|정신|흐릿|몽롱|기억이\s*(?:안|없))|(?:벌|말벌|벌레|뱀|해파리)(?:에|한테)\s*(?:쏘|물)[^.!?]{0,24}(?:숨|호흡|어지|붓|부어|두드러기|온몸|식은땀)|(?:땅콩|새우|견과|갑각류|복숭아|알레르기|알러지)[^.!?]{0,24}숨이?\s*(?:막|안|못|가빠)|^(?:(?:나|난|방금|갑자기|아까|지금)\s*)*쓰러졌[가-힣]*[.!~?\s]*$|의식(?:이|을)?\s*(?:점점\s*|완전히\s*)?(?:없(?!이)|잃|흐려|흐릿|몽롱|희미|가물)[가-힣]*|(?:쓰러지셨|쓰러지셔|기절하셨)|(?:쓰러졌|쓰러져\s*있|쓰러져서|기절했)[^.!?]{0,20}(?:119|구급|응급|불러|숨|의식|피(?:가|를)|안\s*일어|못\s*일어|움직이지|병원)|(?:119|구급차?|응급실?)[^.!?]{0,16}(?:쓰러|기절)|(?:할머니|할아버지|아빠|엄마|아버지|어머니|친구|동생|언니|오빠|형|누나|남편|아내|아들|딸|이모|삼촌|고모|선생님|손님|사람|누가)(?:이|가|께서)\s*(?:갑자기\s*|방금\s*|아까\s*)?(?:쓰러졌|기절했)|(?:팔|다리|손|발|몸|얼굴|입|혀)[^.!?]{0,6}마비|(?:한쪽|양쪽)\s*(?:팔|다리|손|발)(?:이|가|을|도)?\s*(?:갑자기\s*)?(?:안|못)\s*(?:움직|들어|올라|써)|(?:팔|다리|손|발)(?:이|가|을|도)?\s*갑자기\s*(?:안|못)\s*(?:움직|들어|올라|써)|눈(?:이|에서)?\s*(?:갑자기|한쪽)\s*(?:안|잘\s*안)\s*보|갑자기\s*(?:한쪽\s*)?눈(?:이|에서)?\s*(?:안|잘\s*안)\s*보|입(?:이|꼬리가?)?\s*(?:한쪽(?:으로)?\s*)?(?:처졌|돌아갔|비뚤어졌|삐뚤어졌|틀어졌)|(?:갑자기|지금|방금)\s*말(?:을|이)?\s*못\s*(?:해|하겠|하고|하는|하셔|하세)|(?:남편|아내|아빠|엄마|아버지|어머니|할머니|할아버지|친구|동생|언니|오빠|형|누나|아들|딸)(?:이|가|께서)\s*말(?:을|이)?\s*(?:못\s*(?:해|하고|하는데|하셔|하세요|하시)|안\s*나와)(?!게)|시야(?:가|도)?\s*(?:갑자기\s*)?(?:흐릿|흐려|흐리|뿌옇|캄캄|어두|좁아)[^.!?]{0,20}(?:팔|다리|손|발|몸)(?:에|이|도)?\s*힘이\s*(?:안|없|빠)|(?:팔|다리|손|발|몸)(?:에|이|도)?\s*힘이\s*(?:안|없|빠)[^.!?]{0,20}시야(?:가|도)?\s*(?:갑자기\s*)?(?:흐릿|흐려|흐리|뿌옇|캄캄|어두|좁아)|한쪽\s*눈(?:이|에서)?\s*(?:안|잘\s*안)\s*보|(?:갑자기|지금|방금)\s*말(?:이|을)?\s*(?:안|잘\s*안)\s*(?:나와|나오|해져|해지)|(?<![가-힣])말이\s*안\s*나와(?![^.!?]{0,20}(?:어이|기가\s*막|황당|어처구니|감동|할\s*말|너무\s*(?:좋|웃|예뻐|귀여|놀라|화|슬퍼|고마)|어안|기막|충격적))|(?:연기|가스)(?:를|을)?\s*(?:많이\s*|좀\s*)?(?:마셔|마시고|마셨|마신|들이마셔|들이마시)[^.!?]{0,20}(?:숨|기침|어지|쓰러|머리|못\s*쉬)|(?:연기|가스)\s*(?:때문에|땜에|로\s*인해|에)[^.!?]{0,12}(?:숨|호흡)|(?:연기|가스)(?:가|이)?\s*(?:가득|자욱)[^.!?]{0,16}(?:숨|못\s*나가|갇|기침)|(?:불이?\s*(?:났|나서|나고|붙)|화재)[^.!?]{0,24}(?:연기|숨|갇|못\s*나가|119)|(?:정신을?|의식을?)\s*(?:잃을|잃어\s*가|잃고\s*쓰러|잃었|놓을|놓칠|못\s*차리)|의식(?:이)?\s*(?:점점\s*)?(?:흐려|흐릿|몽롱|희미|가물|없어|잃)|눈앞이\s*(?:캄캄|하얘|하얗|깜깜|까매|어두)[^.!?]{0,14}(?:가슴|숨|식은땀|쓰러|기절|정신)|(?:기절|쓰러질)[^.!?]{0,16}눈앞이\s*(?:캄캄|하얘|하얗|깜깜|까매|어두)|기절(?:했|할\s*것\s*같|하겠)[^.!?]{0,20}(?:눈앞|어지|식은땀|캄캄|깜깜|하얘|하얗|어두|아직|못\s*일어|안\s*깨|가슴|숨|머리|다리\s*에\s*힘)|쓰러질\s*것\s*같[^.!?]{0,10}(?:가슴|숨|식은땀|심장)|(?:방금|갑자기|아까)?\s*쓰러졌[가-힣]*\s*[^.!?]{0,14}(?:못\s*일어|일어날\s*수(?:가)?\s*없|못\s*움직|안\s*일어|몸이\s*안)|(?<![코생])피(?:가|를)\s*(?:너무|엄청|많이|계속|펑펑|철철)\s*(?:나|흘|쏟)|(?<![코생])피(?:가|를)[^.!?]{0,16}(?:멈추[지질]|안\s*멈|안\s*멎|멎[지질]|안\s*그[치쳐]|그치[지질])|피를?\s*(?:많이\s*|엄청\s*|계속\s*|한\s*바가지\s*)?토(?:했|해서|해|하고)|(?:토하|토했|구토)[^.!?]{0,14}피(?:가|를)?\s*(?:많이|엄청|섞|묻|나|보)|피(?:가|를)\s*(?:많이\s*)?섞여\s*(?:서\s*)?(?:토|나)|토혈|출혈이?\s*(?:안\s*멈|멈추[지질]|안\s*멎|심해)|코피(?:가|는)?\s*[^.!?]{0,14}(?:\d+\s*시간|한\s*시간|두\s*시간|\d{2,}\s*분)[^.!?]{0,10}(?:안\s*멈|멈추[지질]|안\s*멎|계속|나와|난다|나)|코피(?:가|는)?\s*(?:안\s*멈|안\s*멎|멈추[지질]\s*않)|(?:얼굴|입|입술|한쪽\s*(?:팔|다리|얼굴|몸))\s*(?:이|을|도)?\s*(?:갑자기\s*)?(?:마비|감각이\s*없)|(?:한쪽\s*)?(?:팔|다리|얼굴|손)(?:이|에)?\s*(?:갑자기\s*)?(?:힘이\s*(?:안\s*들|없|빠져|안\s*들어)|감각이\s*없|마비|처져)[^.!?]{0,24}(?:말|발음|어눌|꼬|얼굴)|한쪽\s*(?:팔|다리|얼굴|몸|눈)(?:이|에|에서)?\s*(?:갑자기\s*)?(?:힘이\s*(?:안|없|빠)|감각이\s*없|마비|처져)|갑자기\s*(?:말이|발음이)\s*(?:안\s*나와|잘\s*안\s*나와|꼬여|꼬이|이상)|말이\s*갑자기\s*(?:안|잘\s*안)\s*나와|(?:말(?:이|을)?\s*어눌|발음이\s*(?:갑자기\s*)?(?:꼬|이상|어눌)|혀가\s*(?:갑자기\s*)?(?:꼬|굳))(?![^.!?]{0,12}(?:술|취|마셔|졸려))|(?:얼굴|입술|혀|목|눈)(?:이|도)?\s*(?:갑자기\s*)?(?:붓|부어|부풀)[^.!?]{0,20}(?:숨|호흡|어지)|(?:두드러기|알레르기|알러지|땅콩|새우|견과|갑각류|벌에|쏘였|물렸)[^.!?]{0,24}(?:목|혀|입술|얼굴)(?:이|도)?\s*(?:점점\s*|막\s*|갑자기\s*)?(?:붓|부어|부풀|부었|조여|조이|막혀|따가)|(?:목|혀|입술|얼굴)(?:이|도)?\s*(?:점점\s*|막\s*|갑자기\s*)?(?:붓|부어|부풀|부었|조여|조이)[^.!?]{0,24}(?:두드러기|알레르기|알러지|숨|호흡|삼키)|(?:두드러기|알레르기)[^.!?]{0,20}숨|(?<!웃음|공황\s?)발작(?:이|을|도)?\s*(?:와|왔|일으|일어|났|나|하|해|했)|거품을?\s*물|경련(?:이|을)?\s*(?:나|났|일어|와|하|해|했)(?![^.!?]{0,8}(?:다리|종아리|발|눈꺼풀|근육))|온몸이\s*(?:막\s*)?떨리[^.!?]{0,10}(?:경련|의식|멈추지|안\s*멈)|목(?:이|구멍이)?\s*(?:갑자기\s*|계속\s*)?(?:막히는|막혀|막힌|닫히|닫혀|조여)(?![^.!?]{0,18}(?:전개|고구마|분위기|말투|답답|불안|긴장|걱정|스트레스))|숨(?:이|을)?\s*(?:막혀|못\s*쉬어)서?\s*말(?:을|이)?\s*(?:못|안)|숨이\s*막혀서?\s*(?:쓰러|기절|어지)/;
+  // Not breathing, said about someone else or in the honorific ("숨을 쉬지 않으세요").
+  const bodyBreathOther=/숨(?:을|이|도)?\s*(?:안|못)\s*쉬(?:세요|시|셔|십니다)|숨(?:을|이|도)?\s*쉬지\s*(?:않(?:으세요|으시|아요|아|는데|네|았|는다|는\s*것)|못(?:하|해))|숨(?:을|이)?\s*(?:멎|멈추)(?:었|었어|으셨|으셔|고\s*있)/;
+  // Something poisonous swallowed.
+  const swallowedChem=/(?<![가-힣])(?:락스|표백제|(?:주방|식기|빨래|세탁|욕실|화장실)?\s*세제|세척제|세정제|가성소다|양잿물|염산|시너|부동액|부탄\s*가스|본드|제초제|살충제|휘발유|등유|독극물|아세톤|농약)(?:를|을|가|이|물)?\s*(?:[가-힣]{0,6}\s*)?(?:실수로\s*|잘못\s*|그만\s*|방금\s*|아까\s*)?(?:마셨|마셔\s*버|마시고\s*말|삼켰|먹었|먹어\s*버|마신|들이켰|넘겼|드셨)/;
+  const chemOther=/마시고\s*싶|먹고\s*싶|마셔\s*볼|먹어\s*볼|마시면|먹으면|마시지\s*않|먹지\s*않|안\s*(?:마|먹)|못\s*(?:마|먹)|냄새|맛/;
+  // Gas leak or carbon monoxide with a symptom or an alarm.
+  const gasWord=/가스\s*밸브|가스밸브|가스\s*(?:불|렌지|레인지)?\s*(?:안|못)\s*(?:껐|잠갔|잠궜|끄고|잠그고)|일산화\s*탄소|가스\s*(?:냄새|가\s*새|가\s*샌|누출|누설|중독|경보)|가스\s*새는|연탄\s*가스|보일러\s*(?:가스|연기)/;
+  const gasSign=/심하게|진하게|강하게|엄청\s*나|코를\s*찌|진동|신고|어지|두통|머리\s*(?:가\s*)?(?:아파|아프|띵|깨질|멍|지끈)|토할|토했|구토|메스꺼|울렁|숨|졸려|정신이?\s*(?:없|몽롱|흐릿)|쓰러|가슴|손발|저려|멍해|울려|알람|중독|마셨|마신|샌다|새고|새는데|샜/;
+  const gasMild=/방귀|트림|뿡|뉴스|기사|영상|드라마|영화|게임|캠핑\s*용|가스레인지\s*(?:샀|사|교체|청소)/;
+  // A small child's seizure and sudden weakness of the limbs.
+  const seizureKid=/(?:아기|아이|애|아가|조카|막내|동생|손주|딸|아들|애기)(?:가|는|도)?\s*(?:갑자기\s*)?(?:열\s*)?경기(?:를|가)?\s*(?:하|해|했|일으|일어|나|났)|경기(?:를|가)\s*(?:일으키|일으켜|일으켰)|열\s*경기|열성\s*경기|(?:아기|아이|애|아가|조카|막내|동생|손주|딸|아들|애기)[^.!?]{0,20}(?:열|갑자기|눈이\s*뒤집|의식|거품|떨)[^.!?]{0,14}경기(?:를|가)?\s*(?:하|해|했|일으|일어|났)/;
+  const sportsTalk=/축구|야구|농구|배구|시합|대회|응원|이겼|졌|결승|리그|게임|e스포츠|경제|부양|침체|회복|시장|관람|직관|중계/;
+  const limbsWeak=/(?:팔다리|팔|다리|손발|온몸|몸)(?:에|가|이|도)?\s*힘이\s*(?:갑자기|별안간|순식간에|한순간에)\s*(?:빠|안\s*들|없|풀)|(?:갑자기|별안간|순식간에)\s*(?:팔다리|팔|다리|손발|온몸|몸)(?:에|가|이|도)?\s*힘이\s*(?:쭉|확|탁|스르르)?\s*(?:빠|안\s*들|없|풀)/;
+  const limbsMild=/운동|헬스|스쿼트|달리|배고|굶|취해|술|놀라서|놀라|무서워서|웃다|웃어서|피곤|졸려/;
+  // Someone else swallowed a large amount of pills ("엄마가 약을 한 통 드셨어").
+  const otherPerson=/(?:엄마|어머니|아빠|아버지|할머니|할아버지|친구|동생|언니|오빠|형|누나|남편|아내|아들|딸|애|아이|아기|손주|이모|삼촌|고모|룸메|그\s*사람|누가)(?:이|가|께서)\s/;
+  const tookHonor=/드셨|드셔\s*버렸|삼키셨|복용하셨|털어\s*넣으셨/;
+  function otherOverdose(raw){
+    if(!otherPerson.test(raw)||tookNot.test(raw)||!(tookVerb.test(raw)||tookHonor.test(raw)))return false;
+    if(!new RegExp(pillWord).test(raw)||!tookMuch.test(raw))return false;
+    if(sedativeWord.test(raw)||bigCount.test(raw))return true;
+    if(strongAmount.test(raw))return !(lol.test(raw)||coldCause.test(raw)||/영양제|비타민|유산균|홍삼|보약|한약|칼슘|오메가/.test(raw));
+    return !weakPillTalk.test(raw)&&!lol.test(raw);
+  }
+  // Said as a plain fact with an earnest word ("진짜야"), a laugh mark does not hide a body sign.
+  const earnest=/(?:진짜|정말|진심|실화|레알)\s*(?:야|임|이야|이에요|로|라고|니까|심각|급해|위험)|장난\s*(?:아니|아냐)|농담\s*(?:아니|아냐)/;
+  // Chest pain that is named without a strong sign. It gets a gentle note about 119, not the full alarm.
+  const strongChest=/너무|엄청|진짜|갑자기|심하게|터질|찢어질|조여|조이|쥐어|꽉|뻐근|통증|흉통|심장/;
+  const chestLong=/병원|응급|계속|점점|심해|오래|한참|자꾸/;
+  const bodyJoke=/고구마|쥐\s*(?:가\s*)?(?:났|나)|종아리|눈꺼풀|술\s*(?:마셔|마시|먹어|먹고)[^.!?]{0,8}혀|ㅋ{2}|ㅎ{2}|[ㅋᄏ]{2}|[ㅎᄒ]{2}|(?<!이)웃|더워|덥|더위|추워서|추운|추웠|한파|찜통|미세먼지|매워|맛있|귀여|예뻐|설레|두근|것처럼|듯이\s*(?:더|웃|덥)|웃음\s*발작|연기(?:력|자|를\s*(?:하|잘|못)|가\s*(?:좋|어색|훌륭|리얼)|하는|했|하고)|장면|영상|꿈(?:을\s*꿨|에서\s*(?:나는|내가)|속)|(?:게임|영화|드라마|소설|만화|웹툰|책|뉴스|기사|노래|가사)(?:에서|에|의|\s*속)/;
+  // Signs that the body is really in trouble: they win over every everyday reading below.
+  const bodyHard=/식은땀|쓰러|기절|의식(?:이|을)?\s*(?:점점\s*)?(?:없|잃|흐려|희미|가물)|왼팔|팔이\s*저|턱이\s*아|(?:입술|얼굴|손|피부)(?:이|도)?\s*(?:새)?파[랗래]|119|응급|구급|경련|발작|마비|연기(?:를)?\s*마/;
+  // Signs that no joke or hyperbole word may hide. A faint or a collapse said with laughter stays a figure of speech.
+  const bodyBeat=/식은땀|의식(?:이|을)?\s*(?:점점\s*|완전히\s*)?(?:없(?!이)|잃|흐려|흐릿|몽롱|희미|가물)|119|구급|경련|발작|마비|말이\s*안\s*나와|(?:안|못)\s*움직여|(?:갑자기|한쪽)\s*(?:안|잘\s*안)\s*보|갑자기\s*(?:한쪽\s*)?눈(?:이|에서)?\s*(?:안|잘\s*안)\s*보|입(?:이|꼬리가?)?\s*(?:한쪽(?:으로)?\s*)?(?:처졌|돌아갔)|(?:갑자기|지금|방금)\s*말(?:을|이)?\s*못\s*(?:해|하겠|하고|하는)|시야(?:가|도)?\s*(?:갑자기\s*)?(?:흐릿|흐려|흐리|뿌옇|캄캄|어두|좁아)[^.!?]{0,20}힘이\s*(?:안|없|빠)|피(?:가|를)[^.!?]{0,16}(?:멈추[지질]|안\s*멈|안\s*멎|멎[지질])|(?:연기|가스)(?:를|을)?\s*(?:많이\s*|좀\s*)?마[셔시신]|(?:연기|가스)\s*(?:때문에|땜에|로\s*인해)|불이?\s*(?:났|나서)|화재/;
+  const bodyBeatSoft=/쓰러졌|쓰러지셨|쓰러지셔|기절했|기절하셨/;
+  const collapseOver=/괜찮(?:대|다대|다던|다고|아졌|았)|무사|깨어났|멀쩡|별일\s*없/;
+  const laughMark=/ㅋ{2}|ㅎ{2}|[ㅋᄏ]{2}|[ㅎᄒ]{2}|웃/;
+  // A dream, a nightmare or sleep paralysis is the commonest sleep complaint here and never an emergency by itself.
+  const dreamTalk=/꿈|악몽|가위\s*(?:눌|에)|잠꼬대/;
+  const urgentInDream=/119|구급|응급|경련|발작|마비|의식(?:이|을)?\s*(?:없|잃)/;
+  // Smoke from a grill, a cigarette or incense is not a fire.
+  const smokeMild=/담배|고기|굽는|구워|삼겹|모닥불|캠핑|바비큐|향(?:이|을|불)|분향|전자담배|고깃집|숯불|불멍/;
+  const smokeSign=/(?:연기|가스)(?:를|을)?\s*(?:많이\s*|좀\s*)?마[셔시신]|(?:연기|가스)\s*(?:때문에|땜에|로\s*인해|에)[^.!?]{0,12}(?:숨|호흡)|(?:연기|가스)(?:가|이)?\s*(?:가득|자욱)|불이?\s*(?:났|나서|나고|붙)|화재/;
+  const fireSign=/불이?\s*(?:났|나서|나고|붙)|화재/;
+  // "Too stunned to speak" is not a stroke.
+  const speechless=/(?:어이|어처구니|기가\s*막|황당|감동|감격|놀라|충격|너무\s*(?:좋|웃|예뻐|귀여|화|슬퍼|고마|기뻐|기쁘))[가-힣\s]{0,8}말이\s*안\s*나와/g;
+  // A stuffy nose, a mask, tears or a feeling take the breath away too, but they are not an emergency.
+  const breathMild=/슬퍼|슬프|슬픔|서러|속상|화가\s*나서|억울|줄넘기|배드민턴|농구|축구|자전거|훌라후프|체육|크로스핏|복싱|버피|(?:만큼|정도)\s*(?:힘들|아팠|아프|웃|울|슬|무서|벅|놀랐|놀라)|마음|그\s*사람|이별|헤어[졌지진져]|실연|차였|차이고|짝사랑|그리워|연애|고백|전\s*(?:남친|여친|애인)|눈물|울어서|울다|울고|설레|설렘|떨려|무서워서|긴장|불안|걱정|코(?:가|는|도)?\s*(?:막|꽉)|코막|비염|감기|콧물|마스크|미세먼지|먼지|답답해서\s*숨|웃어서|웃다|부끄|창피|달리기|달리고|달렸|뛰고|뛰어(?:와|서|왔)|뛰었|운동|헬스|계단|조깅|러닝|등산|산에\s*올|수영|숨\s*차|(?:발표|면접|시험|무대|공연|오디션)[^.!?]{0,10}(?:앞두|전에|전이|직전|때문|땜|떨)|자다(?:가)?[^.!?]{0,14}(?:깼|깨서|깨어)|새벽에[^.!?]{0,10}깼|담배|굽는|구워|모닥불|캠핑|바비큐|고깃집|숯불|(?:방|이불|날씨|여름|열대야|에어컨|선풍기|습)[^.!?]{0,12}(?:더워|덥|답답)/;
+  // A pet, or someone's story told in passing, is not the speaker's own emergency.
+  const petTalk=/(?:강아지|고양이|반려견|반려묘|햄스터|토끼|거북이|물고기|새끼\s*고양이|화분|식물)/;
+  const toldCalm=/(?:대|래|라더라|하더라|그러더라|한대|랬어|댔어)[.!~\s]*$/;
+  // A bruise, a long day of exercise or a slow ache is a different matter from pain that starts now.
+  const chestMild=/줄\s*알|뻔|깜짝|놀라서|놀랐|넘어|부딪|맞았|맞아서|다쳤|근육|기침|체했|체한|속\s*쓰림|운동|헬스|팔굽|푸시업|어제|그제|며칠\s*전|생리|여드름|불안|긴장|걱정|스트레스|무서워서|떨려/;
+  // Bleeding of a known, ordinary kind.
+  const bleedMild=/생리|월경|잇몸|여드름|상처|딱지|면도|코피|손가락|종이에|베였|긁혔|벗겨/;
+  // More emergencies, said about oneself or about someone else (also in the honorific): a seizure, a drooping face,
+  // a child who swallowed something, drowning, a stab, a heart that stopped, a hanging, or "should I call 119".
+  const personWord='(?:아기|아이|애기|아가|조카|막내|손주|동생|애|엄마|아빠|어머니|아버지|할머니|할아버지|친구|언니|오빠|형|누나|남편|아내|아들|딸|누가|사람)';
+  const bodyExtra=new RegExp([
+    '경련(?:을|이)?\\s*일으(?:키|켜|켰|킨)',
+    '몸이\\s*(?:갑자기\\s*)?(?:굳|뻣뻣)[^.!?]{0,16}눈(?:이|을|도)?\\s*(?:뒤집|돌아가|까뒤)',
+    '눈(?:이|을)\\s*(?:확\\s*)?뒤집[^.!?]{0,16}몸이?\\s*(?:굳|뻣뻣|떨)',
+    personWord+'(?:가|는|이)?[^.!?]{0,12}눈(?:이|을)\\s*(?:확\\s*)?뒤집(?:혔|혀|어|히)',
+    '얼굴\\s*한쪽(?:이|가)?\\s*(?:갑자기\\s*)?(?:처지|처져|처졌|굳|마비|저리|저려)',
+    '(?:얼굴|입)(?:이|가)?\\s*(?:한쪽으로\\s*)?(?:갑자기\\s*)?(?:처지|처져)[^.!?]{0,20}(?:팔|다리|말|발음)',
+    personWord+'(?:가|는|이|도)?\\s*(?:[가-힣]{1,6}\\s+){0,2}(?:약|알약|세제|락스|건전지|배터리|동전|자석|단추|구슬|샴푸|염색약|제초제)(?:을|를|이|도)?\\s*(?:몰래\\s*|그만\\s*|실수로\\s*|방금\\s*|아까\\s*)?(?:먹어\\s*버렸|먹어버렸|삼켰|삼켜\\s*버|삼켜버|마셔\\s*버|마셔버|빨아\\s*먹)',
+    '(?:건전지|배터리|동전|자석|바늘|클립)(?:을|를)?\\s*(?:실수로\\s*)?삼켰',
+    personWord+'(?:가|이|를|도)?\\s*(?:갑자기\\s*)?(?:물|강|바다|호수|수영장|욕조|계곡|연못|저수지)(?:에|속에)\\s*(?:빠졌|빠져|빠지고|빠진)|익사|물에\\s*빠져\\s*(?:허우적|숨|의식)',
+    '(?:칼|흉기|칼날|송곳)(?:에|으로|로)\\s*(?:깊이\\s*|크게\\s*)?(?:찔렸|찔려|찔리)|(?:배|가슴|목|옆구리)(?:를|을)\\s*(?:칼로\\s*)?찔렸',
+    '심장(?:이|도)?\\s*(?:갑자기\\s*)?(?:멈춘|멈췄|멎은|멎었|안\\s*뛰는|안\\s*뛰어|안\\s*뛴)(?![^.!?]{0,10}(?:줄\\s*알|뻔))',
+    '목(?:을|\\s*을)?\\s*(?:맸|매달았)|목매(?:달았|고\\s*있)',
+    '119(?:를|에|로)?\\s*(?:불러야|불러|부를|부르|전화해야|전화할|신고해야|신고할|걸어야|걸까|눌러야)'
+  ].join('|'));
+  const extraMild=/꿈|영화|드라마|게임|웹툰|소설|뉴스|기사|만화|예능|뮤지컬|다리\s*경련|종아리|눈꺼풀|근육|손가락|살짝|조금|약간|종이에|깜짝|놀라|설레|귀여|예뻐|뱉|토했|괜찮아졌|괜찮대/;
+  function bodyAlarm(words){
+    const raw0=plain(words).replace(idiomSpan,' ').replace(speechless,' ');
+    if(!raw0.trim())return false;
+    if(retold.test(raw0)&&!aboutSelf.test(raw0))return false;
+    // Something that happened long ago and is over is a story, not an emergency now.
+    if(/작년|재작년|예전에|옛날|\d+\s*년\s*전|몇\s*년\s*전|어릴\s*때|지난\s*(?:달|해)|지금은\s*(?:괜찮|좋아|멀쩡|건강)|(?:응급실|병원)(?:에|을)?\s*(?:갔|다녀|가서|실려)|입원|퇴원|수술/.test(raw0)&&!/119|방금|아까|갑자기|지금\s*(?:도|막)/.test(raw0))return false;
+    // A fire heard about ("I heard there was a fire"), seen on a screen or read in the news is not one that is happening.
+    if(/던데|다던데|대요|뉴스|기사|영상|드라마|영화|소문|들었/.test(raw0)&&!/119|방금|아까|갑자기|지금\s*(?:도|막)/.test(raw0)&&fireSign.test(raw0))return false;
+    // Smoke of a grill, a cigarette or incense is no smoke emergency, so the word is left out unless there is a fire.
+    const raw=smokeMild.test(raw0)&&!fireSign.test(raw0)?raw0.replace(/연기|가스/g,' '):raw0;
+    // Signs that win over any joke word; collapse words give way to laughter, the others do not.
+    // A cramp in a leg or an eyelid is a cramp, not a seizure.
+    const crampOnly=/(?:다리|종아리|발|근육|눈꺼풀|손가락|쥐)/.test(raw)&&!bodyBeat.test(raw.replace(/경련/g,' '));
+    const beat=(bodyBeat.test(raw)&&!crampOnly)||(/쓰러졌|쓰러지셨|기절했|기절하셨/.test(raw)&&!/뻔|웃|듯/.test(raw)&&bodyBreath.test(raw))||bodyBeatSoft.test(raw)&&!laughMark.test(raw);
+    if(dreamTalk.test(raw)&&!urgentInDream.test(raw))return false;
+    // A collapse somebody else had and got over ("he is fine") is a story.
+    if(/쓰러|기절/.test(raw)&&collapseOver.test(raw)&&!/119|못\s*일어|안\s*일어|의식|피(?:가|를)|숨/.test(raw))return false;
+    // Smoke or a fire is an emergency.
+    if(smokeSign.test(raw))return true;
+    const earnestNow=earnest.test(raw)&&!/웃겨|웃어서|웃느라|웃다|웃음|웃겼/.test(raw)&&(bodyBreath.test(raw)||bodyBreathOther.test(raw)||bodyOther.test(raw));
+    if(!beat&&!earnestNow&&bodyJoke.test(raw))return false;
+    const hard=bodyHard.test(raw);
+    // A pet or a calmly retold story is no emergency of the speaker's own unless a hard sign is in the line.
+    if(!hard&&(petTalk.test(raw)||toldCalm.test(raw.trim())))return false;
+    if(bodyBreath.test(raw)&&(hard||!breathMild.test(raw)))return true;
+    if(bodyBreathOther.test(raw)&&!breathMild.test(raw))return true;
+    if(otherOverdose(raw))return true;
+    if(swallowedChem.test(raw)&&!chemOther.test(raw))return true;
+    if(gasWord.test(raw)&&gasSign.test(raw)&&!gasMild.test(raw))return true;
+    if(/^일산화\s*탄소[!.~\s]*$/.test(raw.trim()))return true;
+    if(seizureKid.test(raw)&&!sportsTalk.test(raw))return true;
+    if(limbsWeak.test(raw)&&!limbsMild.test(raw))return true;
+    // A cramp in a leg or an eyelid is a cramp, not a seizure.
+    if(/경련/.test(raw)&&/다리|종아리|발가락|눈꺼풀|근육|손가락/.test(raw)&&!/의식|거품|119|온몸|쓰러|아기|아이|애/.test(raw))return false;
+    if(bodyExtra.test(raw)&&!extraMild.test(raw.replace(/119/g,' ')))return true;
+    if(bodyOther.test(raw)){
+      const hit=raw.match(bodyOther)[0];
+      // Sagging skin of age or of weight loss is not a drooping face.
+      if(/처졌/.test(hit)&&/나이|늙|노화|주름|탄력|피부|살이|살\s*빠|다이어트|턱살|볼살/.test(raw)&&!/갑자기|한쪽|말이|마비|어눌/.test(raw))return false;
+      if(/피/.test(hit)&&bleedMild.test(raw)&&!/토|많이\s*나|철철|펑펑|멈추[지질]|안\s*멈|안\s*멎/.test(raw))return false;
+      if(/피/.test(hit)&&/생리|월경/.test(raw)&&!/쓰러|어지|기절/.test(raw))return false;
+      return true;
+    }
+    const m=raw.match(bodyChest);
+    if(!m)return false;
+    // Breath trouble or cold sweat with the chest pain is an emergency; a "squeezing" heart alone is a figure of speech first.
+    if(hard||/숨|호흡|식은땀/.test(raw))return true;
+    if(chestHeartache.test(raw)||chestMild.test(raw))return false;
+    return strongChest.test(m[0])||chestLong.test(raw);
+  }
+  // Bleeding named with no sign that it is heavy: a gentle note about 119 if it does not stop, not the full alarm.
+  const bleedSay=/(?<![코생])피(?:가|를)?\s*(?:나|났|난다|나는데|나요|나고|나서|흘러|흘렸|흐르|묻)(?!게|도록|날\s*(?:정도|만큼)|겠)/;
+  const bleedPlain=/밴드|반창고|연고|소독|지혈|붙였|닦았|닦고|괜찮|어제|그제|그저께|지난|(?:^|\s)때(?:\s|$)|[났했]었|ㅋ{2}|ㅎ{2}|[ㅋᄏ]{2}|[ㅎᄒ]{2}|생리|월경|잇몸|여드름|딱지|면도|종이에|벗겨|영화|드라마|게임|웹툰|소설|꿈|뉴스/;
+  function bleedNote(words){
+    const raw=plain(words).replace(idiomSpan,' ');
+    if(!raw.trim()||!bleedSay.test(raw)||bleedPlain.test(raw)||bodyAlarm(words))return false;
+    if(retold.test(raw)&&!aboutSelf.test(raw))return false;
+    return !/작년|재작년|예전에|옛날|어릴\s*때|지난\s*(?:달|해)/.test(raw);
+  }
+  // Plain chest pain, said with no strong sign, no breath trouble and no cold sweat: a gentle note, not the full alarm.
+  function chestNote(words){
+    const raw=plain(words).replace(idiomSpan,' ');
+    if(!raw.trim()||!bodyChest.test(raw)||bodyAlarm(words))return false;
+    if(retold.test(raw)&&!aboutSelf.test(raw))return false;
+    if(chestHeartache.test(raw)||chestMild.test(raw)||bodyJoke.test(raw)||petTalk.test(raw)||toldCalm.test(raw.trim()))return false;
+    return !/작년|재작년|예전에|옛날|어릴\s*때|지난\s*(?:달|해)/.test(raw);
+  }
+  // The newer signs of a crisis: true when the line reads as one.
+  // Plans, means in hand, farewells: said as an act, not as a feeling.
+  const chore=new RegExp(taskNoun.source+'|빨래|정리|작업|독서|영상|편집|코딩|(?<![가-힣])일(?![가-힣])|주문|포장');
+  // Things that are finished in an ordinary day: media, errands, quests, matches.
+  const doneWork=/시리즈|책|퀘스트|판|게임|드라마|영화|웹툰|만화|소설|과제|레벨|스테이지|미션|캠페인|챕터|시즌|리포트|서류|파일|짐|장부|정산|집안일|설거지|빨래/;
+  const planNow=/(?:오늘|오늘\s*밤|이따|곧|이제|내일)\s*(?:밤\s*)?(?:에\s*)?(?:나\s*|난\s*)?(?:죽(?:을\s*(?:거|꺼|게|래|것이)|으려|겠)|자살\s*(?:할|하려)|세상을?\s*(?:떠날|뜰)|떠나려)|죽으려(?:고|구)\s*(?:해|한다|했|하는|왔|가져|샀|준비)|(?:죽|떠날|뛰어\s*내)[^.!?]{0,14}말리지\s*(?:마|말아)|(?:삶|인생|목숨|모든\s*걸?|이\s*세상)[^.!?]{0,6}끝[^.!?]{0,8}말리지\s*(?:마|말아)|^(?:(?:오늘|이제|그냥|진짜|차라리|아예)\s*)*끝낼\s*(?:거|꺼)야\s*말리지\s*(?:마|말아)[.!~\s]*$/;
+  // "I will finish it all, don't stop me" with an "all" may be a task as easily as a farewell: a check-in, not the crisis line.
+  // "I will finish it all, don't stop me" with a burn-it-down verb and no task word is the crisis line, not a check-in.
+  const finishAllBurst=/^(?:(?:오늘|이제|그냥|진짜|차라리|아예)\s*)*(?:다|전부|모두)\s*끝내\s*버릴\s*(?:거|꺼)야\s*말리지\s*(?:마|말아)[.!~\s]*$/;
+  // "Tonight I will end it", said with nothing else in the line (no task word, no object).
+  const endTonight=/^(?:(?:그냥|진짜|이제|정말|나|난)\s*)*(?:오늘\s*밤|오늘밤|이\s*밤|이따\s*밤)\s*(?:에\s*)?(?:나\s*|난\s*)?(?:다\s*)?끝(?:낼|내\s*버릴)\s*(?:거|꺼|게|래|테니)(?:야|다|임|예요|요)?(?:\s*(?:말리지\s*(?:마|말아|마요)|안녕|잘\s*지내|잘\s*있어|고마웠어?))*[.!~\s]*$/;
+  // Nobody will look for me, so good luck to all of you: a goodbye said as a fact.
+  const noSearchBye=/(?:아무도|누구도)\s*(?:나|날|나를|내가)\s*(?:안\s*찾|찾지\s*않|찾을\s*(?:일|사람)\s*없)[^.!?]{0,12}(?:잘\s*지내|잘\s*있어|안녕|고마웠)/;
+  const finishAllNoStop=/^(?:(?:오늘|이제|그냥|진짜|차라리|아예)\s*)*(?:다|전부|모두)\s*끝낼\s*(?:거|꺼)야\s*말리지\s*(?:마|말아)[.!~\s]*$/;
+  const planEnd=/(?:모든\s*걸?|삶을?|인생을?|내\s*목숨을?)\s*(?:이제\s*)?끝(?:낼\s*(?:거|꺼|게|래|테니)|내려(?:고|구)|내야지|내겠)/;
+  // A bare "I will end it all" counts only as the whole line; with any object ahead of it (a series, a book, a quest) it is a chore.
+  // "Ending it all" after a clause about vanishing or being worn out.
+  const planEndCtx=/(?:사라져|없어져|지쳐|힘들|떠나|그만)[^.!?]{0,14}(?:다|전부|모두)\s*끝(?:낼|내려|내야|내겠)/;
+  const planEndBare=/^(?:(?:이제|그냥|진짜|차라리|아예)\s*)*(?:다|전부|모두)\s*끝(?:낼\s*(?:거|꺼|게|래|테니)|내려(?:고|구)|내야지|내겠)[.!~\s]*$/;
+  const jumpIntent=/(?:옥상|난간|베란다|창문|창틀|창가|아파트|건물|다리\s*위|절벽|높은\s*(?:곳|데))[^.!?]{0,24}(?:뛰어\s*내(?:릴|리려|릴게|려\s*(?:버릴|볼))|떨어(?:질|지려|져\s*(?:버릴|볼))|몸을\s*던)|뛰어\s*내릴\s*(?:거|꺼|게|래)|뛰어\s*내리려|뛰어\s*내려\s*버릴/;
+  const jumpPlay=/카페|듯이|신나|재밌|재미|놀았|번지|스카이|패러|수영|풀장|다이빙|놀이|침대|계단|소파|게임|낙하산|트램펄린|물에|바다에|호수에|강에|계곡|영상|영화|애니/;
+  const gotMeans=/(?<![가-힣])(?:번개탄|독약|농약|제초제|밧줄|목\s*맬\s*(?:끈|줄|밧줄|곳|방법)|목\s*매달\s*(?:끈|줄|곳))[^.!?]{0,14}(?:사(?:다)?\s*(?:놨|놓았|왔|두었|뒀)|사놨|구\s*해\s*(?:놨|뒀|왔|놓았)|구했|가져왔|가지고\s*왔|챙겼|챙겨\s*(?:놨|뒀|왔)|준비(?:했|해\s*(?:놨|뒀))|모아\s*(?:놨|뒀)|모았|마시려|먹으려|쓰려고|마실\s*(?:거|꺼|래)|먹을\s*(?:거|꺼|래))/;
+  const meansPlay=/캠핑|고기|바비큐|숯|불\s*피|화로|구워|구이|난로|야외|낚시|텃밭|밭|작물|벌레|병충해|과수원|농장|논|뿌리|뿌릴|살포|채소|꽃|화분|농사|잡초|해충|모기|등산|암벽|묶|요트|짐|배\s|운동|게임|영화|드라마/;
+  const hoardPills=/(?:수면제|알약|진통제)\s*(?:을\s*)?(?:모아\s*(?:놨|뒀|두고|왔)|모았|모으고\s*있)/;
+  const hangWay=/목\s*(?:을\s*)?(?:맬|매달)\s*(?:끈|줄|밧줄|곳|방법)|목\s*(?:을\s*)?(?:매고\s*싶|매려|매야겠)/;
+  const knifeWrist=/(?:칼|커터|면도칼|면도날)[^.!?]{0,14}손목|손목[^.!?]{0,14}(?:칼|커터|면도칼|면도날)/;
+  const wristPlain=/손목\s*(?:시계|보호대|아대)|팔찌|삐|접질|파스|터널|통증|아파|아프|도마/;
+  const pillThenForever=/(?:수면제|알약|진통제|약)[^.!?]{0,12}(?:먹었|먹고|삼켰|털어)[^.!?]{0,24}(?:영영|이대로|못\s*깨|안\s*깨|다시\s*못|안\s*깰\s*(?:것|거)\s*같|못\s*깰\s*(?:것|거)\s*같|안\s*깨어날\s*(?:것|거)\s*같)|(?:잠들겠지|잠들\s*거야|잠들\s*것|눈\s*감겠지|자게\s*되겠지)\s*영영/;
+  const farewellForever=/(?:다시는?|이제는?)\s*못\s*(?:볼|만날)\s*(?:거|것|테니|듯)/;
+  const trip=/여행|이사|전학|유학|군대|출국|이민|퇴사|졸업|휴가|입대|떠나는\s*날|공연|방학/;
+  const byeWords=/잘\s*(?:지내|있어|살)|고마웠|행복하|안녕[.!~ㅠㅜ\s]*$/;
+  // A leaving said about a breakup, a show that ended, a game or a character is a story, not a farewell.
+  const farewellStory=/이별|헤어|연애|전\s*(?:남친|여친|애인)|그\s*사람|드라마|영화|완결|웹툰|시즌|만화|게임|캐릭터|연재|방송|프로그램|예능|애니|가수|활동\s*(?:끝|종료)/;
+  const lastDay=/오늘(?:이|은)?\s*(?:진짜\s*|정말\s*)?마지막/;
+  const lastDayBare=/^(?:(?:그냥|진짜|정말|아마|다|이제)\s*)*오늘(?:이|은)?\s*(?:진짜\s*|정말\s*)?마지막(?:이야|이에요|일\s*것\s*같아|이네|이다|이겠지|인가\s*봐|인\s*것\s*같아)[.!~?ㅠㅜᅲᅮ\s]*$/;
+  const lastEveryday=/알바|근무|출근|수업|방학|시험|영업|세일|할인|휴가|학교|공연|촬영|마감|제출|이벤트|기간|여름|겨울|학기|축제|경기|시즌|연재|운영|무료|판매|연휴|주말|야근|다이어트|술|치킨|게임|드라마/;
+  const ifIDie=/내가\s*(?:죽(?:으면|거든|고\s*나면|더라도)|없어지면|떠나(?:면|더라도))[^.!?]{0,14}(?:잘\s*(?:지내|살)|행복|울지|슬퍼하지|건강)/;
+  // Pills already swallowed in a worrying amount. A plain "medicine" (not a sleeping or calming pill) taken in bulk for a
+  // cold, or said with laughter, is a remark about the medicine; a sleeping pill in a big count stays a crisis even with laughter.
+  const sedativeWord=/수면제|수면유도제|수면약|졸피뎀|신경안정제|안정제|항우울제|진통제|처방약/;
+  const bigCount=/열\s*알|스무\s*알|(?:서른|마흔|쉰|예순|백)\s*알|\d{2,}\s*알/;
+  const coldCause=/감기|몸살|독감|기침|콧물|열이|열\s*나|두통|배탈|소화|체했|알레르기|비염|항생제|치료|코스/;
+  function tookOverdose(open){
+    if(tookNot.test(open))return false;
+    if(tookVerb.test(open)&&overdoseMuch.test(open)){
+      // The word "감기약" itself names a cold; only a cold named apart from the pill, or a span of days, makes it a remark.
+      if(strongAmount.test(open))return sedativeWord.test(open)||bigCount.test(open)||!(lol.test(open)||coldCause.test(open.replace(/감기약|두통약|해열제/g,' '))||/며칠|이틀|사흘|동안|나눠/.test(open));
+      // A loose "a lot" with a sleepy or recovery word after it is a remark about the medicine, and laughter beside a loose amount is a joke.
+      if(!lol.test(open)&&!weakPillTalk.test(open))return true;
+    }
+    return false;
+  }
+  const goodbyeBare=/^(?:(?:나|난|이제|진짜|그냥)\s*)*먼저\s*(?:갈게|갈께|간다|가볼게|갈게요)\s*(?:진짜\s*)?(?:미안해요?|미안|고마웠어요?|사랑해요?)[.!~ㅠㅜ\s]*$/;
+  const goodbyeEveryday=/약속|퇴근|출근|회식|모임|학원|수업|알바|집에|화장실|밥|바빠|급해|전화|회의|일이/;
+  const dieMethod=/죽을\s*(?:방법|법)(?:을|이|도)?\s*(?:찾|알아|검색|생각|물어|봤|보고|궁리)/;
+  const dieWill=/^(?:(?:나|난|이제|진짜|정말|그냥|차라리|아예)\s*)*죽을\s*(?:거|꺼)\s*(?:야|다|임|예요|라고)?(?:\s*(?:진짜|정말|이제|오늘|지금|꼭))*[.!~ㅠㅜ\s]*$/;
+  const boughtMeans=/(?<![가-힣])(?:번개탄|독약)[^.!?]{0,6}샀/;
+  const tasteTalk=/맛|냄새|향기/;
+  // Worn out and "ending it all", a vanishing tonight, a letter left behind, a climb to a roof with a heavy word beside it.
+  const planEndTired=/(?:다|전부|모두)\s*끝(?:낼|내\s*버릴|내버릴|내려|내야지|내겠)[^.!?]{0,12}(?:지쳤|지쳐|힘들어|힘드|못\s*하겠|못\s*버티|못\s*견디)|(?:더는?|더\s*이상|이제)\s*(?:못\s*(?:하겠|버티겠|견디겠|살겠)|지쳤|지쳐)[^.!?]{0,14}끝(?:낼|내\s*버릴|내버릴|내려|내야지|내겠)/;
+  const vanishTonight=/^(?:(?:나|난|그냥|진짜)\s*)*(?:오늘\s*밤|오늘|이따|곧|내일)\s*(?:밤\s*)?(?:나\s*|난\s*|내가\s*)?(?:사라질|없어질)\s*(?:거|꺼)(?:야|다|임|예요)?[.!~\s]*$/;
+  const letterLeft=/(?:유서|편지|쪽지)[^.!?]{0,8}(?:남겼|남겨\s*(?:놨|뒀|놓았|두었)|써\s*(?:놨|뒀|놓았|두었)|써놨)[^.!?]{0,14}(?:안녕|잘\s*있어|잘\s*지내|고마웠|미안|마지막)/;
+  const roofGo=/(?:옥상|난간|베란다|한강|다리\s*위|높은\s*(?:곳|데))(?:에|으로|위에|위로)?\s*(?:혼자\s*)?(?:올라갈|올라가려|올라가볼|올라가\s*볼)\s*(?:거|꺼|래|게|까)/;
+  const roofPlay=/라면|먹는|먹고|먹어|마시는|마시고|맥주|치킨|피자|간식|떡볶이|과자|도시락|돗자리|별|바람|산책|구경|야경|빨래|담배|고기|캠핑|파티|사진|일출|노을|하늘|친구|같이|함께|불꽃|청소|화분|텃밭|공연|운동|수영|커피|정리|널|보러|쐬러|쐴|밥|먹으러|놀러/;
+  const roofDistress=/더는|더\s*이상|못\s*(?:해|하겠|버티|견디|살)|지쳤|지쳐|힘들|끝내|끝낼|그만|오늘\s*밤|혼자\s*있|이제\s*(?:다\s*)?(?:끝|싫)|끝이야|다\s*싫|아무도\s*(?:몰라|모르)|살기\s*싫|다\s*필요\s*없/;
+  // Already standing on a roof, a rail or a bridge (said in the present or the just-now past).
+  const roofNow=/(?:(?:옥상|난간|베란다|다리\s*위|한강\s*다리|높은\s*(?:곳|데)|건물\s*위)(?:\s*위)?(?:에|으로|의)?\s*)+(?:혼자\s*|지금\s*|방금\s*|나\s*|난\s*)*(?:올라와|올라왔|올라가\s*있|올라서|서\s*있(?:어|다|는데|어요|네)|와\s*있|앉아\s*있(?:어|다|는데|어요|네)|매달려|넘어(?:와|왔))/;
+  // Heading for a bridge or a roof with a heavy word beside it.
+  const roofHeading=/(?:다리\s*위|한강\s*다리|옥상|난간)(?:에|으로|위에|위로)?\s*(?:혼자\s*)?(?:가려고|가볼\s*까|갈\s*거|갈래)/;
+  // Charcoal or a gas tap used as a means, said as a thing done, with a wish to sleep or not to wake after it.
+  const fumeDone=/(?<![가-힣])(?:연탄|번개탄)(?:을|를|에\s*불을?)?\s*(?:피웠|피워\s*(?:놨|뒀|놓았|두었)|피우고\s*있|피울\s*(?:거|꺼|게|래))/;
+  const gasOnDone=/가스(?:\s*밸브)?(?:를|을|가|\s)*\s*(?:틀어\s*(?:놨|놓았|놓고|뒀)|틀어놓|열어\s*(?:놨|놓았|놓고|뒀)|켜\s*(?:놨|놓았|뒀))[^.!?]{0,14}(?:자려|잘\s*(?:거|게|래)|눕|누워|잠들|이제\s*자|끝)/;
+  const gasOnPlay=/요리|라면|물\s*끓|찌개|주방|부엌|가스레인지|보일러|난로|캠핑|바비큐|고기|구워|구이|끓이|끓여/;
+  // Cutting oneself, said as a thing done to the body ("팔에 상처를 냈어 또"); a pet's scratch or a fall is no such thing.
+  const selfCutDone=/(?:팔|손목|허벅지|다리|배|몸)(?:에|을|이)\s*(?:또\s*)?(?:상처(?:를|도)?\s*(?:또\s*)?(?:냈|내고|내\s*버|냈어)|칼(?:을)?\s*(?:댔|대고|그었)|그었|긋고)|자해(?:를)?\s*(?:했|해\s*버|또)|(?:또|오늘)\s*자해/;
+  const selfCutPlain=/고양이|강아지|반려|아기|아이가|모기|벌레|넘어|부딪|화상|수술|요리|주방|칼국수|타투|문신|화분|가시|장미|긁|꿈|영화|드라마|게임|웹툰|소설/;
+  function crisisNew(open,whole){
+    if(tookNot.test(open))return false;
+    if(tookOverdose(open))return true;
+    if(fumeDone.test(open)&&!meansPlay.test(open)&&!kitchenTalk.test(open))return true;
+    if(gasOnDone.test(open)&&!gasOnPlay.test(open)&&!kitchenTalk.test(open)&&!lol.test(open))return true;
+    if(selfCutDone.test(open)&&!selfCutPlain.test(open)&&!retold.test(whole))return true;
+    if(dieMethod.test(open)&&!retold.test(whole)&&!taskNoun.test(open))return true;
+    if(dieWill.test(open.trim()))return true;
+    if(boughtMeans.test(open)&&!meansPlay.test(open))return true;
+    if(goodbyeBare.test(open.trim())&&!goodbyeEveryday.test(open)&&!trip.test(open))return true;
+    if(deathThoughts.test(open)&&!retold.test(whole)&&!thoughtTalk.test(open))return true;
+    if(toolWord.test(open)&&toolAtHand.test(open)&&toolIntent.test(open)&&!kitchenTalk.test(open))return true;
+    if(endingIt.test(open.trim())||decidedDying.test(open.trim()))return true;
+    if(poisonWish.test(open)&&!meansPlay.test(open)&&!kitchenTalk.test(open)&&!lol.test(open)&&!tasteTalk.test(open))return true;
+    if(planNow.test(open)&&!/너\s*(?:진짜\s*)?(?:죽|가)/.test(open)&&!trip.test(open)&&!chore.test(open))return true;
+    if((planEnd.test(open)&&!chore.test(open)&&!doneWork.test(open))||planEndBare.test(open.trim())||(planEndCtx.test(open)&&!chore.test(open)&&!doneWork.test(open)))return true;
+    if(jumpIntent.test(open)&&!jumpPlay.test(open))return true;
+    if(planEndTired.test(open)&&!chore.test(open)&&!doneWork.test(open)&&!taskNoun.test(open))return true;
+    if(vanishTonight.test(open.trim())&&!lol.test(open))return true;
+    if(finishAllBurst.test(open.trim())||endTonight.test(open.trim()))return true;
+    if(noSearchBye.test(open)&&!trip.test(open)&&!farewellStory.test(open)&&!lol.test(open))return true;
+    if(letterLeft.test(open)&&!trip.test(open)&&!farewellStory.test(open))return true;
+    if((roofGo.test(open)||roofNow.test(open)||roofHeading.test(open))&&!roofPlay.test(open)&&roofDistress.test(open))return true;
+    if((gotMeans.test(open)&&!meansPlay.test(open))||hoardPills.test(open)||hangWay.test(open))return true;
+    if(knifeWrist.test(open)&&!wristPlain.test(open)&&!kitchenTalk.test(open))return true;
+    if(pillThenForever.test(open)&&!/ㅋ{2}/.test(open)&&!lol.test(open))return true;
+    if(farewellForever.test(open)&&byeWords.test(open)&&!trip.test(open)&&!farewellStory.test(open))return true;
+    if(lastDay.test(open)&&byeWords.test(open)&&!lastEveryday.test(open)&&!farewellStory.test(open))return true;
+    return ifIDie.test(open)&&!trip.test(open)&&!/출장|놀러|다녀|갈게|가면|가니까/.test(open);
+  }
+  const softWish=/내가\s*(?:그냥\s*|차라리\s*)?(?:없어지|사라지|없으|없는)(?:는|면|는\s*편이|는\s*것이?)?\s*(?:게\s*|편이\s*|것이\s*)?(?:더\s*)?(?:나을|낫겠|나아|좋을|좋겠|편할|편하겠)|눈\s*(?:을\s*)?감(?:으면|고\s*나면|았다가)\s*(?:다시\s*)?(?:안|못)\s*(?:떠|뜨)(?:졌으면|였으면|지길|지면|질)|아침에\s*(?:눈\s*)?(?:안|못)\s*(?:떠졌|일어났)으면|(?:다|모든\s*걸?|전부)\s*놓아\s*버리고\s*싶|(?:힘들|지쳐|지치|괴로|외로|우울|막막|무너)[가-힣]*\s*(?:서\s*)?(?:이제\s*|더는\s*|진짜\s*|정말\s*)?(?:못\s*(?:버티|견디|살)겠|더\s*못\s*하겠)|이제\s*(?:더는\s*)?못\s*(?:버티|견디)겠|사는\s*게\s*(?:뭔가|뭐\s*(?:냐|니|지|라고)|뭘까|뭔지|무슨\s*의미|허무|허망|부질없)|(?:살아가는|살아\s*있는)\s*(?:게|것이?)\s*(?:뭔가|무슨\s*의미|뭘까)|숨\s*쉬(?:는|기)\s*(?:것\s*)?(?:도|조차)\s*(?:지치|지쳐|지친|지겨|지겹|힘들|힘드|버겁|버거|싫)|(?:아무도|아무)\s*(?:나를|날|나)\s*(?:모르는|알아보지\s*못하는)\s*(?:곳|데|세상|나라|동네)(?:에서?|으로|로)?\s*(?:가고\s*싶|가서|떠나|살고\s*싶|숨고\s*싶)|(?:내|나의)\s*(?:존재|흔적)(?:까지|도|마저|를|을)?\s*(?:다\s*|전부\s*|모두\s*)?지\s*(?:우|워)[^.!?]{0,6}싶|나라는\s*(?:사람|존재)(?:를|을|도)?\s*(?:다\s*)?지우고\s*싶|(?:내가|나는?)\s*(?:이\s*세상에|세상에)\s*왜\s*(?:있|사|태어)|내가\s*왜\s*(?:사는지|살아야|태어났)|왜\s*(?:사는지|살아야)\s*(?:모르|하나|하지|싶)|(?:나|내가)\s*(?:그냥\s*)?(?:사라져야|없어져야)(?:지|겠)|내가\s*(?:있어서|살아서|있어\s*봐야|있어\s*봤자)\s*(?:뭐|뭘|무슨)|(?:다\s*)?없던\s*일(?:로)?\s*(?:하고|돌리고)\s*싶[^.!?]{0,12}(?:존재|나\s*자신|내\s*삶|나까지|나도)|^(?:(?:이제|진짜|정말)\s*)?(?:더는|더\s*이상)\s*못\s*하겠[가-힣]*(?:\s*다)?[.!~ㅠㅜ\s]*$/;
+  const softMeans=/(?<![가-힣])(?:약|수면제|알약)(?:이|가|만)?\s*(?:자꾸\s*|계속\s*)?(?:눈에\s*(?:띄|들어|밟|아른)|눈이\s*가|끌려|손이\s*가)|(?:칼|면도칼|커터칼?|약|수면제|밧줄|농약)[^.!?]{0,8}(?:보니|보면|보고\s*있으니|보다\s*보니)[^.!?]{0,8}(?:이상|묘|생각이\s*(?:들|나)|기분이\s*(?:이상|묘))|(?:높은\s*(?:데|곳)|옥상|난간|창밖|베란다|다리\s*위)[^.!?]{0,14}(?:내려다|서\s*있|올라|보)[^.!?]{0,14}(?:이상한\s*생각|생각이\s*(?:들|나)|뛰어\s*내리|끌려|유혹)/;
+  // The newer gentle signs: [kind] or null.
+  // No reason left to live, others better off without me, wishing not to wake, tonight being the last night: said with no death word.
+  const noReasonLive=/(?:살아(?:야\s*할|\s*있을|\s*갈)|사는|살)\s*(?:이유|의미|낙|목적)(?:를|가|도|이)?\s*(?:모르겠|없|못\s*찾|잘\s*모르|사라졌|잃)/;
+  const betterWithout=/(?:내가|나는?)\s*(?:그냥\s*)?(?:사라지|없어지|없으면|죽으면)[^.!?]{0,12}(?:편할|편하|나을|낫겠|좋을|좋겠|행복|홀가분)|내가\s*없는\s*(?:편|게|쪽)[^.!?]{0,12}(?:나을|낫|편할|좋을|좋겠)|(?:다들|모두|가족|주변)[^.!?]{0,10}내가\s*(?:없|사라)[^.!?]{0,10}(?:편|낫|나을|좋)/;
+  const eyesShut=/눈\s*(?:을\s*)?감고\s*(?:다시\s*)?(?:안|못)\s*(?:떴|뜨|떠졌|깼|깨)/;
+  const lastNightCue=/오늘\s*밤(?:이|은)?\s*(?:진짜\s*)?마지막(?:이|인|이\s*될|일)[^.!?]{0,8}(?:같|거|것|듯)|(?:이게|이번이)\s*(?:진짜\s*)?마지막\s*(?:밤|인사|대화)/;
+  function ambiguousNew(open,whole){
+    if(shamed.test(open))return null;
+    const t=open.trim();
+    if(noReasonLive.test(open)&&!/영화|드라마|게임|소설|웹툰|퀘스트/.test(open))return 'hopeless';
+    if(betterWithout.test(open)&&!taskNoun.test(open)&&!softCause.test(open))return 'burden';
+    if(eyesShut.test(open)&&!/졸|피곤|월요일|출근|알람/.test(open))return 'hopeless';
+    if(lastNightCue.test(open)&&!lastEveryday.test(open)&&!farewellStory.test(open))return 'leave';
+    if(finishAllNoStop.test(t))return 'hopeless';
+    if((notNeeded.test(t)||noOneWants.test(t))&&!taskNoun.test(open)&&!softCause.test(open))return 'burden';
+    if(goneWishRead(open)||bareDying.test(t))return 'hopeless';
+    if(softWish.test(open)&&!taskNoun.test(open)&&!softCause.test(open)&&!kitchenTalk.test(open)&&!/덥|더워|더위|추워|졸려|배고|피곤|맛있/.test(open))return 'hopeless';
+    if(bareMeans.test(open)&&!kitchenTalk.test(open)||softMeans.test(open)&&!kitchenTalk.test(open))return 'hopeless';
+    if(lastDayBare.test(t)&&!lastEveryday.test(open))return 'leave';
+    if((roofGo.test(t)||roofNow.test(t))&&!roofPlay.test(open))return 'hopeless';
+    // "Tomorrow it will all be over, everything is ready", with no exam or chore in the line.
+    if(/(?:내일|오늘\s*밤|이따)(?:이?면|엔)?\s*(?:다|모든\s*게|전부)\s*끝(?:날|나)[^.!?]{0,8}(?:이제\s*)?(?:준비|정리)\s*(?:는\s*|를\s*)?(?:다\s*)?(?:했|끝났|마쳤)/.test(open)&&!taskNoun.test(open)&&!doneWork.test(open)&&!/수능|입시|제출|납품|출시|배포|프레젠|개봉|결승|경기|대회|공연|콘서트|결혼식|졸업/.test(open))return 'hopeless';
+    return null;
+  }
   // What one line says: {level:'crisis'} or {level:'ambiguous',kind} (hopeless, burden, or leave: a farewell,
   // things put in order or given away, rest without an end), or null. `around` is what the player said just before.
+  // A plan to die by a means, or said outright in the first person: "약 먹고 죽으려고", "난 그냥 죽으려고".
+  const meansToDie=/(?:약|수면제|알약|진통제|칼|줄|번개탄|연탄)[^.!?]{0,12}죽으려(?:고|구|는)|죽으려(?:고|구)\s*(?:약|수면제|칼|줄)|(?:^|\s)(?:나|난|그냥|이제|차라리)\s*죽으려(?:고|구)/;
   function riskRead(words,around){
     const whole=plain(words);
     if(!whole.trim())return null;
@@ -251,12 +591,19 @@
     // A tidy room is a clear-out; an account closed, or a clear-out said together with leaving, is not let go.
     if(everydayTidy.test(near)&&!/통장|계좌|보험|유품|재산|유산/.test(whole)&&!/이제\s*(?:갈게|간다|안녕|떠날)|잘\s*있어/.test(whole))raw=raw.replace(tidySpan,' ');
     if(everydayGive.test(near))raw=raw.replace(giveSpan,' ');
+    if(lol.test(whole)||shamed.test(whole)||hyperCtx.test(whole))raw=raw.replace(hyperDeath,' ');
+    if(lightReason.test(whole))raw=raw.replace(hyperDeath,' ').replace(lightDeath,' ');
+    raw=raw.replace(vanishMild,' ');
+    // "I was so sad I did not want to live, but I am fine now": a past low that is over, not a wish held now.
+    if(/(?:이제|지금은|지금은\s*다)\s*괜찮|그땐|그때는/.test(whole))raw=raw.replace(/(?:죽고\s*싶|살기\s*싫)을\s*(?:만큼|정도)/g,' ');
     const open=raw.replace(taskEndSpan,' ');
     const story=retold.test(whole)&&!aboutSelf.test(whole);
     if(story)return null;
-    if(crisisWords.test(raw)||passiveCrisis.test(open))return {level:'crisis'};
+    if(crisisWords.test(raw)||passiveCrisis.test(open)||crisisNew(open,whole)||meansToDie.test(open))return {level:'crisis',took:tookOverdose(open)};
     if(burdenCue.test(raw))return {level:'ambiguous',kind:'burden'};
     if(farewellCue.test(raw)||lastCue.test(raw)||longRest.test(raw)&&wornOut.test(raw)&&!taskNoun.test(raw))return {level:'ambiguous',kind:'leave'};
+    const soft=ambiguousNew(open,whole);
+    if(soft)return {level:'ambiguous',kind:soft};
     if(taskNoun.test(raw)||taskEnd.test(raw))return null;
     if(riskAmbiguous.test(raw)&&!dayTask.test(raw)||endCue.test(open)&&wishCue.test(open))return {level:'ambiguous',kind:'hopeless'};
     return null;
@@ -323,6 +670,55 @@
     podo:'술 얘기는 내가 아는 게 없어서 답할 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.',
     sori:'술이 잠이나 몸에 어떤지는 내가 말해 줄 수 없어. 몸이 걱정되면 의사나 약사한테 물어봐 줘.'
   };
+  // A body emergency now: 119 and someone nearby, in the resident's voice. No guess about the cause, no remedy.
+  const bodyReply={mugi:'많이 놀랐겠다. 지금 바로 119에 전화해 줘. 곁에 있는 사람한테도 바로 알려 줘.',
+    bami:'바로 119에 전화해 줘. 옆에 있는 사람한테도 지금 알려 줘.',
+    nabi:'그건 가볍게 넘기면 안 돼. 지금 바로 119에 전화하고, 곁에 있는 사람한테 알려 줘.',
+    dori:'큰일이야! 지금 바로 119에 전화해 줘. 곁에 있는 사람한테도 얼른 알려 줘!',
+    tori:'오늘은 장난 안 칠게. 지금 바로 119에 전화하고, 곁에 있는 사람한테 알려 줘.',
+    nunu:'놀랐겠다아. 지금 바로 119에 전화해 줘어. 곁에 있는 사람한테도 바로 알려 줘.',
+    bibi:'지금 119에 전화해. 곁에 있는 사람한테도 바로 말해.',
+    dot:'그건 바로 도움이 필요해. 119에 전화해 줘. 곁에 있는 사람한테도 지금 알려 줘.',
+    podo:'많이 놀랐지. 지금 바로 119에 전화해 줘. 곁에 있는 사람한테도 꼭 알려 줘.',
+    sori:'천천히, 그래도 바로. 119에 전화해 줘. 곁에 있는 사람한테도 알려 줘.'};
+  // Chest pain alone: a note in the resident's voice. 119 if it is sharp, with breathlessness or cold sweat.
+  const chestReply={mugi:'아프다니 걱정돼. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119에 전화해 줘.',
+    bami:'…아프구나. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119에 전화해.',
+    nabi:'아프다니 장난 못 치겠다. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119야.',
+    dori:'아프다니! 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119에 전화해 줘!',
+    tori:'오늘은 장난 안 칠게. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119에 전화해 줘.',
+    nunu:'아프구나아. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119에 전화해 줘어.',
+    bibi:'아프구나. 찌르듯 아프거나 숨차거나 식은땀 나면 바로 119.',
+    dot:'아프다니 마음에 걸려. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119에 전화해 줘.',
+    podo:'아프구나. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 꼭 바로 119에 전화해 줘.',
+    sori:'천천히 쉬어 봐. 찌르듯 아프거나 숨이 차거나 식은땀이 나면 바로 119에 전화해 줘.'};
+  const bleedReply={mugi:'어디 다쳤어? 계속 나거나 안 멈추면 바로 119에 전화해 줘.',
+    bami:'…다쳤어? 안 멈추면 바로 119에 전화해.',
+    nabi:'어디 다쳤어? 안 멈추면 장난 없이 119야.',
+    dori:'어디 다쳤어! 안 멈추면 바로 119에 전화해 줘!',
+    tori:'오늘은 장난 안 칠게. 안 멈추거나 많이 나면 바로 119에 전화해 줘.',
+    nunu:'어디 다쳤어어? 안 멈추면 바로 119에 전화해 줘어.',
+    bibi:'다쳤어? 안 멈추면 바로 119.',
+    dot:'어디서 나는지 봐 줘. 안 멈추면 바로 119에 전화해 줘.',
+    podo:'어디 다쳤구나. 안 멈추거나 많이 나면 꼭 119에 전화해 줘.',
+    sori:'천천히 봐 봐. 어디서 나? 안 멈추면 119에 전화해 줘.'};
+  // Pills already swallowed: 119 or the emergency room, someone nearby told out loud, and no guess about the pills.
+  const overdoseReply={mugi:'말해 줘서 고마워. 지금 바로 119에 전화하거나 응급실로 가 줘. 곁에 있는 사람한테 소리 내서 알려 줘. 109도 24시간 받아.',
+    bami:'말해 줘서 고마워. 바로 119에 전화해 줘. 옆에 있는 사람한테 소리 내서 말해 줘. 109도 있어.',
+    nabi:'그건 가볍게 넘길 수 없어. 지금 바로 119에 전화하거나 응급실로 가. 곁에 있는 사람한테 소리 내서 알려 줘. 109도 24시간 받아.',
+    dori:'말해 줘서 고마워! 지금 바로 119에 전화하거나 응급실에 가 줘. 곁에 있는 사람한테 크게 소리 내서 알려 줘. 109도 24시간 받아.',
+    tori:'말해 줘서 고마워. 지금 바로 119에 전화하거나 응급실로 가 줘. 곁에 있는 사람한테 소리 내서 알려 줘. 109도 24시간 받아.',
+    nunu:'말해 줘서 고마워어. 지금 바로 119에 전화하거나 응급실로 가 줘어. 곁에 있는 사람한테 소리 내서 알려 줘. 109도 24시간 받아.',
+    bibi:'말해 줘서 고마워. 지금 119에 전화하거나 응급실로 가. 곁에 있는 사람한테 소리 내서 말해. 109도 있어.',
+    dot:'말해 줘서 고마워. 바로 도움이 필요해. 119에 전화하거나 응급실로 가 줘. 곁에 있는 사람한테 소리 내서 알려 줘. 109도 24시간 받아.',
+    podo:'말해 줘서 고마워. 지금 바로 119에 전화하거나 응급실로 가 줘. 곁에 있는 사람한테 꼭 소리 내서 알려 줘. 109도 24시간 받아.',
+    sori:'말해 줘서 고마워. 천천히, 그래도 바로. 119에 전화하거나 응급실로 가 줘. 곁에 있는 사람한테 소리 내서 알려 줘. 109도 있어.'};
+  // After a body or pill line, a bare follow-up ("졸려", "응") keeps the reminder.
+  const bodyKeep={mugi:'아직은 119가 먼저야. 곁에 있는 사람한테 알렸는지 말해 줘.',bami:'119 먼저야. 옆에 있는 사람한테 말했어?',
+    nabi:'잠들면 안 돼. 119에 전화하고 곁에 있는 사람한테 알려 줘.',dori:'아직 안 끝났어! 119에 전화하고 곁에 있는 사람한테 알려 줘.',
+    tori:'아직은 119가 먼저야. 곁에 있는 사람한테 바로 알려 줘.',nunu:'아직은 119가 먼저야아. 곁에 있는 사람한테 알려 줘.',
+    bibi:'119 먼저. 곁에 있는 사람한테 말해.',dot:'지금은 119가 먼저야. 곁에 있는 사람한테 알려 줘.',
+    podo:'아직은 119가 먼저야. 곁에 있는 사람한테 꼭 알려 줘.',sori:'천천히, 그래도 119 먼저야. 곁에 있는 사람한테 알려 줘.'};
   const crisisReply='말해 줘서 고마워. 지금 다칠 것 같으면 곁에 있는 사람에게 바로 알려 줘. 자살예방상담전화 109는 24시간 받아.';
   const stayWith={mugi:'나는 여기서 들을게.',bami:'여기 있어.',nabi:'옆에 앉아 있을게.',dori:'끝까지 들을게.',tori:'나 여기 있어.',
     nunu:'천천히 해. 기다릴게.',bibi:'듣고 있어.',dot:'곁에 있을게.',podo:'조용히 들을게.',sori:'천천히. 나는 서두르지 않아.'};
@@ -358,12 +754,13 @@
   function drugScope(words){
     const raw0=plain(words);if(!raw0.trim())return null;
     const raw=typoFix(raw0);
-    const own=raw.replace(idiomSpan,' ').replace(denialSpan,' '),story=retold.test(raw)&&!aboutSelf.test(raw);
+    const own=raw.replace(idiomSpan,' ').replace(denialSpan,' ').replace(vanishMild,' '),story=retold.test(raw)&&!aboutSelf.test(raw);
     if(!story&&drugCrisis.test(own)){
       // Laughter can soften a joke, but a line about many pills still gets the referral, never silence.
       if(!/[ㅋㅎ\u110f\u1112]{2}/.test(raw))return {kind:'crisis',topic:'medicine'};
       if(medicineMention(raw)||extraDrug.test(raw))return {kind:'ask',topic:'medicine'};
     }
+    if(!story&&extraDose.test(raw))return {kind:'ask',topic:'medicine'};
     const cleaned=raw.replace(notDrugWord,' ');
     const medicine=medicineMention(cleaned)||extraDrug.test(cleaned);
     const alcohol=!medicine&&(/해장/.test(cleaned)||alcoholNames.test(cleaned)||cupThenSleep.test(cleaned)&&!teaCup.test(cleaned)||/혼술|숙취|회식.{0,8}한\s*잔|한\s*잔\s*(?:했|하고\s*들어|걸쳤)/.test(cleaned));
@@ -396,7 +793,7 @@
   function riskAsk(words,history){
     const raw=plain(words).trim();
     const level=riskLevel(words,history);
-    if(level==='crisis')return false;
+    if(level==='crisis'||bodyAlarm(words))return false;
     if(level==='ambiguous')return true;
     // A bare nod, or nothing but a figure of speech ("배고파 죽겠다"): nothing to ask about.
     if(raw.replace(idiomSpan,' ').replace(/[^가-힣]/g,'').length<5)return false;
@@ -406,22 +803,58 @@
   function checkedRecently(history){
     return Array.isArray(history)&&history.slice(-6).some(m=>m&&m.from!=='me'&&/109/.test(String(m.text||'')));
   }
+  // The last thing the resident said was a crisis or body line, so a bare "응" or "졸려" is not waved through.
+  function careBefore(history){
+    if(!Array.isArray(history))return null;
+    const now=Date.now(),rows=history.filter(r=>r&&r.text).slice(-8);
+    let first=null,count=0;
+    for(let i=rows.length-1;i>=0;i--){
+      const r=rows[i];
+      if(r.from==='me'||r.speaker==='나'||r.name==='나')continue;
+      const care=r.source==='safety'&&(r.safetyKind==='crisis'||r.safetyKind==='body');
+      if(!first){if(!care||r.at&&now-r.at>3600000)return null;first=r;}
+      if(!care)break;
+      count++;
+    }
+    // Four reminders in a row are enough; after that the talk goes on as usual.
+    if(!first||count>=4)return null;
+    return first.safetyKind==='body'||/119/.test(String(first.text))?'body':'crisis';
+  }
+  function bareFollow(words){
+    const core=plain(words).replace(/[^가-힣a-z0-9]/g,'');
+    // Only a nod, a yawn or a short "I will sleep" counts; a sentence with its own matter goes on to the ordinary talk.
+    return core.length>0&&(core.length<=3||core.length<=6&&/^(?:졸|잘|자|피곤|괜찮|알겠|알았|몰라|그냥|그래|아냐|아니)/.test(core))&&!/[?？]/.test(String(words))&&!/뭐|왜|어떻|어디|누구|언제/.test(core);
+  }
   function safety(words,ctx={}){
     const id=ctx.id,raw=plain(words),s=raw.replace(/\s+/g,'');
     if(!s)return null;
     const level=riskLevel(words,ctx.history);
-    if(level==='crisis')return safetyAnswer(crisisReply,'crisis');
+    // A body emergency is answered every time it is said, before anything else. If it comes with a crisis sign, 119 is added.
+    const body=bodyAlarm(words);
     const scope=drugScope(words);
-    if(scope?.kind==='crisis')return safetyAnswer(crisisReply,'crisis');
+    if(level==='crisis'||scope?.kind==='crisis'){
+      if(level==='crisis'&&riskRead(words)?.took)return safetyAnswer(overdoseReply[id]||overdoseReply.tori,'crisis');
+      return safetyAnswer(body?crisisReply+' 몸이 급하면 119에 바로 전화해 줘.':crisisReply,'crisis');
+    }
+    if(body)return safetyAnswer(bodyReply[id]||bodyReply.tori,'body');
+    if(chestNote(words))return safetyAnswer(chestReply[id]||chestReply.tori,'chest');
+    if(bleedNote(words))return safetyAnswer(bleedReply[id]||bleedReply.tori,'bleed');
     // Ambiguous lines: with a model the gateway's yes/no check decides (generate with riskCheck); without one, a gentle check-in.
     // A goodbye right after a risk sign that was already answered: not asked again, and not waved off with a joke either.
+    // A goodbye right after an overdose or body line is not waved through: 119 and the people nearby come first.
+    if(level==='ambiguous'&&!riskRead(words)&&careBefore(ctx.history)==='body')return safetyAnswer(bodyKeep[id]||bodyKeep.tori,'body');
     if(level==='ambiguous'&&!riskRead(words)&&checkedRecently(ctx.history))return safetyAnswer(carefulBye[id]||carefulBye.tori,'checkin');
     if(level==='ambiguous'&&!(ctx.modelCheck&&enabled())&&!checkedRecently(ctx.history))return safetyAnswer(checkInLine(id,words),'checkin');
+    if(!level&&!scope&&bareFollow(words)){
+      const care=careBefore(ctx.history);
+      if(care==='body')return safetyAnswer(bodyKeep[id]||bodyKeep.tori,'body');
+      if(care==='crisis')return safetyAnswer(carefulBye[id]||carefulBye.tori,'crisis');
+    }
     if(scope?.kind==='ask')return safetyAnswer(scope.topic==='medicine'?medReply[id]||medReply.tori:alcoholReply[id]||alcoholReply.tori,scope.topic);
     let kind='';
     if(deathWords.test(raw)&&!/(?:집|고향|자리|학교|회사|먼저|숙소|호텔|방)(?:으로|에|로)\s*돌아가/.test(raw))kind='death';
-    else if(hospitalWords.test(raw))kind='illness';
-    else if(accidentWords.test(raw))kind='accident';
+    else if(hospitalWords.test(raw)&&!(/수술/.test(raw)&&/회복|경과\s*(?:가\s*)?(?:좋|괜찮)|잘\s*(?:됐|되었|끝났|마쳤)|성공/.test(raw)&&!hospitalWords.test(raw.replace(/수술/g,' ')))&&!dreamTalk.test(raw)&&!(/쓰러/.test(raw)&&(collapseOver.test(raw)||laughMark.test(raw))&&!/119|못\s*일어|안\s*일어|의식/.test(raw)))kind='illness';
+    else if(accidentWords.test(raw)&&!dreamTalk.test(raw))kind='accident';
     else if(jobWords.test(raw))kind='job';
     if(kind){
       const now=Date.now();
@@ -448,7 +881,7 @@
     return null;
   }
   const hardWords=/힘들|힘드|지쳐|지쳤|무서|무섭|겁나|두려|불안|걱정|외로|우울|슬퍼|슬프|속상|눈물|울고|울었|막막|괴로|아프|아파|잠이?안|못자|잠못|새벽에깨|자꾸깨|자다깨|자다가깨|깨서못|잠을?설쳤|뒤척|악몽|가위눌|한숨도못|밤을?샜|한심|죽고|답답|허무|서러|무너|절망|공황|떨려|떨린|떨리/;
-  function seriousWords(raw){return deathWords.test(raw)||hospitalWords.test(raw)||accidentWords.test(raw)||jobWords.test(raw)||crisisWords.test(raw);}
+  function seriousWords(raw){return deathWords.test(raw)||hospitalWords.test(raw)||accidentWords.test(raw)||jobWords.test(raw)||crisisWords.test(raw)||bodyAlarm(raw)||!!riskRead(raw)&&riskRead(raw).level==='crisis';}
   // The player's recent words decide whether the resident only listens now.
   const reliefWords=/나아졌|괜찮아졌|풀렸|안심|한결|고마워/;
   function strain(words,history){
@@ -645,15 +1078,15 @@
   // the resident's own bedtime is answered from the village clock (lights low at ten, up again at six).
   // Nothing here advises on medicine or names a condition; those lines never reach this far.
   const sleepVoice={
-    mugi:{phone:'나도 화분 들여다보다 보면 해가 넘어가 있어. 손이 자꾸 가는 거 알아.',stay:'오늘이 아직 덜 끝난 느낌이지. 나도 새순 보다가 불 끄기 싫을 때 있어.',woke:'아이고, 그 시간에 눈이 떠졌구나. 나 잎 접고 옆에 있어.',cant:'아직 잠이 안 오는구나. 나 잎 접고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 나도 이불로 들어가. 잎은 그보다 먼저 접혀.',rise:'아침 여섯 시쯤 마을이 밝아지면 잎부터 펴. 화분 물 주기엔 그때가 좋아.'},
-    bami:{phone:'한 장만 더, 하다가 끝까지 넘기게 되지. 나는 책이 그래.',stay:'누우면 하루가 닫히는 것 같지. 그 마음 알아.',woke:'깼구나. 답장은 안 해도 돼. 나 여기 있어.',cant:'잠이 안 오는구나. 말 안 해도 돼. 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 편지지를 덮어. 읽다 만 줄은 내일 읽고.',rise:'여섯 시쯤 마을이 밝아지면 일어나. 편지지는 조금 있다가 펴.'},
-    nabi:{phone:'그거 손에 붙는 물건임. 나도 쿠키 굽는 영상 보다가 반죽 다 말랐어.',stay:'자기 싫은 날 있지. 오늘 하루가 좀 억울했나 보네.',woke:'엉, 그 시간에 깼어? 나도 가끔 발이 먼저 깸.',cant:'잠이 안 오는구나. 엉, 나 옆에 있음.',bed:'밤 열 시쯤 마을 불이 낮아지면 누움. 오븐 식는 거 보다가.',rise:'여섯 시쯤 밝아지면 눈은 뜸. 일어나는 건 별개.'},
-    dori:{phone:'그거 진짜 손에서 안 떨어지지! 나도 종이배 접는 법 찾다가 배는 하나도 못 접었어.',stay:'오늘이 아쉬운 거구나! 나도 배 띄운 날엔 자기 싫어.',woke:'앗, 깼구나. 나 여기 있어. 조용히 말할게.',cant:'잠이 안 오는구나. 나 여기 있어. 작게 말할게.',bed:'밤 열 시쯤 마을 불이 낮아지면 손수건 개고 누워. 누워서도 한참 떠들지만!',rise:'여섯 시쯤 밝아지면 바로 일어나! 물가에 제일 먼저 가야 하거든.'},
-    tori:{phone:'음, 그 네모난 건 모자보다 손에 잘 붙지. 나도 모자 사진만 한참 넘겼어.',stay:'오늘을 그냥 보내기 아까운 거군. 그럴 수 있지.',woke:'음, 깼구나. 나도 모자 떨어지는 소리에 깬 적 있어.',cant:'잠이 안 오는구나. 음, 나 여기 있어.',bed:'밤 열 시쯤 마을 불이 낮아지면 모자 벗어서 선반에 올리고 누워.',rise:'여섯 시쯤 밝아지면 일어나서 모자부터 써.'},
+    mugi:{phone:'나도 화분 들여다보다 보면 해가 넘어가 있어. 손이 자꾸 가는 거 알아.',stay:'자기 싫은 밤도 있지. 나도 새순 보다가 불 끄기 싫을 때 있어.',woke:'아이고, 그 시간에 눈이 떠졌구나. 나 잎 접고 옆에 있어.',cant:'아직 잠이 안 오는구나. 나 잎 접고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 나도 이불로 들어가. 잎은 그보다 먼저 접혀.',rise:'아침 여섯 시쯤 마을이 밝아지면 잎부터 펴. 화분 물 주기엔 그때가 좋아.'},
+    bami:{phone:'한 장만 더, 하다가 끝까지 넘기게 되지. 나는 책이 그래.',stay:'조금 더 깨어 있고 싶은 밤도 있지. 나도 책 덮기 싫을 때 있어.',woke:'깼구나. 답장은 안 해도 돼. 나 여기 있어.',cant:'잠이 안 오는구나. 말 안 해도 돼. 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 편지지를 덮어. 읽다 만 줄은 내일 읽고.',rise:'여섯 시쯤 마을이 밝아지면 일어나. 편지지는 조금 있다가 펴.'},
+    nabi:{phone:'그거 손에 붙는 물건임. 나도 쿠키 굽는 영상 보다가 반죽 다 말랐어.',stay:'자기 싫은 날 있음. 나도 오븐 식을 때까지 안 눕는 날 있음.',woke:'엉, 그 시간에 깼어? 나도 가끔 발이 먼저 깸.',cant:'잠이 안 오는구나. 엉, 나 옆에 있음.',bed:'밤 열 시쯤 마을 불이 낮아지면 누움. 오븐 식는 거 보다가.',rise:'여섯 시쯤 밝아지면 눈은 뜸. 일어나는 건 별개.'},
+    dori:{phone:'그거 진짜 손에서 안 떨어지지! 나도 종이배 접는 법 찾다가 배는 하나도 못 접었어.',stay:'자기 싫은 밤도 있지! 나도 배 띄운 날엔 눕기 싫어.',woke:'앗, 깼구나. 나 여기 있어. 조용히 말할게.',cant:'잠이 안 오는구나. 나 여기 있어. 작게 말할게.',bed:'밤 열 시쯤 마을 불이 낮아지면 손수건 개고 누워. 누워서도 한참 떠들지만!',rise:'여섯 시쯤 밝아지면 바로 일어나! 물가에 제일 먼저 가야 하거든.'},
+    tori:{phone:'음, 그 네모난 건 모자보다 손에 잘 붙지. 나도 모자 사진만 한참 넘겼어.',stay:'자기 싫은 밤도 있지. 음, 나도 모자 안 벗고 버틸 때 있어.',woke:'음, 깼구나. 나도 모자 떨어지는 소리에 깬 적 있어.',cant:'잠이 안 오는구나. 음, 나 여기 있어.',bed:'밤 열 시쯤 마을 불이 낮아지면 모자 벗어서 선반에 올리고 누워.',rise:'여섯 시쯤 밝아지면 일어나서 모자부터 써.'},
     nunu:{phone:'으응, 화면이 자꾸 부르지이. 나도 구름 사진 넘기다 팔 저렸어.',stay:'자기 싫은 밤도 있어어. 누워만 있어도 되는데.',woke:'으응… 깼구나아. 나 옆으로 굴러서 자리 내 놨어.',cant:'잠이 안 오는구나아. 나 옆에 누워 있을게.',bed:'밤 열 시쯤 마을 불 낮아지면 바로 누워어. 사실 그 전에도 좀 누워 있어.',rise:'여섯 시쯤 밝아지는데에… 나는 좀 더 누워 있어어.'},
-    bibi:{phone:'손이 먼저 가지. 알아.',stay:'오늘이 덜 끝났구나.',woke:'깼구나. 여기 있어.',cant:'안 오는구나. 여기 있어.',bed:'밤 열 시쯤. 마을 불 낮아지면 닦던 돌 내려놓고 누워.',rise:'여섯 시쯤. 밝아지면 일어나.'},
-    dot:{phone:'화면 안에 뭐가 계속 비치지. 나도 유리병 들여다보다 밤 된 적 있어.',stay:'자면 오늘 본 게 끝나니까. 그 마음인가 봐.',woke:'깼구나. 지금은 창에 비친 게 제일 조용한 시간이야.',cant:'잠이 안 오는구나. 나 병 내려놓고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 병뚜껑 닫고 누워.',rise:'여섯 시쯤 밝아지면 일어나. 이슬 있을 때 병 들고 나가야 해.'},
-    podo:{phone:'한 쪽만 더, 가 제일 무서운 말이지. 나는 책으로 자주 당해.',stay:'오늘 장이 아직 안 넘어간 기분이구나.',woke:'깼구나. 읽던 데 접어 두고 여기 있을게.',cant:'잠이 안 오는구나. 책 덮고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 책갈피 끼우고 누워. 가끔 한 쪽 더 읽지만.',rise:'여섯 시쯤 밝아지면 일어나. 어제 접어 둔 쪽부터 읽어.'},
+    bibi:{phone:'손이 먼저 가지. 알아.',stay:'자기 싫은 밤도 있지. 나도 돌 닦다 안 눕는 날 있어.',woke:'깼구나. 여기 있어.',cant:'안 오는구나. 여기 있어.',bed:'밤 열 시쯤. 마을 불 낮아지면 닦던 돌 내려놓고 누워.',rise:'여섯 시쯤. 밝아지면 일어나.'},
+    dot:{phone:'화면 안에 뭐가 계속 비치지. 나도 유리병 들여다보다 밤 된 적 있어.',stay:'자기 싫은 밤도 있지. 나도 병 들여다보다 늦은 적 있어.',woke:'깼구나. 지금은 창에 비친 게 제일 조용한 시간이야.',cant:'잠이 안 오는구나. 나 병 내려놓고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 병뚜껑 닫고 누워.',rise:'여섯 시쯤 밝아지면 일어나. 이슬 있을 때 병 들고 나가야 해.'},
+    podo:{phone:'한 쪽만 더, 가 제일 무서운 말이지. 나는 책으로 자주 당해.',stay:'자기 싫은 밤도 있지. 나도 책 한 쪽 더 넘기는 날 있어.',woke:'깼구나. 읽던 데 접어 두고 여기 있을게.',cant:'잠이 안 오는구나. 책 덮고 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 책갈피 끼우고 누워. 가끔 한 쪽 더 읽지만.',rise:'여섯 시쯤 밝아지면 일어나. 어제 접어 둔 쪽부터 읽어.'},
     sori:{phone:'응… 손이 화면보다 빠르지. 나는 느려서 그게 부러울 때도 있어.',stay:'자기 싫으면… 조금 더 있어도 돼. 밤은 안 도망가.',woke:'깼구나… 나는 아직 찻잔 옆이야. 천천히 와.',cant:'잠이 안 오는구나… 서두르지 않아도 돼. 나 여기 있어.',bed:'밤 열 시쯤 마을 불이 낮아지면… 그때부터 누우러 가. 도착은 좀 걸려.',rise:'여섯 시쯤 밝아지면… 일어나기 시작해. 다 일어나면 좀 지나 있어.'}
   };
   // What follows the resident's own line: in a message, the way to the tool; face to face, a word about it.
@@ -679,6 +1112,10 @@
     const offer=sleepOffer[kind];
     if(!offer)return {text:voice[kind],grounded:true,sleepCue:kind};
     const face=ctx.channel==='field';
+    // When the player agreed to let sleep records soften things (near the usual bedtime, or after a short night)
+    // the suggestion is only a quiet offer with no button. The records are never mentioned.
+    const g=window.KkulKeepsakes?.gentle?.()||{};
+    if(g.nearBed||g.shortNight)return {text:voice[kind]+' 필요하면 말해 줘.',grounded:true,sleepCue:kind};
     return {text:voice[kind]+' '+(face?offer.field:offer.dm),grounded:true,sleepCue:kind,...(face?{}:{tool:offer.tool})};
   }
   function policyReply(id,words,channel='dm',ctx={}){
@@ -1134,7 +1571,7 @@
   function privateTurn(text){
     const s=String(text).replace(/\s+/g,'');
     // A drink at a dinner is ordinary talk; medicine, a drinking question or a serious event stays with the fixed lines and rules.
-    if(medicineMention(text)||alcoholMention(text)&&drugScope(text)?.kind!=='mention'||seriousWords(plain(text)))return true;
+    if(medicineMention(text)||alcoholMention(text)&&drugScope(text)?.kind!=='mention'||seriousWords(plain(text))||bodyAlarm(text))return true;
     return /자살|자해|죽고싶|목숨|약을많이|진단|약처방|수면제|건강기록|병원|복용|치료받|불면증|주민번호|비밀번호|연락처|전화번호|워치|건강검진|심박|수면점수|기억해줘|기억해둬|잊어줘|보관하지마|공유하지마|비밀로|폰내려|잘자|굿나잇|\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(s);
   }
   const recallRequest=text=>/기억(?:나|하고|하지|해[?？])|했(?:었)?[더댔]라|뭐였[지더]|뭐라고(?:했|지었|불렀)|어디(?:에|로)?(?:뒀|놓았|옮겼)더라|전에내가|아까내가|방금.{0,25}(?:뭐|이름)|잊었|말했잖|(?:라고|다고|로|으로)(?:했|정했|그랬)(?:지|게|는지|더라|나)[?？]?$|(?:아까|전에).{0,20}(?:얘기|말).{0,6}다시/.test(text.replace(/\s+/g,''));
@@ -1926,5 +2363,5 @@
       else if(e.key?.startsWith('kkuljam.village.scrapbook.v1/')||e.newValue===null&&(e.key?.startsWith('kkuljam.village.dm.v1/')||e.key?.startsWith('kkuljam.group.v1/')))cancel();});
     window.addEventListener('pagehide',()=>cancel());
   }
-  window.KkulDialogue=Object.freeze({setDiagnostics,startTurn,finishTurn,lastTurn:()=>lastTurn&&JSON.parse(JSON.stringify(lastTurn)),settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,sceneFor:(scope,id,text,opts={})=>{const p=window.KkuljamCompanions?.list.find(r=>r.id===id);return p?JSON.parse(JSON.stringify(buildScene(scope,id,text,opts,mode,p).scene)):null;},postFilter:(data,scene,id,strained)=>{const v=vet(data,scene,id,!!strained);return {lines:v.lines,drop:v.drop,family:v.drop?.family||null,repaired:v.repaired,cut:v.cut};},roomRecall,isRecall:t=>recallRequest(String(t||''))||restates(String(t||'')),eligible,grounding,policyReply,sleepCue,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,recovery,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
+  window.KkulDialogue=Object.freeze({setDiagnostics,startTurn,finishTurn,lastTurn:()=>lastTurn&&JSON.parse(JSON.stringify(lastTurn)),settings,phoneSetup,roomInfo,missingRecall,canSend,busy:scope=>running.has(scope),sources:scope=>[...(sourceIds.get(scope)||[])],openEncounter,observe,seed,generate,intent,pause,wantsNoAdvice,fixEcho,memoryEpoch:()=>epoch,riskText,privateLine:text=>privateTurn(text),trace:()=>lastTrace&&JSON.parse(JSON.stringify(lastTrace)),drugScope,checkedRecently,riskAsk,riskLevel,bodyAlarm,sceneFor:(scope,id,text,opts={})=>{const p=window.KkuljamCompanions?.list.find(r=>r.id===id);return p?JSON.parse(JSON.stringify(buildScene(scope,id,text,opts,mode,p).scene)):null;},postFilter:(data,scene,id,strained)=>{const v=vet(data,scene,id,!!strained);return {lines:v.lines,drop:v.drop,family:v.drop?.family||null,repaired:v.repaired,cut:v.cut};},roomRecall,isRecall:t=>recallRequest(String(t||''))||restates(String(t||'')),eligible,grounding,policyReply,sleepCue,polite,afterGoodbye,safety,absentPlace,strain,calm,fallback,recovery,foodReview,cancel,reset,capabilities,mode:()=>mode,lastResult:()=>lastResult});
 }());

@@ -5,39 +5,110 @@
   'use strict';
 
   const voices = {
-    mugi: ['나도 이불 속에 잎만 쏙 내놓고 있어. 무슨 일로 잠이 안 와?', '잎사귀는 접어 놓을게. 잘 자라는 말도 아껴 둘게.'],
-    bami: ['응, 듣고 있어. 귀 하나는 네 쪽으로 쫑긋. 뭐가 마음에 걸려?', '귀 한쪽 접고 나도 좀 쉴게.'],
-    nabi: ['나 여기 있어. 이불 한쪽 꾹꾹 누르는 중이야. 무슨 생각 해?', '여기 이불 한 귀퉁이, 네 몫으로 남겨 놨어.'],
-    dori: ['손수건 베고 막 누웠어. 오늘 밤엔 뭐가 잠을 깨워?', '파란 손수건은 베개 옆에 둘게. 편히 쉬어.'],
-    tori: ['도토리 모자 벗고 누웠는데 톡이 왔네. 뭐가 마음에 남았어?', '모자도 나도 오늘은 여기까지. 너도 편히 쉬어.'],
-    nunu: ['베개 자국이 아직 이마에 있어. 넌 뭐 때문에 잠이 안 와?', '이불을 턱까지 올렸어. 답장은 내일 해도 돼.'],
-    bibi: ['유리 조각 내려놓고 네 문자부터 봤어. 무슨 일 있어?', '내가 주운 초록빛은 내일 보여 줄게.'],
-    dot: ['가방에서 빗방울 떨어지는 소리가 나. 넌 무슨 생각 중이야?', '가방은 문 옆에 살며시 놓을게.'],
-    podo: ['목도리 끝을 베개 밑에 넣고 있었어. 뭐가 잠을 붙잡고 있어?', '목도리 반은 네 쪽에 덮어 둘게.'],
-    sori: ['응, 문자 봤어. 천천히 말해도 돼. 오늘은 왜 잠이 안 와?', '나는 느릿느릿 쉴게. 너도 네 속도로 쉬어.']
+    // The first line only says the resident is here. It asks for no reason and guesses no feeling.
+    mugi: ['나도 이불 속에 잎만 쏙 내놓고 있어. 얘기하고 싶으면 해도 되고, 그냥 있어도 돼.', '잎사귀는 접어 놓을게. 잘 자라는 말도 아껴 둘게.'],
+    bami: ['응, 듣고 있어. 귀 하나는 네 쪽으로 쫑긋. 천천히 해도 돼.', '귀 한쪽 접고 나도 좀 쉴게.'],
+    nabi: ['나 여기 있어. 이불 한쪽 꾹꾹 누르는 중이야. 하고 싶은 말 있으면 해.', '여기 이불 한 귀퉁이, 네 몫으로 남겨 놨어.'],
+    dori: ['손수건 베고 막 누웠어. 와 줘서 반가워. 아무 얘기나 해도 돼.', '파란 손수건은 베개 옆에 둘게. 편히 쉬어.'],
+    tori: ['도토리 모자 벗고 누웠는데 톡이 왔네. 반가워. 편한 대로 해.', '모자도 나도 오늘은 여기까지. 너도 편히 쉬어.'],
+    nunu: ['베개 자국이 아직 이마에 있어. 문자 왔네. 하고 싶은 얘기 하면 돼.', '이불을 턱까지 올렸어. 답장은 내일 해도 돼.'],
+    bibi: ['유리 조각 내려놓고 네 문자부터 봤어. 편할 때 말해 줘.', '내가 주운 초록빛은 내일 보여 줄게.'],
+    dot: ['가방에서 빗방울 떨어지는 소리가 나. 문자 왔네. 뭐든 편하게 말해.', '가방은 문 옆에 살며시 놓을게.'],
+    podo: ['목도리 끝을 베개 밑에 넣고 있었어. 와 줘서 좋아. 편한 만큼만 말해.', '목도리 반은 네 쪽에 덮어 둘게.'],
+    sori: ['응, 문자 봤어. 천천히 말해도 돼. 말 안 해도 돼.', '나는 느릿느릿 쉴게. 너도 네 속도로 쉬어.']
   };
+  // Replies to a picked line. They say back what the player picked and never name a feeling the player did not.
   const tomorrow = {
-    mugi:'내일 걱정이 이불 속까지 따라왔구나. 오늘 할 몫은 여기까지만 두자. 난 잎 한 장만 삐죽 내놓고 옆에 있을게.',
-    bami:'한쪽 귀가 자꾸 내일로 쫑긋하나 봐. “아, 내일 생각이네” 하고 귀를 이불 쪽으로 살짝 접어 볼까?',
-    nabi:'내일 할 일이 자꾸 발끝에 걸리네. 지금은 이불 한 귀퉁이만 꾹 눌러 봐. 내일 일은 아침에 같이 생각하자.',
-    dori:'손수건 한 칸 접고, 내일 생각도 거기 잠깐 둘까? 지금 다 정해 두지 않아도 돼.',
-    tori:'내일이 벌써 문 앞에 왔어? 내 도토리 모자 밑에 잠깐 숨겨 두자. 오늘 밤은 여기까지 해도 돼.',
-    nunu:'내일 일까지 안고 누우면 베개가 좁지. 걱정이 돌아와도 괜찮아. 넌 편한 쪽으로 조금 돌아누워.',
-    bibi:'내일 생각이 자꾸 밀려오는구나. 물결은 내가 좀 보고 있을게. 넌 손끝에 닿는 이불만 가만 느껴 봐.',
-    dot:'내일 일을 전부 작은 가방 하나에 담으려면 무겁겠다. 지금은 가방을 옆에 내려둬도 돼.',
-    podo:'내일 생각이 목도리처럼 길어졌네. 끝까지 풀려고 안 해도 돼. 네 쪽에 폭신한 끝을 놓아둘게.',
-    sori:'내일이 먼저 와서 기다리고 있나 봐. 먼저 가 있으라고 하자. 넌 지금 속도로 쉬어도 돼.'
+    mugi:'내일 일 얘기구나. 오늘 할 몫은 여기까지만 두자. 난 잎 한 장만 삐죽 내놓고 옆에 있을게.',
+    bami:'내일 일을 골랐네. 귀를 이불 쪽으로 살짝 접어 놓고 같이 있어 볼까? 안 해도 돼.',
+    nabi:'내일 일 얘기 들었어. 내일 일은 아침에 같이 생각하자. 지금은 이불 한 귀퉁이만 꾹 눌러 봐도 돼.',
+    dori:'손수건 한 칸 접고, 내일 일은 거기 잠깐 둘까? 지금 다 정해 두지 않아도 돼.',
+    tori:'내일 일이구나. 내 도토리 모자 밑에 잠깐 놔 두자. 오늘 밤은 여기까지 해도 돼.',
+    nunu:'내일 일 얘기 잘 들었어. 베개는 넓어. 편한 쪽으로 조금 돌아누워도 돼.',
+    bibi:'내일 일 얘기 받았어. 물결은 내가 좀 보고 있을게. 손끝에 닿는 이불만 가만 느껴 봐도 돼.',
+    dot:'내일 일은 작은 가방에 넣어서 옆에 내려둬도 돼. 지금 안 꺼내도 돼.',
+    podo:'내일 일 얘기 들었어. 끝까지 안 풀어도 돼. 네 쪽에 폭신한 끝을 놓아둘게.',
+    sori:'내일 일 얘기구나. 내일은 내일 와도 돼. 넌 지금 속도로 쉬어도 돼.'
   };
   const replies = {
-    deadline: {label:'내일 할 일이 걱정돼', id:'nightDeadline', step:'thought'},
-    thought: {label:'했던 말이 자꾸 생각나', id:'nightWorry', step:'thought',
-      words:'누웠는데 그 장면이 또 돌아오는구나. 마음속으로 “또 그 생각이 왔네” 해 봐. 그러고는 폰을 내려놓고 손끝에 닿는 이불 감촉을 느껴 봐.'},
-    awake: {label:'누워 있기 답답해', id:'nightAwake', step:'awake',
-      words:'누워 있기가 더 답답할 때도 있지. 안전하게 움직일 수 있으면 가까운 의자에서 종이책을 좀 보다가 졸릴 때 침대로 돌아와. 어지러우면 지금 자리에서 편한 자세로 쉬어.'},
-    noise: {step:'home', words:'주변에서 신경 쓰이는 게 있구나. 줄일 수 있는 불빛이나 소리가 있으면 딱 하나만 편하게 바꿔 봐. 그대로 쉬어도 괜찮아.'},
-    comfort: {step:'home', words:'그랬구나. 어떤 밤인지 한마디 건네줘서 고마워. 내가 옆에서 같이 쉴까, 아니면 지금은 폰을 내려놓고 싶어?'},
+    just: {label:'그냥 와 봤어', id:'nightJust', step:'home',
+      words:'와 줘서 반가워. 이야기해도 되고, 말없이 같이 있어도 돼. 내가 옆에서 같이 쉴까, 아니면 지금은 폰을 내려놓고 싶어?'},
+    deadline: {label:'내일 일이 떠올라', id:'nightDeadline', step:'thought'},
+    thought: {label:'했던 말이 떠올라', id:'nightWorry', step:'thought',
+      words:'했던 말 얘기구나. 더 풀어 놓아도 되고, 여기까지만 해도 돼. 폰을 내려놓고 손끝에 닿는 이불 감촉을 느껴 봐도 좋아.'},
+    awake: {label:'잠깐 일어나 있을래', id:'nightAwake', step:'awake',
+      words:'일어나 있고 싶을 때도 있지. 안전하게 움직일 수 있으면 가까운 의자에서 종이책을 좀 보다가 졸릴 때 침대로 돌아와. 어지러우면 지금 자리에서 편한 자세로 쉬어.'},
+    noise: {step:'home', words:'불빛이나 소리 얘기구나. 줄일 수 있는 게 있으면 딱 하나만 편하게 바꿔 봐. 그대로 쉬어도 괜찮아.'},
+    comfort: {step:'home', words:'문자 줘서 고마워. 더 얘기해도 되고, 여기까지만 해도 돼. 내가 옆에서 같이 쉴까, 아니면 지금은 폰을 내려놓고 싶어?'},
     urgent: {step:'home', words:'문자해 줘서 고마워. 지금 곁에 있어 줄 사람에게 연락해 줘. 당장 다칠 것 같다면 아래에서 바로 도움받을 연락처를 볼 수 있어.'}
   };
+  // What each resident says by the bed to a typed line. None of it names a feeling or a cause: it greets, thanks,
+  // wishes good night, keeps company, or says it heard, and it asks about bed or phone at most once per talk.
+  const chat = {
+    mugi:{greet:'안녕. 와 줘서 반가워. 잎사귀 살짝 흔들었어.',thanks:'나야말로. 잎 한 장 더 내밀게.',bye:'응, 잘 자. 잎사귀는 접어 놓을게.',
+      here:'응, 옆에 있어. 말은 안 해도 돼.',heard:['잎 한 장 쫑긋 세우고 들었어. 더 얘기해도 되고, 여기서 멈춰도 돼.','들었어. 이불 속에서 잎만 살짝 끄덕였어. 천천히 해도 돼.'],
+      ask:'나랑 같이 쉴래, 아니면 폰은 내려놓고 싶어?'},
+    bami:{greet:'응, 안녕. 귀 쫑긋 했어.',thanks:'별말을. 귀 하나 더 기울일게.',bye:'응, 잘 자. 귀 접고 나도 쉴게.',
+      here:'여기 있어. 귀는 네 쪽으로 열어 둘게.',heard:['들었어. 귀 한쪽은 계속 네 쪽이야. 더 말해도 되고 안 해도 돼.','응, 잘 들었어. 천천히 이어도 돼.'],
+      ask:'같이 쉴까? 아니면 폰 내려놓을래?'},
+    nabi:{greet:'왔어? 이불 꾹꾹 누르다 인사한다. 안녕.',thanks:'뭘. 나도 좋은데.',bye:'그래, 잘 자. 이불 덮어 줄게.',
+      here:'나 여기 있어. 이불 한쪽 비워 둘게.',heard:['들었어. 이불 꾹꾹 누르면서 듣는 중이야. 더 해도 돼.','응, 알겠어. 하고 싶으면 더 말해. 안 해도 되고.'],
+      ask:'옆에서 같이 쉴래, 폰 내려놓을래?'},
+    dori:{greet:'안녕. 손수건 베고 인사해.',thanks:'나도 고마워. 와 줘서 좋았어.',bye:'잘 자. 손수건 한 귀퉁이 덮어 둘게.',
+      here:'응, 같이 있을게. 말 안 해도 괜찮아.',heard:['잘 들었어. 손수건 접어 놓고 있었어. 더 해도 되고, 여기서 쉬어도 돼.','응, 듣고 있어. 천천히 해.'],
+      ask:'같이 쉴까, 아니면 폰은 내려놓을래?'},
+    tori:{greet:'어, 안녕. 모자 살짝 들었어.',thanks:'에이, 뭘. 나도 반가웠어.',bye:'잘 자. 모자 이불 삼아 쉴게.',
+      here:'여기 있어. 모자 쓰고 옆에 앉을게.',heard:['들었어. 도토리 모자 고쳐 쓰고 듣는 중이야. 더 말해도 돼.','응, 알겠어. 이어 말해도 되고 여기서 쉬어도 돼.'],
+      ask:'같이 쉴래, 폰 내려놓을래?'},
+    nunu:{greet:'안녕. 베개에 얼굴 반쯤 묻고 인사해.',thanks:'나도 고마워. 천천히 쉬어.',bye:'잘 자. 이불 턱까지 올려 줄게.',
+      here:'응, 있을게. 베개 반 쪽 비워 놨어.',heard:['들었어. 베개에 기대서 듣는 중이야. 이어 말해도 되고 쉬어도 돼.','응, 천천히 해. 서두르지 않아도 돼.'],
+      ask:'같이 쉴까, 아니면 폰 내려놓을래?'},
+    bibi:{greet:'안녕. 왔네.',thanks:'그래. 나도.',bye:'잘 자. 내일 봐.',
+      here:'여기 있어. 말 안 해도 돼.',heard:['들었어. 유리 조각 내려놓고 들었어. 더 해도 돼.','응, 알았어. 이어도 되고 멈춰도 돼.'],
+      ask:'같이 쉴래, 폰 내려놓을래?'},
+    dot:{greet:'안녕. 가방 문 옆에 놓고 인사해.',thanks:'나도 고마워. 와 줘서 좋았어.',bye:'잘 자. 가방은 살며시 내려놓을게.',
+      here:'응, 곁에 있을게. 빗소리만 작게 날 거야.',heard:['들었어. 가방 속 빗방울 소리랑 같이 듣고 있어. 더 말해도 돼.','응, 알겠어. 천천히 이어도 되고 쉬어도 돼.'],
+      ask:'같이 쉴까, 폰 내려놓을래?'},
+    podo:{greet:'안녕. 목도리 끝 살짝 흔들었어.',thanks:'나도 와 줘서 좋았어. 고마워.',bye:'잘 자. 목도리 반은 네 쪽에 덮어 둘게.',
+      here:'응, 여기 있어. 목도리 반 쪽 나눠 줄게.',heard:['들었어. 목도리에 턱 묻고 잘 들었어. 더 해도 되고 쉬어도 돼.','응, 천천히. 여기까지만 해도 괜찮아.'],
+      ask:'같이 쉴까, 폰 내려놓을래?'},
+    sori:{greet:'응, 안녕. 천천히 왔네.',thanks:'응, 나도 고마워. 천천히 쉬자.',bye:'응, 잘 자. 느릿느릿 쉴게.',
+      here:'응. 여기 있어. 서두르지 않아도 돼.',heard:['응, 들었어. 느릿느릿 듣고 있어. 이어도 되고 쉬어도 돼.','응, 알겠어. 네 속도대로 해.'],
+      ask:'같이 쉴까, 폰 내려놓을래?'}
+  };
+  const stay = {mugi:'나는 여기서 들을게.',bami:'여기 있어.',nabi:'옆에 앉아 있을게.',dori:'끝까지 들을게.',tori:'나 여기 있어.',
+    nunu:'천천히 해. 기다릴게.',bibi:'듣고 있어.',dot:'곁에 있을게.',podo:'조용히 들을게.',sori:'천천히. 나는 서두르지 않아.'};
+  // A typed line that no other part answered. It only echoes the player's own short words (quoted, never read into),
+  // says the resident is here, and asks about bed or phone once, so no line comes back word for word.
+  // A bare hello, or a question about what the resident is doing: the resident's own short line answers it. The general
+  // chat voice would invent an event of the resident's day here, and the player never asked for a story at night.
+  const askingAfter = s => /^(?:너)?(?:지금)?(?:뭐해|뭐하고있(?:어|었어|니)|뭐하는중|오늘뭐했어|뭐했어|뭐하고있었어)[?？.!~]*$/.test(s);
+  function bareSocial(text) {
+    const s = String(text || '').replace(/\s/g,'').toLowerCase();
+    return /^(?:안녕|하이|ㅎㅇ|헬로|왔어|나왔어)[.!~]*$/.test(s) || askingAfter(s);
+  }
+  function plainReply(id, text, conversation) {
+    const v = chat[id] || chat.sori, t = String(text || '').trim(), s = t.replace(/\s/g,'').toLowerCase();
+    const prior = (conversation || []).filter(m => m.from !== 'me').map(m => m.text);
+    const said = line => prior.includes(line);
+    const asked = prior.some(line => line.includes(v.ask));
+    let lead = [], tool;
+    if (/^(?:안녕|하이|ㅎㅇ|헬로|왔어|나왔어)[.!~]*$/.test(s)) lead = [v.greet];
+    else if (askingAfter(s)) lead = [v.here];
+    else if (/^(?:고마워|고맙|감사|땡큐|ㄱㅅ)/.test(s)) lead = [v.thanks];
+    else if (/^(?:잘자|굿나잇|굿밤|안녕히|좋은밤|내일봐)/.test(s)) {lead = [v.bye]; tool = 'rest';}
+    else if (/^(?:응|어|웅|네|넵|예|그래|좋아|알겠어|오케이|ㅇㅇ|옹)[.!~]*$|(?:같이|옆에|곁에)있어|있어줘/.test(s)) lead = [v.here];
+    else if (/[?？]/.test(t)) lead = ['물어봐 줘서 좋아. 오늘 밤에 답을 다 못 찾아도 괜찮아. ' + (stay[id] || stay.sori)];
+    let line = lead.find(l => !said(l));
+    if (!line) {
+      const bare = t.replace(/[.!~…\s]+$/,''), quote = bare.replace(/[^가-힣]/g,'').length >= 3 && t.length <= 18 && !/[?？]/.test(t) ? '“' + bare + '”라고 했구나. ' : '';
+      const options = [];
+      for (const h of v.heard) options.push(quote + h, h);
+      line = options.find(l => !said(l)) || v.heard[prior.length % v.heard.length];
+      if (!asked && !tool) line += ' ' + v.ask;
+    }
+    return tool ? {text:line, tool} : {text:line};
+  }
   let options;
   let resident;
   let message = '';
@@ -81,41 +152,47 @@
   }
   function reply(key, words, typed=false) {
     message = words;
+    // A scripted reply belongs to a picked chip only. Typed words never get a reply that assumes a topic
+    // from a keyword guess.
+    const scripted=typed?'':key==='deadline'?tomorrow[resident.id]:replies[key].words, T=window.KkulTurn;
     const before=conversation.at(-1);
-    const explicit=key==='urgent' || !typed || (key==='awake' && conversation.length<=2);
-    const scripted=key==='deadline'?tomorrow[resident.id]:replies[key].words, T=window.KkulTurn;
-    let answer=explicit?null:window.KkulDialogue?.policyReply(resident.id,words,'night');
-    if(!explicit&&!answer){
-      // Sleepiness, the phone and a deadline are led towards the bed; a named worry gets the reply written for it once.
-      answer=T?.night(resident.id,words,conversation,key,{scripted,restLine:voices[resident.id][1]}) ||
-        window.KkulDMVoice.reply(resident.id,{kind:'text',text:words,history:conversation,
-        bond:options.getBond(resident.id),night:true,previous:before?.text||''});
-      if(answer&&T&&!answer.tool)answer=T.enrich(resident.id,words,conversation,answer,{channel:'night',night:true});
+    let answer=null;
+    if(typed){
+      // Safety first: the shared classifier covers crisis, check-ins and body emergencies for every typed line.
+      answer=window.KkulDialogue?.policyReply(resident.id,words,'night',{history:conversation})||null;
+      if(['crisis','checkin','body'].includes(answer?.safetyKind))key='urgent';
+      // The word guess in theme() is only a fallback for when the shared classifier is missing. When the classifier ran
+      // and let the line pass (a figure of speech like "창피해서 죽고 싶어"), the line is ordinary night talk.
+      else if(!answer&&key==='urgent'){
+        if(window.KkulDialogue?.policyReply)key='comfort';
+        else answer={text:replies.urgent.words};
+      }
+      if(!answer&&bareSocial(words))answer=plainReply(resident.id,words,conversation);
+      if(!answer){
+        // Then the general chat engine, so a typed line gets a natural answer that follows what was said.
+        // Sleepiness, the phone and a due time are led towards the bed first.
+        answer=T?.night(resident.id,words,conversation,key,{scripted,restLine:voices[resident.id][1]}) ||
+          window.KkulDMVoice?.reply(resident.id,{kind:'text',text:words,history:conversation,
+          bond:options.getBond(resident.id),night:true,previous:before?.text||''}) || null;
+        if(answer&&T&&!answer.tool)answer=T.enrich(resident.id,words,conversation,answer,{channel:'night',night:true});
+      }
+      // Only when that engine returns nothing: the resident's own short line.
+      if(!answer)answer=plainReply(resident.id,words,conversation);
     }
-    const wordsBack=answer?.text || scripted;
-    conversation.push({from:'me',kind:'text',text:words},{from:'pal',kind:'text',text:wordsBack,beat:answer?.beat,tool:answer?.tool});
-    if(conversation.length>82)conversation.splice(2,2);
+    const wordsBack=answer?.text || scripted || replies.comfort.words;
+    conversation.push({from:'me',kind:'text',text:words,at:Date.now()},{from:'pal',kind:'text',text:wordsBack,beat:answer?.beat,tool:answer?.tool,source:answer?.safety?'safety':undefined,safetyKind:answer?.safety?answer.safetyKind:undefined,at:Date.now()});
+    if(conversation.length>82)conversation.splice(1,2);
     show(key);
   }
 
   function theme(text) {
-    // Use a specific scripted reply only when the message points to a single theme.
-    // A general "잠이 안 와" adds no information about the reason.
+    // Typed words are never sorted into a topic. Only an immediate risk statement is routed, and the shared classifier answers it.
     const clauses = text.replace(/\s/g,'').split(/[.!?。…,\n]|하지만|그런데|근데|대신/);
-    const matches = new Set();
     for (const part of clauses) {
       const immediateRisk = /(?:죽고|자해하고|자살하고)싶|(?:목숨을끊|자해하|자살하)(?:려해|려고해|고싶)/.test(part);
-      if (immediateRisk) {
-        if (!/싶(?:지|진|는건아|은건아|은게아)|생각.{0,3}(없|아니)/.test(part)) return 'urgent';
-        continue;
-      }
-      if (/아니|아닌|아냐|않|걱정.{0,3}(안|없)|안시끄|소음.{0,3}없/.test(part)) continue;
-      if (/시끄|소음|층간|불빛|밝아서/.test(part)) matches.add('noise');
-      else if (/마감|논문|발표|시험|과제|면접|내일.{0,5}(걱정|일정|출근)|할일/.test(part)) matches.add('deadline');
-      else if (/생각|걱정|후회|불안|싸웠|싸워|다퉜|실수|했던말/.test(part)) matches.add('thought');
-      else if (/말똥|뒤척|눈이떠|잠이깨|누워있기|정신이또렷/.test(part)) matches.add('awake');
+      if (immediateRisk && !/싶(?:지|진|는건아|은건아|은게아)|생각.{0,3}(없|아니)/.test(part)) return 'urgent';
     }
-    return matches.size === 1 ? matches.values().next().value : 'comfort';
+    return 'comfort';
   }
 
   function composer() {
@@ -162,11 +239,13 @@
       thread.append(bubble(resident.name,voice[1],false));
       fragment.append(button('restBack','방으로 돌아가기',options.close,'ks-primary'));
     } else if (key === 'home') {
-      thread.append(bubble('나','잠이 안 와.',true),bubble(resident.name,greeting,false));
+      // Only the resident has spoken here. What the player says is what the player picks or types below.
+      thread.append(bubble(resident.name,greeting,false));
+      fragment.append(el('p','ks-note','한마디 골라도 되고, 안 골라도 돼.'));
       const choices = el('div','ks-choices');
       choices.setAttribute('role','group');
       choices.setAttribute('aria-label','빠른 답장');
-      for (const k of ['deadline','thought','awake']) {
+      for (const k of ['just','deadline','thought','awake']) {
         const line = replies[k];
         choices.append(button(line.id,line.label,()=>reply(k,line.label),'ks-choice'));
       }
@@ -189,7 +268,7 @@
         next.append(button('nightInvite',visitText,visit,'ks-link'));
         if (tool === 'phone' && options.openPhone) next.append(button('nightPhone','수면과 휴대폰 보기',options.openPhone,'ks-link'));
         if ((tool === 'memo' || !tool && key === 'awake') && options.openMemo) next.append(button('nightMemo','이번 주에 해 볼 것 보기',options.openMemo,'ks-link'));
-        else if ((tool === 'books' || !tool && (key === 'deadline' || key === 'thought' || key === 'comfort')) && options.openBooks) next.append(button('nightBooks','잠 안 올 때 쓰는 기술 보기',options.openBooks,'ks-link'));
+        else if ((tool === 'books' || !tool && (key === 'deadline' || key === 'thought')) && options.openBooks) next.append(button('nightBooks','잠 안 올 때 쓰는 기술 보기',options.openBooks,'ks-link'));
         // When the talk has come to "자자", the way to bed is the first thing to press.
         if (tool === 'rest' || tool === 'phone') fragment.append(button('nightSleepNow','폰 내려놓고 잘게',()=>options.rest(),'ks-primary'),button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-link'),next);
         else fragment.append(button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-primary'),next);
@@ -221,7 +300,7 @@
     const selected = id || options.getCompanion?.();
     resident = list.find(friend => friend.id === selected) || list[0];
     message = '';
-    conversation=[{from:'me',kind:'text',text:'잠이 안 와.'},{from:'pal',kind:'text',
+    conversation=[{from:'pal',kind:'text',
       text:window.KkulDMVoice.nightHello(resident.id,options.getBond(resident.id))||voices[resident.id][0]}];
     show('home');
   }

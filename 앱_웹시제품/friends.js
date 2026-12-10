@@ -59,7 +59,9 @@
     return new Date(day+'T00:00:00Z').toISOString().slice(0,10)===day;
   }
   function receipt(id,day){return {id,day,read:false,replied:false,claimed:false};}
-  function updateCount(){if(options.onInboxChange)options.onInboxChange(store?store.entries.filter(r=>!r.read).length:0);}
+  // Old saves may hold many unread letters; the badge never shows more than one waiting.
+  function unread(){return store&&store.entries.some(r=>!r.read)?1:0;}
+  function updateCount(){if(options.onInboxChange)options.onInboxChange(unread());}
   function read(){
     if(localOnly)return;
     try{
@@ -82,7 +84,8 @@
     if(window.KkulKeepsakes?.quiet()){updateCount();return;}
     if(!store){
       store={last:day,cursor:0,entries:first.map(id=>receipt(id,day))};save();
-    }else if(dayNum(day)-dayNum(store.last)>=2){
+    }else if(dayNum(day)-dayNum(store.last)>=2&&!store.entries.some(r=>!r.read)){
+      // Away days never pile up letters: a new one comes only when the last one has been opened.
       const i=store.cursor, id=i<route.length?route[i]:revisits[(i-route.length)%revisits.length];
       store.entries.unshift(receipt(id,day));store.cursor++;store.last=day;save();
     }else updateCount();
@@ -213,7 +216,7 @@
       }));
     }
     actions.append(button(pal.name+'에게 DM 보내기','vm-secondary','villagePostDM',()=>options.openDM(pal.id)));
-    actions.append(button('잠이 안 와, 문자하기','vm-link','villageReply',()=>options.openChat(pal.id)));
+    actions.append(button('밤 이야기하기','vm-link','villageReply',()=>options.openChat(pal.id)));
     const status=el('p','vm-status');status.id='villageStatus';status.setAttribute('role','status');body.append(actions,status);
   }
   function render(){
@@ -244,5 +247,5 @@
     if(!body||localOnly||(e.key!==key&&e.key!==oldKey&&e.key!==null))return;
     read();updateCount();if(inside())render();
   });
-  window.KkulFriends={mount,open,refresh:deliver,reset,portrait,count:()=>store?store.entries.filter(r=>!r.read).length:0};
+  window.KkulFriends={mount,open,refresh:deliver,reset,portrait,count:unread};
 }());

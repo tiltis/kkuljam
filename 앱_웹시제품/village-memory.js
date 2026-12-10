@@ -173,9 +173,12 @@
   /* quiet() answers "is it a quiet hour". New messages wait (hold) while a reading is pending, but nothing is shown as quiet for it. */
   function quiet(options){
     const {pending,state}=world(), hour=new Date().getHours();
-    const hours=state ? state.quiet : hour>=21||hour<7;
+    const hours=state ? state.quiet : window.KkulWorld?.quietAt ? window.KkulWorld.quietAt(new Date()) : hour>=22||hour<6;
     return hours || (pending && options?.shown!==true);
   }
+  /* gentle() is what the player agreed to let sleep records soften: near the usual bedtime, or the morning after a
+     short night. It is empty without that consent, and nothing in it is ever shown or said to the player. */
+  function gentle(){return world().state?.gentle||{};}
   function forget(id){
     window.KkulDialogue?.cancel();
     window.KkulSocial?.closeField();
@@ -307,7 +310,7 @@
   function dateLabel(at){return new Date(at).toLocaleDateString('ko-KR',{year:'numeric',month:'short',day:'numeric'});}
   window.addEventListener('storage',e=>{if(e.key===null){fallback.clear();window.KkulThings?.forgetFrame?.();}
     else if(e.key?.startsWith(prefix)){const key=e.key.slice(prefix.length);fallback.delete(key);if(key.startsWith('item/'))window.KkulThings?.forgetFrame?.(key.slice(5));}});
-  window.KkulKeepsakes={add,append:add,items,policy,setPolicy,remember,rememberValue,theme,previousItem,callback,recall,sharedMoment,give,sendLetter,forget,quiet,world,open,reset,
+  window.KkulKeepsakes={add,append:add,items,policy,setPolicy,remember,rememberValue,theme,previousItem,callback,recall,sharedMoment,give,sendLetter,forget,quiet,gentle,world,open,reset,
     photo:id=>{const m=read('item/'+id);return m?.kind==='photo'&&m.from==='together'?m:null;},
     setWorldOptions:fn=>{getOptions=fn;},setOpenRecords:fn=>{openRecords=fn;}};
 }());

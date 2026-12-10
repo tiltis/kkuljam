@@ -173,16 +173,17 @@
   };
 
   const nightGreetings = {
-    mugi:['내 왼쪽 잎이 먼저 쫑긋했어. 무슨 생각 하고 있었어?', '네 쪽으로 잎을 기울였어. 오늘은 뭐가 마음에 남았어?'],
-    bami:['한쪽 귀는 벌써 네 쪽이야. 어떤 밤이야?', '귀 접은 채로 듣고 있어. 잠자리에서 무슨 일이 있었어?'],
-    nabi:['내 앞발 여기 있어. 오늘은 무슨 생각이 길어졌어?', '네 몫으로 남긴 이불 귀퉁이, 아직 따뜻해. 무슨 일이야?'],
-    dori:['손수건 베고 듣는 중. 오늘 밤엔 뭐가 걸려?', '네 방석 옆에 내 손수건도 폈어. 어떤 밤인지 들려줄래?'],
-    tori:['조용조용, 모자 내려놨어. 무슨 일 있어?', '단골님 자리 옆에 슬쩍 앉았어. 오늘은 어떤 밤이야?'],
-    nunu:['베개 뒤집다가 네 문자 봤어. 잠이 안 와?', '베개 반쪽 비워 놨어. 마음에 뭐가 남았어?'],
-    bibi:['파도 소리 줄어들었어. 지금은 네 얘기 듣고 싶어. 무슨 일이야?', '우리 배는 묶어 놨어. 오늘 밤 뭐가 너를 깨우고 있어?'],
-    dot:['가방 닫고 여기 왔어. 무슨 일이 있었어?', '작은 가방 내 옆에 내려놨어. 오늘 네 마음엔 뭐가 남았어?'],
-    podo:['목도리 끝 여기 있어. 오늘은 뭐가 맘에 걸려?', '우리 목도리 느슨하게 풀었어. 네 쪽 밤은 어때?'],
-    sori:['천천히 듣고 있어. 오늘 밤은 어때?', '여기 네 옆이 편해. 잠자리에 무슨 일이 있었어?']
+    // Night openers: the resident is there and says so. No reason is asked for and no trouble is guessed.
+    mugi:['내 왼쪽 잎이 먼저 쫑긋했어. 와 줘서 반가워.', '네 쪽으로 잎을 기울였어. 얘기해도 되고 안 해도 돼.'],
+    bami:['한쪽 귀는 벌써 네 쪽이야. 천천히 해도 돼.', '귀 접은 채로 듣고 있어. 하고 싶은 말만 해.'],
+    nabi:['내 앞발 여기 있어. 편한 얘기 아무거나 해.', '네 몫으로 남긴 이불 귀퉁이, 아직 따뜻해. 와 줘서 좋아.'],
+    dori:['손수건 베고 듣는 중. 아무 얘기나 해도 돼.', '네 방석 옆에 내 손수건도 폈어. 같이 있자.'],
+    tori:['조용조용, 모자 내려놨어. 와 줘서 반가워.', '단골님 자리 옆에 슬쩍 앉았어. 편한 대로 해.'],
+    nunu:['베개 뒤집다가 네 문자 봤어. 반가워.', '베개 반쪽 비워 놨어. 여기 누워도 돼.'],
+    bibi:['파도 소리 줄어들었어. 네 얘기 들을 준비 됐어.', '우리 배는 묶어 놨어. 급할 거 없어.'],
+    dot:['가방 닫고 여기 왔어. 아무 얘기나 해도 돼.', '작은 가방 내 옆에 내려놨어. 편할 때 말해.'],
+    podo:['목도리 끝 여기 있어. 하고 싶은 만큼만 해.', '우리 목도리 느슨하게 풀었어. 네 쪽 밤은 어때?'],
+    sori:['천천히 듣고 있어. 오늘 밤은 어때?', '여기 네 옆이 편해. 서두르지 않아도 돼.']
   };
 
   function pick(lines, turn, previous) {
@@ -478,7 +479,11 @@
       return say(line === previous ? sticker.again : line, sticker.reaction);
     }
     if (kind === 'sticker') return say(voice.sticker, voice.emote);
-    if (/(죽고싶|자살하고싶|자해하고싶|목숨을끊고싶)/.test(short) && !/싶(지않|진않|은건아|은게아)/.test(short)) {
+    // The shared classifier runs before this voice in every channel and tells a figure of speech ("창피해서 죽고 싶어")
+    // from a real wish. When it has passed the line, this older word match does not overrule it; it stays as the net for
+    // a page where the classifier is missing.
+    const sharedPassed = !!window.KkulDialogue?.riskLevel && !window.KkulDialogue.riskLevel(text, []);
+    if (!sharedPassed && /(죽고싶|자살하고싶|자해하고싶|목숨을끊고싶)/.test(short) && !/싶(지않|진않|은건아|은게아)/.test(short)) {
       return say('말해 줘서 고마워. 지금 다칠 것 같으면 가까이에 있는 사람에게 바로 알려 줘. 밤 문자 아래에 바로 도움받는 연락처도 있어.');
     }
     const gameIsOpen=context===voice.game || context===voice.detail || voice.choices.some(([, , answer])=>context===answer);

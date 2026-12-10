@@ -167,8 +167,13 @@
     if(companyWish.test(words))return 'company';
     return '';
   }
+  // A rest said in the village's night (the shared clock, 22:00 to 06:00) lasts until morning. A rest said by day
+  // is a short break of an hour and a half, so a rest at midday never silences the village until the next day.
   function nightEnd(){
-    const d=new Date(clockMs()),end=new Date(d);end.setHours(6,0,0,0);
+    const d=new Date(clockMs()),end=new Date(d);
+    const night=window.KkulWorld?.quietAt?window.KkulWorld.quietAt(d):d.getHours()>=22||d.getHours()<6;
+    if(!night)return Date.now()+90*60000;
+    end.setHours(6,0,0,0);
     if(end<=d)end.setDate(end.getDate()+1);
     return Date.now()+(end-d);
   }
@@ -317,11 +322,14 @@
     const memory=knownMoment(id);
     const bring=!ctx.noContent&&(memory?{kind:'memory',item:memory,line:memoryLine(memory,ctx.place)}:recentContent(id,ctx.place)||foundContent(id,ctx.collected));
     const [pass,glance,wave]=chancesFor(id,style);
-    const bias=(memory?.08:0)+(bring?.05:0)+(intentNow?.mode==='company'?.12:0);
+    // With the player's agreement, near the usual bedtime or the morning after a short night the village is
+    // quieter: more passes, no walking over, longer gaps. It never changes what is said.
+    const soft=!!(ctx.gentle?.nearBed||ctx.gentle?.shortNight),spread=ctx.gentle?.nearBed?2:soft?1.5:1;
+    const bias=(memory?.08:0)+(bring?.05:0)+(intentNow?.mode==='company'?.12:0)-(soft?.18:0);
     const roll=Math.random();
     let mode;
     if(ctx.partnered)mode=roll<pass-bias?'keep':'look';
-    else mode=roll<pass-bias?'keep':roll<glance-bias?'look':roll<wave-bias||ctx.reduced?'wave':'approach';
+    else mode=roll<pass-bias?'keep':roll<glance-bias?'look':roll<wave-bias||ctx.reduced||soft?'wave':'approach';
     if(mode==='approach'){
       // Someone already beside the player has no distance to cross: they say what they have, or just wave.
       if(!ctx.canApproach||ctx.gap<settings.awareness.minApproach*.8)mode=bring?'follow':'wave';
@@ -332,8 +340,8 @@
       record.next=time+Math.min(spacingFor(id,style),settings.spacing.keepMs);
       ledger.next=Math.max(ledger.next||0,time+settings.spacing.keepVillageMs);
     }else{
-      record.next=time+spacingFor(id,style);
-      ledger.next=time+settings.spacing.villageMs*(mode==='wave'?.4:1);
+      record.next=time+spacingFor(id,style)*spread;
+      ledger.next=time+settings.spacing.villageMs*(mode==='wave'?.4:1)*spread;
       record.count=(record.count||0)+1;
     }
     let line='';
@@ -457,7 +465,7 @@
       const {p,a,record,gap}=candidate,style=p.life.greeting;
       ledger.peers[p.id]=record;
       Object.assign(record,{near:true,left:0});dirty=true;
-      const pick=decide(p.id,style,{now:time,place,gap,partnered:!!a.partner,canApproach:!a.partner,reduced,collected,
+      const pick=decide(p.id,style,{now:time,place,gap,gentle:world.gentle,partnered:!!a.partner,canApproach:!a.partner,reduced,collected,
         gesture:a.gesture,weather:world.weather,hour:world.hour,outdoors:!!window.KkulJourney?.outdoor(place)});
       if(pick.mode!=='keep'){
         if(a.partner)KkulSocial.glance?.(p.id,position);
@@ -502,7 +510,7 @@
     const d=new Date(input);if(!isNaN(d.getTime())){preview={time:d.getTime(),weather};previewSince=Date.now();previewSerial++;}
   }
   window.KkulRhythm={dateFor,weatherFor,enrich,tick,enter,leave,clear,previewAt,gestures,moods,seasons,birthday,setIntent,dismiss,
-    meet,configure,settings,restWish,clockMs,
+    meet,configure,settings,restWish,clockMs,nightEnd,decide,
     get previewSerial(){return previewSerial;},
     get intent(){const now=activeIntent();return now?{...now}:null;},
     get notice(){

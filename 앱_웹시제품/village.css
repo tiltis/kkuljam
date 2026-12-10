@@ -94,6 +94,7 @@
 #villageOv .vv-rest-window::before {content:"";position:absolute;left:13px;top:9px;width:8px;height:8px;box-shadow:-2px 2px 0 #e1d9a3;}
 #villageOv .vv-rest-window::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#a39b80 45% 54%,transparent 54%),linear-gradient(0deg,transparent 43%,#a39b80 43% 51%,transparent 51%)}
 #villageOv .vv-return {color:#536759;font:var(--font-action)}
+#villageOv .vv-rest-note {color:var(--v-muted);margin:4px 0 0}
 @media(max-width:350px) {
   #villageOv .vv-mat,#villageOv .vv-panel,#villageOv .vv-heading {padding-inline:14px}
   #villageOv .vv-houses {grid-template-columns:1fr}

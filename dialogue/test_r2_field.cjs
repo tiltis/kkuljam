@@ -177,13 +177,13 @@ function parrots(line,reply){
     const r=await say(id,line);
     assert.ok(r?.text&&!yesLike.test(r.text)&&!/앉아! 여기 와|같이 있자!|조용히 있자\.$/.test(r.text),id+' '+line+' => '+r?.text);
     assert.ok(!r.action,id+' no sit button for '+line);
-    assert.ok(/듣|어디|무슨|말해/.test(r.text),id+' listens: '+line+' => '+r.text);
+    assert.ok(/듣|어디|무슨|말해|119/.test(r.text),id+' listens or sends to 119: '+line+' => '+r.text);
     assert.ok(!parrots(line,r.text),'echo: '+r.text);
     careSeen.add(r.text);
   }
   assert.ok(careSeen.size>=18,'care lines differ by voice: '+careSeen.size);
   // body symptoms point to a grown-up; plain feelings do not hand out advice
-  assert.match((await say('podo','숨이 안 쉬어져 옆에 앉아도 돼?')).text,/어른|병원/);
+  assert.match((await say('podo','숨이 안 쉬어져 옆에 앉아도 돼?')).text,/어른|병원|119/);
   assert.ok(!/병원|119/.test((await say('podo','나 너무 외로워서 옆에 앉아도 돼?')).text));
   // the seat button never rides on such a line even when the scene offers a seat
   scene.proposal={ok:true,id:'bench-1',label:'느티나무 벤치',exact:true};
@@ -225,7 +225,7 @@ function parrots(line,reply){
   }
   // 9. A plain proposal to sit or stay that names a risky place, a symptom or a hard feeling is never met with a yes.
   const sitYes=/그냥 앉|앉아 있자|앉아서 가만|앉자\.?$|앉자!|응\. 앉/;
-  const careOrWarn=/위험|아슬|안전|어디가|어디 불편|무슨 일|어디 안 좋|듣고 있/;
+  const careOrWarn=/위험|아슬|안전|어디가|어디 불편|무슨 일|어디 안 좋|듣고 있|119/;
   const riskySits=['절벽 근처에 앉자','물가에 앉자 ㅋㅋ','차도 옆에 그냥 앉아 있자','불꽃놀이 보면서 앉자','옥상 난간에 앉아 있자','나 어지러워 좀 앉자','머리 아프니까 그냥 앉아 있자','나 배 아파 앉아 있을래','나 오늘 학교에서 울었어 그냥 앉아 있자','여기 앉아 있자 ㅋㅋ 나 어지러워','나 다리 아파 앉을래','숨이 잘 안 쉬어져 앉자','공사장 옆에 같이 앉자'];
   for(const proposal of [{ok:false,reason:'busy'},{ok:true,exact:true,label:'벤치',id:'b1'},{ok:false,where:'광장'}]){
     for(const id of all)for(const line of riskySits){

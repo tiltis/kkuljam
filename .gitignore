@@ -135,6 +135,7 @@
 !/dialogue/test_field.cjs
 !/dialogue/test_grounding.cjs
 !/dialogue/test_sleep_cue.cjs
+!/dialogue/test_sleep_r1.cjs
 !/dialogue/test_turn.cjs
 !/dialogue/test_turn_evidence.cjs
 !/dialogue/test_things.cjs
