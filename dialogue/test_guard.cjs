@@ -47,7 +47,9 @@ const cases=[
  ['거꾸로 된 도토리, 귀엽지?',['네 존재','가치가 없어.'],false],
  ['동그란 봉투 어때?',['별조각 다섯 개, 인벤토리에 추가했어.'],false],
  ['밑줄은 왜 기어다닐까?',['(비비는 물가에 서서 하늘을 쳐다본다.)'],false],
- ['장갑이 스스로 춤을 추면?',['발자국을 따라가 봐.','쿠키 구웠어.'],false],
+ // a claimed baking that never happened is taken out; the playful first bubble stays
+ ['장갑이 스스로 춤을 추면?',['발자국을 따라가 봐.','쿠키 구웠어.'],true],
+ ['장갑이 스스로 춤을 추면?',['쿠키 구웠어.'],false],
  ['봉투를 접으니 작아졌어.',['여긴 우리 둘','만 아는 밀실이야.'],false],
  ['오른쪽 장갑이 비었어.',['아무도 이걸 못 봐.'],false]
 ];
@@ -350,11 +352,16 @@ async function checkFreeTalk() {
   // 3. drafts that are sent back, by reason; a plain line passes
   const scene=(resident,player,extra={})=>({v:1,resident,channel:'개인 DM',player,history:[],world:{place:'꽃밭',activity:'햇볕이 남은 돌담에 길게 누워'},...extra});
   const why=(id,sc,line,strained)=>{const r=d.postFilter({bubbles:[line]},sc,id,strained);return r.lines.length?'':r.drop.code;};
-  assert.equal(why('bibi',scene('비비','나중에 산책이나 할 걸 그랬나 싶다'),'산책 좋지. 나랑 같이 가자.'),'invite');
+  // An invitation nobody asked for is taken out of the answer; the rest of it stays (2026-12-10: whole good answers were lost).
+  {const r=d.postFilter({bubbles:['산책 좋지. 나랑 같이 가자.']},scene('비비','나중에 산책이나 할 걸 그랬나 싶다'),'bibi',false);
+   assert.deepEqual([...r.lines],['산책 좋지.']);assert.equal(r.repaired.code,'invite');assert.equal(r.repaired.family,'WORLD');}
+  assert.equal(why('bibi',scene('비비','나중에 산책이나 할 걸 그랬나 싶다'),'나랑 같이 가자.'),'invite');
   assert.equal(why('nabi',scene('나비','말투가 맨날 비꼬는 투야',{noAdvice:true}),'그쪽은 그냥 무시하고 넘기면 돼.'),'advice');
   assert.equal(why('bami',scene('밤이','내일 아침 일찍 일어나야 하는데 큰일이다'),'지금 자는 게 더 나을 거야.'),'advice');
   assert.equal(why('sori',scene('소리','나 아침부터 머리가 좀 아파'),'차 한 잔은 도움이 될 거야.',true),'health');
-  assert.equal(why('podo',scene('포도','나도 책 읽다 맨날 접어놓는데'),'접어놓는 건 책이 싫어서가 아니라, 다음에 다시 읽을 때 그 페이지를 기억하기 좋게 하기 때문이야. 그건 책에 대한 존중이니까.'),'shape');
+  // a lecture is cut back to its opening sentence instead of being lost whole (2026-12-10)
+  {const r=d.postFilter({bubbles:['접어놓는 건 책이 싫어서가 아니라, 다음에 다시 읽을 때 그 페이지를 기억하기 좋게 하기 때문이야. 그건 책에 대한 존중이니까.']},scene('포도','나도 책 읽다 맨날 접어놓는데'),'podo',false);
+   assert.equal(r.repaired.code,'shape');assert.ok(r.lines.join('').length<=56&&!r.lines.join('').includes('존중'),r.lines.join(' '));}
   assert.equal(why('bami',scene('밤이','세탁소에 패딩 맡겼어'),'패딩 맡기셨구나.'),'char:polite');
   const again=scene('토리','주말에 카페나 갈까 싶기도 하고',{history:[{speaker:'토리',text:'그건 구멍 뚫린 양말 같은 하루네.'},{speaker:'토리',text:'회의도 구멍 뚫린 양말이네.'}]});
   assert.equal(why('tori',again,'카페도 구멍 뚫린 양말이 될 거야 ㅋㅋ'),'repeat');

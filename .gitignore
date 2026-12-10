@@ -44,6 +44,7 @@
 !앱_웹시제품/village-island.js
 !앱_웹시제품/village-joint.js
 !앱_웹시제품/village-social.js
+!앱_웹시제품/resident-day.js
 !앱_웹시제품/village-social.css
 !앱_웹시제품/village-voices.js
 !앱_웹시제품/neighbor-talk.js
@@ -134,6 +135,7 @@
 !/dialogue/test_turn.cjs
 !/dialogue/test_turn_evidence.cjs
 !/dialogue/test_things.cjs
+!/dialogue/test_reply_engine.cjs
 !/dialogue/test_handoff.cjs
 !/dialogue/test_home_visits.cjs
 !/dialogue/risk_cases.json

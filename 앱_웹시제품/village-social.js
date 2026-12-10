@@ -27,6 +27,8 @@
     if(prev&&prev.place===place&&prev.kind===kind&&prev.activity===activity&&prev.object===object&&prev.partner===partner)return;
     book.events.push({at:clockMs(),place,placeLabel:placeLabel(place),kind,activity,object,partner});
     if(book.events.length>16)book.events.shift();
+    // The same event in the resident's own day, which outlives a reload (resident-day.js).
+    window.KkulDay?.record(id,{kind,place,placeLabel:placeLabel(place),activity,object,partner,withPlayer:kind==='together'});
   }
   function actualActivity(a){
     if(a.held&&a.heldActivity)return {kind:'together',activity:a.heldActivity};
@@ -80,7 +82,12 @@
   function cancelMeeting(meet,t,wait=22000){
     if(meet.since&&meet.lines?.length){
       const said=meet.lines.slice(0,Math.min(meet.lines.length,(meet.turn||0)+1));
-      for(const id of meet.ids)lastTalk.set(id,{with:meet.ids.find(other=>other!==id),lines:said,at:t});
+      for(const id of meet.ids){
+        const other=meet.ids.find(o=>o!==id);
+        lastTalk.set(id,{with:other,lines:said,at:t});
+        // A talk with a neighbour is part of the resident's day: who it was and the first thing that was said.
+        window.KkulDay?.record(id,{kind:'talk',place:meet.place,placeLabel:placeLabel(meet.place),activity:'이야기를 나눠요',partner:names.get(other)||'',line:said[0]?.text||''});
+      }
     }
     for(const id of meet.ids){
       const a=people.get(id);

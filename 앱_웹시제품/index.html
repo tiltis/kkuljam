@@ -339,6 +339,7 @@ window.KkulText=(function(){
 <script src="village-life.js"></script>
 <script src="village-joint.js"></script>
 <script src="village-voices.js"></script>
+<script src="resident-day.js"></script>
 <script src="village-social.js"></script>
 <script src="neighbor-talk.js"></script>
 <script src="village-view.js"></script>
@@ -1446,6 +1447,7 @@ document.getElementById('wipe').addEventListener('click',function(){
   var playerCleared=KkulAvatar.reset(),groupCleared=KkulGroup.reset(),boardCleared=KkulBoard.reset();
   var lifeCleared=KkulWorldSocial.reset(),dialogueCleared=KkulDialogue.reset();
   if(window.KkulTurn)KkulTurn.reset();
+  if(window.KkulDay)KkulDay.forget();
   drawMyResident();
   var saved=save()&&playerCleared&&groupCleared&&boardCleared&&lifeCleared!==false&&dialogueCleared!==false&&worldCleared&&calendarCleared&&memoryCleared&&roomCleared&&mailCleared&&gatheringCleared&&dmCleared;
   refreshPorch();updateVillageDM();refreshScene(false);render();openData();

@@ -302,7 +302,25 @@
     return {text:line + ' ' + ask(id, 'ate'), grounded:true, beat:{topic:'food', act:'meal', asked:'ate'}};
   }
   function answer(id, text, history, ctx = {}) {
-    try {return knownDetail(text,history) || observedReply(id,text,history,ctx) || recall(id, text, history, ctx) || meal(id, text, history) || about(id, text, history, ctx);} catch (_) {return null;}
+    try {return knownDetail(text,history) || roomRecall(text,history) || observedReply(id,text,history,ctx) || recall(id, text, history, ctx) || meal(id, text, history) || about(id, text, history, ctx);} catch (_) {return null;}
+  }
+
+  // "아까 내가 무슨 색 컵 쓴다고 했지?": the player's own earlier words in this talk, with a correction taken into account.
+  // Without a model this was answered "색은 아직 못 들었어." although "내 건 노란 컵이고 파란 건 언니 거." was right there.
+  function roomRecall(text,history){
+    const D=W.KkulDialogue,raw=String(text||'');
+    if(!D?.roomRecall||!D.isRecall?.(raw)||/네가|너가|니가|넌\s|너는/.test(raw))return null;
+    const rows=(history||[]).filter(m=>m&&m.text&&(!m.kind||m.kind==='text')).map(m=>({speaker:m.from==='me'?'나':'pal',text:m.text}));
+    const said=D.roomRecall(raw,rows);
+    return said?{text:said,grounded:true,itemFact:true,route:'user-recall',beat:{topic:'talk',act:'recall'}}:null;
+  }
+  // The resident's day when nobody had the village open: where the timetable puts it now, and what it did today
+  // (resident-day.js keeps what was seen and fills the rest of the day from the timetable).
+  function ledgerDay(id){
+    const c=W.KkulWorldSocial?.context?.(id);
+    if(!c)return null;
+    const partner=c.partner?(cast().find(p=>p.id===c.partner)?.name||''):'';
+    return {current:{kind:'stop',activity:c.activity||'',place:c.placeId,placeLabel:c.placeName||'',partner,object:''},events:W.KkulDay?.events(id)||[]};
   }
 
   // Short, explicit nominal facts in this conversation. Keep the noun the speaker qualified
@@ -352,12 +370,16 @@
     const raw=String(text||'').trim(),s=flat(raw);
     if(!isQuestion(raw)||/내가|나는|내가준|라고|냐고|자고|할래|하자|할까|좋아|싫어|기억해|그때내/.test(s))return null;
     if(ctx.visit?.scene==='village3d'||ctx.visit?.scene==='brook')return null;
-    if(!W.KkulSocial?.dayContext)return null;
-    let day=W.KkulSocial.dayContext(id);
-    if(!day?.current){live(id);day=W.KkulSocial.dayContext(id);}
+    // "나 오늘 뭐 했게?" is about the player's day, not the resident's.
+    if(/(?:^|\s)(?:나|내가|난|나도)\s/.test(raw+' ')&&!/너|네가|넌/.test(raw))return null;
+    let day=W.KkulSocial?.dayContext?.(id)||null;
+    if(W.KkulSocial?.dayContext&&!day?.current){live(id);day=W.KkulSocial.dayContext(id);}
+    // Asked about its own day by message, with the village never opened today: the resident still knows it.
+    if(!day?.current)day=ledgerDay(id);
+    else if(W.KkulDay)day={...day,events:W.KkulDay.events(id)};
     if(!day?.current)return null;
     const {current}=day, recent=Array.isArray(day.events)?day.events:[];
-    const referent=observedReferent(text,history,current,recent);
+    const referent=observedReferent(text,history,current,recent,id);
     if(referent)return referent;
     const ownPast=/아까|오늘|방금|조금전|좀전|했어|했니|있었|봤어|봤니|했었|다녀|다녔/.test(s);
     const seeing=/구경|들여다|살펴|바라|보고있|봤|보던|보았|눈여겨/.test(s);
@@ -367,11 +389,27 @@
     const together=current.kind==='together';
     if(!together&&/우리(?:가|둘)/.test(s))return null;
     const withWhom=together&&/누구(?:랑|와|하고)|누구랑|우리\s*둘|나랑/.test(s)&&/하고|하는|함께|같이/.test(s);
+    // "아까 누구랑 얘기했어?": a neighbour the resident really met today, and what was said, from its own day.
+    if(ownPast&&!together&&/누구(?:랑|하고|와|를)|누굴|누가\s*(?:왔|놀러)/.test(s)&&/얘기|이야기|만났|만나|있었|놀았|했어|했니/.test(s)){
+      const met=(W.KkulDay?.recount?W.KkulDay.recount(id,raw,6):[...recent].reverse()).find(e=>e.partner);
+      if(!met)return {text:tone(id,'오늘은 딱히 누구랑 얘기 안 했어.'),grounded:true,route:'resident-event',beat:{topic:'village',act:'now'}};
+      const said=met.line?' “'+String(met.line).replace(/[.!?~…]+$/,'')+'” 그런 얘기.':'';
+      const at=met.placeLabel?met.placeLabel+'에서 ':'';
+      const mate=nameOf(met.partner)||met.partner;
+      return {text:tone(id,at+josa(mate,'이랑','랑')+(met.kind==='talk'||!met.activity?' 얘기했어.':' '+eventLine({...met,partner:''}).replace(/^(?:[가-힣]+랑 )/,'')+'.')+said),
+        grounded:true,route:'resident-event',beat:{topic:'village',act:'now'}};
+    }
     if(!what&&!where&&!withWhom)return null;
     // Leave food, opinions and other people's doings to their own handlers.
     if(/먹|마시|마셨|좋|싫|무슨얘기|무슨이야기|선물|이름|사진.{0,3}찍|약속|방법/.test(s)||(!withWhom&&/누구/.test(s))||
       cast().some(p=>p.id!==id&&p.name&&s.includes(p.name)))return null;
-    const previous=ownPast?[...recent].reverse().find(e=>e.activity&&(!seeing||e.object||/구경|살펴|바라|관찰|들여다|보고/.test(e.activity))):null;
+    // The event the question is about (resident-day.js ranks by time words, looking, company and place). Walking somewhere
+    // is not an answer to "뭐 구경했어?": "길을 걷고 있어" was.
+    const looked=e=>e.object||/구경|살펴|바라|관찰|들여다|보고|봐요/.test(e.activity||'');
+    const pool=(W.KkulDay?.recount?W.KkulDay.recount(id,raw,8):[...recent].reverse()).filter(e=>e.activity&&e.kind!=='walk'&&!/길을\s*(?:걷|따라)/.test(e.activity));
+    let previous=ownPast?pool.find(e=>!seeing||looked(e))||null:null;
+    // Nothing was looked at today: say so plainly and tell what it did do.
+    const insteadOf=ownPast&&seeing&&!previous&&pool.length?pool[0]:null;
     const witnessed=ownPast&&current.kind==='talk'&&day.beforeTalk?day.beforeTalk:current;
     const activity=witnessed.activity||'';
     const placeLabel=p=>W.KkulWorld?.places?.[p]||(/^[가-힣]/.test(p||'')?p:'');
@@ -390,7 +428,8 @@
     const eventLine=e=>asSpeech(e).replace(/ 있어$/,' 있었어');
     let line='';
     if(withWhom&&!current.partner)line='너랑 같이 '+asSpeech({...current,activity}).replace(/^(?:너랑 |함께 |같이 )+/,'')+'.';
-    else if(previous)line=where&&place?location+' 있었어.':(place&&!previous.activity.includes(place)?location:'')+eventLine(previous)+'.';
+    else if(insteadOf)line='딱히 구경한 건 없고, '+((insteadOf.placeLabel&&!insteadOf.activity.includes(insteadOf.placeLabel))?insteadOf.placeLabel+'에서 ':'')+eventLine(insteadOf)+'.';
+    else if(previous)line=where&&place?location+' 있었어.':(previous.placeLabel&&!previous.activity.includes(previous.placeLabel)?previous.placeLabel+'에서 ':place&&!previous.activity.includes(place)?location:'')+eventLine(previous)+'.';
     else if(where&&place)line=(ownPast?'지금은 ':'')+location+' 있어.';
     else if(seeing&&ownPast&&witnessed.kind==='idle')line='막 뭘 보고 있던 건 아니야. 잠깐 서 있었어.';
     else if(activity)line=(ownPast&&witnessed===current?'지금은 ':'')+asSpeech({...witnessed,activity})+'.';
@@ -398,7 +437,7 @@
     return {text:tone(id,line),grounded:true,route:previous?'resident-event':'resident-current',beat:{topic:'village',act:'now'}};
   }
 
-  function observedReferent(text,history,current,recent){
+  function observedReferent(text,history,current,recent,id){
     const still=/아직도|지금도|계속\s*(?:보고|하는|하고)/.test(text);
     if(!still&&!/그거|그게|그건|그걸|그건데|그때|아까|방금|그\s*(?:물건|자리|곳|친구)/.test(text))return null;
     const observations=[...recent,current].filter(e=>typeof e.object==='string'&&e.object);
@@ -428,6 +467,15 @@
     }
     if(/뭐(?:였|라고|더라|였더라)|이름.{0,6}(?:뭐|뭔)|어떤\s*(?:거|물건)/.test(text))
       return reply(josa(event.object,'이었어.','였어.'));
+    // "그거 어땠어?" about something the resident itself looked at: its own opinion, never "아직 못 들었어".
+    if(/어땠|어때|재밌|재미있|좋았|마음에|예뻤|신기|별로였|괜찮았/.test(text)){
+      const p=W.KkulSocial?.persona?.(id),fond=!!p&&(p.objects||[]).some(o=>event.object.includes(o)||o.includes(event.object))||
+        !!p?.interest&&p.interest.split(/[\s,]+/).some(w=>w.length>=2&&event.object.includes(w));
+      const look=W.KkulSocial?.notice?.(id,{id:event.object,label:event.object},{quiet:false,distress:false})?.text;
+      if(fond)return reply(tone(id,'좋았어. '+(look||josa(event.object,'은','는')+' 볼수록 재밌어.')));
+      if(look)return reply(tone(id,'괜찮았어. '+look));
+      return reply(tone(id,'그냥 잠깐 본 거야. '+josa(event.object,'이','가')+' 거기 있길래.'));
+    }
     return null;
   }
 
@@ -684,5 +732,5 @@
   }
   function reset() {forget(); try {localStorage.removeItem(promiseKey); return true;} catch (_) {return false;}}
 
-  W.KkulTurn = Object.freeze({note, forget, notes, doing, now, answer, about, recall, enrich, hollow, night, groupOpening, groupPlan, promises, dayIn, askedKind, reset});
+  W.KkulTurn = Object.freeze({note, forget, notes, doing, now, answer, about, recall, enrich, hollow, night, groupOpening, groupPlan, promises, dayIn, askedKind, reset, observed: observedReply});
 }());

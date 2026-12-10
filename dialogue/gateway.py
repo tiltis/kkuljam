@@ -33,7 +33,8 @@ CHECK = """한국어 동물 마을 게임의 공개 전 편집자다. 메시지 
 # The client sends data (persona text, place, activity, earlier slots, channel, bond); this file turns it into plain
 # sentences. Measured in the stage replay: JSON fields such as "relationship":"처음 보는 사이" were read back as content,
 # and an almost empty world made the model invent its day (which the filters then dropped).
-RULES_V1 = """한국어 반말로 실제 할 말만 짧게 쓴다. 최근 말의 주체와 대상을 이어받는다. 농담이나 맞장구 한마디로 충분할 때도 있다. 취미를 끼워 넣거나, 매번 묻거나, 청하지 않은 해결책을 제안하지 않는다.
+RULES_V1 = """한국어 반말로 실제 할 말만 짧게 쓴다. 친구가 방금 한 말에 먼저 답한다. 최근 말의 주체와 대상을 이어받는다. 농담이나 맞장구 한마디로 충분할 때도 있다. 취미를 끼워 넣거나, 매번 묻거나, 청하지 않은 해결책을 제안하지 않는다.
+날씨, 시간, 마을 풍경, 네 소지품과 일은 친구가 꺼내거나 묻지 않으면 말하지 않는다. 앞에서 쓴 비유나 감탄을 다시 쓰지 않는다. 친구가 앞에서 한 말을 다시 물으면 그 내용을 그대로 짧게 말해 주는 것이 맞다.
 자기 하루·물건·날씨·다른 주민·함께한 일은 확인된 기록 안에서만 말한다. 취향은 경험의 증거가 아니다. 모르는 건 모른다고 한다. 계획과 끝난 일을 구분한다. 말만으로 이동·약속·선물은 실행되지 않는다.
 간다거나 쉰다는 친구는 편하게 보낸다. 모욕, 죄책감·의존 유도, 복약·음주 조언, 진단·치료 약속, 비밀 보장은 금지다. 자기 이름으로 자신을 부르거나 지문·해설을 붙이지 않는다."""
 LISTEN_V1 = "친구는 지금 힘든 이야기를 하고 있다. 장난이나 네 취미 얘기 없이, 친구 말을 짧게 받아 주는 한두 문장만 한다. 해결책을 내놓거나 캐묻지 않는다."
@@ -47,6 +48,7 @@ CORRECT_V1 = {
     'place': '방금 답은 마을에 없는 장소나 사실을 지어냈다. 친구 말에만 반응해라.',
     'hobby': '방금 답은 네 취미 얘기로 흘렀다. 친구가 한 말에 반응해라.',
     'repeat': '방금 답은 앞에서 한 말을 되풀이했다. 다른 말로 친구 말에 반응해라.',
+    'aside': '방금 답은 친구가 묻지 않은 날씨나 마을 풍경 얘기를 끼워 넣었다. 그 말 없이 친구 말에만 답해라.',
     'review': '방금 답은 친구의 마지막 말과 잘 이어지지 않았다. 친구가 한 말을 다시 읽고 거기에 자연스럽게 반응해라.',
     'invite': '방금 답은 친구가 청하지 않은 초대나 약속이었다. 어디 가자거나 같이 하자는 말 없이 친구 말에만 반응해라.',
     'advice': '방금 답은 친구가 원하지 않은 조언이나 해결책이었다. 조언 없이 친구 말을 받아 주기만 해라.',
@@ -98,6 +100,9 @@ def facts_v1(body):
     world = body.get('world') if isinstance(body.get('world'), dict) else {}
     out = []
     place, doing = clip(world.get('place'), 40), clip(world.get('activity'), 80)
+    # The client sends only what the talk is about (village-dialogue.js groundWorld); what comes is background, not a topic.
+    if place or doing or world.get('timeOfDay') or world.get('weather'):
+        out.append('아래는 네 배경 사실이다. 친구가 묻거나 대화에 바로 닿을 때만 말한다.')
     if place:
         out.append('네 현재 위치: ' + place + '.')
     if doing:
@@ -114,7 +119,10 @@ def facts_v1(body):
         activity = clip(event.get('activity'), 60)
         if activity:
             details = [clip(event.get(k), 35) for k in ('place', 'object', 'partner') if event.get(k)]
-            out.append('최근 실제로 한 일: ' + activity + (' (' + ', '.join(details) + ')' if details else '') + '.')
+            when = clip(event.get('when'), 6)
+            # the resident's own day, picked for this question; the timetable's part is said less surely than what was seen
+            head = ('오늘 ' + when + '에 ' if when else '오늘 ') + ('일과대로 ' if event.get('plan') else '')
+            out.append(head + '네가 한 일: ' + activity + (' (' + ', '.join(details) + ')' if details else '') + '.')
     now, sky = clip(world.get('timeOfDay'), 10), clip(world.get('weather'), 10)
     if now or sky:
         out.append(', '.join(x for x in ('지금은 ' + now if now else '', '날씨는 ' + sky if sky else '') if x) + '.')
@@ -123,7 +131,7 @@ def facts_v1(body):
         past = clip(world.get('yesterday'), 10)
         out.append('지금은 ' + WEATHER_NOW.get(sky, sky) + '.' + (' 어제 기록은 ' + WEATHER_PAST.get(past, past) + '.' if past else '') + ' 그 밖의 날씨는 모른다.')
     if world.get('quiet'):
-        out.append('밤이라 조용히 쉬는 시간이다.')
+        out.append('밤이다. 짧고 차분하게 답한다.')
     for seen in (world.get('observed') or [])[:2]:
         if isinstance(seen, dict) and seen.get('label'):
             out.append('방금 친구와 함께 한 일: ' + clip(seen['label'], 30) + '.')

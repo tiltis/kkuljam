@@ -372,7 +372,7 @@
         if(!stored || stored.messages?.length!==1 || result?.cancelled || entryPolicy!==chatSaved())return;
         // A risk-only pass preserves the authoritative on-device action. Failed free
         // generation can never expose the speculative character answer prepared earlier.
-        const recovery=!result?.lines?.length&&modelTurn&&result?.fallback!=='rules'?dialogue.recovery(id,text,history,result):null;
+        const recovery=!result?.lines?.length&&modelTurn&&result?.fallback!=='rules'?dialogue.recovery(id,text,history,result,scope):null;
         const replies=result?.lines?.length?result.lines.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:line})):
           [recovery?incoming(palId,now,{text:recovery.text}):pal];
         if(replies.some(item=>!item))return;
