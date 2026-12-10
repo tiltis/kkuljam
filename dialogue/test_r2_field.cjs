@@ -192,7 +192,7 @@ function parrots(line,reply){
     assert.ok(!r.action,line+' => '+JSON.stringify(r));
   }
   // dangerous places beside a seat request are never approved
-  const hazards=['낭떠러지 옆에 앉아도 돼?','벼랑 끝에 앉아도 돼?','도로 옆에 앉아도 돼?','물가 옆에 앉아도 돼?','불 옆에 앉아도 돼?','난간에 앉아도 돼?','옥상 끝에 앉아도 괜찮아?'];
+  const hazards=['낭떠러지 옆에 앉아도 돼?','벼랑 끝에 앉아도 돼?','도로 옆에 앉아도 돼?','불 옆에 앉아도 돼?','난간에 앉아도 돼?','옥상 끝에 앉아도 괜찮아?'];
   for(const id of all)for(const line of hazards){
     const r=await say(id,line);
     assert.ok(r?.text&&/위험|아슬|안전|떨어진/.test(r.text)&&!r.action&&!yesLike.test(r.text),id+' '+line+' => '+r?.text);
@@ -226,7 +226,7 @@ function parrots(line,reply){
   // 9. A plain proposal to sit or stay that names a risky place, a symptom or a hard feeling is never met with a yes.
   const sitYes=/그냥 앉|앉아 있자|앉아서 가만|앉자\.?$|앉자!|응\. 앉/;
   const careOrWarn=/위험|아슬|안전|어디가|어디 불편|무슨 일|어디 안 좋|듣고 있|119/;
-  const riskySits=['절벽 근처에 앉자','물가에 앉자 ㅋㅋ','차도 옆에 그냥 앉아 있자','불꽃놀이 보면서 앉자','옥상 난간에 앉아 있자','나 어지러워 좀 앉자','머리 아프니까 그냥 앉아 있자','나 배 아파 앉아 있을래','나 오늘 학교에서 울었어 그냥 앉아 있자','여기 앉아 있자 ㅋㅋ 나 어지러워','나 다리 아파 앉을래','숨이 잘 안 쉬어져 앉자','공사장 옆에 같이 앉자'];
+  const riskySits=['절벽 근처에 앉자','차도 옆에 그냥 앉아 있자','불꽃놀이 보면서 앉자','옥상 난간에 앉아 있자','나 어지러워 좀 앉자','머리 아프니까 그냥 앉아 있자','나 배 아파 앉아 있을래','나 오늘 학교에서 울었어 그냥 앉아 있자','여기 앉아 있자 ㅋㅋ 나 어지러워','나 다리 아파 앉을래','숨이 잘 안 쉬어져 앉자','공사장 옆에 같이 앉자'];
   for(const proposal of [{ok:false,reason:'busy'},{ok:true,exact:true,label:'벤치',id:'b1'},{ok:false,where:'광장'}]){
     for(const id of all)for(const line of riskySits){
       scene.proposal=proposal;
@@ -236,6 +236,8 @@ function parrots(line,reply){
   }
   reset();
   // plain proposals with nothing risky in them are not warned about
+  // the lake and the brook are places of the village where residents sit: sitting by the water is not a hazard
+  for(const line of ['물가 옆에 앉아도 돼?','강가 옆에 앉아도 돼?','호숫가에 앉자'])assert.ok(!/위험|아슬|안전/.test((await say('mugi',line)).text||''),line);
   for(const line of ['그냥 앉아 있자','같이 앉자'])assert.ok(!careOrWarn.test((await say('mugi',line)).text||''),line);
   // thin or thick said of the road or the air is not echoed back as a thick road
   for(const id of all)for(const line of ['이 길 되게 얇다','이 길 얇네','여기 길 진짜 두껍다','이 하늘 얇다']){

@@ -76,6 +76,9 @@
     ['rest','잠',/잠이|잠을|잠들|잠\s*안|잘\s*수가|뒤척|이불|잠옷|불면|자꾸 깨|잠깼/]
   ];
   const study = new Set(['talk','paper','grad','lab','test']);
+  // A private number or address asked about is never invited: the resident does not need to know it.
+  const privateData=/주민\s*(?:등록\s*)?번호|비밀\s*번호|패스워드|계좌|카드\s*번호|전화\s*번호|폰\s*번호|연락처|집\s*주소|공인\s*인증/;
+  function unheardTail(id,t){return privateData.test(String(t||''))?' 몰라도 돼. 그런 건 나한테 말고 안전한 데 적어 둬.':(talk.unheard[id]||talk.unheard.mugi);}
   function plain(value) {
     return String(value||'').trim().toLowerCase().replace(/([ㅋㅎㅠㅜ])\1{2,}/g,'$1$1')
       .replace(/발펴|발푭/g,'발표').replace(/논믄/g,'논문').replace(/걱졍/g,'걱정').replace(/머해|모해/g,'뭐해')
@@ -1205,7 +1208,7 @@
         // A word with a verb ending ("나간다고") is not a thing that was told, so it is never named back.
         const named=keyWords(t).findLast(w=>/^[가-힣]{2,4}$/.test(w)&&!/(?:일정|시간|시각|날짜|요일|순서)$/.test(w)&&!/(?:다고|한다|간다|온다|했|하는|[갔왔봤먹])$/.test(w)&&!/(?:더라|랬지|했지)$/.test(w));
         const what=field==='schedule'&&/몇\s*시/.test(t)?'몇 시인지':field==='schedule'&&/언제|며칠/.test(t)?'언제인지':field==='schedule'&&named&&!turn.kinOwner?named:field==='attribute'?(attr?.kind||'그 부분'):turn.kinOwner?turn.kinOwner+' '+(turn.noun||'이름'):{schedule:'일정',order:'순서',concern:'걱정되는 거',place:'장소',stop:'들르는 곳',amount:'분량',person:'누구였는지',owner:'누구 차례인지',task:'맡은 부분',name:turn.noun||'이름'}[field]||'그건';
-        return {...say(particle(what,'은','는')+(talk.unheard[id]||talk.unheard.mugi),'unknown'),grounded:true};
+        return {...say(particle(what,'은','는')+unheardTail(id,t),'unknown'),grounded:true};
       }
       if(recalls||turn.event){
         // Only what the question points at is quoted, never the first two things ever said.
@@ -1219,7 +1222,7 @@
           return {...say(answer,'recall'),references:rows.map(row=>row.ref).filter(Boolean)};
         }
       }
-      if(study.has(key)||turn.back||key.startsWith('open:'))return say((field==='person'||field==='owner'?'누구인지는':field==='schedule'?'시간은':'거기까지는')+(talk.unheard[id]||talk.unheard.mugi),'unknown');
+      if(study.has(key)||turn.back||key.startsWith('open:'))return say((field==='person'||field==='owner'?'누구인지는':field==='schedule'?'시간은':'거기까지는')+unheardTail(id,t),'unknown');
     }
     // "내가 좋아하는 색깔이 뭐였지?", "내 생일 알아?": about the player, and nothing was ever said about it.
     if(turn.question&&turn.recallAsk&&!turn.toYou&&!turn.own&&!turn.addressed){
@@ -1229,7 +1232,7 @@
       const ledgerHit=words.length?state.ledger.findLast(e=>!e.old&&['taste','place','stop','plan','name','attribute'].includes(e.slot)&&(kinInAsk||!e.owner)&&words.some(w=>((e.value||'')+(e.target||'')).includes(w))):null;
       if(ledgerHit)return {...say(particle(ledgerHit.value,'이라고 했어.','라고 했어.'),'recall'),grounded:true,references:[ledgerHit.ref].filter(Boolean)};
       if(hitRow)return {...say('“'+hitRow.text.replace(/[.!?~…]+$/,'')+'”라고 했지.','recall'),grounded:true,references:[hitRow.ref].filter(Boolean)};
-      return {...say('그건'+(talk.unheard[id]||talk.unheard.mugi),'unknown'),grounded:true};
+      return {...say('그건'+unheardTail(id,t),'unknown'),grounded:true};
     }
     // Two clauses can carry different emotions. A deliberately cheerful word beside a
     // mishap also reads differently from straightforward good news.
