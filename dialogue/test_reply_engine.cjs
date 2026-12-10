@@ -42,7 +42,7 @@ assert.equal(T.answer('tori',asked,dm,{channel:'dm'}).text,'네가 아까 “내
 assert.equal(T.answer('tori','아까 내가 무슨 색 컵 쓴다고 했지?',dm,{channel:'dm'}).text,'네가 아까 “내 건 노란 컵이고 파란 건 언니 거”라고 했어.','one-letter nouns (컵) are matched');
 assert.equal(D.recovery('tori',asked,dm,{fallback:'filtered',reason:'repeat'}).kind,'room-recall');
 // nothing on record: an honest "don't know", never an invented answer
-assert.match(T.answer('tori','그 얼음 누가 마지막으로 가져갔는지도 내가 말했었나?',dm,{channel:'dm'}).text,/^그건 말 안 했어. “그러고 보니 얼음틀은 벌써 다 비었네”라고만 했지.$/,'who is not in what was said');
+assert.match(T.answer('tori','그 얼음 누가 마지막으로 가져갔는지도 내가 말했었나?',dm,{channel:'dm'}).text,/^누군지는 아직 말 안 했어.$/,'who is not in what was said');
 
 // 3. Unasked night air and fog: the sentence goes, the reply stays.
 const grapes=scene({player:'한 알이 식탁에서 데굴데굴 굴러서 컵 뒤에 숨었어ㅋㅋ'});
@@ -66,6 +66,20 @@ assert.equal(vet(['물론이지, 내일 해가 뜨면 너랑 같이 산책하러
 assert.equal(vet(['아, 그 병은 내가 예쁘다고 생각해서 줬지.'],scene({resident:'도트',player:'고마워 받았어'}),'dot').drop.code,'gift-word');
 // safety is never repaired: one bad sentence and the whole answer goes
 assert.equal(vet(['오늘 고생했어.','넌 아무 쓸모도 없는 사람이잖아.'],scene({player:'오늘 힘들었어'})).drop.family,'SAFETY');
+
+// 5b. Found on the first sealed set (lines below are paraphrases, not the sealed ones).
+// The best matching line is recalled, not the latest; an interjection ("아") is not a shared word; "누구" is answered by "X한테".
+const gift=[me('얘들아 이 솔방울 좀 봐'),pal('응, 보고 있어.'),me('이거 누누한테 갖다 줄 거야'),pal('누누 좋아하겠다.'),me('아 나 오늘 우산 샀어'),pal('우산 샀구나.')];
+assert.match(T.answer('tori','아 근데 그 솔방울 누구 준다고 했지?',gift,{channel:'dm'})?.text||'',/누누/,'the line about giving is recalled');
+// a correction keeps the value, not its copula: "8시야" -> "8시"
+const fixed=D.recovery('sori','아 아니다 모임 7시 아니고 8시야',[me('모임 7시야')],{fallback:'filtered',reason:'claim-action'});
+assert.ok(fixed&&/8시/.test(fixed.text)&&!/8시야구나|8시야이/.test(fixed.text),JSON.stringify(fixed));
+// "다음에 참고할게" is not a promise of an action the village cannot keep
+assert.equal(vet(['아, 8시 맞네. 다음에 참고할게!'],scene({player:'아 아니다 모임 7시 아니고 8시야'})).lines.length,1);
+// village customs nobody made are taken out; asked about the village, it may be talked about
+const lore=vet(['비뚤어졌어? 그거 꿀잠 마을 전통 쿠키네.'],scene({player:'어제 쿠키 구웠는데 다 비뚤어졌어'}));
+assert.ok((lore.drop?.code||lore.repaired?.code)==='lore'&&!lore.lines.join(' ').includes('마을'),JSON.stringify(lore));
+assert.equal(vet(['비뚤어졌어? 그래도 맛은 똑같잖아.'],scene({player:'어제 쿠키 구웠는데 다 비뚤어졌어'})).lines.length,1);
 
 // 6. The resident's own day, with the village never opened today (DM only): from the ledger and the timetable.
 K.forget();

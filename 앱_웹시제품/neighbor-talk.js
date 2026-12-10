@@ -711,11 +711,14 @@
     if(!known&&!distress.test(text)){
       const remark=sceneRemark(id,text,ctx,history);if(remark)return remark;
       const named=text.match(/(?:저|이|그)\s*(꽃|돌|화단|벤치)/)?.[1];
-      if(ctx.object&&/이거|이것|이\s*돌|저거|저\s*(꽃|돌|화단|벤치)|이\s*(꽃|화단|벤치)|보여\s*줄게|닮았|들여다|같이\s*보자/.test(text)&&(!named||String(ctx.object.label||'').includes(named))){
+      // Only a line that shows the thing ("이 꽃 봐", "이거!", "닮았지?") gets the look; "이거 소리한테 줄 거야" is about
+      // something else and is answered as talk. Said once already and nothing new to add: the normal answer, never a blank.
+      const showing=/봐|보여|보라|구경|같이\s*보자|닮았|들여다|어때|예쁘|이쁘|귀엽|신기|멋지|생겼/.test(text)||/^\s*(?:이거|이것|요거|저거|이\s*(?:꽃|돌))[\s!?.~ㅋㅎ]*$/.test(text);
+      if(ctx.object&&showing&&/이거|이것|요거|이\s*돌|저거|저\s*(꽃|돌|화단|벤치)|이\s*(꽃|화단|벤치)|보여\s*줄게|닮았|들여다|같이\s*보자/.test(text)&&(!named||String(ctx.object.label||'').includes(named))){
         const seen=window.KkulSocial?.notice(id,ctx.object,{place:ctx.place,quiet:ctx.world?.quiet,distress:false});
         const m=sharedLook(id,ctx.object,ctx.place);
-        const response=seen||{text:history.some(row=>row.from==='pal'&&row.text?.includes(ctx.object.label))?'':ctx.object.label+'? 응, 보고 있어.',gesture:'ponder'};
-        return {text:response.text||'',gesture:response.gesture,memoryId:m?.id,grounded:true};
+        const response=seen||(history.some(row=>row.from==='pal'&&row.text?.includes(ctx.object.label))?null:{text:ctx.object.label+'? 응, 보고 있어.',gesture:'ponder'});
+        if(response?.text)return {text:response.text,gesture:response.gesture,memoryId:m?.id,grounded:true};
       }
     }
     const scope='field/'+id,options={kind:'text',text,history,turn:history.length+1,bond:window.KkulDMStore?.thread(id).bond||0};

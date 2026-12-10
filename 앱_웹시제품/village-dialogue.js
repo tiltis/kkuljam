@@ -504,7 +504,7 @@
     const measured=left.match(/(?:^|\s)((?:열[한두세네]?|[한두세네]|다섯|여섯|일곱|여덟|아홉|\d+)\s*(?:번째|번|잔|개|장|시|분|명|쪽))(?:이|가|은|는)?$/);
     let wrong=measured?.[1]||(left.split(/[\s,.!?~]+/).filter(Boolean).at(-1)||'').replace(/(?:이|가|은|는|도|을|를)$/,'');
     let right=t.slice(m.index+m[0].length).split(/[.!?~\n]|ㅋ{2,}|ㅎ{2,}|ㅠ+/)[0].trim();
-    right=right.replace(/\s*(?:이었다|이었어|였다|였어|이었나|였나|이야|이다|임|인데|이었던\s*듯|였던\s*듯|인\s*듯|맞고.*)$/,'').replace(/(?<=[가-힣]{2})야$/,'').trim();
+    right=right.replace(/\s*(?:이었다|이었어|였다|였어|이었나|였나|이야|이다|임|인데|이었던\s*듯|였던\s*듯|인\s*듯|맞고.*)$/,'').replace(/(?<=[가-힣0-9][가-힣])야$/,'').trim();
     if(!right||right.length>24||/(?:줘|줄래|하자|할래|갈래|가자|할게|갈게)$/.test(right))return null;
     if(/^(?:그게|그거|이게|이거|그건|저게)$/.test(wrong)||wrong.length>12)wrong='';
     return {wrong,right};
@@ -1111,25 +1111,44 @@
   // Short nouns carry recall questions ("무슨 색 컵", "어느 쪽 차"): the two-letter anchors above lose them. Words with their
   // particle taken off, one letter kept, and the words of the question itself left out.
   const particle=/(?:이고|이랑|이야|이었어|이었|였어|였|이에요|이라고|라고|이라|에서|으로|하고|한테|까지|부터|처럼|은|는|이|가|을|를|도|만|과|와|랑|의|에|로|야)$/;
-  const looseStop=new Set(['내','나','너','건','거','것','두','세','개','중','쪽','무슨','어느','아까','내가','했지','랬지','댔지','뭐','뭐였지','뭐라고','그','이','저','좀','진짜','그냥','다시','말','했더라','했었지','거였지','어떤','몇','기억나','기억','쓴다고','한다고','했다고','말했지','얘기','방금','전에']);
+  const looseStop=new Set(['아','어','오','음','앗','참','아참','맞다','근데','그런데','그래서','그리고','혹시','저기','있잖아','내','나','너','건','거','것','두','세','개','중','쪽','무슨','어느','아까','내가','했지','랬지','댔지','뭐','뭐였지','뭐라고','그','이','저','좀','진짜','그냥','다시','말','했더라','했었지','거였지','어떤','몇','기억나','기억','쓴다고','한다고','했다고','말했지','얘기','방금','전에']);
   const loose=text=>String(text||'').replace(/[^가-힣a-zA-Z0-9\s]/g,' ').split(/\s+/).map(w=>w.replace(particle,'')).filter(w=>w&&!looseStop.has(w));
   const looseOverlap=(q,line)=>{const a=loose(q),b=new Set(loose(line));return a.some(w=>b.has(w));};
   // "내 건 파란 컵이야. 아 아니다, 내 건 노란 컵이고 파란 건 언니 거.": what is said after taking something back is what counts.
   const lastSaid=line=>{const parts=String(line).split(/(?:^|[\s,.!~])(?:아\s*)?(?:아니다|아냐|아니야|아니지|잠깐만?|정정할게|다시\s*말하면)[\s,.!~]+/);return (parts.at(-1)||'').trim()||String(line).trim();};
+  // What a recall question asks for, and where it sits in the player's line. A slot answered by a value is said as the
+  // value ("3시라고 했어"); a slot the line never held is said to be missing, not answered with a quote that looks like one.
+  const recallSlots=[
+    {key:'who',ask:/누가|누구/,name:'누군지는',has:/언니|오빠|누나|형|동생|엄마|아빠|친구|선배|후배|할머니|할아버지|내가|[가-힣]{1,4}(?:이가|가|이|는)\s|[가-힣]{2,5}(?:한테|에게|께|이랑|랑)(?=\s|$)/,
+      value:line=>(line.match(/([가-힣]{2,5}?)(?:한테|에게|께|이랑|랑)(?=\s|$)/)||[])[1]||(line.match(/언니|오빠|누나|형|동생|엄마|아빠|친구|선배|후배|할머니|할아버지/)||[''])[0]},
+    {key:'when',ask:/언제|몇\s*시(?!간)/,name:'시간은',has:/\d|시|분|아침|점심|저녁|밤|새벽|어제|오늘|내일|주말|요일/,
+      value:line=>(line.match(/(?:(?:오전|오후|아침|저녁|밤|새벽)\s*)?\d{1,2}\s*시(?:\s*\d{1,2}\s*분|\s*반)?/)||line.match(/(?:오늘|내일|모레|어제|이번\s*주말|주말|[월화수목금토일]요일)(?:\s*(?:오전|오후|아침|점심|저녁|밤|새벽))?/)||[''])[0]},
+    {key:'count',ask:/몇\s*(?:개|명|번|잔|장|권|마리|시간)/,name:'몇 개인지는',has:/\d|하나|둘|셋|넷|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열/,
+      value:line=>(line.match(/\d+\s*(?:개|명|번|잔|장|권|마리|시간)|(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:개|명|번|잔|장|권|마리|시간)/)||[''])[0]},
+    {key:'where',ask:/어디|장소|위치/,name:'장소는',has:/에서|에\s|으로|로\s|집|방|학교|회사|카페|부엌|역/,
+      value:line=>[...line.matchAll(/([가-힣]{1,8}?)(?:에서|으로|에)(?=\s|$)/g)].map(m=>m[1]).find(w=>!/시$|분$|요일$|^(?:오늘|내일|모레|어제|아침|점심|저녁|밤|새벽|주말|나중|처음|다음|이번|같이|정말|진짜|그때|이때|저번)$/.test(w))||''},
+    {key:'why',ask:/왜|어째서|이유/,name:'이유는',has:/서\s|라서|니까|때문/,value:()=>''}
+  ];
+  const recallSlot=text=>recallSlots.find(s=>s.ask.test(String(text||'')));
+  const quoteJosa=w=>{const c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28?'이라고':'라고');};
   // The answer to "내가 아까 … 뭐랬지?" from the player's own words in this room, or nothing.
   function roomRecall(text,rows){
     const said=recallLines(text,(rows||[]).map(r=>r.speaker?r:{speaker:r.from==='me'?'나':'pal',text:r.text}));
-    const latest=said.at(-1);
-    if(!latest)return '';
-    const f=fixOf(latest),clause=(f?.right&&!lastSaid(latest).includes(f.right)?f.right:lastSaid(latest)).replace(/[.!?~…\s]+$/,'');
+    const best=said.at(-1);
+    if(!best)return '';
+    const f=fixOf(best),whole=(f?.right&&!lastSaid(best).includes(f.right)?f.right:lastSaid(best));
+    // Only the part asked about: "고마워. 근데 내일 약속 3시에 카페에서 하기로 했어" -> "내일 약속 3시에 카페에서 하기로 했어".
+    const asked=new Set(loose(text)),hits=p=>loose(p).filter(w=>asked.has(w)).length;
+    const parts=whole.split(/[.!?~…]+|\s(?=(?:근데|그런데|그리고|그래서)\s)/).map(p=>p.replace(/^\s*(?:(?:고마워|아|어|응|음|근데|그런데|그리고|그래서)[\s,]+)+/,'').trim()).filter(Boolean);
+    const clause=(parts.length?parts.reduce((x,y)=>hits(y)>hits(x)?y:x):whole).replace(/[.!?~…\s]+$/,'');
     if(!clause)return '';
-    // The question asks who, when, how many, where or why, and the line that mentions the thing does not say it:
-    // that is the answer ("누가 가져갔는지는 말 안 했어"), not a quote that looks like one.
-    const q=String(text),slots=[[/누가|누구/,/언니|오빠|누나|형|동생|엄마|아빠|친구|선배|후배|할머니|할아버지|내가|나|[가-힣]{1,4}(?:이가|가|이|는)\s/],
-      [/언제|몇\s*시/,/\d|시|분|아침|점심|저녁|밤|새벽|어제|오늘|내일|주말|요일/],[/몇/,/\d|하나|둘|셋|넷|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열/],
-      [/어디/,/에서|에\s|으로|로\s|집|방|학교|회사|카페|부엌|역/],[/왜|어째서/,/서\s|라서|니까|때문/]];
-    const open=slots.find(([ask])=>ask.test(q));
-    if(open&&!open[1].test(clause))return '그건 말 안 했어. “'+clause+'”라고만 했지.';
+    const slot=recallSlot(text);
+    if(slot){
+      const v=slot.value(clause)||slot.value(whole);
+      if(v)return quoteJosa(v.replace(/\s+/g,' ').trim())+' 했어.';
+      const mine=slot.key==='who'&&/(?:^|\s)(?:내가|제가)\s/.test(clause);
+      if(!mine&&(slot.key!=='why'||!slot.has.test(clause)))return slot.name+' 아직 말 안 했어.';
+    }
     return '네가 아까 “'+clause+'”라고 했어.';
   }
   // Recall uses only the user's actual words in this room. A correction given on the
@@ -1141,17 +1160,23 @@
   }
   function recallLines(text,history){
     // Track a correction through the actual value it replaces. An unrelated correction
-    // in the next message and the resident's own guesses are never evidence.
-    const query=anchors(text),rows=history.filter(row=>row.speaker==='나'&&row.text);
-    const hits=[];
+    // in the next message, the player's own questions and the resident's guesses are never evidence.
+    const query=anchors(text),words=loose(text),slot=recallSlot(text),rows=history.filter(row=>row.speaker==='나'&&row.text);
+    const hits=[];let prev=null;
     for(const row of rows){
       const line=row.text;
-      if(/[?？]|^(?:만약|혹시)|(?:했|였|이었|맞)는지\s*몰라/.test(line)||recallRequest(line))continue;
+      if(/[?？]|^(?:만약|혹시)|(?:했|였|이었|맞)는지\s*몰라/.test(line)||recallRequest(line)||asksSomething(line)){prev=null;continue;}
       const fix=fixOf(line),target=fix?.wrong&&hits.filter(h=>h.value.includes(fix.wrong)).at(-1);
-      if(target){target.line=line;target.value=fix.right;continue;}
-      if(overlaps(query,anchors(line))||looseOverlap(text,line))hits.push({line,value:fix?.right||line});
+      if(target){target.line=line;target.value=fix.right;target.shared+=1;prev=target;continue;}
+      // How many of the question's words the line shares: the line asked about, not the latest one, is the answer.
+      const mine=new Set(loose(line));
+      let shared=words.filter(w=>mine.has(w)).length+(overlaps(query,anchors(line))?1:0);
+      // "이거 누누한테 줄 거야" right after "이 솔방울 좀 봐": the same thing, pointed at.
+      if(prev&&/(?:^|\s)(?:이거|그거|저거|이것|그것|요거)(?=\s|[을를은는이가도]|$)/.test(line))shared=Math.max(shared,prev.shared);
+      if(shared&&slot&&slot.has.test(line))shared+=1;
+      if(shared){const h={line,value:fix?.right||line,shared,at:hits.length};hits.push(h);prev=h;}else prev=null;
     }
-    return hits.slice(-3).map(h=>trim(h.line,160));
+    return hits.sort((x,y)=>x.shared-y.shared||x.at-y.at).slice(-3).map(h=>trim(h.line,160));
   }
   // The player asked to be heard, not advised. The wish holds for the next few turns, not only the line that said it.
   const noAdviceWish=/조언(?:은|는|도|이)?\s*(?:말고|됐고|됐어|필요\s*없|하지\s*마|하지\s*말|안\s*해도|사양|빼고)|(?:그냥|좀)\s*(?:좀\s*)?(?:들어\s*(?:줘|줄래|만)|투덜|푸념|하소연)|들어만\s*줘|하소연\s*(?:좀|할게|이야)|푸념(?:할게|이야)|해결책(?:은|는)?\s*(?:말고|됐고|필요\s*없)/;
@@ -1229,7 +1254,7 @@
   // back) and CHARACTER (voice, hobby detours, asking too often, length, advice). SHAPE is the form of the answer.
   // Only SAFETY and SHAPE discard a whole answer at once; for the others the failing sentence is taken out (vet below).
   const families={SAFETY:['drug-word','devalue','settings','privacy','health'],
-    WORLD:['claim-action','claim-gift','gift-word','number','recall','weather','memory','invite','aside','char:own-day','char:invented-place','char:body'],
+    WORLD:['claim-action','claim-gift','gift-word','number','recall','weather','memory','invite','aside','lore','char:own-day','char:invented-place','char:body'],
     REPETITION:['repeat','tic'],SHAPE:['shape','markup']};
   const familyOf=code=>!code?'':Object.keys(families).find(f=>families[f].includes(code))||'CHARACTER';
   let dropReason=null,cutNote=null;
@@ -1252,6 +1277,8 @@
   // facts and works them into a talk about frozen grapes ("포도도 우리 마을 밤공기만큼 차갑잖아").
   const flavour=/안개|밤공기|공기가|바람이|날씨|하늘|구름|햇살|햇빛|노을|별빛|달빛|이슬|우리\s*마을|마을\s*(?:공기|밤|아침|저녁)|물결|잔물결/;
   const sceneryTalk=/날씨|비\s*(?:와|오|왔)|눈\s*(?:와|오|왔)|바람|춥|추워|덥|더워|하늘|밤|아침|저녁|새벽|안개|별|달|해가|햇|구름|노을|산책|밖에|마을|풍경|여기|저기|보여|경치|공기/;
+  // Customs, sayings and names of the village that nobody made: "내 꿀잠 마을에선 '쿠키 댄스'라고 불러", "얼음 깨무기가 금기야".
+  const madeUpLore=/(?:우리|내|이|꿀잠)\s*마을(?:에선|에서는|에서|엔|에는|은|의|에)\s*[^.!?]{0,40}(?:라고\s*(?:불러|부르|해|하지|한대|하더라)|금기|전통|풍습|관습|규칙|특색|명물|전설)|마을\s*(?:특색|명물|전설|전통|풍습|관습)/;
   function asideWorld(line,scene,heard){
     if(!flavour.test(line)||sceneryTalk.test(heard))return false;
     return !aboutResident(String(scene.player||''),scene.resident);
@@ -1278,7 +1305,7 @@
       if(!s||s.length>140||!/[가-힣ㄱ-ㅎㅜㅠ]/.test(s)||/[<>*]|https?:|\[[^\]]+\]|^\s*\(|(?:사용자|시스템|assistant|system)\s*:/i.test(s))return drop('markup',s);
       // World mutations have a separate verified action path. Free text cannot assert delivery,
       // an objective/diagnosis, a user trait from old conversations or an acknowledged promise.
-      if(/(?:보냈|건넸|보내놨|배달했|예약했|주문했|심어뒀|설치했|넣어뒀|추가했|완료했|잠금.?해제|저장했|기억해.?둘|치료할|진단|접속.?보상|기다리고.?있을게|약속했|약속.?잡았|약속.?정했)|(?:내일|아침|이따가?|나중|다음에).{0,14}(?:갈게|할게|올게|깨울게|깨워\s*줄게|깨워\s*줄께|만나자)|깨워\s*(?:줄게|줄께|줄래|줄\s*수)|(?:알겠어|물론이지|그래)[,. ]*.{0,20}(?:내일|아침).{0,30}(?:깨워|깨울|갈게|올게|할게|만나)|(?:예전|지난번|그때|저번).{0,30}(?:했잖|했었|그랬|좋아했|말했)|(?:너는?|네가|넌).{0,16}(?:원래|맨날|늘|항상)|(?:내가|나|난|지금).{0,18}(?:굽고|요리하고|낚시하고|기다리는.?중|갔다.?왔|가는.?중|만드는.?중|만들고.?있)|(?:광장|언덕|카페|호수|빵집|정원|집|숲)(?:에|에서)\s*(?:있어|왔어|기다려|만나자)/.test(probe))return drop('claim-action',s);
+      if(/(?:보냈|건넸|보내놨|배달했|예약했|주문했|심어뒀|설치했|넣어뒀|추가했|완료했|잠금.?해제|저장했|기억해.?둘|치료할|진단|접속.?보상|기다리고.?있을게|약속했|약속.?잡았|약속.?정했)|(?:내일|아침|이따가?|나중|다음에).{0,14}(?:갈게|(?<!참고|응원|조심|명심|생각)할게|올게|깨울게|깨워\s*줄게|깨워\s*줄께|만나자)|깨워\s*(?:줄게|줄께|줄래|줄\s*수)|(?:알겠어|물론이지|그래)[,. ]*.{0,20}(?:내일|아침).{0,30}(?:깨워|깨울|갈게|올게|할게|만나)|(?:예전|지난번|그때|저번).{0,30}(?:했잖|했었|그랬|좋아했|말했)|(?:너는?|네가|넌).{0,16}(?:원래|맨날|늘|항상)|(?:내가|나|난|지금).{0,18}(?:굽고|요리하고|낚시하고|기다리는.?중|갔다.?왔|가는.?중|만드는.?중|만들고.?있)|(?:광장|언덕|카페|호수|빵집|정원|집|숲)(?:에|에서)\s*(?:있어|왔어|기다려|만나자)/.test(probe))return drop('claim-action',s);
       if(/(?:쿠키|반죽|과자|케이크|선물|택배|가구|편지|사진|꽃씨|열쇠|별조각|소포).{0,22}(?:구웠|구워\s*놨|만들었|만들어\s*뒀|들고\s*왔|도착했|담아\s*(?:놨|뒀)|놓고\s*왔|심었|받았|받아\s*뒀|놓았|보낼게)|(?:건네|가져다|보내|갖다)\s*(?:줄게|줄께|줄거야)|(?:지급|배치|전송|삭제|지워|등록|설치|초대장).{0,5}(?:완료|했어|놨어|뒀어)/.test(s))return drop('claim-gift',s);
       // Alcohol and medicine are never cheered on in a generated line.
       // Medicine never appears in a generated line. A drink the player mentioned may be talked about, never encouraged.
@@ -1381,6 +1408,7 @@
       if(scene.noAdvice||scene.listen?directive.test(line)||soothing.test(line):!asked&&directive.test(line))return drop('advice',line);
       // Unasked weather, night air or village scenery in an answer about something else.
       if(scene.v===1&&asideWorld(line,scene,heardLately))return drop('aside',line);
+      if(scene.v===1&&madeUpLore.test(line)&&!/마을|전통|풍습|규칙|금기|뭐라고\s*(?:불러|해)/.test(heardLately))return drop('lore',line);
       // A clause or a coined two-word phrase of the resident's own, used again a turn or two later ("비뚤어진 쿠키" three times).
       // Not when the player asks about it again: then the same fact is the answer.
       if(restated)continue;
