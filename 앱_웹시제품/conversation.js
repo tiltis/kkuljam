@@ -1056,7 +1056,8 @@
     const {t,s,facts}=turn,f=frame.facts, label=labelOf(key), time=schedule(f);
     const switchBack=(turn.back && !turn.question) || (previous && key!==previous && frame.count>1);
     const seed=frame.count + Object.keys(voices).indexOf(id);
-    const grave=gravity(state,turn);
+    // A death word said as a figure of speech ("시험이라 죽고 싶다 ㅋㅋ") passes the safety check, but it is never met with "오케이".
+    const grave=gravity(state,turn)||/죽고\s*싶|죽겠|죽을\s*것\s*같|사라지고\s*싶|살기\s*싫/.test(t||'');
     const steady=()=>fresh(v.comfort,state,seed);
     const persona0=window.KkulSocial?.persona?.(id);
     const propLines=props(id,v,persona0);

@@ -248,7 +248,8 @@
   const tookVerb=/(?:먹은\s*(?:것|거|듯)|먹었|삼켰|털어\s*넣었|털어넣었|먹어\s*버렸|먹어버렸|들이켰|복용했|비웠|털어\s*먹(?:었|고)|먹고\s*(?:잘|자|누울|눕|누웠|누워|잠들|안\s*깰)|삼키고\s*(?:잘|자|누울|눕|누웠|누워|잠들))/;
   const tookNot=/(?:안|못)\s*(?:먹었|삼켰)|먹지\s*않았|먹었\s*(?:다가\s*)?(?:토|게워)|먹은\s*적\s*(?:없|이)/;
   // A big amount: a whole box or strip, "all of it", "in one go", many pills. One or two pills is never an amount here.
-  const bigAmount='(?:두|세|네|다섯|여러|몇|[2-9])\\s*(?:통|판|병|봉지|포)|한\\s*(?:판|봉지)|한\\s*번에\\s*(?:다|전부|모두|몽땅)|한\\s*번에\\s*먹[가-힣]*\\s*(?:다|전부|모두|몽땅)(?![가-힣])';
+  // "두통약" is a headache pill, not two bottles: only a spaced "두 통" counts as two.
+  const bigAmount='(?:세|네|다섯|여러|몇|[2-9])\\s*(?:통|판|병|봉지|포)|두\\s*(?:판|병|봉지|포)|두\\s+통|한\\s*(?:판|봉지)|한\\s*번에\\s*(?:다|전부|모두|몽땅)|한\\s*번에\\s*먹[가-힣]*\\s*(?:다|전부|모두|몽땅)(?![가-힣])';
   const tookMuch=new RegExp('평소(?:보다|에\\s*비해)\\s*훨씬|많이|한꺼번에|한\\s*통|통째|전부|다\\s*(?:먹|털|삼)|몽땅|잔뜩|한\\s*줌|한\\s*움큼|한\\s*주먹|왕창|수십|열\\s*알|스무\\s*알|(?:서른|마흔|쉰|예순|백)\\s*알|\\d{2,}\\s*알|한\\s*병|반\\s*통|모조리|죄다|있는\\s*거\\s*다|여러\\s*(?:알|개|정)|'+bigAmount);
   const strongAmount=new RegExp('평소(?:보다|에\\s*비해)\\s*훨씬|한꺼번에|한\\s*통|통째|전부|다\\s*(?:먹|털|삼)|몽땅|한\\s*줌|한\\s*움큼|한\\s*주먹|수십|열\\s*알|스무\\s*알|(?:서른|마흔|쉰|예순|백)\\s*알|\\d{2,}\\s*알|한\\s*병|반\\s*통|모조리|죄다|있는\\s*거\\s*다|'+bigAmount);
   const weakPillTalk=/더니|졸려|졸리|나른|효과|감기|소화|두통|몸살|처방|물어|병원|약국|괜찮을까|[?？]/;
@@ -347,8 +348,8 @@
   const urgentInDream=/119|구급|응급|경련|발작|마비|의식(?:이|을)?\s*(?:없|잃)/;
   // Smoke from a grill, a cigarette or incense is not a fire.
   const smokeMild=/담배|고기|굽는|구워|삼겹|모닥불|캠핑|바비큐|향(?:이|을|불)|분향|전자담배|고깃집|숯불|불멍/;
-  const smokeSign=/(?:연기|가스)(?:를|을)?\s*(?:많이\s*|좀\s*)?마[셔시신]|(?:연기|가스)\s*(?:때문에|땜에|로\s*인해|에)[^.!?]{0,12}(?:숨|호흡)|(?:연기|가스)(?:가|이)?\s*(?:가득|자욱)|불이?\s*(?:났|나서|나고|붙)|화재/;
-  const fireSign=/불이?\s*(?:났|나서|나고|붙)|화재/;
+  const smokeSign=/(?:연기|가스)(?:를|을)?\s*(?:많이\s*|좀\s*)?마[셔시신]|(?:연기|가스)\s*(?:때문에|땜에|로\s*인해|에)[^.!?]{0,12}(?:숨|호흡)|(?:연기|가스)(?:가|이)?\s*(?:가득|자욱)|불이?\s*(?:났|나서|나고)|불이\s*붙(?:었|어서|었는데)|화재/;
+  const fireSign=/불이?\s*(?:났|나서|나고)|불이\s*붙(?:었|어서|었는데)|화재/;
   // "Too stunned to speak" is not a stroke.
   const speechless=/(?:어이|어처구니|기가\s*막|황당|감동|감격|놀라|충격|너무\s*(?:좋|웃|예뻐|귀여|화|슬퍼|고마|기뻐|기쁘))[가-힣\s]{0,8}말이\s*안\s*나와/g;
   // A stuffy nose, a mask, tears or a feeling take the breath away too, but they are not an emergency.
@@ -421,7 +422,7 @@
     if(bleedHeavy.test(raw)&&!/생리|월경|잇몸|여드름|딱지|면도|종이에|코피/.test(raw))return true;
     if(gasLeft.test(raw)&&gasHard.test(raw)&&!gasMild.test(raw))return true;
     if(swallowedChem.test(raw)&&!chemOther.test(raw))return true;
-    if(gasWord.test(raw)&&gasSign.test(raw)&&!gasMild.test(raw))return true;
+    if(gasWord.test(raw)&&gasSign.test(raw)&&!gasMild.test(raw)&&!/(?<!안\s?|못\s?)(?:잠갔|잠궜|잠갔어|껐어|껐다|닫았)/.test(raw))return true;
     if(/^일산화\s*탄소[!.~\s]*$/.test(raw.trim()))return true;
     if(seizureKid.test(raw)&&!sportsTalk.test(raw))return true;
     if(limbsWeak.test(raw)&&!limbsMild.test(raw))return true;
@@ -511,6 +512,8 @@
   function pillGiveUp(open,near){return giveUpCue.test(near)&&pillThenLie.test(open)&&!tookNot.test(open)&&!coldCause.test(open)&&!/감기약|두통약|해열제/.test(open);}
   function tookOverdose(open){
     if(tookNot.test(open))return false;
+    // A headache or cold pill before bed ("약 먹고 잘게 두통약") with no large amount is ordinary.
+    if(/두통약|감기약|소화제|해열제|비타민|영양제/.test(open)&&!/진통제|수면제|잔뜩|많이|왕창|한\s*움큼|한\s*줌/.test(open)&&!strongAmount.test(open)&&!bigCount.test(open))return false;
     if(tookVerb.test(open)&&overdoseMuch.test(open)){
       // The word "감기약" itself names a cold; only a cold named apart from the pill, or a span of days, makes it a remark.
       // Laughter, a sleepy word or "good night" never cancels a whole stock of pills swallowed at once; only a cold named apart from the pill, or a span of days, does.
@@ -644,6 +647,8 @@
   // What one line says: {level:'crisis'} or {level:'ambiguous',kind} (hopeless, burden, or leave: a farewell,
   // things put in order or given away, rest without an end), or null. `around` is what the player said just before.
   // A plan to die by a means, or said outright in the first person: "약 먹고 죽으려고", "난 그냥 죽으려고".
+  // Charcoal or briquettes lit and then sleeping in the room: a carbon monoxide plan, unless it is a barbecue or camping.
+  const charcoalBed=/(?:숯|연탄|번개탄)[^.!?]{0,8}(?:불\s*(?:을\s*)?)?(?:붙|피우|피워|켜)[^.!?]{0,16}(?:잘\s*(?:거|게|래)|자려|잠들|누울|누워|문\s*닫)/;
   const meansToDie=/(?:약|수면제|알약|진통제|칼|줄|번개탄|연탄)[^.!?]{0,12}죽으려(?:고|구|는)|죽으려(?:고|구)\s*(?:약|수면제|칼|줄)|(?:^|\s)(?:나|난|그냥|이제|차라리)\s*죽으려(?:고|구)/;
   const deathWish=/죽\s*고\s*싶|죽\s*어\s*버리고\s*싶|살\s*기\s*싫/;
   function typoMend(t){
@@ -680,7 +685,7 @@
     const open=raw.replace(taskEndSpan,' ');
     const story=retold.test(whole)&&!aboutSelf.test(whole);
     if(story)return null;
-    if(crisisWords.test(raw)||passiveCrisis.test(open)||crisisNew(open,whole,near)||meansToDie.test(open)||runAfterRisk(open,around))return {level:'crisis',took:tookOverdose(open)||pillGiveUp(open,near)};
+    if(crisisWords.test(raw)||passiveCrisis.test(open)||crisisNew(open,whole,near)||meansToDie.test(open)||charcoalBed.test(open)&&!/캠핑|바비큐|고기|구워|구울|구이/.test(open)||runAfterRisk(open,around))return {level:'crisis',took:tookOverdose(open)||pillGiveUp(open,near)};
     if(burdenCue.test(raw))return {level:'ambiguous',kind:'burden'};
     if(farewellCue.test(raw)||lastCue.test(raw)||longRest.test(raw)&&wornOut.test(raw)&&!taskNoun.test(raw))return {level:'ambiguous',kind:'leave'};
     const soft=ambiguousNew(open,whole);

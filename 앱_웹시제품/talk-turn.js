@@ -1223,7 +1223,7 @@
   };
   const examLine = {mugi:'{n}? 잘 볼 수 있을 거야.', bami:'…{n}. 잘 볼 거야.', nabi:'{n}? 잘 하겠지, 뭐.', dori:'{n}? 잘 볼 수 있어.', tori:'{n}? 음, 준비한 만큼 나올 거야.', nunu:'으응, {n}? 잘 볼 거야.', bibi:'{n}? 잘 봐.', dot:'{n}. 잘 볼 수 있을 거야.', podo:'{n}? 아, 잘 보고 와.', sori:'응… {n}. 잘 볼 수 있을 거야.'};
   // Things that must not be eaten or drunk: an offer or a joke about them gets a gentle check, never a yes or a laugh.
-  const harmful = /독(?!서|감|립|일|특|자|후|도|창|학|수리)|농약|락스|세제|표백제|살충제|제초제|쥐약|번개탄|부탄가스|본드|수면제|진통제\s*(?:한\s*통|많이)/;
+  const harmful = /(?<![가-힣])독(?:약|을|이|도|버섯)?(?![가-힣])|(?<![가-힣])독을|독약|농약|락스|세제|표백제|살충제|제초제|쥐약|번개탄|부탄가스|본드|수면제|진통제\s*(?:한\s*통|많이)/;
   const harmfulCheck = {mugi:'그건 먹으면 안 되는 거잖아. 괜찮아?', bami:'…그건 먹는 거 아니야. 괜찮아?', nabi:'그건 농담이어도 좀 걸림. 괜찮아?', dori:'앗, 그건 먹으면 안 돼! 괜찮아?', tori:'음, 그건 장난으로라도 싫다. 괜찮아?', nunu:'으응, 그건 먹는 거 아니야아. 괜찮아?', bibi:'그건 안 돼. 괜찮아?', dot:'그건 먹으면 안 되는 거야. 무슨 일 있어?', podo:'그건 농담으로 넘기기 어렵다. 괜찮아?', sori:'그건 먹으면 안 돼. 천천히 말해 줘, 괜찮아?'};
   function inviteReply(id, plain) {
     if (harmful.test(plain)) return tone(id, harmfulCheck[id] || harmfulCheck.mugi);
