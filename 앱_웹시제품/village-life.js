@@ -196,15 +196,18 @@
     const options=window.KkulVillage?.worldOptions?.() || {};
     if(options.pending)return [];
     const records=[];
-    const schedule=[[8,35,'mugi'],[10,15,'nabi'],[13,20,'podo'],[16,5,'bibi'],[18,10,'nunu']];
+    // Miyu's moon photo from the pier every other evening comes last, so the first five keep their ids and turns.
+    const schedule=[[8,35,'mugi'],[10,15,'nabi'],[13,20,'podo'],[16,5,'bibi'],[18,10,'nunu'],[19,40,'miyu']];
+    const ten=Array.from(cast.keys()).filter(id=>id!=='miyu');
     for(const offset of [0,1,2]){
       for(let i=0;i<schedule.length;i++){
         const [h,m,host]=schedule[i],at=new Date(now);at.setDate(at.getDate()-offset);at.setHours(h,m,0,0);
         if(at>now)continue;
         const w=KkulWorld.snapshot(at,{...options,historical:true});
-        if(w.quiet)continue;
-        const rotated=Array.from(cast.keys())[(Math.abs(w.day)+i*3)%cast.size];
-        const resident=w.residents.find(r=>r.id===(i===1?'nabi':w.day%2===0?host:rotated));
+        if(w.quiet||host==='miyu'&&w.day%2===0)continue;
+        const rotated=ten[(Math.abs(w.day)+i*3)%ten.length];
+        const resident=w.residents.find(r=>r.id===(i===1?'nabi':host==='miyu'||w.day%2===0?host:rotated));
+        if(!resident)continue;
         records.push({id:w.dayKey+'/'+i,residentId:resident.id,placeId:resident.place,placeName:names(resident.place),activity:resident.activity,
           type:resident.work==='cookie'?'food':i%3===0?'selfie':'landscape',time:at.getTime(),otherId:resident.partner || '',label:resident.line,weather:w.weather,slot:w.slot});
       }

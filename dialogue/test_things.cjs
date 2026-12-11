@@ -2,7 +2,7 @@
 // and which seat or thing a sentence means. Run with Node. All input is synthetic.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=file=>fs.readFileSync(path.join(__dirname,'../앱_웹시제품',file),'utf8');
-const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리']].map(([id,name])=>({id,name}));
+const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리'],['miyu','미유']].map(([id,name])=>({id,name}));
 const labels={cone:'솔방울',pebble:'물결무늬 돌',mint:'박하 잎',snowflower:'눈꽃송이',petal:'흩날린 꽃잎',acorn:'도토리',melon:'참외',tea:'박하차',press:'꽃갈피'};
 const window={
   KkuljamCompanions:{list:cast},
@@ -104,7 +104,7 @@ ok('every resident has its own words for a flower, and they differ by occasion',
   for(const {id} of cast)for(const how of ['show','give','home','kept']){
     const line=T.reaction(id,'snowflower',how).text;assert.ok(line&&line.length>3,id+' '+how);seen.add(line);
   }
-  assert.equal(seen.size,40);
+  assert.equal(seen.size,44);
   assert.ok(T.reaction('tori','acorn','give').text);assert.ok(T.reaction('bibi','pebble','kept').text.includes('물결무늬 돌'));
   assert.ok(T.likes('mugi','snowflower')&&!T.likes('tori','snowflower')&&T.likes('tori','acorn'),'by taste, not everyone');
 });

@@ -331,14 +331,16 @@
     bibi:['물에 띄우면 뜨겠다. 예쁘네.', '고마워. 선반에 둘게.', '꽃 뒀구나. 좋네.', '네가 준 꽃. 선반에 잘 있어.'],
     dot:['꽃잎에 이슬이 한 방울 남았어. 병에 담으면 작은 창문 같겠다.', '고마워. 선반에서 빛 드는 쪽에 둘게.', '꽃병에 창문이 비쳐. 작은 방이 하나 더 있어.', '네가 준 꽃이야. 화분 그림자가 벽에 한 송이 더 그려 놨어.'],
     podo:['책갈피로 눌러도 되겠지만, 지금 모양이 한 쪽짜리 시 같아.', '고마워. 선반에 올려 둘게. 읽다가 눈 쉬는 자리야.', '꽃이 있으니 책 읽기 좋은 방이 됐네.', '네가 준 꽃. 한 장 넘길 때마다 한 번씩 봐.'],
-    sori:['향이 천천히 와. 차 옆에 두면 좋겠다.', '고마워… 선반에 둘게. 천천히 오래 볼게.', '꽃 향이 차보다 먼저 왔어.', '네가 준 꽃이야. 내 걸음으로도 금방 닿는 데 뒀어.']
+    sori:['향이 천천히 와. 차 옆에 두면 좋겠다.', '고마워… 선반에 둘게. 천천히 오래 볼게.', '꽃 향이 차보다 먼저 왔어.', '네가 준 꽃이야. 내 걸음으로도 금방 닿는 데 뒀어.'],
+    miyu:['색은 무난한데 향이 좋네. 그럼 됐어. 어디서 꺾었어?', '나 주는 거야? …향 좋은 건 머리맡에 둬. 거기 둘게.', '꽃병 자리 좋다. 창 쪽으로 반 뼘만 돌리면 더 좋고.', '네가 준 꽃이야. 머리맡에 뒀어. 자기 전에 한 번 맡아.']
   };
   const plain = {
     mugi:['이거 어디서 났어? 잎으로 한번 만져 봐도 돼?', '고마워. 선반에 둘게.'], bami:['…처음 보는 거다. 조심히 볼게.', '…고마워. 잘 둘게.'],
     nabi:['오, 뭐야 이거. 앞발 대 봐도 돼?', '내 거야? 좋았어.'], dori:['와, 이게 뭐야! 손수건에 올려 봐도 돼?', '고마워! 잘 보이는 데 둘게!'],
     tori:['흠. 일단 모자랑 크기부터 비교해 봐야겠어.', '접수. 좋은 자리에 놓겠어.'], nunu:['으응, 뭐야아. 가까이서 볼래.', '고마워어. 선반에 둘게.'],
     bibi:['어디서 났어? 좋네.', '고마워. 둘게.'], dot:['빛에 비춰 봐도 돼? 안쪽이 궁금해.', '고마워. 선반에 둘게.'],
-    podo:['이건 어느 쪽에 적어 둘까. 자세히 볼게.', '고마워. 선반에 올려 둘게.'], sori:['천천히 볼게. 어디서 왔을까.', '고마워… 오래 볼게.']
+    podo:['이건 어느 쪽에 적어 둘까. 자세히 볼게.', '고마워. 선반에 올려 둘게.'], sori:['천천히 볼게. 어디서 왔을까.', '고마워… 오래 볼게.'],
+    miyu:['모양은 괜찮다. 색은 좀 더 봐야겠어. 어디서 났어?', '고마워. 이건 선반 말고 상자에 넣을래. 아끼는 건 거기 둬.']
   };
   const HOW = {show:0, give:1, home:2, kept:3};
   function reaction(resident, kind, how) {
@@ -354,7 +356,7 @@
     return {text:mine[i === 1 ? 1 : 0], gesture:i === 1 ? 'happy' : 'ponder'};
   }
   // who walks over to look at what: by the resident's own taste, so not everyone crowds round a flower
-  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori'],book:['bami','podo','sori'],photo:['dot','dori','bami']};
+  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo', 'miyu'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori', 'miyu'],book:['bami','podo','sori'],photo:['dot','dori','bami']};
   const likes = (resident, kind) => (fond[group(kind)] || []).includes(resident);
 
   // ---- seats ------------------------------------------------------------------------------------------------

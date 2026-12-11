@@ -2,7 +2,7 @@
 // Ordinary lines, questions and the player's own recall are left to the other stages. Run with Node. All input is synthetic.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=file=>fs.readFileSync(path.join(__dirname,'../앱_웹시제품',file),'utf8');
-const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori'];
+const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
 const window={location:new URL('http://127.0.0.1:48795'),addEventListener(){},
   KkuljamCompanions:{list:ids.map(id=>({id,name:id,species:''}))},
   KkulDMVoice:{reply:()=>({text:'음!'})},KkulDMStore:{thread:()=>({bond:0})}};
@@ -30,7 +30,7 @@ for(const id of ids)for(const line of ['휴대폰 계속 보게 돼','자기 싫
   assert.ok(!/약|수면제|멜라토닌|불면증|우울증|진단|치료|병원|복용/.test(a.text),id+' gives no medical word: '+a.text);
   seen.add(a.text);
 }
-assert.equal(seen.size,60,'every resident answers every situation in a sentence of its own');
+assert.equal(seen.size,66,'every resident answers every situation in a sentence of its own');
 // 3. A question about the resident's own night is answered from the village clock, with no tool.
 assert.match(cue('몇 시에 자?').text,/열 시/);assert.equal(cue('몇 시에 자?').tool,undefined);
 assert.match(cue('언제 일어나?').text,/여섯 시/);

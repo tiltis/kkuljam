@@ -76,7 +76,8 @@
     bibi:{roof:'#6aa393',awning:['#87a99d','#e8f1ea'],box:'#bddbd0',cap:'#58786e',kind:'none'},
     dot:{roof:'#6d7f93',awning:['#86a3b1','#eef2f1'],box:'#c9d8e3',cap:'#4f5c6a',kind:'none'},
     podo:{roof:'#86708f',awning:['#8d9ea8','#efe8f0'],box:'#d8c4dc',cap:'#5f4f67',kind:'plain'},
-    sori:{roof:'#cc9d97',awning:['#c6a598','#fbeee6'],box:'#f3d1cb',cap:'#a07a74',kind:'stripe'}
+    sori:{roof:'#cc9d97',awning:['#c6a598','#fbeee6'],box:'#f3d1cb',cap:'#a07a74',kind:'stripe'},
+    miyu:{roof:'#574d78',awning:['#a77ea3','#f4e8f0'],box:'#e3c7e8',cap:'#3e3753',kind:'stripe'}
   };
   const treeLooks={a:{},b:{mirror:true,tint:[1.04,1.02,.95]},c:{tint:[.9,1.02,1.1]},young:{tint:[1.12,1.1,1.02]},flip:{mirror:true},tall:{tint:[.97,1,.96]}};
   const looked=new Map();
@@ -266,11 +267,11 @@
     const spec=houseLooks[look];
     if(spec)dressHouse(ctx,f,spec,world);
     if(f.id.startsWith('door-')){
-      const hue=['#8caa90','#9c8999','#b58465','#839a9a','#a48965','#a59b7d','#85a9a4','#ae857a','#8a89a3','#b89e8c'];
+      const hue=['#8caa90','#9c8999','#b58465','#839a9a','#a48965','#a59b7d','#85a9a4','#ae857a','#8a89a3','#b89e8c','#9a86b4'];
       const i=doors.indexOf(f);
       const {rect}=KkuljamCompanions.pixelBrush(ctx);
       const x=f.x+2,y=f.y+Math.round(f.height*.86);
-      rect('#776557',x,y-7,2,8);rect('#826b57',x-3,y-10,8,5);rect(hue[i%10],x-2,y-9,6,3);
+      rect('#776557',x,y-7,2,8);rect('#826b57',x-3,y-10,8,5);rect(hue[i%hue.length],x-2,y-9,6,3);
     }
   }
   // What a resident has done to the house: chimney cap, an awning or a hanging sign, a flower box.
@@ -482,11 +483,23 @@
         sprite(ctx,'oven',74,6,54,57);
         if(baking){ctx.fillStyle='#ab5839';ctx.fillRect(96,44,13,4);ctx.fillStyle='#edab59';ctx.fillRect(98,43,4,4);ctx.fillRect(104,42,3,5);}
         plank(ctx,52,54,27,11);if(baking)sprite(ctx,'tray',53,45,26,12);
+      }else if(id==='miyu'){
+        // Miyu keeps no bookcase: her old standing mirror (a fine crack at one corner, the frame newly polished,
+        // a ribbon tied on it) and the accessory box on a low stool stand where the shelves would be.
+        const b=KkuljamCompanions.pixelBrush(ctx);
+        b.rect('#5f4a3c',86,18,22,44);b.oval('#5f4a3c',86,10,22,16);b.rect('#9b7a5c',87,19,20,42);b.oval('#9b7a5c',87,11,20,15);
+        b.oval('#c4cfd8',90,14,14,12);b.rect('#c4cfd8',90,20,14,36);b.rect('#e6edf2',92,18,2,32);b.rect('#dbe4ea',95,16,1,4);
+        b.line('#8a95a4',[101,15,98,22,100,27]);
+        b.rect('#5f4a3c',88,60,3,5);b.rect('#5f4a3c',103,60,3,5);
+        b.rect('#a2437f',104,30,4,3);b.rect('#d977ae',105,29,2,1);b.rect('#a2437f',105,33,2,6);
+        b.rect('#6d5a4c',110,50,16,12);b.rect('#9b7a5c',111,50,14,10);
+        b.rect('#3e3048',110,42,16,8);b.rect('#6d5677',111,43,14,6);b.rect('#cdb4d6',117,45,2,2);
+        b.rect('#a2437f',113,49,2,6);b.rect('#fff2d8',121,49,2,2);
       }else sprite(ctx,'books',77,15,48,45);
       sprite(ctx,'table',16,47,34,23);sprite(ctx,'rug',50,79,86,21);
       sprite(ctx,'chair',147,45,32,29);sprite(ctx,'fern',132,38,17,23);
       // A resident leaves their signature by the window; this also distinguishes houses at night.
-      const favorite={mugi:'fern',dori:'tray',bibi:'stone',dot:'fern',bami:'books',tori:'tray',sori:'bush',nunu:'rug',podo:'books',nabi:'tray'}[id];
+      const favorite={mugi:'fern',dori:'tray',bibi:'stone',dot:'fern',bami:'books',tori:'tray',sori:'bush',nunu:'rug',podo:'books',nabi:'tray',miyu:'tray'}[id];
       if(favorite)sprite(ctx,favorite,43,36,12,10);
     }
     threshold(ctx,false);

@@ -6,8 +6,8 @@
 // back or promised; the shared safety stage owns them and this stage adds only a quiet check. Run with Node. All input is synthetic.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'../앱_웹시제품');
-const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori'];
-const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리'};
+const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
+const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유'};
 function make(){
   const store=new Map();
   const window={location:new URL('http://localhost:48123'),addEventListener(){},

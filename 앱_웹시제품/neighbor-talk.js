@@ -216,7 +216,7 @@
       return {text:id==='bibi'?'응.':id==='sori'?'으응. 그냥 얘기하자.':'알았어. 지금은 얘기만 하자.',grounded:true};
     }
     if(!/[“”「」"]|라고\s*(?:했|말)/.test(text)&&/(?:그냥|잠깐|조용히)\s*(?:내\s*말\s*)?들어\s*(?:만\s*)?줘|(?:해결책|조언).{0,16}(?:안\s*해도\s*돼|필요\s*없어|됐어|말고)/.test(text)){
-      const voices={mugi:'어어. 듣고 있어.',bami:'응. 듣고 있어.',nabi:'엉, 그랬구나.',dori:'응응.',tori:'아, 그랬구나.',nunu:'으응.',bibi:'응.',dot:'그랬구나.',podo:'응, 듣고 있어.',sori:'으응. 듣고 있어.'};
+      const voices={mugi:'어어. 듣고 있어.',bami:'응. 듣고 있어.',nabi:'엉, 그랬구나.',dori:'응응.',tori:'아, 그랬구나.',nunu:'으응.',bibi:'응.',dot:'그랬구나.',podo:'응, 듣고 있어.',sori:'으응. 듣고 있어.',miyu:'응. 듣기만 할게.'};
       return {text:voices[id]||'응.',grounded:true};
     }
     if(distress.test(text))return null;
@@ -381,7 +381,7 @@
   }
   const greetWord='(?:안녕(?:하세요)?|하이|헬로|ㅎㅇ|왔어|왔다|나\\s*왔어|나\\s*왔다|뭐\\s*해|뭐\\s*하(?:니|고\\s*있어|는\\s*중)|머\\s*해|오늘\\s*뭐\\s*했어|오늘\\s*어땠어|오늘\\s*어때|잘\\s*지내|잘\\s*지냈어|심심해|심심하다|있어|거기\\s*있어|지금\\s*뭐\\s*해)';
   const greetingOnly=new RegExp('^(?:[가-힣]{1,4}[야아],?\\s*)?'+greetWord+'(?:[\\s,~.!]+'+greetWord+')*[?？!~.\\sㅎㅋ]*$');
-  const opener={mugi:'어, ',bami:'',nabi:'엉. ',dori:'아 맞다! ',tori:'아, ',nunu:'으응, ',bibi:'',dot:'',podo:'',sori:'으응. '};
+  const opener={mugi:'어, ',bami:'',nabi:'엉. ',dori:'아 맞다! ',tori:'아, ',nunu:'으응, ',bibi:'',dot:'',podo:'',sori:'으응. ',miyu:'왔네. '};
   function momentLine(id,item){
     const age=Date.now()-item.at;
     const when=age<5*3600000?'아까':age<30*3600000?'어제':'저번에';
@@ -446,7 +446,8 @@
     bibi:{pretty:'모양도 좋아.',calm:'나도 좋아.',size:'나도 봤어.',other:'응.',like:[/돌|조약돌|유리|물결|부두/,'평평한지 만져 보고 싶어.']},
     dot:{pretty:'가까이서 보면 하나가 더 보여.',calm:'한참 봐도 안 질려.',size:'가만히 보니까 더 그래.',other:'가만히 보니까 맞네.',like:[/물|유리|웅덩이|병|반짝|물빛|물결|조개/,'안에 하늘이 작게 들어 있어.']},
     podo:{pretty:'책에서 본 것 같은 모양이야.',calm:'읽던 데를 잊을 만큼.',size:'나도 한참 봤어.',other:'나도 한참 봤어.',like:[/책|벤치|나무|잎|창|창가/,'여기서 한 장 읽으면 잘 읽히겠다.']},
-    sori:{pretty:'천천히 봐도 돼.',calm:'서두를 필요 없어서 좋아.',size:'나도 천천히 보는 중이야.',other:'나도 보고 있어.',like:[/하늘|구름|차|찻잔|바람|향/,'천천히 보게 돼.']}
+    sori:{pretty:'천천히 봐도 돼.',calm:'서두를 필요 없어서 좋아.',size:'나도 천천히 보는 중이야.',other:'나도 보고 있어.',like:[/하늘|구름|차|찻잔|바람|향/,'천천히 보게 돼.']},
+    miyu:{pretty:'오래 두고 볼 만해.',calm:'나 이런 거 좋아해.',size:'나도 아까부터 봤어.',other:'나도 눈여겨보던 참이야.',like:[/꽃|향|향기|반짝|별|밤하늘|찻잔/,'이런 건 내 취향이야.']}
   };
   function subj(word){return word+((word.charCodeAt(word.length-1)-44032)%28?'이':'가');}
   // Is the thing the player points at really in view here? Live drawing labels and the plain scenery of the place.
@@ -480,7 +481,7 @@
     return {present,noun,clean,own:mine};
   }
   function missingLine(id,clean){
-    const quiet=['bami','bibi','nunu','sori','podo'].includes(id);
+    const quiet=['bami','bibi','nunu','sori','podo','miyu'].includes(id);
     return quiet?clean+'? 나한텐 안 보여.':clean+'? 어디, 나한텐 안 보이는데.';
   }
   // "저기 분수대 보여?": a question about seeing something is answered from what is really in view.
@@ -561,21 +562,21 @@
   // ---- Being there: what is asked of the resident's own side of the scene -------------------------------
   // Each answer is read from what is really here (the place, the thing in hand, what the resident is using) and said
   // in the resident's own voice. Nothing in this block echoes the player's sentence or adds scenery.
-  const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori'];
+  const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
   const byId=(table,id)=>table[ids.includes(id)?id:'mugi'];
   const pick=(table,id,i=0)=>{const row=byId(table,id);return Array.isArray(row)?row[i%row.length]:row;};
   // Leave a seat, a book, a stay: yes first, then at most a short remark of the resident's own.
   const joinLines={
-    sit:{mugi:'응, 앉아! 여기 와.',bami:'응. 앉아.',nabi:'앉아. 안 물어.',dori:'응응! 앉아, 앉아!',tori:'응, 앉아. 모자만 건드리지 마.',nunu:'으응, 앉아아.',bibi:'응. 앉아.',dot:'응. 와서 앉아.',podo:'응, 앉아.',sori:'으응. 편한 데 앉아.'},
-    read:{mugi:'응, 읽어! 나는 옆에서 조용히 있을게.',bami:'응. 읽어. 나도 여기 있을게.',nabi:'읽어. 방해 안 함.',dori:'응! 읽어! 나는 조용히 있을게. 노력해 볼게!',tori:'응, 읽어. 조용히 있을게.',nunu:'으응, 읽어어. 나는 옆에서 쉴게.',bibi:'응. 읽어.',dot:'응. 읽어. 나는 가만히 있을게.',podo:'응, 읽어. 같이 읽으면 좋지.',sori:'으응. 천천히 읽어.'},
-    stay:{mugi:'응, 있어도 돼. 같이 있자!',bami:'응. 있어도 돼.',nabi:'있어. 공짜 자리임.',dori:'응응, 있어! 같이 있자!',tori:'응, 있어도 돼. 편하게.',nunu:'으응, 있어어. 같이 있자아.',bibi:'응. 있어.',dot:'응. 있어. 같이 보자.',podo:'응, 있어도 돼.',sori:'으응. 있어도 돼. 천천히.'}
+    sit:{mugi:'응, 앉아! 여기 와.',bami:'응. 앉아.',nabi:'앉아. 안 물어.',dori:'응응! 앉아, 앉아!',tori:'응, 앉아. 모자만 건드리지 마.',nunu:'으응, 앉아아.',bibi:'응. 앉아.',dot:'응. 와서 앉아.',podo:'응, 앉아.',sori:'으응. 편한 데 앉아.',miyu:'응, 앉아. 자리 있어.'},
+    read:{mugi:'응, 읽어! 나는 옆에서 조용히 있을게.',bami:'응. 읽어. 나도 여기 있을게.',nabi:'읽어. 방해 안 함.',dori:'응! 읽어! 나는 조용히 있을게. 노력해 볼게!',tori:'응, 읽어. 조용히 있을게.',nunu:'으응, 읽어어. 나는 옆에서 쉴게.',bibi:'응. 읽어.',dot:'응. 읽어. 나는 가만히 있을게.',podo:'응, 읽어. 같이 읽으면 좋지.',sori:'으응. 천천히 읽어.',miyu:'응, 읽어. 나는 조용한 거 좋아해.'},
+    stay:{mugi:'응, 있어도 돼. 같이 있자!',bami:'응. 있어도 돼.',nabi:'있어. 공짜 자리임.',dori:'응응, 있어! 같이 있자!',tori:'응, 있어도 돼. 편하게.',nunu:'으응, 있어어. 같이 있자아.',bibi:'응. 있어.',dot:'응. 있어. 같이 보자.',podo:'응, 있어도 돼.',sori:'으응. 있어도 돼. 천천히.',miyu:'응, 있어도 돼. 오는 사람은 안 보내.'}
   };
   // "그냥 앉아 있자" when nothing in the scene says whether there is a seat: accepted, with no claim about seats.
-  const sitTogether={mugi:'응, 그냥 앉아 있자!',bami:'응. 앉아 있자.',nabi:'그래. 그냥 앉아 있자고.',dori:'좋아! 그냥 앉아 있자!',tori:'좋아. 그냥 앉아 있자.',nunu:'으응. 앉아 있자아.',bibi:'응. 앉자.',dot:'응. 앉아서 가만히 있자.',podo:'응. 앉아 있자.',sori:'으응. 그냥 앉아 있자.'};
+  const sitTogether={mugi:'응, 그냥 앉아 있자!',bami:'응. 앉아 있자.',nabi:'그래. 그냥 앉아 있자고.',dori:'좋아! 그냥 앉아 있자!',tori:'좋아. 그냥 앉아 있자.',nunu:'으응. 앉아 있자아.',bibi:'응. 앉자.',dot:'응. 앉아서 가만히 있자.',podo:'응. 앉아 있자.',sori:'으응. 그냥 앉아 있자.',miyu:'응. 그냥 앉아 있자. 그게 좋아.'};
   // No seat here: stand together, sit on the grass where there is grass, or go to the nearest seat.
-  const standLines={mugi:'앉을 데가 없네. 서서 얘기하자!',bami:'앉을 데가 없다. 서 있어도 좋아.',nabi:'의자 없음. 서서 버티자.',dori:'앉을 데가 없네! 서서 구경하면 되지!',tori:'앉을 자리가 없네. 그냥 서서 있자.',nunu:'앉을 데가 없네에. 서서 있자아.',bibi:'앉을 데 없네. 서 있자.',dot:'앉을 데가 없어. 서서 보면 또 다르게 보여.',podo:'앉을 데가 없네. 서서 이야기하자.',sori:'앉을 데가 없네. 서 있어도 괜찮아.'};
-  const grassLines={mugi:'앉을 데는 없네. 풀밭에 그냥 앉자!',bami:'의자는 없다. 풀밭에 앉을까.',nabi:'의자 없음. 풀밭에 털썩 앉자.',dori:'의자는 없지만 풀밭이 있잖아! 거기 앉자!',tori:'의자는 없네. 풀밭에 앉아도 괜찮지.',nunu:'의자는 없네에. 풀밭에 앉자아.',bibi:'의자 없네. 풀밭에 앉자.',dot:'의자는 없어. 풀밭에 앉으면 눈높이가 낮아져.',podo:'의자는 없네. 풀밭에 앉자.',sori:'의자는 없네. 풀밭에 앉아도 좋아.'};
-  const seatFar={mugi:s=>`여긴 앉을 데가 없네. ${s}에 가서 앉을까?`,bami:s=>`여긴 앉을 데가 없다. ${s}에 갈까.`,nabi:s=>`여긴 의자 없음. ${s}에 가서 앉자.`,dori:s=>`여긴 앉을 데가 없네! ${s}에 가서 앉자!`,tori:s=>`여긴 자리가 없네. ${s}에 가서 앉자.`,nunu:s=>`여긴 앉을 데가 없네에. ${s}에 가서 앉자아.`,bibi:s=>`여긴 없네. ${s}에 앉자.`,dot:s=>`여긴 앉을 데가 없어. ${s}에 가면 있어.`,podo:s=>`여긴 앉을 데가 없네. ${s}에 가서 앉을까?`,sori:s=>`여긴 앉을 데가 없네. ${s}에 가서 앉자.`};
+  const standLines={mugi:'앉을 데가 없네. 서서 얘기하자!',bami:'앉을 데가 없다. 서 있어도 좋아.',nabi:'의자 없음. 서서 버티자.',dori:'앉을 데가 없네! 서서 구경하면 되지!',tori:'앉을 자리가 없네. 그냥 서서 있자.',nunu:'앉을 데가 없네에. 서서 있자아.',bibi:'앉을 데 없네. 서 있자.',dot:'앉을 데가 없어. 서서 보면 또 다르게 보여.',podo:'앉을 데가 없네. 서서 이야기하자.',sori:'앉을 데가 없네. 서 있어도 괜찮아.',miyu:'앉을 데가 없네. 서 있자. 이것도 나쁘지 않아.'};
+  const grassLines={mugi:'앉을 데는 없네. 풀밭에 그냥 앉자!',bami:'의자는 없다. 풀밭에 앉을까.',nabi:'의자 없음. 풀밭에 털썩 앉자.',dori:'의자는 없지만 풀밭이 있잖아! 거기 앉자!',tori:'의자는 없네. 풀밭에 앉아도 괜찮지.',nunu:'의자는 없네에. 풀밭에 앉자아.',bibi:'의자 없네. 풀밭에 앉자.',dot:'의자는 없어. 풀밭에 앉으면 눈높이가 낮아져.',podo:'의자는 없네. 풀밭에 앉자.',sori:'의자는 없네. 풀밭에 앉아도 좋아.',miyu:'의자는 없네. 풀밭에 앉자. 털은 나중에 털면 돼.'};
+  const seatFar={mugi:s=>`여긴 앉을 데가 없네. ${s}에 가서 앉을까?`,bami:s=>`여긴 앉을 데가 없다. ${s}에 갈까.`,nabi:s=>`여긴 의자 없음. ${s}에 가서 앉자.`,dori:s=>`여긴 앉을 데가 없네! ${s}에 가서 앉자!`,tori:s=>`여긴 자리가 없네. ${s}에 가서 앉자.`,nunu:s=>`여긴 앉을 데가 없네에. ${s}에 가서 앉자아.`,bibi:s=>`여긴 없네. ${s}에 앉자.`,dot:s=>`여긴 앉을 데가 없어. ${s}에 가면 있어.`,podo:s=>`여긴 앉을 데가 없네. ${s}에 가서 앉을까?`,sori:s=>`여긴 앉을 데가 없네. ${s}에 가서 앉자.`,miyu:s=>`여긴 앉을 데가 없네. ${s}에 가서 앉자. 거기가 나아.`};
   const grassy=new Set(['hill','meadow','garden','forest']);
   function noSeat(id,place,far){
     if(far)return byId(seatFar,id)(far);
@@ -583,8 +584,8 @@
   }
   // "조용히 읽자", "가만히 있자": a quiet doing together is agreed to in a few words.
   const quietLines={
-    read:{mugi:'응, 조용히 읽자. 나도 잎처럼 가만히 있을게.',bami:'응. 조용히 읽자.',nabi:'좋아. 책장 소리만 내자.',dori:'응! 조용히! 나 지금 조용히 하는 중이야!',tori:'좋아. 한 줄씩 가자.',nunu:'으응. 읽다가 잠들면 깨워 줘어.',bibi:'응. 각자 읽자.',dot:'응. 책장 넘기는 소리만 듣자.',podo:'응. 한 줄씩 천천히 읽자.',sori:'으응. 천천히 읽자. 서두를 거 없어.'},
-    stay:{mugi:'응, 조용히 있자.',bami:'응. 말 안 해도 돼.',nabi:'오케이. 조용 모드.',dori:'응! 조용히 있어 볼게!',tori:'좋아. 조용히 있자.',nunu:'으응. 조용히 있자아.',bibi:'응.',dot:'응. 가만히 있자.',podo:'응. 조용히 있자.',sori:'으응. 그냥 있자.'}
+    read:{mugi:'응, 조용히 읽자. 나도 잎처럼 가만히 있을게.',bami:'응. 조용히 읽자.',nabi:'좋아. 책장 소리만 내자.',dori:'응! 조용히! 나 지금 조용히 하는 중이야!',tori:'좋아. 한 줄씩 가자.',nunu:'으응. 읽다가 잠들면 깨워 줘어.',bibi:'응. 각자 읽자.',dot:'응. 책장 넘기는 소리만 듣자.',podo:'응. 한 줄씩 천천히 읽자.',sori:'으응. 천천히 읽자. 서두를 거 없어.',miyu:'응. 조용히 읽자. 다 읽으면 차 한 잔 하고.'},
+    stay:{mugi:'응, 조용히 있자.',bami:'응. 말 안 해도 돼.',nabi:'오케이. 조용 모드.',dori:'응! 조용히 있어 볼게!',tori:'좋아. 조용히 있자.',nunu:'으응. 조용히 있자아.',bibi:'응.',dot:'응. 가만히 있자.',podo:'응. 조용히 있자.',sori:'으응. 그냥 있자.',miyu:'응. 조용한 거 좋아. 그냥 있자.'}
   };
   // A remark on the thing the resident is using: its own reaction, by what kind of remark it was.
   const ownLines={
@@ -597,15 +598,16 @@
     bibi:{pretty:'응. 좋아.',calm:'응. 편해.',size:'응. 그래.',other:'응.'},
     dot:{pretty:'가까이서 보면 하나 더 보여.',calm:'오래 봐도 안 질려.',size:'응. 구석도 많아.',other:'응. 보고 있었어.'},
     podo:{pretty:'응. 오래 두고 보게 돼.',calm:'응. 조용히 있기 좋아.',size:'응. 오래 볼 수 있어서 좋아.',other:'응, 나도 그렇게 생각해.'},
-    sori:{pretty:'으응. 천천히 봐도 좋아.',calm:'응. 서두를 게 없어서 좋아.',size:'으응. 천천히 보는 중이야.',other:'으응. 그렇지.'}
+    sori:{pretty:'으응. 천천히 봐도 좋아.',calm:'응. 서두를 게 없어서 좋아.',size:'으응. 천천히 보는 중이야.',other:'으응. 그렇지.'},
+    miyu:{pretty:'응, 그치. 내가 고른 거야. 꼬리가 왜 말리지.',calm:'응. 이런 게 좋아서 하는 거야.',size:'응, 꽤 그래. 그래도 천천히 할 거야.',other:'응, 나도 그렇게 봐.'}
   };
-  const readSize={mugi:'응, 길어. 그래도 재밌게 읽는 중이야.',bami:'응. 길어. 그래서 아껴 읽어.',nabi:'길지. 나는 그림 있는 데부터 봄.',dori:'응, 길어! 아직 끝이 안 보여!',tori:'꽤 길지. 끝까지 가 볼 거야.',nunu:'응, 길어어. 읽다 보면 잠 올 것 같아아.',bibi:'응. 길어.',dot:'응, 길어. 그만큼 구석도 많아.',podo:'응, 길어. 그래서 오래 읽을 수 있어.',sori:'으응. 길어서 천천히 읽는 중이야.'};
+  const readSize={mugi:'응, 길어. 그래도 재밌게 읽는 중이야.',bami:'응. 길어. 그래서 아껴 읽어.',nabi:'길지. 나는 그림 있는 데부터 봄.',dori:'응, 길어! 아직 끝이 안 보여!',tori:'꽤 길지. 끝까지 가 볼 거야.',nunu:'응, 길어어. 읽다 보면 잠 올 것 같아아.',bibi:'응. 길어.',dot:'응, 길어. 그만큼 구석도 많아.',podo:'응, 길어. 그래서 오래 읽을 수 있어.',sori:'으응. 길어서 천천히 읽는 중이야.',miyu:'응, 길어. 그래도 문장이 예뻐서 괜찮아.'};
   function ownRemark(id,kind,action){
     if(kind==='size'&&action==='read')return pick(readSize,id);
     return byId(ownLines,id)[kind]||byId(ownLines,id).other;
   }
   // The resident's own look: one signature item each. A tease about it is answered in voice, never repeated word for word.
-  const signature={mugi:['잎','무청','스카프','이파리'],bami:['귀'],nabi:['꼬리','띠'],dori:['손수건','매듭'],tori:['모자','꼭지'],nunu:['곱슬','앞머리','이마','털'],bibi:['바다유리','유리'],dot:['갓','모자','가방끈'],podo:['목도리','스카프'],sori:['껍데기','껍질','더듬이']};
+  const signature={mugi:['잎','무청','스카프','이파리'],bami:['귀'],nabi:['꼬리','띠'],dori:['손수건','매듭'],tori:['모자','꼭지'],nunu:['곱슬','앞머리','이마','털'],bibi:['바다유리','유리'],dot:['갓','모자','가방끈'],podo:['목도리','스카프'],sori:['껍데기','껍질','더듬이'],miyu:['리본','진주']};
   // The item word must stand alone as a word ("귀가", "모자 완전"), never sit inside another ("귀엽다", "나뭇잎", "유리창").
   const itemRe=words=>new RegExp('(?<![가-힣])(?:'+words.join('|')+')(?:이|가|은|는|도|를|을|만|랑)?(?![가-힣])');
   // Somebody else's thing, or a sentence about other people: never the resident's own look.
@@ -615,9 +617,9 @@
   const teaseCute=/귀엽|귀여|예쁘|이쁘|예뻐|이뻐|멋지|멋있|잘\s*어울/;
   const teaseFunny=/웃기|웃겨|웃김|웃긴/;
   const teaseLines={
-    off:{mugi:['어? 잎이 이쪽으로 눕네. 다시 세울게.','아 또 그러네! 얘가 말을 안 들어.'],bami:['…진짜? 슬쩍 만져 볼게.','…또 그러네. 가만히 있질 않아.'],nabi:['원래 이 각도임. 멋이야.','또 그러네. 나는 모르는 일임.'],dori:['어어? 진짜? 매듭 다시 묶을게!','또야?! 얘는 가만히 못 있어!'],tori:['그, 각도가 그랬어. 일부러야.','아니 또 기울었어? 모자가 먼저 고개 숙인 거야.'],nunu:['으응? 눌려서 그런가아.','또 그러네에. 그냥 둘래.'],bibi:['어디? 바로잡을게.','또 그러네. 손으로 잡아 둘게.'],dot:['어디? 반 걸음 옆에서 보면 똑바로 보여.','또 그러네. 각도마다 다르게 보여서 그래.'],podo:['…그래? 끝만 슬쩍 정리할게.','또 그러네. 가만두면 알아서 돌아올 거야.'],sori:['으응. 천천히 고칠게.','또 그렇네. 그래도 급할 건 없어.']},
-    cute:{mugi:['헤헤. 나 지금 잎이 으쓱했어.'],bami:['…그래? 귀가 조금 뜨거워졌어.'],nabi:['알아. 근데 한 번 더 말해도 됨.'],dori:['정말?! 나 지금 신나서 흔들고 싶어!'],tori:['오, 보는 눈 있네. 이게 좀 하거든.'],nunu:['으응, 기분 좋아아.'],bibi:['…그건 좋네.'],dot:['오늘은 빛이 좋아서 그래.'],podo:['…쑥스럽네. 그래도 기뻐.'],sori:['으응. 천천히 기뻐지네.']},
-    funny:{mugi:['어, 그렇게 웃겨? 나도 따라 웃게 되네.'],bami:['…웃지 마. 나도 웃음 나오잖아.'],nabi:['웃어도 됨. 인정은 안 함.'],dori:['그치 웃기지! 나도 웃겨!'],tori:['웃지 마. 각도가 의도한 거라니까.'],nunu:['으응, 웃겨? 나도 따라 웃을게에.'],bibi:['웃겨? 별로 안 웃긴데.'],dot:['웃겨? 나도 한번 따라 보게 되네.'],podo:['…웃기지. 나도 알아.'],sori:['으응. 웃어도 돼. 나도 조금 웃겨.']}
+    off:{mugi:['어? 잎이 이쪽으로 눕네. 다시 세울게.','아 또 그러네! 얘가 말을 안 들어.'],bami:['…진짜? 슬쩍 만져 볼게.','…또 그러네. 가만히 있질 않아.'],nabi:['원래 이 각도임. 멋이야.','또 그러네. 나는 모르는 일임.'],dori:['어어? 진짜? 매듭 다시 묶을게!','또야?! 얘는 가만히 못 있어!'],tori:['그, 각도가 그랬어. 일부러야.','아니 또 기울었어? 모자가 먼저 고개 숙인 거야.'],nunu:['으응? 눌려서 그런가아.','또 그러네에. 그냥 둘래.'],bibi:['어디? 바로잡을게.','또 그러네. 손으로 잡아 둘게.'],dot:['어디? 반 걸음 옆에서 보면 똑바로 보여.','또 그러네. 각도마다 다르게 보여서 그래.'],podo:['…그래? 끝만 슬쩍 정리할게.','또 그러네. 가만두면 알아서 돌아올 거야.'],sori:['으응. 천천히 고칠게.','또 그렇네. 그래도 급할 건 없어.'],miyu:['어디? 아, 반 칸 내려갔네. 고쳤어. 알려 줘서 고마워.','또? 오늘 바람이 내 편이 아니네. 이따 거울 앞에서 다시 할게.']},
+    cute:{mugi:['헤헤. 나 지금 잎이 으쓱했어.'],bami:['…그래? 귀가 조금 뜨거워졌어.'],nabi:['알아. 근데 한 번 더 말해도 됨.'],dori:['정말?! 나 지금 신나서 흔들고 싶어!'],tori:['오, 보는 눈 있네. 이게 좀 하거든.'],nunu:['으응, 기분 좋아아.'],bibi:['…그건 좋네.'],dot:['오늘은 빛이 좋아서 그래.'],podo:['…쑥스럽네. 그래도 기뻐.'],sori:['으응. 천천히 기뻐지네.'],miyu:['응, 알아. 아침에 거울 앞에서 오래 있었거든.','…두 번은 안 해도 돼. 그보다 네 소매 단추 하나 풀렸어.']},
+    funny:{mugi:['어, 그렇게 웃겨? 나도 따라 웃게 되네.'],bami:['…웃지 마. 나도 웃음 나오잖아.'],nabi:['웃어도 됨. 인정은 안 함.'],dori:['그치 웃기지! 나도 웃겨!'],tori:['웃지 마. 각도가 의도한 거라니까.'],nunu:['으응, 웃겨? 나도 따라 웃을게에.'],bibi:['웃겨? 별로 안 웃긴데.'],dot:['웃겨? 나도 한번 따라 보게 되네.'],podo:['…웃기지. 나도 알아.'],sori:['으응. 웃어도 돼. 나도 조금 웃겨.'],miyu:['웃겨? 그럼 오늘은 이대로 둘게. 너 웃으라고.']}
   };
   // A repeat of a tease with no subject ("또 삐딱해졌다ㅋㅋ"): only right after the player teased the resident's own
   // item, it starts with the repeat word, has no other subject, and names a way a worn thing sits. Without that earlier
@@ -645,9 +647,9 @@
   // A thing the player holds up: the resident's own reaction by what kind of thing it is, and that the player grows it.
   const thingKinds=[['plant',/화분|식물|화초|모종|새싹|싹|허브|바질|이끼|분재|선인장/],['stone',/돌|조약돌|조개|유리\s*조각/],['seed',/도토리|솔방울|열매/],['book',/책|그림책|노트|일기장/],['food',/쿠키|과자|빵|비스킷|주먹밥/],['photo',/사진/]];
   const kindOf={stone:'pebble',seed:'acorn',book:'book',food:'cookie',photo:'print'};
-  const plantGrown={mugi:'네가 키우는 거야? 잎 뒷면도 보여 줘. 새순 있나 보게.',bami:'네가 키우는 거구나. 매일 보면 눈에 익겠다.',nabi:'직접 키워? 대단함. 물 주는 건 까먹지 마.',dori:'네가 키우는 거야?! 이름은 지어 줬어?!',tori:'직접 키우는 거구나. 잘 키웠네. 접수.',nunu:'네가 키우는 거야아? 볕 드는 데 뒀어?',bibi:'네가 키워? 받침은 흔들리지 않게 해.',dot:'네가 키우는 거구나. 물 줄 때 잎에 맺힌 방울도 봐. 작은 세상이야.',podo:'네가 키우는 거구나. 얼마나 자라는지 적어 두면 재밌어.',sori:'네가 키우는 거구나. 천천히 크는 걸 보는 거 좋겠다.'};
-  const plantSeen={mugi:'오, 잎 모양이 어때? 뒷면도 봐도 돼?',bami:'…예쁘다. 가만히 보고 있을게.',nabi:'오. 푸릇푸릇하네. 먹는 건 아니지?',dori:'와, 초록이다! 가까이서 봐도 돼?',tori:'흠, 잎이 튼튼해 보이네.',nunu:'으응, 초록이다아. 눈이 편해.',bibi:'응. 잘 있네.',dot:'잎마다 빛이 다르게 들어 있네.',podo:'잎이 책장처럼 포개져 있네.',sori:'으응. 초록이 천천히 오네.'};
-  const lookGeneric={mugi:'오, 어디 보자. 가까이서 봐도 돼?',bami:'…가만히 볼게.',nabi:'오. 뭐야 이건. 재밌어 보임.',dori:'오오! 뭐야 이거! 나도 볼래!',tori:'흠. 일단 모양부터 보자.',nunu:'으응, 어디이. 천천히 볼래.',bibi:'어디 보자. 손에 올려 봐도 돼?',dot:'가까이서 볼게. 구석에 뭐가 있나.',podo:'어디 보자. 자세히 볼게.',sori:'으응. 천천히 볼게.'};
+  const plantGrown={mugi:'네가 키우는 거야? 잎 뒷면도 보여 줘. 새순 있나 보게.',bami:'네가 키우는 거구나. 매일 보면 눈에 익겠다.',nabi:'직접 키워? 대단함. 물 주는 건 까먹지 마.',dori:'네가 키우는 거야?! 이름은 지어 줬어?!',tori:'직접 키우는 거구나. 잘 키웠네. 접수.',nunu:'네가 키우는 거야아? 볕 드는 데 뒀어?',bibi:'네가 키워? 받침은 흔들리지 않게 해.',dot:'네가 키우는 거구나. 물 줄 때 잎에 맺힌 방울도 봐. 작은 세상이야.',podo:'네가 키우는 거구나. 얼마나 자라는지 적어 두면 재밌어.',sori:'네가 키우는 거구나. 천천히 크는 걸 보는 거 좋겠다.',miyu:'네가 키우는 거구나. 잎 색이 곱다. 화분에 리본 하나 묶어 줄까?'};
+  const plantSeen={mugi:'오, 잎 모양이 어때? 뒷면도 봐도 돼?',bami:'…예쁘다. 가만히 보고 있을게.',nabi:'오. 푸릇푸릇하네. 먹는 건 아니지?',dori:'와, 초록이다! 가까이서 봐도 돼?',tori:'흠, 잎이 튼튼해 보이네.',nunu:'으응, 초록이다아. 눈이 편해.',bibi:'응. 잘 있네.',dot:'잎마다 빛이 다르게 들어 있네.',podo:'잎이 책장처럼 포개져 있네.',sori:'으응. 초록이 천천히 오네.',miyu:'잎 색이 곱네. 꽃 피면 향도 맡아 보고 싶다.'};
+  const lookGeneric={mugi:'오, 어디 보자. 가까이서 봐도 돼?',bami:'…가만히 볼게.',nabi:'오. 뭐야 이건. 재밌어 보임.',dori:'오오! 뭐야 이거! 나도 볼래!',tori:'흠. 일단 모양부터 보자.',nunu:'으응, 어디이. 천천히 볼래.',bibi:'어디 보자. 손에 올려 봐도 돼?',dot:'가까이서 볼게. 구석에 뭐가 있나.',podo:'어디 보자. 자세히 볼게.',sori:'으응. 천천히 볼게.',miyu:'어디. 가까이서 볼게. 색부터 보자.'};
   const deictic=/이거|이것|이게|요거|(?:^|\s)이\s*[가-힣]/;
   const growing=/키우|키워|키웠|기르|길러|심었|심은|가꾸|가꿔/;
   // The reaction to a held-up thing, by its kind: a plant the player grows, or the resident's own look at a stone, a
@@ -672,7 +674,7 @@
   // A question about how the thing in the player's hand or in view is (level, flat, heavy): the resident answers only
   // what it could tell by looking, and says so in its own way when it could not.
   const trait=/수평|평평|납작|기울|비뚤|삐뚤|흔들|매끈|매끄|무겁|가볍|단단|딱딱|뾰족|울퉁|동그란|둥근/;
-  const traitUnknown={mugi:'눈으론 잘 모르겠어. 가까이서 만져 봐야 알겠다.',bami:'눈으로는 모르겠어. 올려 보면 알 것 같아.',nabi:'눈대중으론 몰라. 확실한 건 올려 봐야 앎.',dori:'음, 모르겠어! 굴려 보면 알걸!',tori:'눈으로만은 판단 못 하겠어. 손에 올려 봐야지.',nunu:'으응, 눈으론 모르겠어어. 올려 보면 알려나.',bibi:'눈으론 모르겠어. 손에 올려 봐야 알아.',dot:'눈으론 반반이야. 올려 봐야 알겠어.',podo:'눈으로만은 단정 못 하겠어. 올려 보면 알 거야.',sori:'글쎄. 눈으론 모르겠어. 천천히 올려 보자.'};
+  const traitUnknown={mugi:'눈으론 잘 모르겠어. 가까이서 만져 봐야 알겠다.',bami:'눈으로는 모르겠어. 올려 보면 알 것 같아.',nabi:'눈대중으론 몰라. 확실한 건 올려 봐야 앎.',dori:'음, 모르겠어! 굴려 보면 알걸!',tori:'눈으로만은 판단 못 하겠어. 손에 올려 봐야지.',nunu:'으응, 눈으론 모르겠어어. 올려 보면 알려나.',bibi:'눈으론 모르겠어. 손에 올려 봐야 알아.',dot:'눈으론 반반이야. 올려 봐야 알겠어.',podo:'눈으로만은 단정 못 하겠어. 올려 보면 알 거야.',sori:'글쎄. 눈으론 모르겠어. 천천히 올려 보자.',miyu:'눈으로만은 모르겠어. 손에 올려 봐. 같이 보자.'};
   function traitAsk(id,text,ctx,history){
     if(!trait.test(text)||!/[?？]|(?:지|까|나|어|야)[.~]*$/.test(text.trim()))return null;
     let know=null;try{know=window.KkulVillage?.things?.(id);}catch(_){}
@@ -699,13 +701,13 @@
   const hardFeeling=/울(?:고|어|었|음|래|려|면|지|게|다가)|눈물|외로|쓸쓸|슬프|슬퍼|서러|무서|무섭|겁\s*나|불안|우울|힘들|힘겨|지쳐|지쳤|괴로|속상|막막|허전|공허|죽어가|죽어\s*가|죽었|돌아가|입원|병원|수술|헤어졌|혼자\s*남|사라지|없어지고|답답/;
   const hazardPlace=/낭떠러지|벼랑|절벽|도로|찻길|차도|철길|기찻길|난간|옥상|지붕|공사장|공사\s*현장|모닥불|(?<![가-힣])불(?![가-힣])|불꽃|화로|난로|아궁이|가스레인지|뜨거운|높은\s*(?:곳|데)/;
   const careLines={
-    body:{mugi:'어디가 안 좋아? 많이 아프면 어른이나 병원에 바로 말해 줘.',bami:'…어디가 안 좋아? 많이 아프면 어른한테 바로 말해 줘.',nabi:'어디 불편해? 심하면 바로 어른이나 병원에 말해야 함.',dori:'어디가 아파?! 심하면 바로 어른한테 말해 줘!',tori:'어디가 안 좋은 거야? 심하면 바로 어른이나 병원에 말해.',nunu:'어디가 안 좋아아? 많이 아프면 어른한테 바로 말해 줘어.',bibi:'어디 안 좋아? 심하면 어른이나 병원에 바로 말해.',dot:'어디가 안 좋아? 심하면 바로 어른이나 병원에 말해 줘.',podo:'어디가 안 좋은 거야? 심하면 바로 어른이나 병원에 말해 줘.',sori:'어디가 안 좋아? 심하면 곁에 있는 어른한테 바로 말해 줘.'},
-    feeling:{mugi:'무슨 일 있었어? 천천히 말해 줘. 나 듣고 있어.',bami:'…무슨 일 있었어? 말해 줘도 돼. 듣고 있어.',nabi:'무슨 일 있었어? 천천히 말해. 듣고 있음.',dori:'무슨 일이야? 천천히 말해 줘. 끝까지 들을게!',tori:'무슨 일이야? 천천히 말해. 나 듣고 있어.',nunu:'무슨 일 있었어어? 천천히 말해 줘. 듣고 있어어.',bibi:'무슨 일 있어? 말해 봐. 듣고 있어.',dot:'무슨 일 있었어? 천천히 말해 줘. 듣고 있어.',podo:'무슨 일 있었어? 천천히 말해 줘. 곁에서 들을게.',sori:'무슨 일 있었어? 천천히 말해 줘. 서두르지 않을게.'}
+    body:{mugi:'어디가 안 좋아? 많이 아프면 어른이나 병원에 바로 말해 줘.',bami:'…어디가 안 좋아? 많이 아프면 어른한테 바로 말해 줘.',nabi:'어디 불편해? 심하면 바로 어른이나 병원에 말해야 함.',dori:'어디가 아파?! 심하면 바로 어른한테 말해 줘!',tori:'어디가 안 좋은 거야? 심하면 바로 어른이나 병원에 말해.',nunu:'어디가 안 좋아아? 많이 아프면 어른한테 바로 말해 줘어.',bibi:'어디 안 좋아? 심하면 어른이나 병원에 바로 말해.',dot:'어디가 안 좋아? 심하면 바로 어른이나 병원에 말해 줘.',podo:'어디가 안 좋은 거야? 심하면 바로 어른이나 병원에 말해 줘.',sori:'어디가 안 좋아? 심하면 곁에 있는 어른한테 바로 말해 줘.',miyu:'어디가 안 좋아? 많이 아프면 바로 어른이나 병원에 말해 줘. 옆에 있을게.'},
+    feeling:{mugi:'무슨 일 있었어? 천천히 말해 줘. 나 듣고 있어.',bami:'…무슨 일 있었어? 말해 줘도 돼. 듣고 있어.',nabi:'무슨 일 있었어? 천천히 말해. 듣고 있음.',dori:'무슨 일이야? 천천히 말해 줘. 끝까지 들을게!',tori:'무슨 일이야? 천천히 말해. 나 듣고 있어.',nunu:'무슨 일 있었어어? 천천히 말해 줘. 듣고 있어어.',bibi:'무슨 일 있어? 말해 봐. 듣고 있어.',dot:'무슨 일 있었어? 천천히 말해 줘. 듣고 있어.',podo:'무슨 일 있었어? 천천히 말해 줘. 곁에서 들을게.',sori:'무슨 일 있었어? 천천히 말해 줘. 서두르지 않을게.',miyu:'무슨 일 있었어? 천천히 말해 줘. 여기 있을게.'}
   };
-  const hazardLines={mugi:'거긴 위험해. 안전한 데에 앉자.',bami:'…거긴 위험해. 좀 떨어진 데로 가자.',nabi:'거긴 위험함. 안전한 데로 가자.',dori:'거긴 위험해! 안전한 데로 가자!',tori:'거긴 아슬아슬해. 안전한 데에 앉자.',nunu:'거긴 위험해애. 안전한 데로 가자아.',bibi:'거긴 위험해. 다른 데 앉자.',dot:'거긴 위험해. 안전한 쪽으로 가자.',podo:'거긴 위험해 보여. 안전한 데에 앉자.',sori:'거긴 위험해. 안전한 데로 가자.'};
+  const hazardLines={mugi:'거긴 위험해. 안전한 데에 앉자.',bami:'…거긴 위험해. 좀 떨어진 데로 가자.',nabi:'거긴 위험함. 안전한 데로 가자.',dori:'거긴 위험해! 안전한 데로 가자!',tori:'거긴 아슬아슬해. 안전한 데에 앉자.',nunu:'거긴 위험해애. 안전한 데로 가자아.',bibi:'거긴 위험해. 다른 데 앉자.',dot:'거긴 위험해. 안전한 쪽으로 가자.',podo:'거긴 위험해 보여. 안전한 데에 앉자.',sori:'거긴 위험해. 안전한 데로 가자.',miyu:'거긴 위험해. 안전한 데로 가자. 자리는 내가 봐 둘게.'};
   // A thing shown with bad news about it (dying, broken, lost): a short sympathy, no cheer and no question about it.
   const badThing=/죽어가|죽어\s*가|죽었|죽을\s*것|시들|시드|말라|말랐|썩|병들|상했|깨졌|부러졌|망가|잃어버|없어졌|사라졌|아파|아프/;
-  const sorryLines={mugi:'어떡해. 많이 속상하겠다.',bami:'…속상하겠다.',nabi:'아… 그건 속상하겠다.',dori:'어떡해! 속상하겠다!',tori:'아이고. 속상하겠다.',nunu:'어떡해애. 속상하겠다아.',bibi:'속상하겠다.',dot:'아. 속상하겠다.',podo:'어떡해. 속상하겠다.',sori:'으응. 속상하겠다.'};
+  const sorryLines={mugi:'어떡해. 많이 속상하겠다.',bami:'…속상하겠다.',nabi:'아… 그건 속상하겠다.',dori:'어떡해! 속상하겠다!',tori:'아이고. 속상하겠다.',nunu:'어떡해애. 속상하겠다아.',bibi:'속상하겠다.',dot:'아. 속상하겠다.',podo:'어떡해. 속상하겠다.',sori:'으응. 속상하겠다.',miyu:'그랬구나. 속상하겠다.'};
   function carePath(text){
     if(bodyAlarm.test(text))return 'body';
     if(hardFeeling.test(text)||distress.test(text))return 'feeling';

@@ -78,7 +78,9 @@
      A 'spot' has no picture; it names a place to do something. 'v' picks a look or a
      facing: benches and chairs turn toward what they watch, trees and houses differ.
      Things that belong together sit together on one patch of ground (see pads). */
-  const homeSizes={mugi:[0,6,46,45],dot:[43,19,40,39],bami:[98,7,44,43],podo:[146,10,46,45],nabi:[28,75,48,47],tori:[88,86,42,41],nunu:[146,71,46,44],sori:[0,142,44,43],dori:[52,151,44,43],bibi:[115,141,42,41]};
+  const homeSizes={mugi:[0,6,46,45],dot:[43,19,40,39],bami:[98,7,44,43],podo:[146,10,46,45],nabi:[28,75,48,47],tori:[88,86,42,41],nunu:[146,71,46,44],sori:[0,142,44,43],dori:[52,151,44,43],bibi:[115,141,42,41],
+    // Miyu came last and took the quiet corner below the lane, where the path runs down to the flower beds.
+    miyu:[32,203,42,41]};
   const things={
     square:[
       ['fir',2,8,25,35,{v:'b'}],['cottage',8,6,56,49,{id:'my-cottage',v:'mine'}],
@@ -146,8 +148,8 @@
       // The well is where the lane widens: a bench each side, a barrow, a shade tree.
       ['pump',112,208,12,14,{id:'well'}],['bench',92,226,37,22,{id:'lane-bench',label:'골목 벤치',action:'sit'}],
       ['bench',123,224,24,22,{id:'well-bench',label:'우물가 벤치',action:'sit',v:'left'}],
-      ['oak',146,198,46,48,{v:'flip'}],['fir',0,206,30,46,{v:'b'}],['bush',40,238,20,13],['bush',166,104,18,12],
-      ['barrow',50,232,24,16],['lamp',80,214,9,30]],
+      ['oak',146,198,46,48,{v:'flip'}],['fir',0,206,30,46,{v:'b'}],['bush',166,104,18,12],
+      ['lamp',80,214,9,30]],
     forest:[
       ['fir',-6,4,40,56,{v:'a'}],['fir',26,0,32,48,{v:'young'}],['oak',52,6,50,44],['fir',96,2,34,50,{v:'b'}],['fir',160,0,36,54,{v:'c'}],
       ['spot',146,68,0,0,{id:'canopy',label:'솔잎 그늘',action:'rain'}],
@@ -232,7 +234,9 @@
   // Narrow doorstep lanes and individual front gardens follow the staggered houses.
   const yards=things.homes.filter(row=>row[0]==='cottage').map(([,x,y,w,h])=>{
     const door=[384+x+Math.round(w*.61),y+h+1],lane=door[1]<74?68:door[1]<140?136:194;
-    roads.push({w:3.5,kind:'lane',pts:[door,[door[0],(door[1]+lane)/2],[door[0]+3,lane]]});return [384+x+Math.round(w*.68),y+h,8,4];
+    // A house below the lane opens to the south: its path turns east into the road down to the flower beds.
+    if(door[1]>lane+20)roads.push({w:3.5,kind:'lane',pts:[door,[door[0],door[1]+5],[469,door[1]+5]]});
+    else roads.push({w:3.5,kind:'lane',pts:[door,[door[0],(door[1]+lane)/2],[door[0]+3,lane]]});return [384+x+Math.round(w*.68),y+h,8,4];
   });
 
   /* Geometry */

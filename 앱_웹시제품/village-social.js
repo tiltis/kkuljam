@@ -146,6 +146,8 @@
     if(weather==='비')return isSeat?{kind:'rest',gesture:'umbrella',body:'seat',text:'우산을 받쳐 들고 앉아 빗소리를 들어요'}
       :{kind:'rest',gesture:'umbrella',text:'우산을 쓰고 처마 밑에서 비를 피해요'};
     if(weather==='눈')return {kind:'rest',gesture:'cold',...seat,text:isSeat?'자리에 앉아 어깨에 앉은 눈을 털어요':'어깨에 앉은 눈을 털며 서 있어요'};
+    // Miyu does not fish or shade her eyes at the sea: on the pier she watches the light on the water.
+    if(/잔교|부두/.test(words)&&id==='miyu')return {kind:'look',gesture:'breathe',...seat,look:'down',text:isSeat?'잔교 끝에 앉아 물에 비친 빛을 내려다봐요':'잔교 끝에 서서 물에 비친 빛을 내려다봐요'};
     if(/잔교|부두/.test(words)&&['dori','bibi','tori'].includes(id))return {kind:'look',gesture:'fishing',...seat,text:isSeat?'부두 끝에 앉아 낚싯줄을 드리워요':'낚싯줄을 물에 드리우고 기다려요'};
     if(isSeat&&/책|시집|서가/.test(words))return {kind:'rest',gesture:'reading',body:'seat',text:'벤치에 앉아 책장을 넘겨요'};
     if(isSeat&&/찻|차 /.test(words+' '))return {kind:'rest',gesture:'tea',body:'seat',text:'자리에 앉아 차를 홀짝여요'};

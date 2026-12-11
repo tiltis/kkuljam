@@ -8,9 +8,14 @@
     'bibi/dori':['종이배에서 내 손수건 봤어?','돛으로 쓰고 있는데. 풀어 줄까?'],
     'bami/podo':['내 책에 귀 접힌 자국이 하나 있어.','…나도 책갈피였나 봐.'],
     'nabi/tori':['내 모자로 쿠키 찍은 거지?','모자보다 좀 작아. 한입 먹었거든.'],
-    'nunu/sori':['구름이 아까랑 똑같은데.','내가 아직 두 번째 구름까지 못 갔어.']
+    'nunu/sori':['구름이 아까랑 똑같은데.','내가 아직 두 번째 구름까지 못 갔어.'],
+    'bami/miyu':['네 편지지에 맞는 끈 골라 놨어. 연한 보라로.','…응. 문틈에 답장 끼워 둘게.'],
+    'miyu/sori':['오늘 저녁 잔교, 찻잔 두 개.','응. 달 뜨면 그때 따를게.'],
+    'miyu/nabi':['내 쿠키 접시 또 줄 세운 거 너지?','응. 비뚤면 끝이 부러져. 네 몫은 맨 앞에 뒀어.'],
+    'miyu/tori':['오늘 내 모자 각도 봤어?','봤어. 왼쪽으로 손톱만큼. 그럼 딱 맞아.'],
+    'dot/miyu':['네 거울에 또 이상한 게 비쳤어. 찍어 왔어.','보여 줘. 괜찮으면 액자에 넣을게.']
   };
-  const leads={'dot/mugi':'mugi','bibi/dori':'dori','bami/podo':'podo','nabi/tori':'tori','nunu/sori':'nunu'};
+  const leads={'dot/mugi':'mugi','bibi/dori':'dori','bami/podo':'podo','nabi/tori':'tori','nunu/sori':'nunu','bami/miyu':'miyu','miyu/sori':'sori','miyu/nabi':'nabi','miyu/tori':'tori','dot/miyu':'dot'};
   let config,members=[],room='',body,live=false,choosing=false,memoryView;
   const roomId=ids=>[...new Set(ids.filter(id=>cast.has(id)))].sort().slice(0,3).join('/');
   const stamp=()=>Date.now().toString(36)+'-'+(globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2));
@@ -118,14 +123,15 @@
     bibi:['납작한 돌','돌 두 개 가져갈게. 바람에 보자기 안 날아가게.','그 돌. 주머니에 있어.'],
     dot:['유리병','빈 병 하나. 돌아올 때 뭐가 들어 있을지는 비밀. 나도 몰라.','유리병. 뚜껑까지 챙겼어, 이번엔.'],
     podo:['얇은 책','주머니에 들어가는 책 한 권. 다 읽으면 접시 받침도 돼.','그 얇은 책. 책갈피만 챙길 뻔했어.'],
-    sori:['배 한 조각','배는 미리 잘라 놨어. 나 기다리다 갈색 될까 봐.','배 몇 쪽. 제일 두꺼운 건 네가 먹어.']
+    sori:['배 한 조각','배는 미리 잘라 놨어. 나 기다리다 갈색 될까 봐.','배 몇 쪽. 제일 두꺼운 건 네가 먹어.'],
+    miyu:['꽃잎차','꽃잎차 우려 갈게. 뚜껑 꼭 닫아야 향이 안 날아가.','그 꽃잎차. 컵도 넉넉히 챙겼어.']
   };
   function outingReply(first,second,old,text,addressed,quiet){
     if(quiet || /걱정|싫|안\s*갈|힘들|부담|무섭|자해|죽고|취소/.test(text))return null;
     // "나는 뭐 가져가면 돼?": asked about the player's own share, not about what each resident packs.
     if(/(?:나는|난|내가|나도)\s*(?:뭘|뭐)\s*(?:가져|챙기|챙겨|들고|준비|싸)/.test(text)){
-      const rows=[{from:first,text:{dori:'너는 몸만 와도 돼! 먹을 건 우리가 챙길게.',bibi:'몸만 와. 나머진 우리가.',nabi:'넌 몸만 와. 쿠키는 내 담당.',nunu:'너는 그냥 와아. 방석은 내가 챙길게.'}[first]||'너는 몸만 와도 돼. 먹을 건 우리가 챙길게.'}];
-      if(!addressed)rows.push({from:second,text:{bibi:'들고 오고 싶으면 마실 거.',nabi:'뭐라도 들고 싶으면 마실 거 하나.',tori:'굳이 하나 든다면 마실 것. 내가 심사해 줄게.'}[second]||'그래도 하나 들고 오고 싶으면 마실 걸로.'});
+      const rows=[{from:first,text:{dori:'너는 몸만 와도 돼! 먹을 건 우리가 챙길게.',bibi:'몸만 와. 나머진 우리가.',nabi:'넌 몸만 와. 쿠키는 내 담당.',nunu:'너는 그냥 와아. 방석은 내가 챙길게.',miyu:'너는 몸만 와. 컵은 내가 챙길게.'}[first]||'너는 몸만 와도 돼. 먹을 건 우리가 챙길게.'}];
+      if(!addressed)rows.push({from:second,text:{bibi:'들고 오고 싶으면 마실 거.',nabi:'뭐라도 들고 싶으면 마실 거 하나.',tori:'굳이 하나 든다면 마실 것. 내가 심사해 줄게.',miyu:'그래도 들고 싶으면 꽃 한 송이. 향 좋은 걸로.'}[second]||'그래도 하나 들고 오고 싶으면 마실 걸로.'});
       return rows;
     }
     if(/(?:뭘|뭐|어떤).{0,10}(?:챙|가져|먹|싸\s*갈|준비)|(?:소풍|피크닉).{0,8}(?:가자|갈래|가면|갈까|가고)/.test(text)){
@@ -135,7 +141,7 @@
       // An invitation is accepted in words first, and the day is asked for if none was named.
       const inviting=/(?:소풍|피크닉|나들이).{0,8}(?:가자|갈래|갈까|가고|어때)/.test(text)&&!lastOffer;
       const noDay=inviting&&!window.KkulTurn?.dayIn?.(text);
-      const answer=(inviting?({dori:'좋아, 가자! ',nabi:'콜. ',tori:'접수. ',bibi:'가자. ',nunu:'으응, 가자아. ',sori:'응, 가자. '}[first]||'좋아, 가자. '):'')+said;
+      const answer=(inviting?({dori:'좋아, 가자! ',nabi:'콜. ',tori:'접수. ',bibi:'가자. ',nunu:'으응, 가자아. ',sori:'응, 가자. ',miyu:'가자. 자리는 내가 고를게. '}[first]||'좋아, 가자. '):'')+said;
       const rows=[{from:first,text:answer}];
       if(!addressed){
         const hasFinal=(item.charCodeAt(item.length-1)-44032)%28!==0;
@@ -150,7 +156,8 @@
           nunu:subject+' 내 방석 옆에 둬. 여긴 안 굴러가.',
           podo:subject+' 챙겼다고 적어 둘게. 연필 어디 갔지.',
           sori:subject+' 먼저 가져가 줘. 나는 천천히 따라갈게.',
-          mugi:subject+' 그늘에 뒀어. 자, 이제 출발?'
+          mugi:subject+' 그늘에 뒀어. 자, 이제 출발?',
+          miyu:subject+' 보자기 가운데 두자. 모서리는 내가 반듯하게 맞출게.'
         };
         rows.push({from:second,text:reactions[second]+(noDay?' 근데 언제 갈까?':'')});
       }

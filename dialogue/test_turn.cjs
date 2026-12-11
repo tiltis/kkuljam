@@ -3,7 +3,7 @@
 // Run with Node. All input is synthetic; the village state is a stub with the shape the app uses.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=file=>fs.readFileSync(path.join(__dirname,'../앱_웹시제품',file),'utf8');
-const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리']].map(([id,name])=>({id,name}));
+const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리'],['miyu','미유']].map(([id,name])=>({id,name}));
 const plans={
   mugi:{id:'mugi',place:'cafe',activity:'카페 앞 허브 화분을 살펴봐요',line:'박하가 문 앞까지 나왔어. 길을 막는 중이야.',partner:null,likes:'젖은 흙냄새',hobby:'바질 돌보기'},
   dori:{id:'dori',place:'shore',activity:'조약돌 선착장을 만들어요',line:'여기서 손을 떼면 물이 배를 데려가.',partner:'bibi',likes:'빳빳한 손수건',hobby:'배 접기'},
@@ -109,7 +109,7 @@ assert.equal(movie[1].text,'별로였구나. 뭐가 별로였어?','a dislike is
 assert.match(T.enrich('nunu','수학을 못 봐서',[me('나 오늘 시험 망쳤어'),pal('마음처럼 안 됐구나.')],{text:'응.',beat:{act:'listen'}}).text,/그랬겠다/);
 // lines that only hand the turn back are gone from a run of ordinary statements
 const hollow=/^(?:응+|어어|엉|음|아하|오케이|접수)?[.,!\s]*(?:그랬구나|그렇구나|계속해|계속 말해 봐|이어서 해 줘|따라가고 있어|듣고 있어|듣는 중)[.!\s]*$/;
-for(const id of ['mugi','nabi','dori','bami','podo','bibi','nunu','tori','dot','sori'])
+for(const id of ['mugi','nabi','dori','bami','podo','bibi','nunu','tori','dot','sori','miyu'])
   for(const line of ['과제가 너무 많아서','오늘 시험 봤어','나는 아직 안 먹었어','내일까지 보고서 내야 돼','집에서 쉬고 있었어'])
     assert.doesNotMatch(say(id,line).text,hollow,id+' '+line);
 

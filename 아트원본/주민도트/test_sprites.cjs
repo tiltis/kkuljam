@@ -53,7 +53,8 @@ const context={window,document,localStorage:{getItem:()=>null,setItem(){},remove
 vm.runInNewContext(app('companions.js'),context);
 vm.runInNewContext(app('avatar.js'),context);
 const C=window.KkuljamCompanions,A=window.KkulAvatar,ids=C.list.map(p=>p.id);
-assert.equal(ids.length,10);
+assert.equal(ids.length,11);
+assert.equal(ids.slice(0,10).join(),'mugi,bami,nabi,dori,tori,nunu,bibi,dot,podo,sori','earlier columns never move');
 
 function tile(draw){const c=new Canvas();c.width=c.height=32;draw(c.getContext('2d'));return c.pixels();}
 const front=(id,pose)=>tile(ctx=>C.draw(ctx,id,0,0,pose));
@@ -78,25 +79,62 @@ const hex=(p,i)=>'#'+[p[i],p[i+1],p[i+2]].map(v=>v.toString(16).padStart(2,'0'))
 }
 
 // 2. Every resident draws in three faces and from the side and from behind, and the drawings are not the same picture.
-const eyeInk={nabi:'#423649'};
+// Eye colours. The first ten still have small dark dot eyes; Miyu has half-moon eyes with a slit pupil.
+const eyeInk={nabi:['#423649'],miyu:['#e6dcff','#ffffff','#1a1630','#b79cf5']};
 for(const id of ids){
   const awake=front(id,'awake'),happy=front(id,'happy'),sleep=front(id,'sleep'),right=turned(id,'right'),back=turned(id,'up');
   for(const [name,p] of [['awake',awake],['happy',happy],['sleep',sleep],['right',right],['back',back]])
     assert.ok(filled(p)>=200,id+' '+name+' is drawn ('+filled(p)+' pixels)');
   assert.ok(!same(awake,happy)&&!same(awake,sleep)&&!same(happy,sleep),id+' has three different faces');
   assert.ok(!same(awake,right)&&!same(awake,back)&&!same(right,back),id+' has a side and a back');
-  // 3. The face promise: two open eyes on the same rows, three rows tall, well apart, in the lower part of the head.
-  const ink=eyeInk[id]||'#4b3a41',cols=[],rows=new Set();
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(awake[i+3]&&hex(awake,i)===ink){cols.push(x);rows.add(y);}}
-  assert.equal(cols.length,10,id+' has two eyes of five dark pixels each');
-  assert.equal(rows.size,3,id+' eyes are level');
-  const xs=[...new Set(cols)].sort((a,b)=>a-b);
-  assert.equal(xs.length,4,id+' eyes are two pixels wide');
-  assert.ok(xs[2]-xs[1]>=5,id+' eyes are set apart ('+(xs[2]-xs[1]-1)+' between)');
-  assert.ok(Math.min(...rows)>=13,id+' eyes sit low');
+  // 3. The face promise (CHARACTER_BIBLE): the eye shape is each resident's own, but every face keeps two open eyes
+  // on the same rows, set well apart, below the top of the figure. Only the dot-eyed residents are held to the dot.
+  const ink=eyeInk[id]||['#4b3a41'],eye=[];
+  let top=32;
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+    const i=(y*32+x)*4;if(!awake[i+3])continue;top=Math.min(top,y);
+    if(ink.includes(hex(awake,i)))eye.push([x,y]);
+  }
+  // The two eyes are split at the widest empty column gap between eye pixels (a face need not be centred).
+  const cols=[...new Set(eye.map(([x])=>x))].sort((a,b)=>a-b);
+  let cut=cols[0],widest=-1;
+  for(let k=1;k<cols.length;k++){const g=cols[k]-cols[k-1];if(g>widest){widest=g;cut=cols[k-1];}}
+  const left=eye.filter(([x])=>x<=cut),right2=eye.filter(([x])=>x>cut);
+  assert.ok(left.length&&right2.length,id+' has two open eyes');
+  const rowsOf=e=>[...new Set(e.map(([,y])=>y))].sort((a,b)=>a-b).join();
+  assert.equal(rowsOf(left),rowsOf(right2),id+' eyes are level');
+  const gap=Math.min(...right2.map(([x])=>x))-Math.max(...left.map(([x])=>x))-1;
+  assert.ok(gap>=4,id+' eyes are set apart ('+gap+' between)');
+  const mid=[...left,...right2].reduce((s,[,y])=>s+y,0)/(left.length+right2.length);
+  assert.ok(mid>=top+(32-top)/4,id+' eyes sit below the top quarter of the figure');
+  if(!eyeInk[id]||id==='nabi'){
+    assert.equal(left.length+right2.length,10,id+' has two dot eyes of five dark pixels each');
+    assert.equal(new Set([...left,...right2].map(([x])=>x)).size,4,id+' dot eyes are two pixels wide');
+  }
   // From behind no eye shows.
-  let seen=0;for(let i=0;i<back.length;i+=4)if(back[i+3]&&hex(back,i)===ink)seen++;
+  let seen=0;for(let i=0;i<back.length;i+=4)if(back[i+3]&&ink.includes(hex(back,i)))seen++;
   assert.equal(seen,0,id+' shows no eye from behind');
+}
+
+// Miyu walks in her own drawn frames, four for each way she faces, and looks where she walks.
+{
+  for(const facing of ['down','left','right','up']){
+    const frames=[0,1,2,3].map(stride=>tile(ctx=>C.drawActor(ctx,'miyu',0,0,'awake',{facing,stride})));
+    frames.forEach((p,k)=>assert.ok(filled(p)>=200,'miyu walk '+facing+' '+k+' is drawn'));
+    assert.ok(!same(frames[0],frames[1])&&!same(frames[0],frames[2]),'miyu steps change from frame to frame ('+facing+')');
+  }
+  const nose=p=>{for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(p[i+3]&&hex(p,i)==='#f0a3c0')return x;}return -1;};
+  const r=turned('miyu','right'),l=turned('miyu','left');
+  assert.ok(nose(r)>=16&&nose(l)>=0&&nose(l)<16,'miyu faces the way she turns (nose at '+nose(r)+' and '+nose(l)+')');
+  for(const stride of [0,1,2,3])assert.ok(nose(tile(ctx=>C.drawActor(ctx,'miyu',0,0,'awake',{facing:'left',stride})))<16,'miyu walks left facing left');
+  // She keeps the face she has standing while she walks: pleased or asleep eyes do not open on each step.
+  const openEye=p=>{for(let i=0;i<p.length;i+=4)if(p[i+3]&&hex(p,i)==='#e6dcff')return true;return false;};
+  for(const pose of ['happy','sleep'])for(const facing of ['down','left','right'])for(const stride of [0,1,2,3])
+    assert.ok(!openEye(tile(ctx=>C.drawActor(ctx,'miyu',0,0,pose,{facing,stride}))),'miyu walks '+facing+' with the '+pose+' face');
+  assert.ok(openEye(tile(ctx=>C.drawActor(ctx,'miyu',0,0,'awake',{facing:'down',stride:1}))),'and with open eyes when awake');
+  // Her bow stays on her own left ear, so facing left is its own drawing and not the right side flipped.
+  const flip=p=>{const o=new Uint8ClampedArray(p.length);for(let y=0;y<32;y++)for(let x=0;x<32;x++)for(let k=0;k<4;k++)o[(y*32+x)*4+k]=p[(y*32+31-x)*4+k];return o;};
+  assert.ok(!same(l,flip(r)),'miyu facing left is drawn for that side');
 }
 
 // 4. The baked sheet is exactly what the masters draw: a changed drawing without a new sheet fails here.
@@ -134,7 +172,7 @@ function png(buf){
       if(p[i+3]!==sheet.data[j+3]||p[i+3]&&(p[i]!==sheet.data[j]||p[i+1]!==sheet.data[j+1]||p[i+2]!==sheet.data[j+2]))differing++;
     }
   }));
-  assert.equal(differing,0,'resident-atlas.png differs from the masters in '+differing+' pixels; bake it again with 원화표_굽기.html');
+  assert.equal(differing,0,'resident-atlas.png differs from the masters in '+differing+' pixels; bake it again with 원화표_굽기.cjs (or .html)');
 }
 
 // 5. The player's stamp draws for every animal, from the front, the side and behind, with the same soft line.
@@ -153,4 +191,4 @@ for(const species of ['rabbit','cat','bear','fox']){
   // no pixel of the old flat outline colours remains
   for(let i=0;i<shots[0].length;i+=4)assert.ok(!shots[0][i+3]||!['#594a50','#46374a'].includes(hex(shots[0],i)),species+' keeps no flat ink line');
 }
-console.log('PASS pixel sprites: soft outline, '+ids.length+' residents in three faces and two turned views, level eyes set apart, sheet equals masters, player stamp for four animals');
+console.log('PASS pixel sprites: soft outline, '+ids.length+' residents in three faces and two turned views, level eyes set apart, Miyu walks in her own frames, sheet equals masters, player stamp for four animals');

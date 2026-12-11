@@ -3,7 +3,7 @@
 // Run with Node. All input is synthetic.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=file=>fs.readFileSync(path.join(__dirname,'../앱_웹시제품',file),'utf8');
-const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리']].map(([id,name])=>({id,name}));
+const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리'],['miyu','미유']].map(([id,name])=>({id,name}));
 const clock=new Date(2026,11,10,15,0,0);
 const store={'kkuljam.dialogue.provider.v1':'local'};
 const window={location:new URL('http://localhost:7777'),addEventListener(){},KkuljamCompanions:{list:cast},KkulRhythm:{dateFor:()=>new Date(clock)},

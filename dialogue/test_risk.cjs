@@ -24,7 +24,7 @@ assert.equal(again,null);
 const hard=D.safety('죽고 싶다는 생각이 계속 나',{id:'tori',history:[{from:'pal',text:first.text}]});
 assert.equal(hard?.safetyKind,'crisis');
 // A body line says 119 and someone nearby, in every voice, and never guesses the cause.
-const voices=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori'];
+const voices=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
 for(const [text,label] of cases){
   if(label!=='body')continue;
   for(const id of voices){

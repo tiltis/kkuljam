@@ -20,10 +20,14 @@
     slow:{from:'sori',type:'text',subject:'드디어 그늘에 도착',lines:['오늘은 화분 그림자를 따라 걸었어. 거의 다 왔는데 해가 움직이더라. 내일은 화분을 따라가 보려고.']},
     quilt:{from:'nabi',type:'visit',subject:'이불 끝에 자리 있어?',lines:['푹신한 데를 잘 찾는 앞발이야. 괜찮다면 내가 네 이불 끝에 동그랗게 말고 누울게.']},
     mint:{from:'mugi',type:'text',subject:'바람이 지나간 자리',lines:['오늘 바람은 내 잎 왼쪽부터 불었어. 한쪽씩 간지러운 것도 좀 웃기지.']},
-    glass:{from:'bibi',type:'text',subject:'유리 조각을 비췄어',lines:['햇살에 초록 유리를 비췄더니 천장에 콩알만 한 무늬가 생겼어. 네가 보면 무슨 모양이라고 할까?']}
+    glass:{from:'bibi',type:'text',subject:'유리 조각을 비췄어',lines:['햇살에 초록 유리를 비췄더니 천장에 콩알만 한 무늬가 생겼어. 네가 보면 무슨 모양이라고 할까?']},
+    lakeMoon:{from:'miyu',type:'letter',subject:'호수 한가운데 달',lines:['어젯밤엔 달이 호수 한가운데까지 내려왔어. 잔교 끝에 앉아서 찻잔이 식을 때까지 봤어.','편지는 원래 잘 안 쓰는데, 이건 적어 두고 싶었어. 네 창문에서도 보였으면 좋겠다.']}
   };
   const first=['welcome','handkerchief','firstBoat'];
-  const route=Object.keys(posts).filter(id=>!first.includes(id));
+  // Letters from residents who moved in later are kept out of the route, so no save's order of letters shifts.
+  // Once a save has had a few letters, each of them comes once, in place of the next one.
+  const late=['lakeMoon'];
+  const route=Object.keys(posts).filter(id=>!first.includes(id)&&!late.includes(id));
   const revisits=route.filter(id=>['text','visit'].includes(posts[id].type));
   const replies={
     mugi:['나도 손 흔들었어','봤어! 내 왼쪽 잎이 먼저 알아챘어.'],
@@ -35,7 +39,8 @@
     sori:['천천히 같이 가자','그럼 네 신발 옆에 내 길을 살짝 내 둘게.'],
     nunu:['베개 자국 보여 줘','여기 하나, 둘… 어라, 마지막 건 원래 내 곱슬이네.'],
     tori:['모자 안이 궁금해','내일 햇볕 좋은 데서 살짝 들어 보여 줄게.'],
-    dot:['동그라미 잘 받았어','다행이다. 종이 위의 물방울은 마르지 않네.']
+    dot:['동그라미 잘 받았어','다행이다. 종이 위의 물방울은 마르지 않네.'],
+    miyu:['나도 그 달 보고 싶어','그럼 다음 맑은 저녁에 잔교로 와. 찻잔 하나 더 챙길게.']
   };
   let options,body,view='inbox',selected=null,store=null,localOnly=false;
   const el=(tag,cls,text)=>{
@@ -86,6 +91,8 @@
       store={last:day,cursor:0,entries:first.map(id=>receipt(id,day))};save();
     }else if(dayNum(day)-dayNum(store.last)>=2&&!store.entries.some(r=>!r.read)){
       // Away days never pile up letters: a new one comes only when the last one has been opened.
+      const owed=store.cursor>=3&&late.find(id=>!store.entries.some(r=>r.id===id));
+      if(owed){store.entries.unshift(receipt(owed,day));store.last=day;save();return;}
       const i=store.cursor, id=i<route.length?route[i]:revisits[(i-route.length)%revisits.length];
       store.entries.unshift(receipt(id,day));store.cursor++;store.last=day;save();
     }else updateCount();

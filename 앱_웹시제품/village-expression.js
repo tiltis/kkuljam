@@ -3,8 +3,8 @@
 (() => {
   'use strict';
   const faces={player:[9,19,13],mugi:[10,19,15],bami:[9,17,15],nabi:[9,18,14],dori:[9,17,12],
-    tori:[10,19,17],nunu:[10,19,16],bibi:[9,19,13],dot:[12,18,20],podo:[10,19,13],sori:[20,25,16]};
-  const profile={player:[21,13],mugi:[22,15],bami:[23,14],nabi:[23,13],dori:[23,12],podo:[23,13],tori:[23,17],nunu:[24,15],bibi:[24,12],dot:[21,20],sori:[26,16]};
+    tori:[10,19,17],nunu:[10,19,16],bibi:[9,19,13],dot:[12,18,20],podo:[10,19,13],sori:[20,25,16],miyu:[11,19,9]};
+  const profile={player:[21,13],mugi:[22,15],bami:[23,14],nabi:[23,13],dori:[23,12],podo:[23,13],tori:[23,17],nunu:[24,15],bibi:[24,12],dot:[21,20],sori:[26,16],miyu:[20,9]};
   const ink='#634e53',rose='#da9690',cream='#f4dfb8',deep='#76675b',sea='#829e9b';
   const furs={oat:'#dec4a0',chestnut:'#b18265',peach:'#eeb6a1',slate:'#a0a0ac',mint:'#a7ba9f',snow:'#f2e9d7'};
   function pose(emotion){
@@ -25,20 +25,22 @@
     const {rect,oval,line,poly}=KkuljamCompanions.pixelBrush(ctx);
     const paw=(px,py)=>{oval(ink,px,py,5,4);oval(hand,px+1,py,3,3);};
     const brow=(tilt)=>{line(ink,[eye-2,browY-2+tilt,eye+1,browY-2]);if(!side)line(ink,[l-1,browY-2,l+2,browY-2+tilt]);};
+    // On Miyu's dark fur a brown line vanishes; her face marks take the light tone of her own lids.
+    const faceInk=actor==='miyu'?'#b9b2e6':ink;
     if(!back)switch(emotion){
-      case 'happy':oval(rose,eye+1,browY+3,4,2);line(ink,[mouth-1,browY+5,mouth,browY+6,mouth+2,browY+5]);break;
+      case 'happy':oval(rose,eye+1,browY+3,4,2);line(faceInk,[mouth-1,browY+5,mouth,browY+6,mouth+2,browY+5]);break;
       case 'excited':brow(-1);oval('#a96865',mouth,browY+4,4,4);rect('#f1b3a1',mouth+1,browY+6,2);break;
       case 'amused':oval('#a66d68',mouth-1,browY+4,5,3);rect('#f0c393',mouth,browY+5,3);break;
       case 'sad':brow(-1);rect('#9ab9c0',eye,browY+3,2,3+beat);rect('#cfdddd',eye,browY+4);break;
-      case 'blue':line('#9a7b76',[eye-2,browY+4,eye+2,browY+4]);line(ink,[mouth,browY+6,mouth+2,browY+6]);break;
-      case 'angry':brow(2);line(ink,[mouth-1,browY+6,mouth+1,browY+5,mouth+3,browY+6]);break;
-      case 'sulky':brow(1);oval(rose,eye+1,browY+3,4,3);rect(ink,mouth+2,browY+5,3);break;
+      case 'blue':line('#9a7b76',[eye-2,browY+4,eye+2,browY+4]);line(faceInk,[mouth,browY+6,mouth+2,browY+6]);break;
+      case 'angry':brow(2);line(faceInk,[mouth-1,browY+6,mouth+1,browY+5,mouth+3,browY+6]);break;
+      case 'sulky':brow(1);oval(rose,eye+1,browY+3,4,3);rect(faceInk,mouth+2,browY+5,3);break;
       case 'shy':for(const dx of [0,2,4])rect(rose,eye-1+dx,browY+4,1,2);break;
-      case 'surprised':brow(-2);oval(ink,mouth,browY+4,4,5);oval('#d89987',mouth+1,browY+6,2,2);break;
+      case 'surprised':brow(-2);oval(faceInk,mouth,browY+4,4,5);oval('#d89987',mouth+1,browY+6,2,2);break;
       case 'embarrassed':rect('#9cbcc4',eye+4,browY-3,2,4);rect('#dce5d1',eye+4,browY-3);rect(rose,eye-1,browY+4,3);break;
-      case 'thoughtful':line(ink,[eye-2,browY-3,eye+1,browY-4]);rect(ink,mouth,browY+5,3);break;
-      case 'bored':rect('#8f7873',eye-1,browY,4);rect(ink,mouth+1,browY+6,3);break;
-      case 'tired':rect('#aa9285',eye-1,browY+4,4);oval(ink,mouth,browY+4,3,3);break;
+      case 'thoughtful':line(faceInk,[eye-2,browY-3,eye+1,browY-4]);rect(faceInk,mouth,browY+5,3);break;
+      case 'bored':rect('#8f7873',eye-1,browY,4);rect(faceInk,mouth+1,browY+6,3);break;
+      case 'tired':rect('#aa9285',eye-1,browY+4,4);oval(faceInk,mouth,browY+4,3,3);break;
       case 'sleepy':oval('#aa7c73',mouth,browY+4,3,4);break;
       case 'calm':line('#9e7971',[mouth,browY+5,mouth+2,browY+5]);break;
       case 'relaxed':rect('#dfaaa0',eye+2,browY+3,3);line('#ac8376',[mouth-1,browY+5,mouth,browY+6,mouth+2,browY+5]);break;

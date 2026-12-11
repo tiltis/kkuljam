@@ -14,7 +14,8 @@
     bibi:{scene:'shore',face:'동그란 코', shots:['포구 물가에 띄운 빨간 종이배','물가에서 반짝이는 납작한 초록 바다유리']},
     dot:{scene:'garden',face:'버섯 갓', shots:['비 온 뒤 풀밭에 놓인 작은 갈색 가방','가방 뚜껑에 맺힌 커다란 빗방울']},
     podo:{scene:'window',face:'목도리에 폭 감긴 볼', shots:['창틀을 가로질러 길게 늘어진 줄무늬 목도리','목도리 한쪽을 폭신하게 묶은 매듭']},
-    sori:{scene:'window',face:'두 더듬이', shots:['창틀에 놓인 부채 모양 분홍 조개','뒤집은 조개 안쪽에 고인 진줏빛']}
+    sori:{scene:'window',face:'두 더듬이', shots:['창틀에 놓인 부채 모양 분홍 조개','뒤집은 조개 안쪽에 고인 진줏빛']},
+    miyu:{scene:'window',face:'귀의 벨벳 리본', shots:['창틀에 반듯하게 놓인 자주색 벨벳 리본','리본 가운데 진주에 맺힌 창문 빛']}
   };
 
   // Integer scan lines keep the stitched outlines and stepped hills crisp.
@@ -152,6 +153,15 @@
       oval(v?'#f0d1be':'#dfa9a3',4,5,23,12);poly('#e3b3a8',[4,11,26,11,17,19,13,18]);
       if(v){oval('#f5ddc9',8,7,16,8);oval(cream,13,8,8,5);}
       else for(const x of [6,11,16,21,25])line('#f2c9b2',x,6,15,17);
+    },
+    miyu(p,v){
+      // The velvet bow from her ear, laid straight: two loops, the knot with its pearl, two tails.
+      const {poly,oval,rect,line}=p;
+      poly('#6f2c58',[15,9,3,2,0,6,1,14,4,17,15,12]);poly('#a2437f',[14,9,4,4,2,7,3,13,5,15,14,11]);
+      poly('#6f2c58',[17,9,29,2,32,6,31,14,28,17,17,12]);poly('#a2437f',[18,9,28,4,30,7,29,13,27,15,18,11]);
+      line('#d977ae',5,6,12,9);line('#d977ae',20,8,27,5);
+      poly('#6f2c58',[14,12,10,22,13,23,16,14]);poly('#6f2c58',[18,12,22,22,19,23,16,14]);
+      oval('#8a2f68',13,7,7,7);oval(v?'#fff2d8':'#e3cfa8',14,8,5,5);rect('#ffffff',15,9,v?2:1,v?2:1);
     }
   };
   function draw(canvas,id,kind,shot,artVersion=2){

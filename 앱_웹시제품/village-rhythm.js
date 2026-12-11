@@ -11,18 +11,20 @@
     bibi:['beside','thoughtful','tea','왔네. 바람 덜 부는 쪽이 여기야.','네 쪽 자갈은 아까 골라 놨어. 안 흔들려.'],
     dot:['wave','embarrassed','photo','앗. 내 갓에서 물 한 방울 떨어졌어.','병에 비친 네 얼굴 봐. 거꾸로야.'],
     podo:['wave','calm','reading','한 줄만 더 읽고. …응, 다 읽었어.','이쪽이야. 너 읽던 데에 깃털 꽂아 뒀어.'],
-    sori:['beside','tired','tea','왔어? 나도 이제 막 도착.','이쪽은 서두를 일이 하나도 없어.']
+    sori:['beside','tired','tea','왔어? 나도 이제 막 도착.','이쪽은 서두를 일이 하나도 없어.'],
+    miyu:['beside','calm','tea','왔네. 거기 서면 해를 등져서 얼굴이 안 보여. 이쪽으로 와.','왔네. 리본 바꾼 거 알아봤어? 몰랐으면 지금 봐도 돼.']
   };
   const moods={happy:'기쁨',excited:'신남',amused:'웃음',sad:'슬픔',blue:'마음이 가라앉음',angry:'화남',sulky:'삐짐',shy:'부끄러움',surprised:'놀람',embarrassed:'머쓱함',thoughtful:'생각 중',bored:'심심함',tired:'피곤함',sleepy:'졸림',calm:'차분함',relaxed:'편안함'};
   const gestures={happy:'wave',excited:'dancing',amused:'laugh',sad:'tears',blue:'huddle',angry:'stamp',sulky:'turn',shy:'hide',surprised:'startle',embarrassed:'hide',thoughtful:'ponder',bored:'stretching',tired:'yawn',sleepy:'nod',calm:'breathe',relaxed:'breathe'};
   const seasons={봄:['벚꽃 돗자리','garden','꽃잎차','petal'],여름:['반딧불 물가','shore','수박 한 조각','melon'],가을:['도토리 책방','forest','도토리 한 알','acorn'],겨울:['눈사람 찻집','cafe','따뜻한 코코아','cocoa']};
-  const birthday={mugi:'03-15',bami:'02-06',nabi:'08-08',dori:'06-11',tori:'10-05',nunu:'01-18',bibi:'07-21',dot:'09-16',podo:'11-04',sori:'05-22'};
+  const birthday={mugi:'03-15',bami:'02-06',nabi:'08-08',dori:'06-11',tori:'10-05',nunu:'01-18',bibi:'07-21',dot:'09-16',podo:'11-04',sori:'05-22',miyu:'04-27'};
   const littleTroubles={
     bami:['sad','편지지 가장자리가 젖어 볕에 펴 놨어요.','여기 한 줄이 번졌네. 옆자리는 말랐어.'],
     podo:['sulky','바람에 책장이 넘어가자 부리를 삐죽해요.','딱 거기였는데. 바람은 꼭 뒷장을 먼저 읽어.'],
     tori:['angry','도토리 모자가 또 굴러가 발을 굴러요.','딱 세 번째야. …잡았다!'],
     dori:['blue','풀잎 배를 물가에 놓고 물결을 바라봐요.','오늘 띄운 배는 금방 풀어졌어. 잠깐 여기 있을래.'],
-    nunu:['bored','등받이에 턱을 괴고 발을 달랑거려요.','나 구름 틈 세다가 몇 개인지 잊었어.']
+    nunu:['bored','등받이에 턱을 괴고 발을 달랑거려요.','나 구름 틈 세다가 몇 개인지 잊었어.'],
+    miyu:['sulky','바람에 풀린 리본을 다시 매며 귀를 털어요.','세 번째야. 이번엔 바람 쪽으로 매듭을 지었어. 두고 봐.']
   };
   const names={};let preview=null;
   function light(hour){return Math.max(0,Math.min(1,(Math.sin((hour-6)*Math.PI/12)+.16)/1.1));}
@@ -68,7 +70,7 @@
           emotion=trouble[0];gesture=gestures[emotion];p.activity=trouble[1];p.line=trouble[2];
         }
       }
-      p.life={emotion,gesture,greeting:v[0],offer:['bami','podo','sori'].includes(p.id)?'sit':['nabi','mugi','dot'].includes(p.id)?'gift':'walk',hello:v[3],familiar:v[4]};
+      p.life={emotion,gesture,greeting:v[0],offer:['bami','podo','sori','miyu'].includes(p.id)?'sit':['nabi','mugi','dot'].includes(p.id)?'gift':'walk',hello:v[3],familiar:v[4]};
     }
     world.life={hour,ambient,lightBand:Math.floor(hour*6),festivals,season,open:!world.quiet&&hour>=8&&hour<20};
     return world;
@@ -270,7 +272,10 @@
       plain:['응, 봤어. 여기 옆자리 있어.','마침 한 장 넘기던 참이야.'],familiar:['너 읽던 데에 깃털 꽂아 뒀어.','또 만났네. 책 얘기는 나중에.'],far:['응, 봤어.','…안녕.']},
     sori:{work:['차가 마침 식어서 마시기 좋아.','찻물에 하늘이 비쳤어. 천천히 봐.'],rest:['앉아 있으면 시간이 늦게 가.'],walk:['천천히 걸으면 길이 더 길어 보여.'],
       비:['비 오는 날 찻물은 더 천천히 식어.'],눈:['눈 오는 날은 찻잔을 두 손으로 잡아.'],바람:['바람이 찻잔을 건드렸어. 괜찮아.'],morning:['아침 차는 아직 덜 우러났어.'],evening:['저녁 차는 식어도 좋아.'],
-      plain:['왔어? 나도 이제 막 도착.','같이 좀 앉을래? 서두를 일 없어.'],familiar:['또 왔네. 기다릴 필요 없다고 했잖아.','왔구나. 찻잔 하나 더 있어.'],far:['왔어.','…응.']}
+      plain:['왔어? 나도 이제 막 도착.','같이 좀 앉을래? 서두를 일 없어.'],familiar:['또 왔네. 기다릴 필요 없다고 했잖아.','왔구나. 찻잔 하나 더 있어.'],far:['왔어.','…응.']},
+    miyu:{work:['찻잔 손잡이를 맞추던 중이야. 이쪽이 맞는 방향이야.','차는 향이 먼저야. 맛은 그다음이고.'],rest:['앉을 땐 리본이 눌리지 않게. 그게 요령이야.'],walk:['걷다가 남의 목도리 매듭을 봤어. 다시 매 주고 싶더라.'],
+      비:['비 오는 날은 리본이 처져. 그래서 오늘은 진주만 했어.'],눈:['눈 위에선 검은 털이 잘 보여. 나쁘지 않아.'],바람:['바람이 자꾸 리본을 풀어. 두 번이나 다시 맸어.'],morning:['아침 꽃이 향이 제일 진해. 해 뜨고 조금 뒤까지만.'],evening:['저녁엔 물에 달이 먼저 떠. 하늘보다.'],
+      plain:['어, 너구나. 마침 누가 봐 줬으면 했어.','왔네. 거기보다 여기가 볕이 좋아.'],familiar:['또 왔네. 오늘 네 옷 색은 괜찮아. 칭찬이야.','왔네. 앉을 자리 하나 비워 뒀어.'],far:['…왔네.','거기 있었구나.']}
   };
   // The authored first and familiar lines join the pools instead of sitting unused.
   for(const [id,v] of Object.entries(personalities)){pools[id].plain.push(v[3].replace(/^[^:]+:\s*/,''));pools[id].familiar.push(v[4]);}

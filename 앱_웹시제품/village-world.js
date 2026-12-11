@@ -23,9 +23,11 @@
     podo:['목도리 서재','느슨한 뜨개코','헌책 읽기','차분한',[
       ['square','책 수레에 얇은 시집을 얹어요','종이 틈에 납작한 풀잎이 한 장 남아 있었어.'],['home','책장 밑에서 풀린 실을 감아요','한 코 풀린 자리라 그런지 손이 더 자주 가.'],['hill','언덕 난간에 목도리를 걸쳐요','불빛이 켜지기 전에 여기 색깔이 참 좋아.']]],
     sori:['조개껍질 찻집','분홍 조개껍데기','길 가장자리 걷기','나긋한',[
-      ['garden','돌담의 이끼 사이를 지나가요','아침엔 여기 이끼가 가장 부드러워.'],['cafe','찻잎을 골라 조개껍질 잔에 담아요','귀에 대 보니까 파도보다 찻잎 소리가 크네.'],['square','느티나무 아래에서 찻물을 식혀요','내 걸음으로 한 바퀴 돌면 차가 딱 식거든.']]]
+      ['garden','돌담의 이끼 사이를 지나가요','아침엔 여기 이끼가 가장 부드러워.'],['cafe','찻잎을 골라 조개껍질 잔에 담아요','귀에 대 보니까 파도보다 찻잎 소리가 크네.'],['square','느티나무 아래에서 찻물을 식혀요','내 걸음으로 한 바퀴 돌면 차가 딱 식거든.']]],
+    miyu:['달빛 거울방','향이 좋은 꽃','리본 고르기','새침한',[
+      ['garden','향이 좋은 꽃을 하나씩 맡아 보며 골라요','이건 예쁘기만 하고 향이 없어. 저쪽 하얀 게 나아. 맡아 볼래?'],['cafe','창가에 앉아 찻잔 손잡이를 반듯하게 돌려 놔요','손잡이가 비뚤면 차 맛이 덜해. 기분 탓이라도 그래.'],['lake','잔교 쪽 물가에 서서 물에 뜬 달을 봐요','오늘은 물에 비친 달이 더 둥글어. 옆에 와도 돼.']]]
   };
-  const names = {mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리'};
+  const names = {mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유'};
   const ids = Object.keys(profiles);
   const seasonalOutings = [
     [['podo','square','책 수레 손잡이에 털실을 감아요','찬 손잡이에 목도리 한 조각 떠 줬어.'],['dori','shore','갈대밭 사이로 녹은 물길을 찾아요','제일 먼저 녹은 물이 여기서 노래해.']],
@@ -85,7 +87,7 @@
     return Array.isArray(list)&&list.length?list:['tori','sori'];
   };
   // Before quiet hours begin everyone walks home, slowest walkers first, so nobody disappears at the hour.
-  const homeOrder=['sori','nunu','bami','podo','dot','nabi','mugi','bibi','tori','dori'];
+  const homeOrder=['sori','nunu','bami','podo','dot','nabi','mugi','bibi','tori','dori','miyu'];
   const homewardMinutes=38, homewardGap=3.3;
   const dayMs = 86400000;
   const mod = (n,m) => ((n % m) + m) % m;
@@ -108,8 +110,12 @@
   const callWindows = [[10*60+20,12],[14*60+5,24],[16*60+15,36]], callLength = 24;
   const callKinds = ['tea','read','show'];
   const friendRing = [3,7];
+  // Miyu came last. The ring above is counted over the first ten only, so their calls stay as they were;
+  // she herself drops in on the few she greets first.
+  const ringIds = () => ids.filter(id => id !== 'miyu');
+  const ownCalls = {miyu:['bami','podo','mugi']};
   const showText = {mugi:'주운 잎을 펼쳐 서로 보여 줘요',bami:'접은 종이를 꺼내 서로 보여 줘요',nabi:'굽다 만 쿠키를 꺼내 서로 보여 줘요',dori:'접은 종이배를 꺼내 서로 보여 줘요',tori:'모자 속 도토리를 꺼내 서로 보여 줘요',
-    nunu:'구름 그림 수첩을 펼쳐 서로 보여 줘요',bibi:'납작한 돌을 꺼내 서로 보여 줘요',dot:'빛이 든 병을 들어 서로 보여 줘요',podo:'책갈피를 꺼내 서로 보여 줘요',sori:'조개껍데기를 꺼내 서로 보여 줘요'};
+    nunu:'구름 그림 수첩을 펼쳐 서로 보여 줘요',bibi:'납작한 돌을 꺼내 서로 보여 줘요',dot:'빛이 든 병을 들어 서로 보여 줘요',podo:'책갈피를 꺼내 서로 보여 줘요',sori:'조개껍데기를 꺼내 서로 보여 줘요',miyu:'리본 상자를 열어 서로 보여 줘요'};
   const spin = (day,salt,n) => {
     let h = Math.imul(day*31+salt,2654435761);
     h = Math.imul(h ^ h>>>15,2246822519);h = Math.imul(h ^ h>>>13,3266489917);h ^= h>>>16;
@@ -125,8 +131,8 @@
       const order = ids.map((id,i) => [spin(day,salt+i*7+1,1000),id]).sort((x,y) => x[0]-y[0]).map(x => x[1]);
       const guest = order.find(id => free(rows.get(id)));
       if (!guest) return;
-      const at = ids.indexOf(guest), buddy = pairs.find(p => p.indexOf(guest) === 0 || p.indexOf(guest) === 1);
-      const mine = [buddy ? buddy[buddy.indexOf(guest) ? 0 : 1] : '', ...friendRing.map(n => ids[(at+n)%ids.length])].filter(Boolean);
+      const ring = ringIds(), at = ring.indexOf(guest), buddy = pairs.find(p => p.indexOf(guest) === 0 || p.indexOf(guest) === 1);
+      const mine = [buddy ? buddy[buddy.indexOf(guest) ? 0 : 1] : '', ...(ownCalls[guest] || friendRing.map(n => ring[(at+n)%ring.length]))].filter(Boolean);
       const first = spin(day,salt+99,mine.length);
       const host = [...mine.slice(first),...mine.slice(0,first)].find(id => id !== guest && free(rows.get(id)));
       if (!host) return;
@@ -202,9 +208,18 @@
       } else if(weather==='눈' && place==='garden' && !outing) {
         activity='낮은 돌담에 난 눈 발자국을 살펴봐요';line='눈 위에 콩알만 한 발자국이 나란히 났어.';
       }
+      if (id === 'miyu' && place === 'lake' && shift === 2 && weather === '구름') {
+        activity='잔교 쪽 물가에서 구름 사이로 달을 기다려요'; line='구름 때문에 달이 숨었다 나왔다 해. 기다리는 것도 나쁘지 않아.';
+      } else if (id === 'miyu' && place === 'lake' && shift === 2 && hour < 20 && ['봄','여름'].includes(season)) {
+        activity='잔교 쪽 물가에 앉을 자리를 골라 둬요'; line='해가 길어서 달은 아직이야. 자리는 먼저 맡아 두는 거야.';
+      }
+      if (id === 'miyu' && place === 'lake' && ['비','눈','안개'].includes(weather)) {
+        // No moon on the water tonight: she stays in and sees to her mirror instead.
+        place='house:miyu'; activity='창가에서 거울 테두리를 닦아요'; line='오늘은 물에 달이 안 뜨겠어. 대신 거울이나 닦을래.';
+      }
       if (quiet) {
         place='house:'+id; activity='불을 낮추고 쉬고 있어요';
-        line=['화분 옆 방석 하나 펴 뒀어.','귀 한쪽만 이불 밖에 내놨어.','이불 끝에 따뜻한 데가 있어.','손수건은 오늘 베개가 됐어.','모자 옆에 작은 자리가 났네.','베개 반쪽, 여기.','조약돌도 수건 위에서 말라 가.','처마에서 똑, 소리 났다.','책은 여기 살짝 덮어 두자.','차가 식는 동안 그대로 있자.'][ids.indexOf(id)];
+        line=['화분 옆 방석 하나 펴 뒀어.','귀 한쪽만 이불 밖에 내놨어.','이불 끝에 따뜻한 데가 있어.','손수건은 오늘 베개가 됐어.','모자 옆에 작은 자리가 났네.','베개 반쪽, 여기.','조약돌도 수건 위에서 말라 가.','처마에서 똑, 소리 났다.','책은 여기 살짝 덮어 두자.','차가 식는 동안 그대로 있자.','리본은 풀어서 거울 옆에 뒀어.'][ids.indexOf(id)];
       }
       byId[id] = {id,name:names[id],place,homeName,likes,hobby,mood,activity,line,partner:null,relation:null};
     }
@@ -230,7 +245,8 @@
     }
     let visitor=null;
     if(!quiet && shift<2 && mod(day,3)!==1 && shift===mod(day,2)){
-      const free=ids.filter(id=>!byId[id].partner);
+      // Miyu does not drop in uninvited; leaving her out also keeps everyone else's visiting days as they were.
+      const free=ids.filter(id=>id!=='miyu'&&!byId[id].partner);
       const chosen=free[mod(Math.imul(day,1597334677)>>>12,free.length)];
       if(chosen&&!window.KkulCollection?.away?.(chosen))visitor=chosen;
     }
@@ -523,7 +539,7 @@
     for(let i=0;i<32;i++)tuft(p,(i*37)%W,83+(i*7)%28,g.shade);
     if(world.event?.place==='hill'){p.poly('#c68f86',[15,78,33,76,43,82,24,85]);for(let i=0;i<5;i++)p.r('#e6c8a3',21+i*3,80,2);}
   }
-  const homeAccents={mugi:'#8eaa83',bami:'#cb9699',nabi:'#c08a70',dori:'#86aeb1',tori:'#b79671',nunu:'#a4a4bb',bibi:'#87a99d',dot:'#c29591',podo:'#8d9ea8',sori:'#c6a598'};
+  const homeAccents={mugi:'#8eaa83',bami:'#cb9699',nabi:'#c08a70',dori:'#86aeb1',tori:'#b79671',nunu:'#a4a4bb',bibi:'#87a99d',dot:'#c29591',podo:'#8d9ea8',sori:'#c6a598',miyu:'#9a86b4'};
   function tearoom(p,g,world){
     ground(p,g,48);
     const night=world.quiet;
@@ -573,6 +589,14 @@
   function mug(p,x,y,c){
     p.r('#806e61',x,y+1,6,5);p.r(c,x,y,5,4);p.r(c,x+5,y+1,2);p.r(c,x+6,y+2);p.r(c,x+5,y+3,2);
     p.r('#845f4e',x+1,y,3);p.r('#e4cfab',x+1,y+1,1,2);
+  }
+  // Miyu's old standing mirror. A fine crack runs from one corner of the glass; the frame is newly polished.
+  function vanity(p){
+    p.r('#6d5a4c',134,13,26,47);p.r('#a48467',135,12,24,46);p.oval('#a48467',134,8,26,12);
+    p.oval('#c9d3dc',138,13,18,10);p.r('#c9d3dc',138,18,18,34);p.r('#e8eef3',140,20,3,26);p.r('#dfe6ec',144,16,2,4);
+    p.line('#8d98a6',152,14,149,21);p.line('#8d98a6',149,21,151,26);
+    p.r('#f1dcaa',143,9,8,2);p.r('#6d5a4c',137,58,3,6);p.r('#6d5a4c',154,58,3,6);
+    p.r('#a2437f',157,30,4,3);p.r('#d977ae',158,29,2,1);p.r('#a2437f',158,33,2,6);
   }
   function bakery(p,hot){
     // The oven is part of Nabi's house even when she's away. The warm window
@@ -664,6 +688,12 @@
     else if(['bami','podo','nunu'].includes(id)){openBook(p,16,55);mug(p,39,55,tint);}
     else if(id==='tori'){p.oval('#8c8c79',16,55,24,5);for(const x of [19,25,32]){p.oval('#d7aa76',x,53,6,4);p.r(wood,x+2,54);}}
     else if(id==='nabi'){jar(p,19,54);p.oval('#9f9789',28,55,14,5);p.oval('#dfc6ad',29,54,12,4);}
+    else if(id==='miyu'){
+      // The accessory box, lid up, a ribbon hanging over its edge, and a moon lamp beside it.
+      p.r('#5e4a66',15,52,16,7);p.r('#8e6f93',16,51,14,2);p.r('#3e3048',15,47,16,5);p.r('#6d5677',16,48,14,3);
+      p.r('#a2437f',18,53,3,2);p.r('#d977ae',21,52,2,2);p.r('#a2437f',23,53,2,5);p.r('#fff2d8',26,53,2,2);
+      p.oval('#d6dbe8',36,50,8,8);p.oval('#eef0f6',37,51,5,5);p.r('#8f8aa0',39,58,2,2);
+    }
     else {pot(p,17,53,'bud');pot(p,31,53,'daisy');}
     if(!id && placement)return;
     const rug=id?'#ae9f8d':tint;
@@ -758,8 +788,9 @@
         person.activity=person.id==='dot'?'벤치에 앉아 꽃 사이로 든 빛을 찍어요':'벤치에 앉아 책장을 한 장 넘겨요';
         person.line=person.id==='dot'?'앉아서 보니까 꽃이 하늘을 다 가리네. 한 장만 찍을게.':'방금 읽은 데에 꽃 그림자가 걸렸어.';
       } else {
-        person.life.gesture='stroll';person.activity=person.id==='tori'?'모자챙을 잡고 화단 옆 길을 걸어요':'꽃자리 사이를 천천히 걸어요';
+        person.life.gesture='stroll';person.activity=person.id==='tori'?'모자챙을 잡고 화단 옆 길을 걸어요':person.id==='miyu'?'향이 좋은 꽃 앞에서만 걸음을 멈춰요':'꽃자리 사이를 천천히 걸어요';
         if(person.id==='tori')person.line='여기서 모자가 한 번 굴렀거든. 이쪽이 좀 내리막이야.';
+        if(person.id==='miyu')person.line='보기엔 저게 더 예뻐. 그런데 향은 이쪽이야. 너라면 뭘 고를래?';
       }
     }
     return world;
@@ -1107,6 +1138,7 @@
         if(place==='home')homeTools(p,options.quilt);
         if(houseId)window.KkulSocial?.drawShelf(p,houseId);
         if(houseId==='nabi')bakery(p,baking);
+        if(houseId==='miyu')vanity(p);
       }
       else{
         sky(p,world);
