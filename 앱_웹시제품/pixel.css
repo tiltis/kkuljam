@@ -430,6 +430,13 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-pick {position:absolute;z-index:3;display:flex;gap:6px;transform:translate(-50%,-100%);max-width:calc(100% - 8px)}
 #villageOv .vv-pick[data-side=below] {transform:translate(-50%,0)}
 #villageOv .vv-pick>button {white-space:nowrap}
+/* The prompt over whatever Enter would act on. The key name shows only where there is a keyboard. */
+#villageOv .vv-hint {position:absolute;z-index:3;pointer-events:none;display:flex;align-items:center;gap:6px;transform:translate(-50%,-100%);min-height:0;padding:2px 8px;white-space:nowrap}
+#villageOv .vv-hint kbd {font:inherit;padding:0 4px;border:var(--px) solid currentColor;opacity:.7}
+@media not all and (any-pointer:fine){#villageOv .vv-hint kbd{display:none}}
+/* The map marks the house the player is standing in. */
+#villageOv .vv-link[aria-current], #villageOv .vv-house-link[aria-current] {background:var(--wash);color:var(--moss)}
+#villageOv .vv-here {margin-left:8px;color:var(--moss)}
 #villageOv .vv-held {margin:0 0 10px;padding-top:8px;border-top:var(--px) solid var(--rule)}
 #villageOv .vv-held-name {display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--ink);font:var(--font-caption)}
 #villageOv .vv-held-icon {width:32px;height:32px;flex:none;image-rendering:pixelated}

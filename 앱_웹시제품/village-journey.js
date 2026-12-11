@@ -272,6 +272,114 @@
     }
     return route;
   }
-  window.KkulJourney=Object.freeze({order,rows,bounds,outdoor,neighbours,global,project,locate,worldPoint,reset,track,paint,route,makeTrail,frame,
+  // The player's own way across the island. Residents keep to the road crossings (route above); the player walks
+  // wherever the ground allows, as the arrow keys do, so one search runs over the whole island at once. A point that
+  // cannot be stood on (the middle of the lake) or cannot be reached ends at the nearest ground with room to stand,
+  // never on a plank one foot wide and never by stepping over water.
+  const GW=bounds.width,GH=bounds.height,cellG=4,colsG=GW/cellG+1,rowsG=GH/cellG+1;
+  // Two masks in the island's own texels: where a sole can be (plain), and where the player's feet have room (roomy).
+  let plainMask=null,roomyMask=null;
+  function masks(){
+    if(plainMask)return;
+    plainMask=new Uint8Array(GW*GH);roomyMask=new Uint8Array(GW*GH);
+    rows.forEach((row,j)=>row.forEach((id,i)=>{
+      for(let y=0;y<D;y++)for(let x=0;x<W;x++){
+        const k=(j*D+y)*GW+i*W+x;
+        if(KkulIsland.passable(id,x+.5,y+.5))plainMask[k]=1;
+        if(KkulIsland.roomy(id,x+.5,y+.5))roomyMask[k]=1;
+      }
+    }));
+  }
+  const openOn=(mask,x,y)=>x>=0&&y>=0&&x<GW&&y<GH&&!!mask[Math.floor(y)*GW+Math.floor(x)];
+  const openG=(x,y)=>{masks();return openOn(roomyMask,x,y);};
+  const openPlain=(x,y)=>{masks();return openOn(plainMask,x,y);};
+  function clearG(a,b,open=openG){
+    let x=Math.floor(a.x),y=Math.floor(a.y);
+    if(!open(x,y)||!open(b.x,b.y))return false;
+    const dx=b.x-a.x,dy=b.y-a.y,sx=Math.sign(dx),sy=Math.sign(dy);
+    const strideX=dx?1/Math.abs(dx):Infinity,strideY=dy?1/Math.abs(dy):Infinity;
+    let tx=dx?((sx>0?x+1:x)-a.x)/dx:Infinity,ty=dy?((sy>0?y+1:y)-a.y)/dy:Infinity;
+    // every texel the sole crosses, and both neighbours of an exact corner
+    while(Math.min(tx,ty)<1){
+      if(Math.abs(tx-ty)<1e-9){if(!open(x+sx,y)||!open(x,y+sy))return false;x+=sx;y+=sy;tx+=strideX;ty+=strideY;}
+      else if(tx<ty){x+=sx;tx+=strideX;}else{y+=sy;ty+=strideY;}
+      if(!open(x,y))return false;
+    }
+    return true;
+  }
+  function openNear(p,reach,open=openG){
+    const x=Math.round(p.x),y=Math.round(p.y);
+    if(open(p.x,p.y))return {x:p.x,y:p.y};
+    let best=Infinity,point=null;
+    for(let r=1;r<=reach&&r*r<=best;r++)for(let i=-r;i<=r;i++)for(const [nx,ny] of [[x+i,y-r],[x+i,y+r],[x-r,y+i],[x+r,y+i]]){
+      const d=(nx-x)**2+(ny-y)**2;if(d<best&&d<=reach*reach&&open(nx,ny)){best=d;point={x:nx,y:ny};}
+    }
+    return point;
+  }
+  // Room for both feet: a pier or a plank narrower than the walker is crossed, not stopped on.
+  const footing=p=>openG(p.x-6,p.y)&&openG(p.x+6,p.y)&&openG(p.x,p.y-3)&&openG(p.x,p.y+3);
+  const dirsG=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+  function roam(startPlace,start,targetPlace,end,exact=false){
+    if(!outdoor(startPlace)||!outdoor(targetPlace))return [];
+    const s=openNear(global(startPlace,start.x,start.y),5,openPlain),tap=global(targetPlace,end.x,end.y);
+    if(!s)return [];
+    const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    // The walker may have been set down on a rim; from there the first stretch only needs a sole's width.
+    const fromRim=!openG(s.x,s.y),leave=(a,b)=>fromRim?clearG(a,b,openPlain)&&openG(b.x,b.y):clearG(a,b);
+    // A tap a few pixels inside a trunk or a bank means the ground right beside it. A place asked for by name (a door,
+    // the spot beside a bench) is stood on exactly, even on a rim: the last stretch to it needs a sole's width only.
+    const rim=exact&&openPlain(tap.x,tap.y)&&!openG(tap.x,tap.y);
+    const goal=rim?{x:tap.x,y:tap.y}:openNear(tap,8),aim=goal||tap;
+    const reachGoal=p=>rim?clearG(p,goal,openPlain):clearG(p,goal);
+    if(goal&&(rim?far(s,goal)<=14&&clearG(s,goal,openPlain):leave(s,goal)))return [goal];
+    const total=colsG*rowsG,cost=new Float32Array(total).fill(Infinity),parent=new Int32Array(total).fill(-1),closed=new Uint8Array(total);
+    const heapF=[],heapN=[];
+    function push(node,f){
+      let i=heapF.length;heapF.push(f);heapN.push(node);
+      while(i>0){const up=(i-1)>>1;if(heapF[up]<=f)break;heapF[i]=heapF[up];heapN[i]=heapN[up];i=up;}
+      heapF[i]=f;heapN[i]=node;
+    }
+    function pop(){
+      const top=heapN[0],f=heapF.pop(),node=heapN.pop(),n=heapF.length;
+      if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&heapF[c+1]<heapF[c])c++;if(heapF[c]>=f)break;heapF[i]=heapF[c];heapN[i]=heapN[c];i=c;}heapF[i]=f;heapN[i]=node;}
+      return top;
+    }
+    const at=node=>({x:node%colsG*cellG,y:Math.floor(node/colsG)*cellG});
+    const cx=Math.round(s.x/cellG),cy=Math.round(s.y/cellG);
+    for(let j=Math.max(0,cy-2);j<=Math.min(rowsG-1,cy+2);j++)for(let i=Math.max(0,cx-2);i<=Math.min(colsG-1,cx+2);i++){
+      const node=j*colsG+i,p=at(node);
+      if(!leave(s,p))continue;
+      cost[node]=far(s,p);push(node,cost[node]+far(p,aim));
+    }
+    // Staying put competes with every reachable spot when the tapped point itself cannot be reached.
+    let last=-1,best=-1,bestScore=far(s,tap);
+    while(heapF.length){
+      const node=pop();if(closed[node])continue;closed[node]=1;
+      const p=at(node);
+      if(goal&&far(p,goal)<=cellG*3&&reachGoal(p)){last=node;break;}
+      const score=far(p,tap)+cost[node]*.2;
+      if(score<bestScore&&footing(p)){best=node;bestScore=score;}
+      for(const [dx,dy] of dirsG){
+        const next={x:p.x+dx*cellG,y:p.y+dy*cellG};
+        if(next.x<0||next.x>GW||next.y<0||next.y>GH)continue;
+        const k=node+dx+dy*colsG,d=cost[node]+(dx&&dy?cellG*Math.SQRT2:cellG);
+        if(closed[k]||d>=cost[k]||!clearG(p,next))continue;
+        cost[k]=d;parent[k]=node;push(k,d+far(next,aim));
+      }
+    }
+    const tail=last>=0?last:best;
+    if(tail<0)return [];
+    const points=[];for(let n=tail;n>=0;n=parent[n])points.push(at(n));points.reverse();
+    if(last>=0)points.push(goal);
+    // Straighten the way: skip lattice points wherever the walk between two of them is clear.
+    const body=last>=0&&rim?points.length-1:points.length,way=[];let from=s,first=true;
+    for(let i=0;i<body;){
+      let j=i;while(j+1<body&&(first?leave(from,points[j+1]):clearG(from,points[j+1])))j++;
+      from=points[j];way.push(from);i=j+1;first=false;
+    }
+    if(body<points.length)way.push(goal);
+    return way;
+  }
+  window.KkulJourney=Object.freeze({order,rows,bounds,outdoor,neighbours,global,project,locate,worldPoint,reset,track,paint,route,roam,canStand:(place,x,y)=>{const g=global(place,x,y);return openPlain(g.x,g.y);},hasRoom:(place,x,y)=>{const g=global(place,x,y);return openG(g.x,g.y);},makeTrail,frame,
     origin:id=>global(id,0,0).x,camera,lens,holdLens,resetLens,stepLens,usualLens,defaultZoom,minZoom,maxZoom,settling:()=>out&&following&&!frozen});
 })();

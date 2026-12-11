@@ -368,9 +368,32 @@
     }
     return point;
   }
-  function clearWalk(place,a,b){
-    if(!passable(place,a.x,a.y)||!passable(place,b.x,b.y))return false;
-    const dx=b.x-a.x,dy=b.y-a.y,sx=Math.sign(dx),sy=Math.sign(dy),mask=walkMask(place);
+  // The player's feet are about ten pixels wide. Ground is roomy when it is open four pixels to either side, so the
+  // walker never stands half over the water or inside a trunk. A plank keeps its full width: a pier is narrow.
+  const plankKinds=new Set([T.plank,T.plankGap,T.plankSide]),footHalf=4;
+  const wideMasks=new Map();
+  function wideMask(place){
+    if(wideMasks.has(place))return wideMasks.get(place);
+    const base=walkMask(place),kinds=terrain(place),mask=new Uint8Array(W*D);
+    for(let y=0;y<D;y++)for(let x=0;x<W;x++){
+      const i=y*W+x;if(!base[i])continue;
+      if(plankKinds.has(kinds[i])){mask[i]=1;continue;}
+      let open=1;for(let d=1;d<=footHalf&&open;d++)open=base[y*W+clamp(x-d,W-1)]&&base[y*W+clamp(x+d,W-1)]?1:0;
+      mask[i]=open;
+    }
+    wideMasks.set(place,mask);return mask;
+  }
+  const roomy=(place,x,y)=>x>=0&&y>=0&&x<=W&&y<=D&&!!wideMask(place)[clamp(Math.floor(y),D-1)*W+clamp(Math.floor(x),W-1)];
+  // How far the nearest blocked ground is to the left or right, up to the half width of the feet.
+  function sideRoom(place,x,y){
+    const base=walkMask(place),row=clamp(Math.floor(y),D-1)*W,ix=clamp(Math.floor(x),W-1);
+    for(let d=1;d<=footHalf;d++)if(!base[row+clamp(ix-d,W-1)]||!base[row+clamp(ix+d,W-1)])return d-1;
+    return footHalf;
+  }
+  function clearWalk(place,a,b,mask=walkMask(place)){
+    const at=p=>p.x>=0&&p.y>=0&&p.x<=W&&p.y<=D&&!!mask[clamp(Math.floor(p.y),D-1)*W+clamp(Math.floor(p.x),W-1)];
+    if(!at(a)||!at(b))return false;
+    const dx=b.x-a.x,dy=b.y-a.y,sx=Math.sign(dx),sy=Math.sign(dy);
     let x=Math.floor(a.x),y=Math.floor(a.y);
     const open=(ix,iy)=>!!mask[clamp(iy,D-1)*W+clamp(ix,W-1)];
     const strideX=dx?1/Math.abs(dx):Infinity,strideY=dy?1/Math.abs(dy):Infinity;
@@ -389,6 +412,16 @@
     if(!passable(place,from.x,from.y))return stand(place,from.x,from.y);
     const choices=[{x,y},{x,y:from.y},{x:from.x,y}];
     return choices.find(p=>clearWalk(place,from,p))||from;
+  }
+  // One step of the player. On roomy ground it stays on roomy ground. Set down on a rim (a seat by the water, a
+  // doorstep against a wall) it may move along or away, never closer to the edge.
+  function stepRoomy(place,from,x,y){
+    x=clamp(x,W);y=clamp(y,D);
+    if(!passable(place,from.x,from.y))return stand(place,from.x,from.y);
+    const choices=[{x,y},{x,y:from.y},{x:from.x,y}];
+    if(roomy(place,from.x,from.y))return choices.find(p=>clearWalk(place,from,p,wideMask(place)))||from;
+    const room=sideRoom(place,from.x,from.y);
+    return choices.find(p=>clearWalk(place,from,p)&&sideRoom(place,p.x,p.y)>=room)||from;
   }
   // Search on a four-pixel lattice when a straight walk is blocked. Start and end
   // attach to clear lattice points; smoothing uses the same feet and water mask.
@@ -800,5 +833,5 @@
   }
 
   window.KkulIsland=Object.freeze({rows,order,width:W,height:D,origin,terrain,kinds:T,dry,passable,clearWalk,stand,path,step,gates,features,stations:placeStations,
-    arrival:place=>arrivals[place]||[96,128],paint,draw,roads:lanes,coastAt,seats,roadKinds,zones,pads,roomChairs});
+    arrival:place=>arrivals[place]||[96,128],paint,draw,roads:lanes,coastAt,seats,roadKinds,zones,pads,roomChairs,roomy,stepRoomy});
 })();

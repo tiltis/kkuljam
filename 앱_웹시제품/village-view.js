@@ -64,6 +64,7 @@
   let pickedAt = 0;
   let picking=null, choice=null, shown=null, lastSeat='', admireAt=0, admiring=null;
   let tappedSeat=null, seatTopic=null, touchedThing=null;
+  let sceneKeys=null, hint=null, hintAt=0, doorCool=0;
   function seatRefs(id,need){
     const here=r=>r&&r.place===place&&Date.now()-r.at<180000;
     return {position,need,last:lastSeat,tapped:here(tappedSeat)?tappedSeat.id:'',
@@ -342,7 +343,7 @@
       c.dataset.action=joint?.phase==='hold'?joint.kind:joint?joint.phase:destination?(trail?'walk':'move'):action;
       c.dataset.phase=joint?.phase||'';c.dataset.resident=residentId;c.dataset.companion=companion();
     }
-    art(c);
+    art(c);placeHint();
   }
   function worldFeet(){
     return window.KkulJourney?.outdoor(place)?KkulJourney.origin(place)+position.x:position.x;
@@ -363,12 +364,24 @@
     walked=true;
     stopWalking();
     const outside=window.KkulJourney?.outdoor(place)&&KkulJourney.outdoor(targetPlace);
-    let route=outside?KkulJourney.route(place,position,targetPlace,{x,y}):KkulWorld.walkRoute(place,position,{x,y},room.placement);
+    // Outdoors the way is found over the whole island at once: round the water by a bridge, and to the nearest ground
+    // with room to stand when the point itself is water or shut in.
+    let route=outside?KkulJourney.roam(place,position,targetPlace,{x,y},!!onArrive&&!onArrive.plain):KkulWorld.walkRoute(place,position,{x,y},room.placement);
     if(!onArrive&&targetPlace===place&&route.length&&(!outside||route.every(p=>KkulJourney.locate(p.x,p.y).place===place))){
-      const nearRoute=KkulJoint.footpath(place,position,KkulWorld.walkPoint(place,x,y),presentFigures(),room.placement);
-      if(nearRoute)route=outside?nearRoute.map(p=>KkulJourney.global(place,p.x,p.y)):nearRoute;
+      const end=route.at(-1),aim=outside?KkulJourney.locate(end.x,end.y):end;
+      const nearRoute=KkulJoint.footpath(place,position,{x:aim.x,y:aim.y},presentFigures(),room.placement);
+      // An empty answer means no way round the neighbours was found: the plain route is kept.
+      if(nearRoute?.length)route=outside?nearRoute.map(p=>KkulJourney.global(place,p.x,p.y)):nearRoute;
     }
-    if(!route.length)return;
+    if(!route.length){
+      // Nowhere nearer to go: turn towards the place that was meant. Something asked for by name is answered plainly.
+      const g=outside?KkulJourney.global(targetPlace,x,y):{x,y},dx=g.x-worldFeet(),dy=g.y-worldY();
+      if(Math.hypot(dx,dy)>2){if(Math.abs(dx)>Math.abs(dy)){direction=Math.sign(dx);facing=dx<0?'left':'right';}else facing=dy<0?'up':'down';}
+      if(onArrive&&Math.hypot(dx,dy)<=6){onArrive();return;}
+      // A plain tap on the water just turns the walker to look at it; only a thing asked for by name gets words.
+      if(onArrive&&!onArrive.plain){note='거기까지는 길이 닿지 않아요.';renderScene();}else paintWalk();
+      return;
+    }
     const goal=route.at(-1);
     messageAfterWalk=onArrive;
     function arrive(){
@@ -597,9 +610,11 @@
     if(joint||!r||!presentFigures().some(f=>f.id===id))return;
     residentId=id;startJoint('gift',false,r.kind);
   }
-  function offerHeld(spot){
+  function offerHeld(spot,withTalk=false){
     const r=T.held(room);if(!r)return;
-    choose({x:spot.x,y:spot.y+5,below:true,label:spot.label},[['pick-show','보여 주기',()=>showHeld(spot.id)],['pick-give','주기',()=>giveHeld(spot.id)]]);
+    const rows=[['pick-show','보여 주기',()=>showHeld(spot.id)],['pick-give','주기',()=>giveHeld(spot.id)]];
+    if(withTalk)rows.push(['pick-talk',world.quiet?'작게 말하기':'말 걸기',()=>speakTo(spot.id)]);
+    choose({x:spot.x,y:spot.y+5,below:true,label:spot.label},rows);
   }
   function selfChoice(){
     const r=T.held(room);if(!r)return;
@@ -762,9 +777,94 @@
       if(u*u+v*v<=1)return objects.find(o=>o.id===patch.id);
     }
   }
+  // What the walker can act on from where it stands: a resident within arm's reach, a door underfoot, a thing beside it.
+  function reachTarget(){
+    if(!active||page!=='scene'||joint||picking||!world)return null;
+    let best=null;
+    const consider=(spot,d,limit)=>{if(d<=limit&&(!best||d<best.d))best={spot,d};};
+    for(const f of presentFigures()){
+      if(!Number.isFinite(f.x)||!world.residents.some(r=>r.id===f.id))continue;
+      // someone standing there is meant before the bench behind them
+      consider({...f,kind:'npc'},Math.hypot(f.x-position.x,f.y-position.y)-5,29);
+    }
+    for(const o of site().objects){
+      const stand=o.approach||{x:o.x,y:o.y+14};
+      consider(o,Math.min(Math.hypot(stand.x-position.x,stand.y-position.y),Math.hypot(o.x-position.x,o.y-position.y)),o.action==='travel'?13:19);
+    }
+    return best?.spot||null;
+  }
+  function speakTo(id){
+    const peer=presentFigures().find(f=>f.id===id);
+    if(peer&&window.KkulSocial?.openField(id))return true;
+    note=nameWith(pronouns.get(id)?.name||'주민','이','가')+' 걸어가는 중이에요. 조금 더 가까이 가 볼까요?';renderScene();
+    return false;
+  }
+  // Walking up to a resident and speaking is one gesture: a tap on them, or Enter beside them.
+  function meet(spot,tries=0){
+    if(joint){finishJoint();return;}
+    const id=spot.id;
+    const open=()=>{
+      const peer=presentFigures().find(f=>f.id===id);
+      if(!peer){renderScene();return;}
+      // They walked on while the player was coming: follow once more before giving up.
+      if(Math.hypot(position.x-peer.x,position.y-peer.y)>40&&tries<2){meet(peer,tries+1);return;}
+      stopWalking();residentId=id;touched=id;direction=peer.x>=position.x?1:-1;
+      const dx=peer.x-position.x,dy=peer.y-position.y;facing=Math.abs(dx)>=Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+      note='';renderScene();
+      if(T.held(room)&&!world.quiet){offerHeld(peer,true);return;}
+      speakTo(id);
+    };
+    const peer=presentFigures().find(f=>f.id===id);
+    if(peer&&Math.hypot(position.x-peer.x,position.y-peer.y)<=38){open();return;}
+    visitSpot(spot,open);
+  }
+  function interact(spot){
+    if(hint){hint.box.remove();hint=null;}
+    if(spot.kind==='npc')meet(spot);else visitSpot(spot);
+  }
+  // A small prompt over whatever Enter would act on. It shows only beside the thing.
+  const hintVerbs={sit:'앉기',read:'읽기',tea:'차 마시기',eat:'먹기',pluck:'꺾기',thing:'살펴보기',mail:'우편함 열기',garden:'꽃밭 돌보기',wardrobe:'옷장 열기',
+    wash:'세수하기',sleep:'눕기',cook:'굽기',light:'불 켜고 끄기',fish:'낚시하기',bakery:'오븐 보기','serve-drink':'차 받기','watch-work':'구경하기',
+    rain:'빗소리 듣기',stars:'별 보기',loaf:'쉬기',listen:'듣기',photo:'사진 찍기'};
+  function hintWords(spot){
+    if(spot.kind==='npc')return world.quiet?'작게 말하기':'말 걸기';
+    if(spot.action==='travel'){
+      if(!KkulJourney.outdoor(place))return '나가기';
+      return KkulJourney.outdoor(spot.dest)?placeName(spot.dest)+' 쪽으로':'들어가기';
+    }
+    if(spot.action==='craft')return String(spot.id).startsWith('find-')?'줍기':'만들기';
+    if(spot.action==='decor')return place==='home'?'앉거나 옮기기':'앉기';
+    return hintVerbs[spot.action]||spot.label||'살펴보기';
+  }
+  function refreshHint(){
+    const scene=overlay?.querySelector('.vv-figure');
+    const busy=!scene||!active||page!=='scene'||choice||overlay.querySelector('.vs-field')||destination&&!steering;
+    const spot=busy?null:reachTarget();
+    if(!spot){if(hint){hint.box.remove();hint=null;}return;}
+    const words=hintWords(spot),key=spot.id+'/'+words;
+    if(hint?.key!==key){
+      hint?.box.remove();
+      // Only a label: a tap goes through it to the resident or the thing itself, and to whoever stands behind it.
+      const box=el('div','vv-soft vv-hint',words);box.dataset.v='reach';
+      box.prepend(el('kbd','','Enter'));box.setAttribute('aria-hidden','true');
+      scene.append(box);hint={box,key};
+    }
+    Object.assign(hint,{spot,x:spot.x,y:spot.kind==='npc'?spot.y-31:spot.action==='travel'&&!KkulJourney.outdoor(place)?spot.y-22:spot.y-13,place});
+    placeHint();
+  }
+  function placeHint(){
+    if(!hint)return;
+    const c=overlay?.querySelector('#villageScene');
+    if(!c||hint.place!==place||page!=='scene'){hint.box.remove();hint=null;return;}
+    const view=KkulJourney.camera(),r=c.getBoundingClientRect();
+    const g=KkulJourney.outdoor(place)?KkulJourney.global(place,hint.x,hint.y):{x:hint.x,y:hint.y};
+    const scale=r.width/view.width,half=hint.box.offsetWidth/2,tall=hint.box.offsetHeight;
+    hint.box.style.left=Math.round(Math.max(half+4,Math.min(r.width-half-4,(g.x-view.x)*scale)))+'px';
+    hint.box.style.top=Math.round(Math.max(tall+4,Math.min(r.height-4,(g.y-view.y)*scale)))+'px';
+  }
   function bindLandscape(c){
     c.tabIndex=0;c.removeAttribute('aria-hidden');c.setAttribute('role','group');
-    c.setAttribute('aria-label',placeName()+' 산책. 방향키로 이동, 엔터로 만나기, 두 손가락이나 휠과 더하기 빼기 키로 확대와 축소');
+    c.setAttribute('aria-label',placeName()+' 산책. 방향키나 WASD로 걷기, 가까운 주민이나 문 앞에서 엔터로 말 걸기와 들어가기, 두 손가락이나 휠과 더하기 빼기 키로 확대와 축소');
     let pointer=null,dragged=false,hold=0,keys=new Set();
     const contacts=new Map();
     let pinch=null,suppress=false,wheel=0;
@@ -816,7 +916,7 @@
       const r=c.getBoundingClientRect(),view=KkulJourney.camera();
       return {x:(e.clientX-r.left)*view.width/r.width,y:(e.clientY-r.top)*view.height/r.height};
     }
-    function clearPress(){clearTimeout(hold);hold=0;pointer=null;keys.clear();}
+    function clearPress(){clearTimeout(hold);hold=0;pointer=null;}
     function endSteer(){
       if(steering){stopWalking();frame=0;paintWalk();}
     }
@@ -843,7 +943,7 @@
       if(J?.outdoor(place)){
         const band=J.locate(oldX+dx,oldY+dy),base=J.global(band.place,0,0);
         const first={x:Math.min(192,Math.max(0,oldX-base.x)),y:Math.min(256,Math.max(0,oldY-base.y))};
-        next=passNeighbour(band.place,first,KkulWorld.walkStep(band.place,first,band.x,band.y),now);
+        next=passNeighbour(band.place,first,KkulIsland.stepRoomy(band.place,first,band.x,band.y),now);
         settleAt(base.x+next.x,base.y+next.y);
       }else{
         next=passNeighbour(place,position,KkulWorld.walkStep(place,position,position.x+dx,position.y+dy,room.placement),now);
@@ -852,7 +952,9 @@
       if(Math.abs(dx)>Math.abs(dy)){direction=Math.sign(dx);facing=dx<0?'left':'right';}
       else if(dy)facing=dy<0?'up':'down';
       s.distance+=Math.hypot(worldFeet()-oldX,worldY()-oldY);
+      if(doorPush(s,dt,oldY))return;
       elapsed=(now-sceneEpoch)/1000;frame=reduced.matches?0:Math.floor(s.distance/5);
+      if(now-hintAt>140){hintAt=now;refreshHint();}
       destination={...position};paintWalk(false);moveFrame=requestAnimationFrame(step);
     }
     c.onpointerdown=e=>{
@@ -915,7 +1017,7 @@
       if(tap&&consumeJointTap(band.place,band.x,y))return;
       if(band.place!==place){
         engaged=null;resetAction();walkTo(band.x,y,()=>{
-          if(tap){const hit=nearestSpot(band.x,y);if(hit)visitSpot(hit);}
+          if(tap){const hit=nearestSpot(band.x,y);if(hit)interact(hit);}
         },band.place);return;
       }
       const hit=tap&&nearestSpot(band.x,y);
@@ -925,11 +1027,28 @@
       if(onSelf&&(hit?.kind!=='npc'||Math.hypot(band.x-position.x,y-(position.y-14))<=Math.hypot(band.x-hit.x,y-(hit.y-15)))){
         stopWalking();selfChoice();return;
       }
-      if(hit){visitSpot(hit);return;}
-      engaged=null;resetAction();walkTo(band.x,y,()=>c.focus({preventScroll:true}));
+      if(hit){interact(hit);return;}
+      const arrived=()=>{c.focus({preventScroll:true});refreshHint();};arrived.plain=true;
+      engaged=null;resetAction();walkTo(band.x,y,arrived);
     };
-    const vectors={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    // Arrow keys and WASD walk. The letters are read by their place on the keyboard, so a Korean layout walks too.
+    const dirOf={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down'};
+    const vectors={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]};
     function keyDrive(){let x=0,y=0;for(const key of keys){x+=vectors[key][0];y+=vectors[key][1];}drive(x,y);}
+    // Walking into a door goes through it: up against a house door from outside, down against the doorstep from inside.
+    let doorPlace='',doorList=[];
+    function doorPush(s,dt,oldY){
+      if(performance.now()<doorCool||joint){s.push=0;return false;}
+      if(doorPlace!==place){doorPlace=place;doorList=site().objects.filter(o=>o.action==='travel'&&o.approach);}
+      const inside=!KkulJourney.outdoor(place);
+      const door=doorList.find(o=>inside?s.y>.7&&Math.abs(position.x-o.approach.x)<=16&&position.y>=o.approach.y-1
+        :o.facing==='up'&&s.y<-.7&&Math.hypot(o.approach.x-position.x,o.approach.y-position.y)<=9&&Math.abs(worldY()-oldY)<.05);
+      if(!door){s.push=0;return false;}
+      s.push=(s.push||0)+dt;
+      if(s.push<.13)return false;
+      stopWalking();doorCool=performance.now()+500;resetAction();travel(door.dest,'',door.id);
+      return true;
+    }
     c.onwheel=e=>{
       if(!KkulJourney.outdoor(place))return;
       e.preventDefault();const anchor=relative(e.clientX,e.clientY);
@@ -938,26 +1057,42 @@
       wheel=Math.sign(dy)===Math.sign(wheel)?wheel+dy:dy;
       if(Math.abs(wheel)>=60){stepZoom(wheel<0?1:-1,anchor.u,anchor.v);wheel=0;}
     };
-    c.onkeydown=e=>{
-      if(KkulJourney.outdoor(place)&&['+','=','-','_','0'].includes(e.key)){
-        e.preventDefault();
-        if(e.key==='0'){KkulJourney.resetLens(c);paintWalk(false);settleCamera();syncLens();return;}
-        stepZoom(['+','='].includes(e.key)?1:-1);return;
-      }
-      if(e.key==='Enter'||e.key===' '){
-        e.preventDefault();endSteer();
-        const near=[...presentFigures(),...site().objects].sort((a,b)=>
-          Math.hypot(a.x-position.x,a.y-position.y)-Math.hypot(b.x-position.x,b.y-position.y))[0];
-        if(near)visitSpot(near);return;
-      }
-      if(!vectors[e.key])return;e.preventDefault();if(!keys.has(e.key)){keys.add(e.key);keyDrive();}
+    // The scene listens for these keys wherever the focus is (see sceneKey in mount): when the map or a menu
+    // closes, the walker moves at once, without a click on the picture first.
+    sceneKeys={
+      down(e){
+        if(KkulJourney.outdoor(place)&&['+','=','-','_','0'].includes(e.key)){
+          if(e.key==='0'){KkulJourney.resetLens(c);paintWalk(false);settleCamera();syncLens();return true;}
+          stepZoom(['+','='].includes(e.key)?1:-1);return true;
+        }
+        if(e.key==='Escape'){
+          if(choice){closeChoice();return true;}
+          if(overlay.querySelector('.vs-field')){window.KkulSocial?.closeField();renderScene(true);return true;}
+          return false;
+        }
+        if(e.key==='Enter'||e.key===' '||e.code==='KeyE'){
+          if(e.repeat)return true;
+          const typing=overlay.querySelector('.vs-field-input');
+          if(typing){typing.focus({preventScroll:true});return true;}
+          keys.clear();endSteer();
+          const target=reachTarget();
+          if(target)interact(target);
+          return true;
+        }
+        const d=dirOf[e.code];if(!d)return false;
+        if(!keys.has(d)){keys.add(d);keyDrive();}
+        else if(!steering)keyDrive(); // still held after a door or a pause: carry on
+        return true;
+      },
+      up(e){
+        const d=dirOf[e.code];if(!d||!keys.delete(d))return false;
+        if(steering&&steering.distance<.6){cancelAnimationFrame(moveFrame);step(performance.now()+18);}
+        if(keys.size)keyDrive();else{endSteer();refreshHint();}
+        return true;
+      },
+      release(){if(keys.size){keys.clear();endSteer();}}
     };
-    c.onkeyup=e=>{
-      if(!keys.delete(e.key))return;e.preventDefault();
-      if(steering&&steering.distance<.6){cancelAnimationFrame(moveFrame);step(performance.now()+18);}
-      if(keys.size)keyDrive();else endSteer();
-    };
-    c.onblur=()=>{if(pinch){KkulJourney.holdLens(false);settleCamera();syncLens();}pinch=null;suppress=false;contacts.clear();clearPress();endSteer();};
+    c.onblur=()=>{if(pinch){KkulJourney.holdLens(false);settleCamera();syncLens();}pinch=null;suppress=false;contacts.clear();clearTimeout(hold);hold=0;pointer=null;if(!keys.size)endSteer();};
   }
   // Kept once the player and the resident have actually spoken. Walking up or arriving used to leave a card
   // every day ("얼굴 보러 간 날"), and the drawer filled with nothing else.
@@ -1866,6 +2001,7 @@
     if(drawerItems)drawerItems.prepend(more);
     if(drawer&&drawerWasOpen)drawer.open=true;
     if(moreWasOpen)more.open=true;
+    refreshHint();
   }
   // Someone who comes over while a walk is already shared is met with words: a second walk or a seat for two
   // would take the place of the companion.
@@ -2138,7 +2274,17 @@
       }
       list.append(b);
     }
-    panel.append(list,button('go-home','내 집',()=>travel('home'),'vv-link'));
+    const homeLink=button('go-home','내 집',()=>travel('home'),'vv-link');
+    // Indoors the walker is not on the island picture: the house is marked, and its door on the picture.
+    if(place==='home'){homeLink.setAttribute('aria-current','location');homeLink.append(el('small','vv-here','지금 여기'));}
+    const door=!KkulJourney.outdoor(place)&&KkulWorld.portal?.(place);
+    const doorCell=door&&list.querySelector('[data-v="go-'+door.exterior+'"]');
+    if(doorCell){
+      const pin=el('i','vv-island-pin');pin.style.left=(door.outside.x/192*100)+'%';pin.style.top=(door.outside.y/256*100)+'%';
+      pin.setAttribute('aria-label',placeName()+' 안, 현재 위치');doorCell.append(pin);
+      doorCell.setAttribute('aria-current','location');doorCell.setAttribute('aria-label',placeName(door.exterior)+', 지금 '+placeName()+' 안에 있어요');
+    }
+    panel.append(list,homeLink);
     const doors = el('details','vv-doors');
     doors.open = place.startsWith('house:');
     doors.append(el('summary','','주민들 집'));
@@ -2147,7 +2293,8 @@
       const id = 'house:'+r.id;
       const b = button('house-'+r.id,'',()=>travel(id,r.id),'vv-house-link');
       const info=el('span','vv-house-copy');
-      info.append(el('strong','',r.name+'네 집'),el('small','',r.place===id?'집에 있어요':placeName(r.place)+'에 있어요'));
+      info.append(el('strong','',r.name+'네 집'),el('small','',place===id?'내가 지금 여기 있어요':r.place===id?'집에 있어요':placeName(r.place)+'에 있어요'));
+      if(place===id)b.setAttribute('aria-current','location');
       b.append(face(r.id),info); houses.append(b);
     });
     doors.append(houses); panel.append(doors);developerClock(panel);
@@ -2490,6 +2637,7 @@
       // Neighbours notice the player during a shared walk too; only a shared activity or a talk keeps them away.
       const available=page==='scene'&&(action==='idle'||action==='walk'&&!!trail)&&!joint&&!engaged&&!touched&&!overlay.querySelector('details[open],.vs-field')&&!document.hidden;
       if(c&&page==='scene'&&(place==='home'||place==='garden'))admire();
+      if(c&&page==='scene'&&!steering)refreshHint();
       // The hold of a shared activity is drawn by this clock, so its small exchanges are timed here too.
       if(c&&page==='scene'&&joint?.phase==='hold'&&joint.committed)jointBeat(joint);
       if(c&&KkulRhythm.tick(world,place,position,(performance.now()-sceneEpoch)/1000,available,reduced.matches,room.placement,gathered)){
@@ -2609,6 +2757,21 @@
       if(kind==='sit'&&act?.beside){startJoint('sit',true);return;}
       actWithResident(kind);
     }});
+    // Walking keys work wherever the focus is while the scene is up, except in a text field or on a control that
+    // takes the key itself.
+    const sceneKey=(e,kind)=>{
+      if(!sceneKeys||!active||page!=='scene'||!overlay.classList.contains('on')||e.ctrlKey||e.metaKey||e.altKey)return;
+      const t=e.target instanceof Element?e.target:null;
+      if(kind==='down'){
+        if(t?.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+        if((e.key==='Enter'||e.key===' ')&&t?.closest('button,a[href],summary'))return;
+      }
+      if(sceneKeys[kind](e))e.preventDefault();
+    };
+    // In the capture phase, so that Escape closing a talk here is seen as handled by the page's own Escape (which leaves the village).
+    document.addEventListener('keydown',e=>sceneKey(e,'down'),true);
+    document.addEventListener('keyup',e=>sceneKey(e,'up'));
+    window.addEventListener('blur',()=>sceneKeys?.release());
     new ResizeObserver(()=>{
       const canvas=active&&page==='scene'&&overlay.querySelector('#villageScene');
       if(canvas){KkulJourney.frame(canvas,place,position.x,position.y);paintWalk(false);}
