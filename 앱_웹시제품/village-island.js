@@ -80,7 +80,9 @@
      Things that belong together sit together on one patch of ground (see pads). */
   const homeSizes={mugi:[0,6,46,45],dot:[43,19,40,39],bami:[98,7,44,43],podo:[146,10,46,45],nabi:[28,75,48,47],tori:[88,86,42,41],nunu:[146,71,46,44],sori:[0,142,44,43],dori:[52,151,44,43],bibi:[115,141,42,41],
     // Miyu came last and took the quiet corner below the lane, where the path runs down to the flower beds.
-    miyu:[32,203,42,41]};
+    miyu:[32,203,42,41],
+    // Jadu, the flower deer, came after her and took the big tree's corner by the well, facing Miyu across the lane.
+    jadu:[148,203,42,41]};
   const things={
     square:[
       ['fir',2,8,25,35,{v:'b'}],['cottage',8,6,56,49,{id:'my-cottage',v:'mine'}],
@@ -148,7 +150,7 @@
       // The well is where the lane widens: a bench each side, a barrow, a shade tree.
       ['pump',112,208,12,14,{id:'well'}],['bench',92,226,37,22,{id:'lane-bench',label:'골목 벤치',action:'sit'}],
       ['bench',123,224,24,22,{id:'well-bench',label:'우물가 벤치',action:'sit',v:'left'}],
-      ['oak',146,198,46,48,{v:'flip'}],['fir',0,206,30,46,{v:'b'}],['bush',166,104,18,12],
+      ['fir',0,206,30,46,{v:'b'}],['bush',166,104,18,12],
       ['lamp',80,214,9,30]],
     forest:[
       ['fir',-6,4,40,56,{v:'a'}],['fir',26,0,32,48,{v:'young'}],['oak',52,6,50,44],['fir',96,2,34,50,{v:'b'}],['fir',160,0,36,54,{v:'c'}],

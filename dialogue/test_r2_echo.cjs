@@ -3,7 +3,7 @@
 // Run with Node. All input is synthetic; the lines here are paraphrases written for this test.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=file=>fs.readFileSync(path.join(__dirname,'../앱_웹시제품',file),'utf8');
-const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리'],['miyu','미유']].map(([id,name])=>({id,name}));
+const cast=[['mugi','무기'],['nabi','나비'],['dori','도리'],['bami','밤이'],['podo','포도'],['bibi','비비'],['nunu','누누'],['tori','토리'],['dot','도트'],['sori','소리'],['miyu','미유'],['jadu','자두']].map(([id,name])=>({id,name}));
 const plans={
   mugi:{id:'mugi',place:'cafe',activity:'카페 앞 허브 화분을 살펴봐요',line:'박하가 문 앞까지 나왔어. 길을 막는 중이야.',partner:null,likes:'젖은 흙냄새',hobby:'바질 돌보기'},
   dori:{id:'dori',place:'shore',activity:'조약돌 선착장을 만들어요',line:'여기서 손을 떼면 물이 배를 데려가.',partner:'bibi',likes:'빳빳한 손수건',hobby:'배 접기'},
@@ -33,7 +33,7 @@ const talk=(id,lines,ctx)=>{const history=[],out=[];for(const line of lines){con
 
 
 // ---- cases: the player's own news is answered with a short reaction, never said back ------------------------
-const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
+const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu','jadu'];
 const squash=t=>String(t).replace(/[\s.,!?~…]+/g,'');
 // a run of this many letters of the player's line inside the reply is a parrot (a two-word noun stays below it)
 const RUN=6;

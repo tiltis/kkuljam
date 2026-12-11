@@ -77,7 +77,8 @@
     dot:{roof:'#6d7f93',awning:['#86a3b1','#eef2f1'],box:'#c9d8e3',cap:'#4f5c6a',kind:'none'},
     podo:{roof:'#86708f',awning:['#8d9ea8','#efe8f0'],box:'#d8c4dc',cap:'#5f4f67',kind:'plain'},
     sori:{roof:'#cc9d97',awning:['#c6a598','#fbeee6'],box:'#f3d1cb',cap:'#a07a74',kind:'stripe'},
-    miyu:{roof:'#574d78',awning:['#a77ea3','#f4e8f0'],box:'#e3c7e8',cap:'#3e3753',kind:'stripe'}
+    miyu:{roof:'#574d78',awning:['#a77ea3','#f4e8f0'],box:'#e3c7e8',cap:'#3e3753',kind:'stripe'},
+    jadu:{roof:'#d98f8c',awning:['#8fd3c0','#f4fbf7'],box:'#ffd0e0',cap:'#9a5f4a',kind:'stripe'}
   };
   const treeLooks={a:{},b:{mirror:true,tint:[1.04,1.02,.95]},c:{tint:[.9,1.02,1.1]},young:{tint:[1.12,1.1,1.02]},flip:{mirror:true},tall:{tint:[.97,1,.96]}};
   const looked=new Map();
@@ -267,7 +268,7 @@
     const spec=houseLooks[look];
     if(spec)dressHouse(ctx,f,spec,world);
     if(f.id.startsWith('door-')){
-      const hue=['#8caa90','#9c8999','#b58465','#839a9a','#a48965','#a59b7d','#85a9a4','#ae857a','#8a89a3','#b89e8c','#9a86b4'];
+      const hue=['#8caa90','#9c8999','#b58465','#839a9a','#a48965','#a59b7d','#85a9a4','#ae857a','#8a89a3','#b89e8c','#9a86b4','#e8a3a8'];
       const i=doors.indexOf(f);
       const {rect}=KkuljamCompanions.pixelBrush(ctx);
       const x=f.x+2,y=f.y+Math.round(f.height*.86);
@@ -499,7 +500,7 @@
       sprite(ctx,'table',16,47,34,23);sprite(ctx,'rug',50,79,86,21);
       sprite(ctx,'chair',147,45,32,29);sprite(ctx,'fern',132,38,17,23);
       // A resident leaves their signature by the window; this also distinguishes houses at night.
-      const favorite={mugi:'fern',dori:'tray',bibi:'stone',dot:'fern',bami:'books',tori:'tray',sori:'bush',nunu:'rug',podo:'books',nabi:'tray',miyu:'tray'}[id];
+      const favorite={mugi:'fern',dori:'tray',bibi:'stone',dot:'fern',bami:'books',tori:'tray',sori:'bush',nunu:'rug',podo:'books',nabi:'tray',miyu:'tray',jadu:'fern'}[id];
       if(favorite)sprite(ctx,favorite,43,36,12,10);
     }
     threshold(ctx,false);

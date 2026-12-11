@@ -15,7 +15,8 @@
     dot:{scene:'garden',face:'버섯 갓', shots:['비 온 뒤 풀밭에 놓인 작은 갈색 가방','가방 뚜껑에 맺힌 커다란 빗방울']},
     podo:{scene:'window',face:'목도리에 폭 감긴 볼', shots:['창틀을 가로질러 길게 늘어진 줄무늬 목도리','목도리 한쪽을 폭신하게 묶은 매듭']},
     sori:{scene:'window',face:'두 더듬이', shots:['창틀에 놓인 부채 모양 분홍 조개','뒤집은 조개 안쪽에 고인 진줏빛']},
-    miyu:{scene:'window',face:'귀의 벨벳 리본', shots:['창틀에 반듯하게 놓인 자주색 벨벳 리본','리본 가운데 진주에 맺힌 창문 빛']}
+    miyu:{scene:'window',face:'귀의 벨벳 리본', shots:['창틀에 반듯하게 놓인 자주색 벨벳 리본','리본 가운데 진주에 맺힌 창문 빛']},
+    jadu:{scene:'garden',face:'꽃관을 얹은 작은 뿔', shots:['풀밭에 놓인 연분홍과 노란 꽃관','꽃관 끝에 묶인 민트색 리본']}
   };
 
   // Integer scan lines keep the stitched outlines and stepped hills crisp.
@@ -162,6 +163,13 @@
       line('#d977ae',5,6,12,9);line('#d977ae',20,8,27,5);
       poly('#6f2c58',[14,12,10,22,13,23,16,14]);poly('#6f2c58',[18,12,22,22,19,23,16,14]);
       oval('#8a2f68',13,7,7,7);oval(v?'#fff2d8':'#e3cfa8',14,8,5,5);rect('#ffffff',15,9,v?2:1,v?2:1);
+    },
+    jadu(p,v){
+      // A ring of flowers on leaves; close up, the mint ribbon tied at one side.
+      const {oval,rect}=p;
+      oval('#4a7a48',2,6,28,14);oval('#7fbf7a',3,7,26,12);oval('#a9d28f',8,10,16,6);
+      for(const [x,y,c] of [[4,9,'#f48fb1'],[10,6,'#ffffff'],[16,5,'#ffd86a'],[22,6,'#f48fb1'],[26,10,'#ffffff'],[22,15,'#ffd86a'],[14,16,'#f48fb1'],[6,14,'#ffd86a']]){oval(c,x,y,4,4);rect('#ffd86a',x+1,y+1,2,2);}
+      if(v){oval('#5fa894',22,14,8,6);oval('#8fd3c0',23,14,6,4);rect('#8fd3c0',25,19,2,5);rect('#c4efe3',24,15,2,1);}
     }
   };
   function draw(canvas,id,kind,shot,artVersion=2){

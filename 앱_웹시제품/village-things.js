@@ -24,7 +24,9 @@
     cookie:{label:'종이에 싼 쿠키', group:'food'}, 'paw-cookie':{label:'나비의 앞발 쿠키', group:'food'},
     mint:{label:'박하 잎', group:'leaf'}, tea:{label:'박하차', group:'drink'}, chime:{label:'솔방울 풍경', group:'craft'},
     book:{label:'물가 그림책',group:'book'}, berry:{label:'산딸기',group:'food'}, print:{label:'사진 액자',group:'photo'},
-    biscuit:{label:'도토리 비스킷',group:'food'}, juice:{label:'참외 주스',group:'drink'}, cacao:{label:'따뜻한 코코아',group:'drink'}
+    biscuit:{label:'도토리 비스킷',group:'food'}, juice:{label:'참외 주스',group:'drink'}, cacao:{label:'따뜻한 코코아',group:'drink'},
+    'ribbon-rose':{label:'연분홍 공단 리본',group:'ribbon'}, 'ribbon-sky':{label:'하늘색 리본',group:'ribbon'}, 'ribbon-cream':{label:'크림 레이스 리본',group:'ribbon'},
+    'frame-piece':{label:'넝쿨무늬 테두리 조각',group:'thing'}
   };
   const label = kind => W.KkulVillageCraft?.labels?.[kind] || kinds[kind]?.label || kind;
   const group = kind => kinds[kind]?.group || 'thing';
@@ -332,7 +334,8 @@
     dot:['꽃잎에 이슬이 한 방울 남았어. 병에 담으면 작은 창문 같겠다.', '고마워. 선반에서 빛 드는 쪽에 둘게.', '꽃병에 창문이 비쳐. 작은 방이 하나 더 있어.', '네가 준 꽃이야. 화분 그림자가 벽에 한 송이 더 그려 놨어.'],
     podo:['책갈피로 눌러도 되겠지만, 지금 모양이 한 쪽짜리 시 같아.', '고마워. 선반에 올려 둘게. 읽다가 눈 쉬는 자리야.', '꽃이 있으니 책 읽기 좋은 방이 됐네.', '네가 준 꽃. 한 장 넘길 때마다 한 번씩 봐.'],
     sori:['향이 천천히 와. 차 옆에 두면 좋겠다.', '고마워… 선반에 둘게. 천천히 오래 볼게.', '꽃 향이 차보다 먼저 왔어.', '네가 준 꽃이야. 내 걸음으로도 금방 닿는 데 뒀어.'],
-    miyu:['색은 무난한데 향이 좋네. 그럼 됐어. 어디서 꺾었어?', '나 주는 거야? …향 좋은 건 머리맡에 둬. 거기 둘게.', '꽃병 자리 좋다. 창 쪽으로 반 뼘만 돌리면 더 좋고.', '네가 준 꽃이야. 머리맡에 뒀어. 자기 전에 한 번 맡아.']
+    miyu:['색은 무난한데 향이 좋네. 그럼 됐어. 어디서 꺾었어?', '나 주는 거야? …향 좋은 건 머리맡에 둬. 거기 둘게.', '꽃병 자리 좋다. 창 쪽으로 반 뼘만 돌리면 더 좋고.', '네가 준 꽃이야. 머리맡에 뒀어. 자기 전에 한 번 맡아.'],
+    jadu:['꽃잎 끝이 살짝 말린 게 예쁘다. 꽃관에 꽂으면 이게 제일 앞이야.', '나 주는 거야? 고마워. 내일 꽃관 한가운데에 꽂을게.', '꽃 하나로 방이 환해졌네. 옆에 리본 하나 묶어 볼까?', '네가 준 꽃, 말려서 꽃관에 엮었어. 오래 갈 거야.']
   };
   const plain = {
     mugi:['이거 어디서 났어? 잎으로 한번 만져 봐도 돼?', '고마워. 선반에 둘게.'], bami:['…처음 보는 거다. 조심히 볼게.', '…고마워. 잘 둘게.'],
@@ -340,11 +343,21 @@
     tori:['흠. 일단 모자랑 크기부터 비교해 봐야겠어.', '접수. 좋은 자리에 놓겠어.'], nunu:['으응, 뭐야아. 가까이서 볼래.', '고마워어. 선반에 둘게.'],
     bibi:['어디서 났어? 좋네.', '고마워. 둘게.'], dot:['빛에 비춰 봐도 돼? 안쪽이 궁금해.', '고마워. 선반에 둘게.'],
     podo:['이건 어느 쪽에 적어 둘까. 자세히 볼게.', '고마워. 선반에 올려 둘게.'], sori:['천천히 볼게. 어디서 왔을까.', '고마워… 오래 볼게.'],
-    miyu:['모양은 괜찮다. 색은 좀 더 봐야겠어. 어디서 났어?', '고마워. 이건 선반 말고 상자에 넣을래. 아끼는 건 거기 둬.']
+    miyu:['모양은 괜찮다. 색은 좀 더 봐야겠어. 어디서 났어?', '고마워. 이건 선반 말고 상자에 넣을래. 아끼는 건 거기 둬.'],
+    jadu:['우와, 이거 어디서 났어? 리본 하나 묶으면 더 예쁘겠다.', '고마워. 창가에 두고 리본으로 살짝 꾸며 둘게.']
   };
   const HOW = {show:0, give:1, home:2, kept:3};
+  // Miyu ties on a ribbon she was given, from the morning after (the day it came she only says she will).
+  const ribbonLines = {jadu:['이 리본 결이 보들보들하다. 꽃관에 묶어도 예쁘겠어.', '고마워. 꽃관 끝에 묶어서 매일 쓸게.', '리본 묶어 놨네. 끝을 둘로 갈라 두면 더 나풀거려.', '네가 준 리본, 꽃관에 묶었어. 봤어?'],
+    miyu:['색은 괜찮아. 매듭은 내가 다시 할래. 어디서 났어?', '…이 색, 생각 못 했는데 괜찮다. 내일 아침에 매고 나올게.',
+    '리본 하나 걸어 뒀네. 끝을 조금만 더 길게 남겨 봐.', '네가 준 리본이야. 오늘 맨 게 그거야. 알아봤어?']};
+  function worn(room, resident, today) {
+    const r = keptBy(room, resident).filter(x => /^ribbon-(rose|sky|cream)$/.test(x.kind) && (!today || !x.day || x.day < today)).pop();
+    return r ? r.kind.slice(7) : '';
+  }
   function reaction(resident, kind, how) {
     const i = HOW[how] ?? 0, name = label(kind);
+    if (group(kind) === 'ribbon' && ribbonLines[resident]) return {text:ribbonLines[resident][i], gesture:i === 1 ? 'happy' : 'ponder'};
     if (group(kind) === 'flower' && flowerLines[resident]) return {text:flowerLines[resident][i], gesture:i === 1 ? 'happy' : 'ponder'};
     if (how === 'show' || how === 'home') {
       const seen = W.KkulSocial?.notice?.(resident, {id:kind, label:name}, {quiet:false, distress:false});
@@ -356,7 +369,7 @@
     return {text:mine[i === 1 ? 1 : 0], gesture:i === 1 ? 'happy' : 'ponder'};
   }
   // who walks over to look at what: by the resident's own taste, so not everyone crowds round a flower
-  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo', 'miyu'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori', 'miyu'],book:['bami','podo','sori'],photo:['dot','dori','bami']};
+  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo', 'miyu', 'jadu'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori', 'miyu', 'jadu'], ribbon:['miyu', 'tori', 'jadu'],book:['bami','podo','sori'],photo:['dot','dori','bami']};
   const likes = (resident, kind) => (fond[group(kind)] || []).includes(resident);
 
   // ---- seats ------------------------------------------------------------------------------------------------
@@ -507,6 +520,24 @@
     return {thing:pool[0], exact:exact || !!t.kind};
   }
 
-  W.KkulThings = Object.freeze({kinds, label, group, uses, known, josa, pickWord, restore, restoreExchanges, reconcile, held, placedAt, keptBy, byId, pick, stow, take, put, lift, give, adopt,
+  // ---- "금 간 거울", Miyu's small story --------------------------------------------------------------------
+  // 0 not seen, 1 the crack seen, 2 Miyu told about it, 3 Podo named the picture book, 4 the book points to the star hut,
+  // 5 the frame piece found, 6 Miyu asked to choose, 7 done (choice: mend or keep). One small record, read once.
+  const mirrorKey = 'kkuljam.story.mirror.v1';
+  let mirrorMemo = null;
+  function mirrorState() {
+    if (mirrorMemo) return mirrorMemo;
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem(mirrorKey) || '{}') || {}; } catch (_) { s = {}; }
+    mirrorMemo = {step:Number.isInteger(s.step) && s.step >= 0 && s.step <= 7 ? s.step : 0, choice:s.choice === 'mend' || s.choice === 'keep' ? s.choice : ''};
+    return mirrorMemo;
+  }
+  function mirrorSet(next) {
+    mirrorMemo = {...mirrorState(), ...next};
+    try { localStorage.setItem(mirrorKey, JSON.stringify(mirrorMemo)); } catch (_) { /* the story still runs this session */ }
+    return mirrorMemo;
+  }
+  W.KkulMirror = Object.freeze({state:mirrorState, set:mirrorSet, reset() { mirrorMemo = null; try { localStorage.removeItem(mirrorKey); } catch (_) {} }});
+  W.KkulThings = Object.freeze({worn, kinds, label, group, uses, known, josa, pickWord, restore, restoreExchanges, reconcile, held, placedAt, keptBy, byId, pick, stow, take, put, lift, give, adopt,
     roundBeds, wild, draws, objects, stamp, props, glint, drawItem, drawHeld, pictured, reaction, likes, homeSeats, seating, seatNames, identify, matchesItem, parse, resolve, toneName, shelf, plotAt,forgetFrame});
 }());

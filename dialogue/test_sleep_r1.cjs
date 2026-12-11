@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const folder=path.join(__dirname,'../앱_웹시제품');
 const app=file=>fs.readFileSync(path.join(folder,file),'utf8');
-const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
+const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu','jadu'];
 
 // ---- 1. Wording: nothing presumes trouble, a cause or a feeling -------------------------------------------------
 const presumes=/무슨 일|뭐가 마음|뭐가 맘|뭐가 잠|뭐 때문에|왜 잠이|무슨 생각|어떤 밤|마음에 뭐|뭐가 걸려|뭐가 남았|무슨 생각이|잠이 안 와\?|걱정이 이불|구나\. 마음속|따라왔구나|밀려오는구나|돌아오는구나|신경 쓰이는 게 있구나/;

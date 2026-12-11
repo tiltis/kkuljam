@@ -4,7 +4,7 @@
 // Run with Node. All input is synthetic.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=file=>fs.readFileSync(path.join(__dirname,'../앱_웹시제품',file),'utf8');
-const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유'};
+const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유',jadu:'자두'};
 const cast=Object.entries(names).map(([id,name])=>({id,name}));
 // What the village reports right now; each case sets it.
 const scene={using:null,activity:'',held:null,events:[],proposal:{ok:false,reason:'busy'}};
@@ -107,7 +107,7 @@ function parrots(line,reply){
   // 6. A tease about the resident's own look: each reacts about its own signature item, in voice, never repeating the
   //    word back; a second tease in a row gets another line.
   const items={mugi:['잎','오늘 잎 완전 헝클어졌다'],bami:['귀','귀가 오늘 더 쳐졌네'],nabi:['꼬리','너 꼬리 오늘 꼬였다 ㅋㅋ'],dori:['손수건','손수건 매듭이 삐뚤다 ㅋㅋ'],tori:['모자','모자 오늘 왜 이렇게 기울었어 ㅋㅋ'],
-    nunu:['털','앞머리 눌렸다 ㅋㅋ'],bibi:['유리','너 유리 비뚤게 달렸네'],dot:['갓','갓이 한쪽으로 쏠렸다 ㅋㅋ'],podo:['목도리','목도리 오늘 삐뚤어졌다'],sori:['껍데기','껍데기가 살짝 기울었네'],miyu:['리본','리본 오늘 삐뚤게 맸네 ㅋㅋ']};
+    nunu:['털','앞머리 눌렸다 ㅋㅋ'],bibi:['유리','너 유리 비뚤게 달렸네'],dot:['갓','갓이 한쪽으로 쏠렸다 ㅋㅋ'],podo:['목도리','목도리 오늘 삐뚤어졌다'],sori:['껍데기','껍데기가 살짝 기울었네'],miyu:['리본','리본 오늘 삐뚤게 맸네 ㅋㅋ'],jadu:['꽃관','꽃관 오늘 삐뚤게 썼네 ㅋㅋ']};
   const seen=new Set();
   for(const [id,[,line]] of Object.entries(items)){
     a=await say(id,line);
@@ -116,7 +116,7 @@ function parrots(line,reply){
     const again=await say(id,'또 그러네 ㅋㅋㅋ 다시 삐뚤어졌다',{history:[me(line),pal(a.text)]});
     assert.ok(again.text&&again.text!==a.text,id+' second tease: '+again?.text);
   }
-  assert.equal(seen.size,11);
+  assert.equal(seen.size,12);
   // praise and laughing are met too; a thing that is not the resident's own is not taken as a tease
   assert.match((await say('tori','모자 진짜 귀엽다')).text,/보는 눈|좋|고마/);
   assert.ok(!/보는 눈/.test((await say('tori','이 모자 귀엽다',{object:{id:'hat',label:'모자'}}))?.text||''));

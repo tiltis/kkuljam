@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const folder = path.join(__dirname, '..', '앱_웹시제품');
-const actors = ['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
+const actors = ['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu','jadu'];
 
 function village(hour, saved = new Map(), minute = 0) {
   const start = new Date(2026, 11, 8, hour, minute).getTime();

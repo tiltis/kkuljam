@@ -5,7 +5,8 @@
     cone:'솔방울',pebble:'물결무늬 돌',mint:'박하 잎',paper:'다 쓴 포장지',
     moth:'달무늬 나방',beetle:'꽃무지',chime:'솔방울 풍경',tea:'박하차',weight:'돌 문진',press:'꽃갈피',
     petal:'흩날린 꽃잎',melon:'참외',acorn:'도토리',cocoa:'카카오 조각',snowflower:'눈꽃송이',
-    juice:'참외 주스',biscuit:'도토리 비스킷',cacao:'따뜻한 코코아'
+    juice:'참외 주스',biscuit:'도토리 비스킷',cacao:'따뜻한 코코아',
+    'ribbon-rose':'연분홍 공단 리본','ribbon-sky':'하늘색 리본','ribbon-cream':'크림 레이스 리본','frame-piece':'넝쿨무늬 테두리 조각'
   };
   const flowers={daisy:'데이지',violet:'제비꽃',poppy:'개양귀비'};
   const wraps={...goods,...flowers,cookie:'쿠키','paw-cookie':'앞발 쿠키'};
@@ -15,7 +16,9 @@
   for(const id of Object.keys(wraps))if(wrappable(id))labels['parcel-'+id]=wraps[id]+' 꾸러미';
   const recipes={
     chime:{needs:['cone','pebble'],verb:'실에 매달기',at:'bench'},weight:{needs:['pebble','paper'],verb:'문진 싸기',at:'bench'},
-    press:{needs:['daisy','paper'],verb:'꽃갈피 누르기',at:'bench'},juice:{needs:['melon'],at:'kitchen'},biscuit:{needs:['acorn'],at:'kitchen'},cacao:{needs:['cocoa'],at:'kitchen'},tea:{needs:['mint'],verb:'박하차 우리기',at:'kitchen'}
+    press:{needs:['daisy','paper'],verb:'꽃갈피 누르기',at:'bench'},juice:{needs:['melon'],at:'kitchen'},biscuit:{needs:['acorn'],at:'kitchen'},cacao:{needs:['cocoa'],at:'kitchen'},tea:{needs:['mint'],verb:'박하차 우리기',at:'kitchen'},
+    // The tailor folds a ribbon out of a sheet of used wrapping paper and a scrap from the sewing basket.
+    'ribbon-rose':{needs:['paper'],verb:'리본 접기',at:'tailor'},'ribbon-sky':{needs:['paper'],verb:'리본 접기',at:'tailor'},'ribbon-cream':{needs:['paper'],verb:'리본 접기',at:'tailor'}
   };
   const facilities={
     market:{label:'느티나무 교환 수레',place:'square',x:141,y:45,start:9,end:18},
@@ -51,13 +54,16 @@
     petal:['..xx...','.xcox..','.xoocx.','..xocx.','...xx..'],melon:['..xx...','.xccx..','xococx.','xococx.','.xxxx..'],
     acorn:['..x....','.xxxx..','xcccxx.','.xoox..','..xx...'],cocoa:['.......','.xxxx..','xcocox.','xococx.','.xxxx..'],
     snowflower:['x..x..x','.x.x.x.','..xxx..','xxxxxxx','..xxx..','.x.x.x.','x..x..x'],
-    parcel:['..x.x..','.xxcxx.','xocccox','xocccox','xxxxxxx']
+    parcel:['..x.x..','.xxcxx.','xocccox','xocccox','xxxxxxx'],
+    ribbon:['xx...xx','xcx.xcx','xooxoox','.xoxox.','..xox..','.xo.ox.','.x...x.'],
+    'frame-piece':['xxxxxx.','xocoox.','xoxcxox','.xocoox','..xxxx.']
   };
   const colors={mint:['#485d43','#719857','#b2c77c'],beetle:['#413d32','#697c50','#c5ac66'],
     moth:['#66566c','#bf9da4','#f3dcad'],tea:['#664b3e','#a99267','#d8be85'],paper:['#795d43','#caad7c','#edd5aa']};
   function drawItem(ctx,id,x,y,scale=1){
-    const key=id.startsWith('parcel-')?'parcel':({juice:'tea',biscuit:'cocoa',cacao:'tea'}[id]||id), pixels=patterns[key]||patterns.press;
-    const [outline,body,light]=({petal:['#9a6d75','#c09699','#f0c9bb'],snowflower:['#78969c','#c1d4cb','#f0eddd'],melon:['#76824d','#bdac5e','#e9cd83']}[key]||colors[key])||['#615143','#ab8359','#d0b27e'];
+    const key=id.startsWith('parcel-')?'parcel':id.startsWith('ribbon-')?'ribbon':({juice:'tea',biscuit:'cocoa',cacao:'tea'}[id]||id), pixels=patterns[key]||patterns.press;
+    const [outline,body,light]=({petal:['#9a6d75','#c09699','#f0c9bb'],snowflower:['#78969c','#c1d4cb','#f0eddd'],melon:['#76824d','#bdac5e','#e9cd83'],
+      'ribbon-rose':['#8a3d5e','#e98fb4','#ffc6dc'],'ribbon-sky':['#3f6c94','#7fb6e0','#c9e6fa'],'ribbon-cream':['#8a7656','#eadcbc','#fffaf0']}[id.startsWith('ribbon-')?id:key]||colors[key])||['#615143','#ab8359','#d0b27e'];
     ctx.save();ctx.imageSmoothingEnabled=false;
     pixels.forEach((row,j)=>[...row].forEach((v,i)=>{if(v!=='.'){ctx.fillStyle=v==='x'?outline:v==='o'?body:light;ctx.fillRect(x+i*scale,y+j*scale,scale,scale);}}));
     ctx.restore();
@@ -150,7 +156,7 @@
       return;
     }
     if(!openNow)return;
-    if(id==='tailor'){btn('change','거울 앞에서 갈아입기',api.wardrobe);return;}
+    if(id==='tailor'){btn('change','거울 앞에서 갈아입기',api.wardrobe);for(const key of Object.keys(recipes))if(recipes[key].at==='tailor')recipe(key);return;}
     if(id==='florist'){
       btn('sample','오늘의 꽃 한 송이 받기',()=>act('데이지 한 송이를 종이에 말아 주었어요.',s=>exchange(s,[],['daisy'])));
       btn('garden','옆 화단에 심기',api.garden);return;

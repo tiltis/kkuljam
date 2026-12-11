@@ -53,7 +53,8 @@ const context={window,document,localStorage:{getItem:()=>null,setItem(){},remove
 vm.runInNewContext(app('companions.js'),context);
 vm.runInNewContext(app('avatar.js'),context);
 const C=window.KkuljamCompanions,A=window.KkulAvatar,ids=C.list.map(p=>p.id);
-assert.equal(ids.length,11);
+assert.equal(ids.length,12);
+assert.equal(ids.slice(10).join(),'miyu,jadu','new residents only at the end');
 assert.equal(ids.slice(0,10).join(),'mugi,bami,nabi,dori,tori,nunu,bibi,dot,podo,sori','earlier columns never move');
 
 function tile(draw){const c=new Canvas();c.width=c.height=32;draw(c.getContext('2d'));return c.pixels();}
@@ -79,8 +80,9 @@ const hex=(p,i)=>'#'+[p[i],p[i+1],p[i+2]].map(v=>v.toString(16).padStart(2,'0'))
 }
 
 // 2. Every resident draws in three faces and from the side and from behind, and the drawings are not the same picture.
-// Eye colours. The first ten still have small dark dot eyes; Miyu has half-moon eyes with a slit pupil.
-const eyeInk={nabi:['#423649'],miyu:['#e6dcff','#ffffff','#1a1630','#b79cf5']};
+// Eye colours. Most residents have small dark dot eyes (Bibi's under a flat lid); Miyu and Jadu have big drawn eyes.
+// Bibi's dot sits under a flat lid line, so his eye is the dot ink and the lid brown.
+const eyeInk={nabi:['#423649'],bibi:['#4b3a41','#6e5048'],miyu:['#6a4cc0','#9a7ff0','#cdbcff','#1f1640'],jadu:['#8a5236','#c98a5a','#2b1a1a']};
 for(const id of ids){
   const awake=front(id,'awake'),happy=front(id,'happy'),sleep=front(id,'sleep'),right=turned(id,'right'),back=turned(id,'up');
   for(const [name,p] of [['awake',awake],['happy',happy],['sleep',sleep],['right',right],['back',back]])
@@ -123,18 +125,41 @@ for(const id of ids){
     frames.forEach((p,k)=>assert.ok(filled(p)>=200,'miyu walk '+facing+' '+k+' is drawn'));
     assert.ok(!same(frames[0],frames[1])&&!same(frames[0],frames[2]),'miyu steps change from frame to frame ('+facing+')');
   }
-  const nose=p=>{for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(p[i+3]&&hex(p,i)==='#f0a3c0')return x;}return -1;};
+  const nose=p=>{for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(p[i+3]&&hex(p,i)==='#f2a1c4')return x;}return -1;};
   const r=turned('miyu','right'),l=turned('miyu','left');
   assert.ok(nose(r)>=16&&nose(l)>=0&&nose(l)<16,'miyu faces the way she turns (nose at '+nose(r)+' and '+nose(l)+')');
   for(const stride of [0,1,2,3])assert.ok(nose(tile(ctx=>C.drawActor(ctx,'miyu',0,0,'awake',{facing:'left',stride})))<16,'miyu walks left facing left');
   // She keeps the face she has standing while she walks: pleased or asleep eyes do not open on each step.
-  const openEye=p=>{for(let i=0;i<p.length;i+=4)if(p[i+3]&&hex(p,i)==='#e6dcff')return true;return false;};
+  const openEye=p=>{for(let i=0;i<p.length;i+=4)if(p[i+3]&&hex(p,i)==='#9a7ff0')return true;return false;};
   for(const pose of ['happy','sleep'])for(const facing of ['down','left','right'])for(const stride of [0,1,2,3])
     assert.ok(!openEye(tile(ctx=>C.drawActor(ctx,'miyu',0,0,pose,{facing,stride}))),'miyu walks '+facing+' with the '+pose+' face');
   assert.ok(openEye(tile(ctx=>C.drawActor(ctx,'miyu',0,0,'awake',{facing:'down',stride:1}))),'and with open eyes when awake');
   // Her bow stays on her own left ear, so facing left is its own drawing and not the right side flipped.
   const flip=p=>{const o=new Uint8ClampedArray(p.length);for(let y=0;y<32;y++)for(let x=0;x<32;x++)for(let k=0;k<4;k++)o[(y*32+x)*4+k]=p[(y*32+31-x)*4+k];return o;};
   assert.ok(!same(l,flip(r)),'miyu facing left is drawn for that side');
+}
+
+// Miyu's own faces, the ribbon she was given, her talk portrait and her eyes at night.
+{
+  assert.equal(C.faces('miyu').join(),'awake,happy,sleep,shy,surprised,sad,sulky');
+  const faces=C.faces('miyu').map(f=>front('miyu',f));
+  for(let a=0;a<faces.length;a++)for(let b=a+1;b<faces.length;b++)assert.ok(!same(faces[a],faces[b]),'miyu faces '+a+' and '+b+' differ');
+  const has=(p,c)=>{for(let i=0;i<p.length;i+=4)if(p[i+3]&&hex(p,i)===c)return true;return false;};
+  assert.ok(has(front('miyu','awake'),'#b2468a'),'the velvet bow by default');
+  C.wear(id=>id==='miyu'?'sky':'');
+  const blue=front('miyu','awake');
+  assert.ok(has(blue,'#7fb6e0')&&!has(blue,'#b2468a'),'a given sky ribbon replaces the velvet bow');
+  assert.ok(!same(blue,front('nabi','awake'))&&same(front('nabi','awake'),front('nabi','awake')),'others are untouched');
+  C.wear(null);
+  assert.ok(has(front('miyu','awake'),'#b2468a'),'and back to the velvet bow');
+  assert.ok(C.hasPortrait('miyu')&&!C.hasPortrait('nabi'));
+  const big=f=>{const c=new Canvas();c.width=c.height=48;C.drawPortrait(c.getContext('2d'),'miyu',0,0,f);return c.pixels();};
+  assert.ok(filled(big('awake'))>900,'the portrait fills its 48 px');
+  assert.ok(!same(big('awake'),big('shy'))&&!same(big('awake'),big('sulky')),'the portrait changes with her face');
+  const glow=(()=>{const c=new Canvas();c.width=c.height=64;C.drawGlow(c.getContext('2d'),'miyu',16,16,'awake',{facing:'down'},1);return c.pixels();})();
+  const glints=['#6a4cc0','#9a7ff0','#cdbcff','#ffffff','#fff4dc','#e6d0a6','#d8dcf0'];
+  let lit=0;for(let i=0;i<glow.length;i+=4)if(glow[i+3]){lit++;assert.ok(glints.includes(hex(glow,i)),'only eyes, shine and pearls glow');}
+  assert.ok(lit>=8,'her eyes glow at night ('+lit+')');
 }
 
 // 4. The baked sheet is exactly what the masters draw: a changed drawing without a new sheet fails here.

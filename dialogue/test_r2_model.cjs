@@ -3,8 +3,8 @@
 // current line did not open. All lines here are synthetic. Run with Node.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=file=>fs.readFileSync(path.join(__dirname,'../앱_웹시제품',file),'utf8');
-const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu'];
-const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유'};
+const ids=['mugi','bami','nabi','dori','tori','nunu','bibi','dot','podo','sori','miyu','jadu'];
+const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유',jadu:'자두'};
 const cast=ids.map(id=>({id,name:names[id],species:'동물'}));
 const store={'kkuljam.dialogue.provider.v1':'local'};
 const window={location:new URL('http://localhost:7777'),addEventListener(){},KkuljamCompanions:{list:cast}};
@@ -18,7 +18,7 @@ const code=(lines,sc,id)=>vet(lines,sc,id).drop?.code||null;
 
 // 1. Each resident is told how to react, and how long to run; no two share a manner and the quiet ones get less room.
 const told=Object.fromEntries(ids.map(id=>[id,D.sceneFor('dm/'+id,id,'오늘 시험 끝났어')]));
-assert.equal(new Set(ids.map(id=>told[id].style)).size,11,'ten different reaction styles');
+assert.equal(new Set(ids.map(id=>told[id].style)).size,12,'ten different reaction styles');
 assert.ok(ids.every(id=>told[id].style&&told[id].style.length<=130&&Number.isInteger(told[id].budget)));
 assert.ok(told.bibi.budget<told.bami.budget&&told.bami.budget<told.nabi.budget&&told.nabi.budget<told.dori.budget,'budget follows how much each says');
 const heavy=D.sceneFor('dm/nabi','nabi','오늘 너무 힘들었어. 다 지쳤어');

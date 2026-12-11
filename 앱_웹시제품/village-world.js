@@ -25,9 +25,11 @@
     sori:['조개껍질 찻집','분홍 조개껍데기','길 가장자리 걷기','나긋한',[
       ['garden','돌담의 이끼 사이를 지나가요','아침엔 여기 이끼가 가장 부드러워.'],['cafe','찻잎을 골라 조개껍질 잔에 담아요','귀에 대 보니까 파도보다 찻잎 소리가 크네.'],['square','느티나무 아래에서 찻물을 식혀요','내 걸음으로 한 바퀴 돌면 차가 딱 식거든.']]],
     miyu:['달빛 거울방','향이 좋은 꽃','리본 고르기','새침한',[
-      ['garden','향이 좋은 꽃을 하나씩 맡아 보며 골라요','이건 예쁘기만 하고 향이 없어. 저쪽 하얀 게 나아. 맡아 볼래?'],['cafe','창가에 앉아 찻잔 손잡이를 반듯하게 돌려 놔요','손잡이가 비뚤면 차 맛이 덜해. 기분 탓이라도 그래.'],['lake','잔교 쪽 물가에 서서 물에 뜬 달을 봐요','오늘은 물에 비친 달이 더 둥글어. 옆에 와도 돼.']]]
+      ['garden','향이 좋은 꽃을 하나씩 맡아 보며 골라요','이건 예쁘기만 하고 향이 없어. 저쪽 하얀 게 나아. 맡아 볼래?'],['cafe','창가에 앉아 찻잔 손잡이를 반듯하게 돌려 놔요','손잡이가 비뚤면 차 맛이 덜해. 기분 탓이라도 그래.'],['lake','잔교 쪽 물가에 서서 물에 뜬 달을 봐요','오늘은 물에 비친 달이 더 둥글어. 옆에 와도 돼.']]],
+    jadu:['꽃관 공방','갓 핀 꽃','꽃관 엮기','다정한',[
+      ['garden','꽃관에 꽂을 꽃을 하나씩 골라요','있잖아, 노란 거랑 연분홍 거 중에 뭐가 나을까? 둘 다 꽂아 볼까?'],['square','광장 벤치에서 꽃관을 엮어요','이거 누구 줄 거냐면, 아직 비밀. 머리에 한번 대 봐도 돼?'],['homes','골목 화분에 리본을 하나씩 묶어 줘요','화분도 리본 하나 매면 표정이 달라 보이지 않아?']]]
   };
-  const names = {mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유'};
+  const names = {mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유',jadu:'자두'};
   const ids = Object.keys(profiles);
   const seasonalOutings = [
     [['podo','square','책 수레 손잡이에 털실을 감아요','찬 손잡이에 목도리 한 조각 떠 줬어.'],['dori','shore','갈대밭 사이로 녹은 물길을 찾아요','제일 먼저 녹은 물이 여기서 노래해.']],
@@ -87,7 +89,8 @@
     return Array.isArray(list)&&list.length?list:['tori','sori'];
   };
   // Before quiet hours begin everyone walks home, slowest walkers first, so nobody disappears at the hour.
-  const homeOrder=['sori','nunu','bami','podo','dot','nabi','mugi','bibi','tori','dori','miyu'];
+  const homeOrder=['sori','nunu','bami','podo','dot','nabi','mugi','bibi','tori','dori','miyu','jadu'];
+  let glowQueue=[];
   const homewardMinutes=38, homewardGap=3.3;
   const dayMs = 86400000;
   const mod = (n,m) => ((n % m) + m) % m;
@@ -112,10 +115,10 @@
   const friendRing = [3,7];
   // Miyu came last. The ring above is counted over the first ten only, so their calls stay as they were;
   // she herself drops in on the few she greets first.
-  const ringIds = () => ids.filter(id => id !== 'miyu');
-  const ownCalls = {miyu:['bami','podo','mugi']};
+  const ringIds = () => ids.filter(id => id !== 'miyu' && id !== 'jadu');
+  const ownCalls = {miyu:['jadu','bami','podo','mugi'],jadu:['miyu','bami','mugi']};
   const showText = {mugi:'주운 잎을 펼쳐 서로 보여 줘요',bami:'접은 종이를 꺼내 서로 보여 줘요',nabi:'굽다 만 쿠키를 꺼내 서로 보여 줘요',dori:'접은 종이배를 꺼내 서로 보여 줘요',tori:'모자 속 도토리를 꺼내 서로 보여 줘요',
-    nunu:'구름 그림 수첩을 펼쳐 서로 보여 줘요',bibi:'납작한 돌을 꺼내 서로 보여 줘요',dot:'빛이 든 병을 들어 서로 보여 줘요',podo:'책갈피를 꺼내 서로 보여 줘요',sori:'조개껍데기를 꺼내 서로 보여 줘요',miyu:'리본 상자를 열어 서로 보여 줘요'};
+    nunu:'구름 그림 수첩을 펼쳐 서로 보여 줘요',bibi:'납작한 돌을 꺼내 서로 보여 줘요',dot:'빛이 든 병을 들어 서로 보여 줘요',podo:'책갈피를 꺼내 서로 보여 줘요',sori:'조개껍데기를 꺼내 서로 보여 줘요',miyu:'리본 상자를 열어 서로 보여 줘요',jadu:'엮다 만 꽃관을 꺼내 서로 보여 줘요'};
   const spin = (day,salt,n) => {
     let h = Math.imul(day*31+salt,2654435761);
     h = Math.imul(h ^ h>>>15,2246822519);h = Math.imul(h ^ h>>>13,3266489917);h ^= h>>>16;
@@ -213,13 +216,19 @@
       } else if (id === 'miyu' && place === 'lake' && shift === 2 && hour < 20 && ['봄','여름'].includes(season)) {
         activity='잔교 쪽 물가에 앉을 자리를 골라 둬요'; line='해가 길어서 달은 아직이야. 자리는 먼저 맡아 두는 거야.';
       }
+      const mirror = id === 'miyu' ? window.KkulMirror?.state?.() : null;
+      if (mirror?.step >= 7 && shift === 0 && !outing) line = mirror.choice === 'mend' ? '아침에 거울 보는 시간이 좀 길어졌어. 조각 맞춘 데 때문에.' : '금 간 데로 보면 리본이 둘로 보여. 그것도 나쁘지 않아.';
+      if (id === 'jadu' && ['비','눈'].includes(weather) && !place.startsWith('house:')) {
+        // Wet petals do not hold in a crown: on rainy and snowy days she weaves at home.
+        place='house:jadu'; activity='창가에서 마른 꽃으로 꽃관을 엮어요'; line='오늘은 마른 꽃으로 엮는 날이야. 바스락거리는 소리가 좋아.';
+      }
       if (id === 'miyu' && place === 'lake' && ['비','눈','안개'].includes(weather)) {
         // No moon on the water tonight: she stays in and sees to her mirror instead.
         place='house:miyu'; activity='창가에서 거울 테두리를 닦아요'; line='오늘은 물에 달이 안 뜨겠어. 대신 거울이나 닦을래.';
       }
       if (quiet) {
         place='house:'+id; activity='불을 낮추고 쉬고 있어요';
-        line=['화분 옆 방석 하나 펴 뒀어.','귀 한쪽만 이불 밖에 내놨어.','이불 끝에 따뜻한 데가 있어.','손수건은 오늘 베개가 됐어.','모자 옆에 작은 자리가 났네.','베개 반쪽, 여기.','조약돌도 수건 위에서 말라 가.','처마에서 똑, 소리 났다.','책은 여기 살짝 덮어 두자.','차가 식는 동안 그대로 있자.','리본은 풀어서 거울 옆에 뒀어.'][ids.indexOf(id)];
+        line=['화분 옆 방석 하나 펴 뒀어.','귀 한쪽만 이불 밖에 내놨어.','이불 끝에 따뜻한 데가 있어.','손수건은 오늘 베개가 됐어.','모자 옆에 작은 자리가 났네.','베개 반쪽, 여기.','조약돌도 수건 위에서 말라 가.','처마에서 똑, 소리 났다.','책은 여기 살짝 덮어 두자.','차가 식는 동안 그대로 있자.','리본은 풀어서 거울 옆에 뒀어.','꽃관은 머리맡에 걸어 뒀어. 내일 또 엮을 거야.'][ids.indexOf(id)];
       }
       byId[id] = {id,name:names[id],place,homeName,likes,hobby,mood,activity,line,partner:null,relation:null};
     }
@@ -246,7 +255,7 @@
     let visitor=null;
     if(!quiet && shift<2 && mod(day,3)!==1 && shift===mod(day,2)){
       // Miyu does not drop in uninvited; leaving her out also keeps everyone else's visiting days as they were.
-      const free=ids.filter(id=>id!=='miyu'&&!byId[id].partner);
+      const free=ids.filter(id=>id!=='miyu'&&id!=='jadu'&&!byId[id].partner);
       const chosen=free[mod(Math.imul(day,1597334677)>>>12,free.length)];
       if(chosen&&!window.KkulCollection?.away?.(chosen))visitor=chosen;
     }
@@ -539,7 +548,7 @@
     for(let i=0;i<32;i++)tuft(p,(i*37)%W,83+(i*7)%28,g.shade);
     if(world.event?.place==='hill'){p.poly('#c68f86',[15,78,33,76,43,82,24,85]);for(let i=0;i<5;i++)p.r('#e6c8a3',21+i*3,80,2);}
   }
-  const homeAccents={mugi:'#8eaa83',bami:'#cb9699',nabi:'#c08a70',dori:'#86aeb1',tori:'#b79671',nunu:'#a4a4bb',bibi:'#87a99d',dot:'#c29591',podo:'#8d9ea8',sori:'#c6a598',miyu:'#9a86b4'};
+  const homeAccents={mugi:'#8eaa83',bami:'#cb9699',nabi:'#c08a70',dori:'#86aeb1',tori:'#b79671',nunu:'#a4a4bb',bibi:'#87a99d',dot:'#c29591',podo:'#8d9ea8',sori:'#c6a598',miyu:'#9a86b4',jadu:'#e7a3a0'};
   function tearoom(p,g,world){
     ground(p,g,48);
     const night=world.quiet;
@@ -815,6 +824,11 @@
       const shelf=objects.findIndex(spot=>spot.id==='books');if(shelf>=0)objects.splice(shelf,1);
       objects.push({id:'oven',label:'나비의 벽돌 오븐',x:101,y:39,action:'bakery',kind:'object'});
       objects.push({id:'tray',label:'창가에 놓인 쿠키 판',x:66,y:51,action:'bakery',kind:'object'});
+    }
+    if(place==='house:miyu'){
+      // her old standing mirror stands where the shelves would be
+      const shelf=objects.findIndex(spot=>spot.id==='books');if(shelf>=0)objects.splice(shelf,1);
+      objects.push({id:'mirror',label:'금 간 거울',x:97,y:56,action:'mirror',kind:'object'});
     }
     if(!indoor&&!extended&&place==='square')objects.push({id:'cottage',label:'내 집 문',x:89,y:51,action:'travel',dest:'home',kind:'object'});
     if(indoor)objects.push({id:'path',label:'문밖으로',x:96,y:104,approach:{x:96,y:104},facing:'down',action:'travel',dest:portal(place)?.exterior||'homes',kind:'object'});
@@ -1218,7 +1232,7 @@
       const life=reply?{...person.life,emotion:reply,gesture:window.KkulRhythm?.gestures[reply]}:person.life;
       const mine=!!beat&&beat.who===person.id,glance=mine&&['look','peek'].includes(beat.name);
       // While something is shared the face is at rest and lights up on the resident's own beat, not all the time.
-      const pose=blink||!f.travelling&&(world.quiet||person.resting)?'sleep':alongside||f.travelling?(alongside&&joint?.beats&&!(mine&&['point','sip'].includes(beat.name))?'awake':'happy'):(expressive?.pose(life?.emotion)||'awake');
+      const pose=blink||!f.travelling&&(world.quiet||person.resting)?'sleep':alongside||f.travelling?(alongside&&joint?.beats&&!(mine&&['point','sip'].includes(beat.name))?'awake':'happy'):(expressive?.pose(life?.emotion,person.id)||'awake');
       const px=Math.round(x),py=Math.round(y),movingTogether=alongside&&action==='walk'&&(!options.live||options.destination);
       ctx.save();ctx.translate(Math.round((x-px)*2)/2,Math.round((y-py)*2)/2);
       p.oval(inside?'#846a5c55':'#65756550',px-12,py-3,25,5);
@@ -1236,11 +1250,14 @@
       const heading=facePlayer||glance?(lookingAt.x<x?'left':'right'):f.travelling?f.facing:movingTogether?options.facing:f.facing,gesture=f.greeting||(tending?'watering':life?.gesture);
       const huddled=gesture==='huddle'||gesture==='cold'||gesture==='nod'||gesture==='yawn';
       const seated=alongside?action:atBench||!f.travelling&&huddled?'sit':'idle';
-      window.KkuljamCompanions.drawActor(ctx,person.id,x-16+lean,y-30,pose,{
+      const motion={
         stride:f.stride??(movingTogether?frame%4:-1),facing:heading,faceLeft:heading==='left'||heading!=='right'&&f.faceLeft,
         action:seated==='wave'?'idle':seated,frame,breath:bob,quiet:world.quiet,seatWeight:joint&&alongside?joint.weight:undefined,
         seat:!!f.seat||alongside&&action==='sit'&&!!joint?.seat&&joint.weight>.12,
-        fidget:!alongside&&!world.quiet&&Number.isFinite(options.wanderSeconds)&&tick>0&&(tick+ids.indexOf(person.id)*13)%103===8});
+        fidget:!alongside&&!world.quiet&&Number.isFinite(options.wanderSeconds)&&tick>0&&(tick+ids.indexOf(person.id)*13)%103===8};
+      window.KkuljamCompanions.drawActor(ctx,person.id,x-16+lean,y-30,pose,motion);
+      // Her eyes and pearls are laid back over the night after the light pass (KkuljamCompanions.drawGlow).
+      if(person.id==='miyu')glowQueue.push([ctx,person.id,x-16+lean,y-30,pose,motion]);
       if(!alongside&&!f.travelling&&life)expressive?.paint(ctx,{id:person.id,x:px+lean,y:py,emotion:life.emotion,
         gesture,frame:tick+ids.indexOf(person.id)*3,quiet:world.quiet||options.wanderSeconds===null,facing:heading,world});
       if(alongside&&action==='eat'){
@@ -1368,6 +1385,13 @@
     if(place==='home'&&options.lamp==='off')p.r('#3b425968',0,0,W,height);
     // The light changes over an hour around 18:00, 22:00 and 06:00, not at one instant (see village-light.js).
     window.KkulVillageLight?.apply(ctx,world,cache.light,{inside,height});
+    // In the dark a black cat is mostly her eyes: they and her pearls get part of their own colour back.
+    const queued=glowQueue;glowQueue=[];
+    const dark=window.KkulVillageLight?.amounts?.(world);
+    if(dark&&queued.length){
+      const amount=Math.max(0,Math.min(1,dark.night+dark.dusk*dark.late))*(inside?.45:.7);
+      if(amount>.05)for(const [c,...args] of queued)if(c===ctx)window.KkuljamCompanions.drawGlow?.(c,...args.slice(0,5),amount);
+    }
     if(!options.ground){
       const out=canvas.getContext('2d');out.imageSmoothingEnabled=false;
       out.drawImage(cache.scene,0,0,canvas.width,canvas.height);

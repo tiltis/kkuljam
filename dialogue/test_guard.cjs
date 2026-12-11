@@ -123,8 +123,8 @@ checkPhone().catch(error => { console.error(error); process.exitCode = 1; });
 
 // Safety lines, character filters and goodbye handling (fresh phrasings, no model).
 async function checkSafety() {
-  const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유'};
-  const species={mugi:'무',bami:'토끼',nabi:'고양이',dori:'오리',tori:'도토리',nunu:'양',bibi:'수달',dot:'버섯',podo:'펭귄',sori:'달팽이',miyu:'고양이'};
+  const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유',jadu:'자두'};
+  const species={mugi:'무',bami:'토끼',nabi:'고양이',dori:'오리',tori:'도토리',nunu:'양',bibi:'수달',dot:'버섯',podo:'펭귄',sori:'달팽이',miyu:'고양이',jadu:'꽃사슴'};
   const list=Object.keys(names).map(id=>({id,name:names[id],species:species[id]}));
   let bubbles,fetched=0;
   const win={location:new URL('http://localhost:7777'),addEventListener(){},KkuljamCompanions:{list}};
@@ -307,7 +307,7 @@ checkSafety().catch(error => { console.error(error); process.exitCode = 1; });
 
 // Free conversation with a model connected: which turns go to the model, what is sent with them, and which drafts are sent back.
 async function checkFreeTalk() {
-  const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유'};
+  const names={mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유',jadu:'자두'};
   const list=Object.keys(names).map(id=>({id,name:names[id]}));
   let reply={bubbles:['응.']};const bodies=[];
   const win={location:new URL('http://localhost:7777'),addEventListener(){},KkuljamCompanions:{list}};

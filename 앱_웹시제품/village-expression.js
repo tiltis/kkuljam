@@ -3,11 +3,15 @@
 (() => {
   'use strict';
   const faces={player:[9,19,13],mugi:[10,19,15],bami:[9,17,15],nabi:[9,18,14],dori:[9,17,12],
-    tori:[10,19,17],nunu:[10,19,16],bibi:[9,19,13],dot:[12,18,20],podo:[10,19,13],sori:[20,25,16],miyu:[11,19,9]};
-  const profile={player:[21,13],mugi:[22,15],bami:[23,14],nabi:[23,13],dori:[23,12],podo:[23,13],tori:[23,17],nunu:[24,15],bibi:[24,12],dot:[21,20],sori:[26,16],miyu:[20,9]};
+    tori:[10,19,17],nunu:[10,19,16],bibi:[9,19,10],dot:[12,18,20],podo:[10,19,13],sori:[20,25,16],miyu:[7,21,10],jadu:[10,19,10]};
+  const profile={player:[21,13],mugi:[22,15],bami:[23,14],nabi:[23,13],dori:[23,12],podo:[23,13],tori:[23,17],nunu:[24,15],bibi:[19,7],dot:[21,20],sori:[26,16],miyu:[20,10],jadu:[18,9]};
   const ink='#634e53',rose='#da9690',cream='#f4dfb8',deep='#76675b',sea='#829e9b';
   const furs={oat:'#dec4a0',chestnut:'#b18265',peach:'#eeb6a1',slate:'#a0a0ac',mint:'#a7ba9f',snow:'#f2e9d7'};
-  function pose(emotion){
+  // Miyu has drawn faces for more feelings than the shared three; for her these replace the face marks below.
+  const ownFaces={miyu:{happy:'happy',amused:'happy',excited:'happy',relaxed:'happy',tired:'sleep',sleepy:'sleep',
+    sad:'sad',blue:'sad',shy:'shy',embarrassed:'shy',surprised:'surprised',sulky:'sulky',angry:'sulky'}};
+  function pose(emotion,id){
+    if(ownFaces[id])return ownFaces[id][emotion]||'awake';
     if(['happy','amused','excited','relaxed'].includes(emotion))return 'happy';
     if(['tired','sleepy','blue'].includes(emotion))return 'sleep';
     return 'awake';
@@ -27,7 +31,7 @@
     const brow=(tilt)=>{line(ink,[eye-2,browY-2+tilt,eye+1,browY-2]);if(!side)line(ink,[l-1,browY-2,l+2,browY-2+tilt]);};
     // On Miyu's dark fur a brown line vanishes; her face marks take the light tone of her own lids.
     const faceInk=actor==='miyu'?'#b9b2e6':ink;
-    if(!back)switch(emotion){
+    if(!back&&!ownFaces[actor])switch(emotion){
       case 'happy':oval(rose,eye+1,browY+3,4,2);line(faceInk,[mouth-1,browY+5,mouth,browY+6,mouth+2,browY+5]);break;
       case 'excited':brow(-1);oval('#a96865',mouth,browY+4,4,4);rect('#f1b3a1',mouth+1,browY+6,2);break;
       case 'amused':oval('#a66d68',mouth-1,browY+4,5,3);rect('#f0c393',mouth,browY+5,3);break;

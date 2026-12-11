@@ -16,7 +16,8 @@
     dot: ['가방에서 빗방울 떨어지는 소리가 나. 문자 왔네. 뭐든 편하게 말해.', '가방은 문 옆에 살며시 놓을게.'],
     podo: ['목도리 끝을 베개 밑에 넣고 있었어. 와 줘서 좋아. 편한 만큼만 말해.', '목도리 반은 네 쪽에 덮어 둘게.'],
     sori: ['응, 문자 봤어. 천천히 말해도 돼. 말 안 해도 돼.', '나는 느릿느릿 쉴게. 너도 네 속도로 쉬어.'],
-    miyu: ['리본 풀어서 머리맡에 반듯하게 놓던 참이야. 문자 왔네. 하고 싶은 말 있으면 해.', '리본은 내일 아침에 다시 묶을게. 너도 편히 쉬어.']
+    miyu: ['리본 풀어서 머리맡에 반듯하게 놓던 참이야. 문자 왔네. 하고 싶은 말 있으면 해.', '리본은 내일 아침에 다시 묶을게. 너도 편히 쉬어.'],
+    jadu: ['꽃관은 물컵에 꽂아 두고 막 누웠어. 문자 반가워. 얘기해도 되고, 그냥 있어도 돼.', '꽃관은 아침에 다시 쓸게. 오늘은 여기까지, 편히 쉬어.']
   };
   // Replies to a picked line. They say back what the player picked and never name a feeling the player did not.
   const tomorrow = {
@@ -30,7 +31,8 @@
     dot:'내일 일은 작은 가방에 넣어서 옆에 내려둬도 돼. 지금 안 꺼내도 돼.',
     podo:'내일 일 얘기 들었어. 끝까지 안 풀어도 돼. 네 쪽에 폭신한 끝을 놓아둘게.',
     sori:'내일 일 얘기구나. 내일은 내일 와도 돼. 넌 지금 속도로 쉬어도 돼.',
-    miyu:'내일 일 얘기구나. 내 리본 상자에 잠깐 넣어 두자. 뚜껑은 아침에 열어도 돼.'
+    miyu:'내일 일 얘기구나. 내 리본 상자에 잠깐 넣어 두자. 뚜껑은 아침에 열어도 돼.',
+    jadu:'내일 일을 골랐구나. 리본으로 살짝 묶어서 머리맡에 두자. 푸는 건 아침에 해도 돼.'
   };
   const replies = {
     just: {label:'그냥 와 봤어', id:'nightJust', step:'home',
@@ -79,10 +81,13 @@
       ask:'같이 쉴까, 폰 내려놓을래?'},
     miyu:{greet:'왔네. 안녕. 리본은 벌써 풀어 놨어.',thanks:'응. 나도 와 줘서 좋았어.',bye:'잘 자. 베개 모서리는 내가 반듯하게 펴 둘게.',
       here:'여기 있어. 꼬리 끝만 네 쪽에 둘게.',heard:['들었어. 꼬리 끝을 말고 가만히 듣고 있었어. 더 해도 되고, 여기서 멈춰도 돼.','응, 알았어. 이어도 되고 거기까지만 해도 돼.'],
-      ask:'같이 쉴래? 아니면 폰은 내려놓을래?'}
+      ask:'같이 쉴래? 아니면 폰은 내려놓을래?'},
+    jadu:{greet:'안녕, 왔구나. 꽃관은 물컵에 꽂아 뒀어.',thanks:'나도 고마워. 와 줘서 마음이 보들해졌어.',bye:'응, 잘 자. 나도 꽃관 옆에서 쉴게.',
+      here:'응, 옆에 있을게. 조용히 있어도 좋아.',heard:['들었어. 꽃관 끝을 만지작거리면서 듣고 있었어. 더 해도 되고, 여기서 쉬어도 돼.','응, 알았어. 천천히 이어도 되고 멈춰도 돼.'],
+      ask:'같이 쉴까? 아니면 폰은 내려놓고 싶어?'}
   };
   const stay = {mugi:'나는 여기서 들을게.',bami:'여기 있어.',nabi:'옆에 앉아 있을게.',dori:'끝까지 들을게.',tori:'나 여기 있어.',
-    nunu:'천천히 해. 기다릴게.',bibi:'듣고 있어.',dot:'곁에 있을게.',podo:'조용히 들을게.',sori:'천천히. 나는 서두르지 않아.',miyu:'여기 있을게. 네가 다 말할 때까지.'};
+    nunu:'천천히 해. 기다릴게.',bibi:'듣고 있어.',dot:'곁에 있을게.',podo:'조용히 들을게.',sori:'천천히. 나는 서두르지 않아.',miyu:'여기 있을게. 네가 다 말할 때까지.',jadu:'옆에 있을게. 천천히 해도 돼.'};
   // A typed line that no other part answered. It only echoes the player's own short words (quoted, never read into),
   // says the resident is here, and asks about bed or phone once, so no line comes back word for word.
   // A bare hello, or a question about what the resident is doing: the resident's own short line answers it. The general

@@ -28,7 +28,8 @@
     dot:['방금 한 방울 떨어졌나?','아, 내 갓이었어.'],
     podo:['간식 먹던 데에 책갈피 끼울 뻔했어.','아껴 먹을 페이지네.'],
     sori:['나도 이제 도착.','천천히 먹자. 맛이 오래 가.'],
-    miyu:['돗자리 귀퉁이부터 맞췄어. 이제 앉아.','네 쪽을 더 넓게 폈어. 그쪽이 그늘이야.']
+    miyu:['돗자리 귀퉁이부터 맞췄어. 이제 앉아.','네 쪽을 더 넓게 폈어. 그쪽이 그늘이야.'],
+    jadu:['돗자리 가장자리에 꽃 몇 송이 놓아 봤어.','이러니까 소풍 같다. 그치?']
   };
   const sitting = {
     square:'나뭇잎 그림자가 벤치 위로 천천히 지나가요.', garden:'흙이 묻은 장갑 두 짝이 화분 옆에 놓여 있어요.',
@@ -43,7 +44,8 @@
     tori:'도토리는 안 넣었어. 그건 내가 따로 먹으려고.', nunu:'찻잔에도 털모자를 씌워주고 싶네.',
     bibi:'여기 잡으면 따뜻해. 나는 잔을 좀 더 쥐고 있을래.', dot:'차에 동그라미 생기는 거 봤어? 톡.',
     podo:'찬 발 녹이는 데는 이 잔이 딱이야.', sori:'나는 한 모금 마시는 데 조금 걸려. 먼저 마셔.',
-    miyu:'손잡이는 네 쪽으로 돌려 놨어. 향부터 맡고 마셔.'
+    miyu:'손잡이는 네 쪽으로 돌려 놨어. 향부터 맡고 마셔.',
+    jadu:'찻잔 받침에 꽃잎 하나 올려 봤어. 마실 땐 치워도 돼.'
   };
   let cfg, overlay, world, room, place = 'square', residentId = '', action = 'idle', page = 'scene';
   let note = '', mediaCaption = '', active = false, timer = 0, frame = 0, minute = 0, chosenSeed = 'daisy';
@@ -137,7 +139,14 @@
     h.tabIndex = -1;
     return h;
   }
-  function face(id) {
+  function face(id, person) {
+    // In the presence box a resident with a 48 px talk portrait shows it, in the face of how they feel now.
+    if (person && window.KkuljamCompanions.hasPortrait?.(id)) {
+      const c = el('canvas', 'vv-face vv-portrait');
+      c.width = c.height = 48; c.dataset.pixelFit = 'off'; c.setAttribute('aria-hidden','true');
+      window.KkuljamCompanions.drawPortrait(c.getContext('2d'), id, 0, 0, window.KkulVillageExpression?.pose(person.life?.emotion, id) || 'awake');
+      return c;
+    }
     const c = el('canvas', 'vv-face');
     c.width = c.height = 32; c.setAttribute('aria-hidden','true');
     window.KkuljamCompanions.draw(c.getContext('2d'), id, 0, 0, 'awake');
@@ -717,6 +726,7 @@
         else{room.lastLamp=room.lamp;room.lamp='off';}
         saveRoom();note=room.lamp==='off'?'갓 아래 불빛이 잦아들었어요.':'방 안에 '+lampNames[room.lamp]+'이 돌아왔어요.';renderScene();return;
       }
+      if(storySpot(spot))return;
       if(spot.action==='bakery'){
         world=getWorld();
         const host=world.residents.find(r=>r.id==='nabi' && r.place===place);
@@ -738,6 +748,24 @@
       if(spot.action==='decor'){perform('sit');return;}
       perform(spot.action,true);
     });
+  }
+  // "금 간 거울": looking at the mirror, the picture book and the star hut moves the story on (KkulMirror).
+  function storySpot(spot){
+    const M=window.KkulMirror;if(!M)return false;const s=M.state();
+    if(spot.id==='mirror'&&place==='house:miyu'){
+      note=s.step>=7?(s.choice==='mend'?'금 자리에 넝쿨무늬 조각이 꼭 맞게 끼워져 있어요. 테두리를 닦은 자국이 오늘 것이에요.':'금은 그대로예요. 리본 상자 위에 넝쿨무늬 조각이 놓여 있어요.')
+        :'가장자리에 가는 금이 가 있어요. 금 둘레만 닦은 자국이 새것이에요. 테두리 넝쿨무늬가 한 조각 비어 있어요.';
+      if(s.step===0)M.set({step:1});renderScene();return true;
+    }
+    if(spot.id==='library-hut'&&s.step===3){
+      note='물가 그림책 맨 뒷장에 거울 테두리와 같은 넝쿨무늬가 있어요. 여백에 연필로 "별지기 오두막 처마에 남은 조각 하나"라고 적혀 있어요.';
+      M.set({step:4});renderScene();return true;
+    }
+    if(spot.id==='star-hut'&&s.step===4){
+      room=readRoom();room.bag.push('frame-piece');saveRoom();
+      note='처마 밑 못에 넝쿨무늬 나무 조각이 걸려 있어요. 주머니에 담았어요.';M.set({step:5});renderScene();return true;
+    }
+    return false;
   }
   function presentFigures(){
     const guest=walkingFigure(),base=KkulJourney.outdoor(place)?KkulJourney.origin(place):0;
@@ -826,7 +854,7 @@
   }
   // A small prompt over whatever Enter would act on. It shows only beside the thing.
   const hintVerbs={sit:'앉기',read:'읽기',tea:'차 마시기',eat:'먹기',pluck:'꺾기',thing:'살펴보기',mail:'우편함 열기',garden:'꽃밭 돌보기',wardrobe:'옷장 열기',
-    wash:'세수하기',sleep:'눕기',cook:'굽기',light:'불 켜고 끄기',fish:'낚시하기',bakery:'오븐 보기','serve-drink':'차 받기','watch-work':'구경하기',
+    wash:'세수하기',sleep:'눕기',cook:'굽기',light:'불 켜고 끄기',fish:'낚시하기',bakery:'오븐 보기',mirror:'거울 보기','serve-drink':'차 받기','watch-work':'구경하기',
     rain:'빗소리 듣기',stars:'별 보기',loaf:'쉬기',listen:'듣기',photo:'사진 찍기'};
   function hintWords(spot){
     if(spot.kind==='npc')return world.quiet?'작게 말하기':'말 걸기';
@@ -1841,6 +1869,8 @@
   }
   function renderScene(retainView=false) {
     if (!active || page !== 'scene') return;
+    // Once Miyu has the frame piece back (the story is over) it leaves the pocket: she keeps it in or on the mirror.
+    if(window.KkulMirror?.state?.().step>=7&&room?.bag?.includes('frame-piece')){room.bag.splice(room.bag.indexOf('frame-piece'),1);saveRoom();}
     const heading = title(placeName());
     const surroundings = el('div','vv-heading');
     const atmosphere = el('p','vv-atmosphere',atmosphereWords(world));
@@ -1860,7 +1890,7 @@
     const p = greeter||selected();
     const content = el('div','vv-mat');
     const status = el('div','vv-presence');
-    if (p) status.append(face(p.id));
+    if (p) status.append(face(p.id, p));
     const words = el('div','vv-presence-copy');
     if (p) {
       // Two names only when the two are together on the scene now, not merely paired in the day's plan.
@@ -2732,6 +2762,9 @@
   }
   function mount(options) {
     cfg=options; overlay=document.getElementById('villageOv');room=readRoom();
+    // Which ribbon a resident wears today comes from what the player gave them (village-things.js).
+    window.KkuljamCompanions.wear?.(id=>{const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      return room?window.KkulThings?.worn?.(room,id,today)||'':'';});
     window.KkulSocial?.configure({onTalk:id=>logVisit(id),onVisitorsChanged(){
       if(!active||place!=='home'||page!=='scene'||joint)return;
       const residents=here();if(!residents.some(r=>r.id===residentId))residentId=residents[0]?.id||'';

@@ -916,7 +916,8 @@
       if(a.place!==place)continue;
       const s=anchors.get(a.id)||{};
       const gesture=currentGesture(a,now());
-      const person={...a.person,...(a.visit?{resting:false,work:null}:a.person.resting&&!dozing(a)?{resting:false}:{}),place,partner:a.partner,life:{...a.person.life,gesture}};
+      const felt=(a.overlayEmotionUntil||0)>now()?{emotion:a.overlayEmotion}:{};
+      const person={...a.person,...(a.visit?{resting:false,work:null}:a.person.resting&&!dozing(a)?{resting:false}:{}),place,partner:a.partner,life:{...a.person.life,gesture,...felt}};
       const point=options.engaged?.id===a.id?options.engaged:a;
       const sitting=(a.use?.since&&a.use.action==='sit'||!!a.stop?.sit&&a.stopArrived||(a.seatedUntil||0)>now())&&!a.path.length&&!a.greeting&&a.place===place;
       const pose=options.engaged?.id===a.id?null:poseOf(a);
@@ -1033,6 +1034,7 @@
       if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;try{config.onTalk?.(id);}catch(_){}}
       f.line=words??'잠깐만. 방금 한마디만 다시 해 줄래?';
       if(reply?.gesture){a.overlayGesture=reply.gesture;a.overlayUntil=now()+2800;}
+      if(reply?.emotion){a.overlayEmotion=reply.emotion;a.overlayEmotionUntil=now()+4200;}
       f.action=reply?.action||null;
       form.querySelector('[data-v="field-action"]')?.remove();
       if(f.action&&config.doAction){
