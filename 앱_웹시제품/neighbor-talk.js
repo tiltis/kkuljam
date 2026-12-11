@@ -977,23 +977,23 @@
   function storyTurn(id,text){
     const M=window.KkulMirror;if(!M||!['miyu','podo'].includes(id))return null;
     const s=M.state(),t=String(text||'');
-    if(id==='miyu'&&s.step===1&&/거울|금\s*(?:간|갔|이)/.test(t)){M.set({step:2});
+    if(id==='miyu'&&s.step===1&&/거울|(?:^|[^가-힣])금이?\s*(?:간|갔)/.test(t)){M.set({step:2});
       return {text:'봤구나. 여기 올 때 저녁 배에서 부딪혔어. 테두리 넝쿨무늬도 한 조각 떨어져 나갔고. 그 무늬, 어디서 본 것 같은데. 오래된 건 포도가 잘 알아.',grounded:true,emotion:'sad'};}
     if(id==='podo'&&s.step===2&&/거울|무늬|테두리|넝쿨|미유/.test(t)){M.set({step:3});
       return {text:'넝쿨무늬 테두리라면 물가 그림책 맨 뒷장에 있어. 버드나무 책방에서 한번 펼쳐 봐.',grounded:true};}
-    if(id==='miyu'&&s.step===5&&/조각|테두리|찾았|가져왔|거울|무늬/.test(t)){M.set({step:6});
+    if(id==='miyu'&&s.step===5&&/조각|테두리|거울|무늬/.test(t)){M.set({step:6});
       return {text:'…이거, 맞아. 그 조각이야. 금 간 데를 이걸로 메울까, 아니면 그대로 둘까? 네가 골라 줘.',grounded:true,emotion:'surprised'};}
     if(id==='miyu'&&s.step===6){
       if(/그대로|두자|놔둬|놔두|냅둬|안\s*메/.test(t)){M.set({step:7,choice:'keep'});
         return {text:'그래, 그대로 둘게. 금도 이 거울이 여기까지 온 길이니까. 조각은 리본 상자에 넣어 둘게.',grounded:true,emotion:'shy'};}
       if(/메우|메워|메꾸|메꿔|붙이|붙여|고치|고쳐|끼우|끼워|맞춰|맞추/.test(t)){M.set({step:7,choice:'mend'});
         return {text:'알았어. 맞춰 보니까 꼭 들어가네. 이제 거울 볼 때마다 오늘이 생각나겠다.',grounded:true,emotion:'happy'};}
-      return {text:'메울까, 그대로 둘까. 하나만 골라 줘. 어느 쪽이어도 괜찮아.',grounded:true};
+      // anything else is answered as usual; only a word about the mirror brings the question back
+      if(/거울|조각|테두리/.test(t))return {text:'메울까, 그대로 둘까. 하나만 골라 줘. 어느 쪽이어도 괜찮아.',grounded:true};
     }
     return null;
   }
   async function field(id,text,ctx={}){
-    const told=storyTurn(id,text);if(told)return told;
     const scope='field/'+id,d=window.KkulDialogue;
     const ticket=d?.startTurn?.(scope,id,text);
     const history=ctx.history||[];
@@ -1001,7 +1001,10 @@
     // private keepsake or a policy reply never enter the provider's volatile room.
     if(history.length&&!history.some(m=>m.from==='me'))d?.openEncounter?.(scope,id,history);
     let answer=await fieldAnswer(id,text,ctx);
-    if(answer?.text&&!answer.policy)answer=d?.foodReview?.(text,history,answer.text,ctx.visit,!answer.model)||answer;
+    // "금 간 거울": a story line takes the place of the usual answer only when that answer is not a safety or policy reply.
+    const told=answer?.safety||answer?.policy?null:storyTurn(id,text);
+    if(told)answer={...told,story:true};
+    if(answer?.text&&!answer.policy&&!answer.story)answer=d?.foodReview?.(text,history,answer.text,ctx.visit,!answer.model)||answer;
     if(answer?.text&&!answer.policy&&!answer.memoryId&&!answer.references?.length&&!answer.recalledMark&&!answer.closing)
       d?.observe(scope,id,text,[{from:'pal',text:answer.text}]);
     // The world records an event when the interaction succeeds. An offer can still be

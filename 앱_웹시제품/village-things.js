@@ -348,7 +348,7 @@
   };
   const HOW = {show:0, give:1, home:2, kept:3};
   // Miyu ties on a ribbon she was given, from the morning after (the day it came she only says she will).
-  const ribbonLines = {jadu:['이 리본 결이 보들보들하다. 꽃관에 묶어도 예쁘겠어.', '고마워. 꽃관 끝에 묶어서 매일 쓸게.', '리본 묶어 놨네. 끝을 둘로 갈라 두면 더 나풀거려.', '네가 준 리본, 꽃관에 묶었어. 봤어?'],
+  const ribbonLines = {jadu:['이 리본 결이 보들보들하다. 꽃관에 묶어도 예쁘겠어.', '고마워. 꽃관 엮을 때 쓸게. 어디에 맬지 고르는 것도 재밌겠다.', '리본 묶어 놨네. 끝을 둘로 갈라 두면 더 나풀거려.', '네가 준 리본, 제일 좋은 꽃관 엮을 때 쓰려고 아껴 뒀어.'],
     miyu:['색은 괜찮아. 매듭은 내가 다시 할래. 어디서 났어?', '…이 색, 생각 못 했는데 괜찮다. 내일 아침에 매고 나올게.',
     '리본 하나 걸어 뒀네. 끝을 조금만 더 길게 남겨 봐.', '네가 준 리본이야. 오늘 맨 게 그거야. 알아봤어?']};
   function worn(room, resident, today) {

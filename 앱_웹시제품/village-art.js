@@ -502,6 +502,14 @@
       // A resident leaves their signature by the window; this also distinguishes houses at night.
       const favorite={mugi:'fern',dori:'tray',bibi:'stone',dot:'fern',bami:'books',tori:'tray',sori:'bush',nunu:'rug',podo:'books',nabi:'tray',miyu:'tray',jadu:'fern'}[id];
       if(favorite)sprite(ctx,favorite,43,36,12,10);
+      if(id==='jadu'){
+        // Jadu's room: a finished flower crown hung on the wall and a jar of fresh flowers waiting to be woven.
+        const b=KkuljamCompanions.pixelBrush(ctx);
+        b.oval('#4a7a48',128,13,24,18);b.oval('#7fbf7a',129,14,22,16);b.oval('#e9dcc4',133,18,14,8);
+        for(const [x,y,c] of [[129,16,'#f48fb1'],[134,13,'#ffffff'],[140,12,'#ffd86a'],[146,14,'#f48fb1'],[148,20,'#ffffff'],[143,26,'#ffd86a'],[136,27,'#f48fb1'],[130,23,'#ffd86a']]){b.oval(c,x,y,4,4);b.rect('#ffd86a',x+1,y+1,2,2);}
+        b.rect('#8fd3c0',139,29,3,6);b.rect('#5fa894',140,30,1,5);
+        b.rect('#9fc9c0',24,40,7,8);b.rect('#c4efe3',25,41,2,6);b.oval('#f48fb1',22,35,5,5);b.oval('#ffd86a',27,34,4,4);b.oval('#ffffff',25,32,4,4);b.rect('#7fbf7a',26,37,1,3);
+      }
     }
     threshold(ctx,false);
     if(world.quiet){ctx.fillStyle='#f3ca7e';ctx.fillRect(home?21:28,16,3,2);}
