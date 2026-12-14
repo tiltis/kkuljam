@@ -563,7 +563,7 @@
     }
   }
   // How near a walking resident comes to the player's feet, in world pixels.
-  const personal=16;
+  const personal=19;
   function step(a,budget) {
     let point=a.global?KkulJourney.global(a.place,a.x,a.y):a;
     while(budget>.001&&a.path.length){
@@ -759,6 +759,16 @@
         if(a.path.length)step(a,a.greeting.speed*dt);
         if(!a.path.length)face(a,a.greeting.look);
         continue;
+      }
+      // Standing where the player has just come to stand (to hand something to a neighbour, for a picture): the
+      // resident makes room, a few steps to the nearest free ground. Someone seated or using a thing stays.
+      const me=lastView?.place===a.place&&lastView.position;
+      if(me&&!a.path.length&&distance(a,me)<17&&!a.use?.since&&!(a.stop?.sit&&a.stopArrived)&&!((a.seatedUntil||0)>t)&&t>=(a.asideAt||0)){
+        const free=[[1,0],[-1,0],[.7,.7],[-.7,.7],[0,1],[.7,-.7],[-.7,-.7],[0,-1]].map(([dx,dy])=>({x:me.x+dx*25,y:me.y+dy*25}))
+          .filter(pt=>distance(KkulWorld.walkPoint(a.place,pt.x,pt.y),pt)<2&&!occupancy(a,pt,13))
+          .sort((p,q)=>distance(a,p)-distance(a,q))[0];
+        a.asideAt=t+2500;
+        if(free){a.use=null;localPath(a,free,'aside');a.next=Math.max(a.next||0,t+2200);}
       }
       if(a.path.length){const owed=a.owed;a.owed=null;step(a,pace(a)*(owed??dt));if(!a.path.length&&a.trip==='inspect'&&a.lookAt)face(a,a.lookAt);}
       if(!a.partner&&!a.path.length&&t>=a.next)wander(a,t);
@@ -1143,6 +1153,13 @@
       .map(o=>({l:o.u*w-shoulder,r:o.u*w+shoulder,t:o.v*h,b:o.v*h+tall,weight:o.weight}));
     const hides=top=>others.reduce((n,o)=>n+o.weight*Math.max(0,Math.min(left+bw,o.r)-Math.max(left,o.l))*Math.max(0,Math.min(top+bh,o.b)-Math.max(top,o.t)),0);
     const above=fitsAbove&&(!fitsBelow||hides(y-bh-7)<=hides(feet+9)),below=!above&&fitsBelow;
+    // Still over the player: slide it sideways, as far as the tail can still point at the speaker.
+    const mine=others.find(o=>o.weight===3),topAt=above?y-bh-7:below?feet+9:null;
+    if(mine&&topAt!==null&&topAt<mine.b&&topAt+bh>mine.t&&left<mine.r&&left+bw>mine.l){
+      const fits=at=>at>=4&&at<=w-bw-4&&x-at>=9&&x-at<=bw-12;
+      const away=x<(mine.l+mine.r)/2?mine.l-2-bw:mine.r+2;
+      if(fits(away))left=away;
+    }
     let beside='';
     if(!side&&!above&&!below){
       beside=east>=west?'east':'west';

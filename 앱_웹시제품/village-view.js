@@ -431,7 +431,7 @@
         }
         if(crowd.length){
           const want={x:position.x+stepX,y:position.y+stepY};
-          const side=KkulJoint.passStep(place,position,want,crowd,room.placement,13);
+          const side=KkulJoint.passStep(place,position,want,crowd,room.placement,15);
           if(side!==want){
             if(side===position||Math.hypot(side.x-position.x,side.y-position.y)<.02){blocked+=dt;break;}
             stepX=side.x-position.x;stepY=side.y-position.y;aside=true;
