@@ -562,6 +562,8 @@
       }
     }
   }
+  // How near a walking resident comes to the player's feet, in world pixels.
+  const personal=16;
   function step(a,budget) {
     let point=a.global?KkulJourney.global(a.place,a.x,a.y):a;
     while(budget>.001&&a.path.length){
@@ -575,6 +577,20 @@
         const around=KkulJoint.passStep(a.place,a,desired,lastView.handoff,lastView.placement,22);
         yielding=around!==desired;
         sx=around.x-a.x;sy=around.y-a.y;
+      }
+      // The player is in the way like anyone else. A resident walks round, and when the spot it is walking to is the
+      // one the player stands on, it stops a step short and tries again in a while.
+      const me=!yielding&&lastView?.place===a.place&&lastView.position;
+      if(me){
+        const desired={x:a.x+sx,y:a.y+sy},gap=distance(desired,me);
+        if(gap<personal&&gap<distance(a,me)){
+          const end=a.path.at(-1),goal=a.global?KkulJourney.locate(end.x,end.y):end;
+          if((!a.global||goal.place===a.place)&&distance(goal,me)<personal+3){
+            a.path.length=0;a.next=Math.max(a.next||0,now()+1800);break;
+          }
+          const around=KkulJoint.passStep(a.place,a,desired,[me],lastView.placement,personal);
+          yielding=true;sx=around.x-a.x;sy=around.y-a.y;
+        }
       }
       point.x+=sx;point.y+=sy;
       if(a.global){const local=KkulJourney.locate(point.x,point.y);a.place=local.place;a.x=local.x;a.y=local.y;}
@@ -1116,21 +1132,38 @@
     v.bubble.style.maxHeight=Math.max(1,Math.min(floor-4,Math.max(Math.round(h*.4),least)))+"px";
     const bw=v.bubble.offsetWidth,bh=v.bubble.offsetHeight;
     const offset=side==='east'?x+shoulder:side==='west'?x-shoulder-bw:x-bw/2;
-    const left=Math.max(4,Math.min(w-bw-4,offset)),above=y>=bh+12;
-    const below=!above&&y+7+bh<=floor;
+    let left=Math.max(4,Math.min(w-bw-4,offset));
+    // With no room above the head the bubble goes under the feet, and failing that beside the speaker: it used to
+    // drop from the top of the head and cover whoever was speaking.
+    const tall=Math.ceil(31*w/KkulJourney.camera().width),feet=y+tall;
+    const fitsAbove=y>=bh+12,fitsBelow=feet+9+bh<=floor;
+    // Where both fit, the place that hides the player and the neighbours least; above the head wins a tie.
+    const others=[...(v.figures||[]).filter(f=>f.id!==who.id&&Number.isFinite(f.x)).map(f=>({at:f,weight:1})),...(v.position?[{at:v.position,weight:3}]:[])]
+      .map(o=>({...KkulJourney.project(v.place,o.at.x,o.at.y-30),weight:o.weight})).filter(o=>o.visible)
+      .map(o=>({l:o.u*w-shoulder,r:o.u*w+shoulder,t:o.v*h,b:o.v*h+tall,weight:o.weight}));
+    const hides=top=>others.reduce((n,o)=>n+o.weight*Math.max(0,Math.min(left+bw,o.r)-Math.max(left,o.l))*Math.max(0,Math.min(top+bh,o.b)-Math.max(top,o.t)),0);
+    const above=fitsAbove&&(!fitsBelow||hides(y-bh-7)<=hides(feet+9)),below=!above&&fitsBelow;
+    let beside='';
+    if(!side&&!above&&!below){
+      beside=east>=west?'east':'west';
+      v.bubble.style.maxWidth=Math.max(96,Math.floor(Math.max(east,west)))+'px';
+    }
+    const bw2=beside?v.bubble.offsetWidth:bw,bh2=beside?v.bubble.offsetHeight:bh;
+    if(beside)left=Math.max(4,Math.min(w-bw2-4,beside==='east'?x+shoulder:x-shoulder-bw2));
     const scrolls=v.line.scrollHeight>v.line.clientHeight+2;
     v.bubble.toggleAttribute('data-scroll',scrolls);
     v.bubble.removeAttribute('tabindex');
     if(scrolls){v.line.tabIndex=0;v.line.setAttribute('aria-label',names.get(who.id)+'의 말');}else{v.line.removeAttribute('tabindex');v.line.removeAttribute('aria-label');}
-    const top=Math.max(4,Math.min(floor-bh,side?y-bh*.28:above?y-bh-7:y+7));
+    const at=side||beside;
+    const top=Math.max(4,Math.min(floor-bh2,at?y-bh2*.28:above?y-bh-7:feet+9));
     v.bubble.style.left=Math.round(left)+'px';
     v.bubble.style.top=Math.round(top)+'px';
-    v.bubble.style.setProperty('--speaker-offset',Math.max(9,Math.min(bw-12,x-left))+'px');
+    v.bubble.style.setProperty('--speaker-offset',Math.max(9,Math.min(bw2-12,x-left))+'px');
     v.bubble.toggleAttribute('data-below',below);
-    v.bubble.toggleAttribute('data-detached',!above&&!below||above&&top<y-bh-8);
-    if(side){
-      v.bubble.dataset.roomSide=side;
-      v.bubble.style.setProperty('--speaker-height',Math.max(7,Math.min(bh-14,y+6-top))+'px');
+    v.bubble.toggleAttribute('data-detached',!at&&(!above&&!below||above&&top<y-bh-8));
+    if(at){
+      v.bubble.dataset.roomSide=at;
+      v.bubble.style.setProperty('--speaker-height',Math.max(7,Math.min(bh2-14,y+6-top))+'px');
     }else delete v.bubble.dataset.roomSide;
   }
   function draw(canvas,options){

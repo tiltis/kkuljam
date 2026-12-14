@@ -431,9 +431,22 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-pick[data-side=below] {transform:translate(-50%,0)}
 #villageOv .vv-pick>button {white-space:nowrap}
 /* The prompt over whatever Enter would act on. The key name shows only where there is a keyboard. */
-#villageOv .vv-hint {position:absolute;z-index:3;pointer-events:none;display:flex;align-items:center;gap:6px;transform:translate(-50%,-100%);min-height:0;padding:2px 8px;white-space:nowrap}
-#villageOv .vv-hint kbd {font:inherit;padding:0 4px;border:var(--px) solid currentColor;opacity:.7}
-@media not all and (any-pointer:fine){#villageOv .vv-hint kbd{display:none}}
+#villageOv .vv-reach {position:absolute;left:6px;bottom:6px;z-index:3;pointer-events:none;display:flex;align-items:center;gap:6px;min-height:0;max-width:calc(100% - 12px);padding:2px 8px;white-space:nowrap;overflow:hidden}
+#villageOv .vv-reach kbd {font:inherit;padding:0 4px;border:var(--px) solid currentColor;opacity:.7}
+#villageOv .vv-reach b {font-weight:400;color:var(--leaf-deep,#3d5f48)}
+@media not all and (any-pointer:fine){#villageOv .vv-reach kbd{display:none}}
+/* the ring lies on the ground: above the ground picture, under the figures */
+#villageOv .vv-ring {position:absolute;z-index:0;pointer-events:none;box-sizing:border-box;transform:translate(-50%,-62%);border:var(--px) solid #fff6d2;border-radius:50%;box-shadow:0 0 0 var(--px) rgba(74,52,38,.5),inset 0 0 0 var(--px) rgba(74,52,38,.22);animation:vv-ring 1.6s steps(2,end) infinite}
+#villageOv .vv-mark {position:absolute;z-index:2;pointer-events:none;width:0;height:0;transform:translate(-50%,-100%);border-left:calc(var(--px)*2.5) solid transparent;border-right:calc(var(--px)*2.5) solid transparent;border-top:calc(var(--px)*3) solid #fff6d2;filter:drop-shadow(0 var(--px) 0 rgba(74,52,38,.7));animation:vv-mark 1s steps(2,end) infinite}
+#villageOv .vv-pop {position:absolute;z-index:9;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:var(--px);transform:translate(-50%,-100%);animation:vv-pop 1.3s steps(10,end) both}
+#villageOv .vv-pop-art {display:block;image-rendering:pixelated}
+#villageOv .vv-pop[data-pop=item] .vv-pop-art {width:48px;height:48px}
+#villageOv .vv-pop-name {min-height:0;padding:0 6px;white-space:nowrap}
+@keyframes vv-pop {0%{opacity:0;margin-top:12px}12%{opacity:1;margin-top:0}78%{opacity:1;margin-top:-4px}100%{opacity:0;margin-top:-8px}}
+@media (prefers-reduced-motion:reduce){#villageOv .vv-pop{animation:none}}
+@keyframes vv-ring {50%{opacity:.72}}
+@keyframes vv-mark {50%{margin-top:calc(var(--px)*-1)}}
+@media (prefers-reduced-motion:reduce){#villageOv .vv-ring,#villageOv .vv-mark{animation:none}}
 /* The map marks the house the player is standing in. */
 #villageOv .vv-link[aria-current], #villageOv .vv-house-link[aria-current] {background:var(--wash);color:var(--moss)}
 #villageOv .vv-here {margin-left:8px;color:var(--moss)}

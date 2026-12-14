@@ -408,6 +408,8 @@
     }
     destination={x:outside?goal.x-KkulJourney.origin(place):goal.x,y:outside?goal.y-KkulJourney.global(place,0,0).y:goal.y,worldX:goal.x,worldY:goal.y};
     let previous=performance.now(),speed=22,index=0,walkedPixels=0;
+    // Neighbours move after the route is laid. Whoever is not the one being walked to is gone round, like when steering.
+    let crowd=[],crowdAt=-1e9,blocked=0;
     const maxSpeed=92;
     function advance(now){
       if(!active||page!=='scene'||document.hidden){stopWalking();return;}
@@ -422,10 +424,31 @@
         if(Math.abs(dx)>Math.abs(dy)){direction=Math.sign(dx);facing=direction<0?'left':'right';}
         else facing=dy<0?'up':'down';
         const distance=Math.min(budget,dist);
-        settleAt(worldFeet()+dx*distance/dist,worldY()+dy*distance/dist);
+        let stepX=dx*distance/dist,stepY=dy*distance/dist,aside=false;
+        if(now-crowdAt>160){
+          crowdAt=now;
+          crowd=joint?[]:presentFigures().filter(f=>f.id&&f.id!=='player'&&f.id!==engaged?.id&&f.id!==trail?.id&&Number.isFinite(f.x));
+        }
+        if(crowd.length){
+          const want={x:position.x+stepX,y:position.y+stepY};
+          const side=KkulJoint.passStep(place,position,want,crowd,room.placement,13);
+          if(side!==want){
+            if(side===position||Math.hypot(side.x-position.x,side.y-position.y)<.02){blocked+=dt;break;}
+            stepX=side.x-position.x;stepY=side.y-position.y;aside=true;
+          }
+        }
+        blocked=0;
+        settleAt(worldFeet()+stepX,worldY()+stepY);
         if(!active)return; // stepped into the 3D village
         budget-=distance;walkedPixels+=distance;
-        if(distance===dist)index++;
+        if(distance===dist&&!aside)index++;
+      }
+      if(blocked>1){
+        // Someone is standing in the way and stays: stop here. What was asked for is done from here when it is near enough.
+        const callback=messageAfterWalk,near=remaining<36;
+        stopWalking();frame=0;paintWalk();
+        if(callback&&near&&!callback.plain)callback();
+        return;
       }
       if(index===route.length){arrive();return;}
       frame=Math.floor(walkedPixels/5);
@@ -466,6 +489,7 @@
     pickedAt=performance.now();
     note=nameWith(name,'을','를')+' '+T.pickWord(spot.craft)+' 손에 들었어요.'+(carried?' 들고 있던 '+nameWith(T.label(carried.kind),'은','는')+' 주머니에 넣었어요.':'');
     renderScene();startClock();
+    pop('player',{item:spot.craft,label:name});
     token.timer=setTimeout(()=>{
       if(active&&page==='scene'&&action==='gather'&&!picking){action=trail?'walk':'idle';renderScene();}
     },reduced.matches?0:950);
@@ -612,6 +636,7 @@
     window.KkulSocial?.glance?.(id,position);
     const seen=T.reaction(id,r.kind,'show');
     shown={id,kind:r.kind,label:T.label(r.kind),at:Date.now()};
+    pop(id,{mark:'bang'});
     moodResident=id;moodReply='happy';moodAt=performance.now()+5000;
     window.KkulTurn?.note?.(id,'field','event',nameWith(T.label(r.kind),'을','를')+' 보여 줬잖아');
     settle('“'+(seen.text||'응, 보고 있어.')+'”');
@@ -808,10 +833,15 @@
     }
   }
   // What the walker can act on from where it stands: a resident within arm's reach, a door underfoot, a thing beside it.
-  function reachTarget(){
+  function reachTarget(keep=''){
     if(!active||page!=='scene'||joint||picking||!world)return null;
-    let best=null;
-    const consider=(spot,d,limit)=>{if(d<=limit&&(!best||d<best.d))best={spot,d};};
+    let best=null,kept=null;
+    // Two neighbours standing close used to trade places as the target from one moment to the next, and Enter then
+    // spoke to the other one. Whoever the prompt already names stays, with a little slack, until someone else is clearly nearer.
+    const consider=(spot,d,limit)=>{
+      if(keep&&spot.id===keep&&d<=limit+4)kept={spot,d};
+      if(d<=limit&&(!best||d<best.d))best={spot,d};
+    };
     for(const f of presentFigures()){
       if(!Number.isFinite(f.x)||!world.residents.some(r=>r.id===f.id))continue;
       // someone standing there is meant before the bench behind them
@@ -821,6 +851,7 @@
       const stand=o.approach||{x:o.x,y:o.y+14};
       consider(o,Math.min(Math.hypot(stand.x-position.x,stand.y-position.y),Math.hypot(o.x-position.x,o.y-position.y)),o.action==='travel'?13:19);
     }
+    if(kept&&(!best||best.spot.id===keep||best.d>kept.d-7))return kept.spot;
     return best?.spot||null;
   }
   function speakTo(id){
@@ -849,7 +880,7 @@
     visitSpot(spot,open);
   }
   function interact(spot){
-    if(hint){hint.box.remove();hint=null;}
+    dropHint();
     if(spot.kind==='npc')meet(spot);else visitSpot(spot);
   }
   // A small prompt over whatever Enter would act on. It shows only beside the thing.
@@ -866,31 +897,79 @@
     if(spot.action==='decor')return place==='home'?'앉거나 옮기기':'앉기';
     return hintVerbs[spot.action]||spot.label||'살펴보기';
   }
+  // What Enter would act on is shown without covering anyone: a ring on the ground under the one resident meant
+  // (a small mark over a thing or a door), and the words at the foot of the picture.
+  function dropHint(){
+    if(!hint)return;
+    hint.box.remove();hint.mark.remove();hint=null;
+    const c=overlay?.querySelector('#villageScene');if(c)delete c.dataset.reach;
+  }
   function refreshHint(){
-    const scene=overlay?.querySelector('.vv-figure');
-    const busy=!scene||!active||page!=='scene'||choice||overlay.querySelector('.vs-field')||destination&&!steering;
-    const spot=busy?null:reachTarget();
-    if(!spot){if(hint){hint.box.remove();hint=null;}return;}
-    const words=hintWords(spot),key=spot.id+'/'+words;
-    if(hint?.key!==key){
-      hint?.box.remove();
-      // Only a label: a tap goes through it to the resident or the thing itself, and to whoever stands behind it.
-      const box=el('div','vv-soft vv-hint',words);box.dataset.v='reach';
-      box.prepend(el('kbd','','Enter'));box.setAttribute('aria-hidden','true');
-      scene.append(box);hint={box,key};
+    const scene=overlay?.querySelector('.vv-figure'),c=scene?.querySelector('#villageScene');
+    const busy=!c||!active||page!=='scene'||choice||overlay.querySelector('.vs-field')||destination&&!steering;
+    const spot=busy?null:reachTarget(hint?.spot.id);
+    if(!spot){dropHint();return;}
+    const words=hintWords(spot),npc=spot.kind==='npc',key=spot.id+'/'+words;
+    if(hint?.key!==key||!hint.box.isConnected){
+      dropHint();
+      const box=el('div','vv-soft vv-reach');box.dataset.v='reach';box.dataset.target=spot.id;box.setAttribute('aria-hidden','true');
+      const who=npc?pronouns.get(spot.id)?.name:spot.action==='travel'?'':spot.label;
+      box.append(el('kbd','','Enter'));
+      if(who)box.append(el('b','',who));
+      box.append(el('span','',words));
+      const mark=el('i',npc?'vv-ring':'vv-mark');mark.setAttribute('aria-hidden','true');
+      scene.append(mark,box);hint={box,mark,key};
     }
-    Object.assign(hint,{spot,x:spot.x,y:spot.kind==='npc'?spot.y-31:spot.action==='travel'&&!KkulJourney.outdoor(place)?spot.y-22:spot.y-13,place});
+    c.dataset.reach=spot.id;
+    // A resident is marked at the feet, a thing just above it.
+    Object.assign(hint,{spot,npc,x:spot.x,y:npc?spot.y:spot.action==='travel'&&!KkulJourney.outdoor(place)?spot.y-20:spot.y-(spot.tall||14),place});
     placeHint();
   }
   function placeHint(){
     if(!hint)return;
     const c=overlay?.querySelector('#villageScene');
-    if(!c||hint.place!==place||page!=='scene'){hint.box.remove();hint=null;return;}
-    const view=KkulJourney.camera(),r=c.getBoundingClientRect();
-    const g=KkulJourney.outdoor(place)?KkulJourney.global(place,hint.x,hint.y):{x:hint.x,y:hint.y};
-    const scale=r.width/view.width,half=hint.box.offsetWidth/2,tall=hint.box.offsetHeight;
-    hint.box.style.left=Math.round(Math.max(half+4,Math.min(r.width-half-4,(g.x-view.x)*scale)))+'px';
-    hint.box.style.top=Math.round(Math.max(tall+4,Math.min(r.height-4,(g.y-view.y)*scale)))+'px';
+    if(!c||hint.place!==place||page!=='scene'){dropHint();return;}
+    const view=KkulJourney.camera(),r=c.getBoundingClientRect(),scale=r.width/view.width;
+    // The resident may have taken a step since the target was chosen: the ring stays under the feet.
+    const live=hint.npc?presentFigures().find(f=>f.id===hint.spot.id):null;
+    const at=live&&Number.isFinite(live.x)?{x:live.x,y:live.y}:{x:hint.x,y:hint.y};
+    const g=KkulJourney.outdoor(place)?KkulJourney.global(place,at.x,at.y):at;
+    const x=(g.x-view.x)*scale,y=(g.y-view.y)*scale;
+    hint.mark.hidden=x<6||x>r.width-6||y<6||y>r.height-2;
+    hint.mark.style.left=Math.round(x)+'px';hint.mark.style.top=Math.round(y)+'px';
+    if(hint.npc){hint.mark.style.width=Math.round(22*scale)+'px';hint.mark.style.height=Math.round(9*scale)+'px';}
+  }
+  // A short show over someone's head, so that picking and giving are seen and not only read: the thing just taken,
+  // held up with its name, or a resident's small mark of feeling. It changes nothing but the picture.
+  const popMarks={heart:['.##.##.','#######','#######','.#####.','..###..','...#...'],
+    bang:['##','##','##','##','..','##'],note:['..###','..#.#','..#..','..#..','###..','###..']};
+  const popTint={heart:'#e8667f',bang:'#f2b84b',note:'#6f9fd0'};
+  function pop(who,what){
+    const scene=overlay?.querySelector('.vv-figure'),c=scene?.querySelector('#villageScene');
+    if(!c||!active||page!=='scene')return;
+    const at=who==='player'?position:presentFigures().find(f=>f.id===who);
+    if(!at||!Number.isFinite(at.x))return;
+    scene.querySelectorAll('.vv-pop[data-who="'+who+'"]').forEach(old=>old.remove());
+    const box=el('div','vv-pop'),art=el('canvas','vv-pop-art');
+    box.setAttribute('aria-hidden','true');box.dataset.v='pop';box.dataset.who=who;box.dataset.pop=what.item?'item':what.mark;
+    if(what.item){
+      art.width=art.height=16;T.drawItem(art.getContext('2d'),what.item,4,4);
+      box.append(art,el('span','vv-soft vv-pop-name',what.label));
+    }else{
+      const rows=popMarks[what.mark]||popMarks.heart,pen=art.getContext('2d');
+      art.width=rows[0].length+2;art.height=rows.length+2;
+      const cells=[];rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='#')cells.push([x+1,y+1]);}));
+      pen.fillStyle='#4f3d36';for(const [x,y] of cells)pen.fillRect(x-1,y-1,3,3);
+      pen.fillStyle=popTint[what.mark]||popTint.heart;for(const [x,y] of cells)pen.fillRect(x,y,1,1);
+      pen.fillStyle='#fff6e0';pen.fillRect(cells[0][0],cells[0][1],1,1);
+      art.style.width=art.width*3+'px';art.style.height=art.height*3+'px';
+      box.append(art);
+    }
+    const view=KkulJourney.camera(),r=c.getBoundingClientRect(),scale=r.width/view.width;
+    const g=KkulJourney.outdoor(place)?KkulJourney.global(place,at.x,at.y-33):{x:at.x,y:at.y-33};
+    box.style.left=Math.round(Math.max(34,Math.min(r.width-34,(g.x-view.x)*scale)))+'px';
+    box.style.top=Math.round(Math.max(what.item?74:30,(g.y-view.y)*scale))+'px';
+    scene.append(box);setTimeout(()=>box.remove(),what.item?1400:1200);
   }
   function bindLandscape(c){
     c.tabIndex=0;c.removeAttribute('aria-hidden');c.setAttribute('role','group');
@@ -1105,7 +1184,8 @@
           const typing=overlay.querySelector('.vs-field-input');
           if(typing){typing.focus({preventScroll:true});return true;}
           keys.clear();endSteer();
-          const target=reachTarget();
+          // Exactly the one the prompt names, as long as it is still within reach.
+          const target=reachTarget(hint?.spot.id);
           if(target)interact(target);
           return true;
         }
@@ -1758,6 +1838,7 @@
         const thing=T.give(room,recipient,world.dayKey,joint.itemId);
         if(!thing){finishJoint();return;}
         saveRoom();joint.delivered=true;
+        pop(recipient,{mark:'heart'});
         const reply=T.reaction(recipient,item,'give'),title=bagNames[item]||T.label(item);
         window.KkulKeepsakes.add({resident:recipient,title,text:reply.text,kind:'gift',from:'me',place,source:'gift/'+joint.itemId+'/'+recipient});
         window.KkulTurn?.note?.(recipient,'field','event',nameWith(title,'을','를')+' 선물로 줬잖아');
