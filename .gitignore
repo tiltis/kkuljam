@@ -2,6 +2,8 @@
 *
 !.gitignore
 !README.md
+!/index.html
+!/.nojekyll
 !앱_웹시제품/
 !앱_웹시제품/index.html
 !앱_웹시제품/phone.html
