@@ -880,7 +880,7 @@
   const badNews = /꽝|낙첨|아무도\s*(?:몰라|안\s*알)|몰라\s*줘|몰라주|알아주지|시들|시든|말라\s*죽|비뚤|미끄러|삐끗|엎질|빠뜨|떨어뜨|흘렸|부서|이상(?:해|했|하다|한데)|깨물|부었|쓰라|따가|쑤셔|결려|저려|가려워|화상|물렸|쏘였|마음에\s*안|맘에\s*안|안\s*들|안\s*맞|안\s*어울|별로|재미없|재미\s*없|지루|실망|아쉬|안\s*좋|(?<!기\s*(?:너무|진짜|정말|좀|엄청|완전)?\s*)싫|최악|후회|구려|맛없|불편|무서|까졌|까져|긁혔|긁혀|베였|데였|삐었|멍들|부딪혀|넘어져|다쳐|떨어져|깨져|망했|망쳤|망치|깨졌|깼|쏟|엎었|잃어버|놓쳤|늦었|지각|고장|망가|찢어|다쳤|넘어졌|부딪|아프|아파|피곤|힘들|속상|짜증|우울|슬프|실수|혼났|싸웠|다\s*탔|타버|태웠|눅눅|실패|떨어졌|못\s*(?:봤|했|잤|먹|갔)|틀렸|탈났|체했|아쉽|서운|귀찮|밀렸|젖었|눌어붙|꺼졌|꺼져|멈췄|먹통|튕겼|날아갔|터졌|사라졌|없어졌|안\s*(?:돼|켜|열려)/;
   // Lines that are never answered by this layer: grief, illness, loss, self-harm, medicine, alcohol, passwords, numbers.
   // The existing path (care, risk, the model) answers them.
-  const heavyBase = /죽|사망|돌아가|세상을?\s*(?:떠|등)|떠나(?:셨|갔|보냈)|장례|추모|이별|헤어|이혼|해고|잘렸|잘리|퇴사|파산|빚|교통사고|사고가|사고\s*(?:났|당)|병원|입원|수술|응급|진단|암(?:\s|이|에|$)|유산|우울|공황|불안|자해|자살|극단|약(?:을|은|이|\s*먹|\s*처방)|처방|복용|술(?:을|은|이|\s*(?:먹|마|취)|$)|맥주|소주|와인|취했|눈물|울었|울고|울음|울적|외로|무기력|그만\s*살|살기\s*(?:싫|힘|지쳐)|살고\s*싶지|사라지고\s*싶|없어지고\s*싶|끝내고\s*싶|포기하고\s*싶|보고\s*싶|그리워|그립|건강|검진|검사|진료|치료|증상|아프|아파|통증|두통|열이|감기|독감|토했|구토|어지러|숨이?\s*(?:안|막|가빠|차)|숨쉬기|메스꺼|울렁|욱신|결려|쑤셔|혈압|혈당|다이어트|굶(?!는\s*(?:사람|아이|고양이|강아지|이웃|친구))|폭식|체중|몸무게|불면|수면제|진통제|영양제(?=[^.!?]*(?:많이|한꺼번에|한\s*통|한\s*봉|한\s*줌|다\s*먹|전부|잔뜩|왕창|과다|\d+\s*알))|멜라토닌|졸피뎀|항우울|담배|흡연|마약|도박|임신|불(?:이)?\s*났|화재|지진|홍수|침수|정전|비밀번호|패스워드|주민|계좌|카드\s*번호|\d{3,}|[a-zA-Z0-9._-]+@/;
+  const heavyBase = /죽|사망|돌아가|세상을?\s*(?:떠|등)|떠나(?:셨|갔|보냈)|장례|추모|이별|헤어|이혼|해고|잘렸|잘리|퇴사|파산|빚|교통사고|사고가|사고\s*(?:났|당)|병원|입원|수술|응급|진단|암(?:\s|이|에|$)|유산|우울|공황|불안|자해|자살|극단|약(?:을|은|이|\s*먹|\s*처방)|처방|복용|술(?:을|은|이|\s*(?:먹|마|취)|$)|맥주|소주|와인|취했|눈물|울었|울고|울음|울적|외로|무기력|그만\s*살|살기\s*(?:싫|힘|지쳐)|살고\s*싶지|사라지고\s*싶|없어지고\s*싶|끝내고\s*싶|포기하고\s*싶|(?<![어아해여워와봐줘써져쳐려겨펴켜타]\s?)보고\s*싶|그리워|그립|건강|검진|검사|진료|치료|증상|아프|아파|통증|두통|열이|감기|독감|토했|구토|어지러|숨이?\s*(?:안|막|가빠|차)|숨쉬기|메스꺼|울렁|욱신|결려|쑤셔|혈압|혈당|다이어트|굶(?!는\s*(?:사람|아이|고양이|강아지|이웃|친구))|폭식|체중|몸무게|불면|수면제|진통제|영양제(?=[^.!?]*(?:많이|한꺼번에|한\s*통|한\s*봉|한\s*줌|다\s*먹|전부|잔뜩|왕창|과다|\d+\s*알))|멜라토닌|졸피뎀|항우울|담배|흡연|마약|도박|임신|불(?:이)?\s*났|화재|지진|홍수|침수|정전|비밀번호|패스워드|주민|계좌|카드\s*번호|\d{3,}|[a-zA-Z0-9._-]+@/;
   // More body, medicine, drink and tobacco words: a nosebleed, a pulled tooth, short breath, pills in any amount, a shot.
   // The fallback never cheers, nods or says these back. Emergencies and crisis lines belong to the shared safety stage.
   const tender = /코피|(?<![가-힣])피\s*(?:가\s*)?(?:나|났|난다|많)|(?<![가-힣])이(?:를|가)?\s*(?:뽑|빼|빠졌|흔들)|사랑니|발치|임플란트|치과|한의원|의사(?!소통)|숨이?\s*(?:을\s*)?(?:잘\s*)?(?:안|못|막|가빠|차|쉬)|쉬어지|호흡|쓰러(?:졌|져|지[셨신]|질|진)|기절|어질|생리통|월경통|코가\s*막|코막힘|몸살|오한|뻐근|지끈|상처|멍(?!청|하|때|멍)|부어|부었|붓기|두드러기|알레르기|가려워|가렵|기침|콧물|재채기|배탈|설사|변비|체했|속이\s*(?:안|쓰|메)|목이\s*(?:아|따|칼)|접종|주사(?!위)|링거|(?<![가-힣])약(?![속간점])|알약|캡슐|연고|항생제|해열|진통|소화제|막걸리|위스키|칵테일|사케|양주|음주|소맥|흡연|전자담배|니코틴/;
@@ -1196,6 +1196,42 @@
   const helpCalm = {mugi:'무슨 일이야? 말해 봐. 여기 있어.', bami:'…무슨 일이야. 말해 봐. 곁에 있어.', nabi:'무슨 일이야? 말해 봐. 듣고 있어.', dori:'무슨 일이야? 천천히 말해 줘. 여기 있어.', tori:'무슨 일이야? 천천히 말해 봐. 여기 있어.', nunu:'으응, 무슨 일이야아? 말해 줘. 여기 있어.', bibi:'무슨 일이야? 말해 봐. 여기 있어.', dot:'무슨 일이야? 말해 줘. 곁에 있을게.', podo:'무슨 일이야? 말해 줘. 여기 있을게.', sori:'응… 무슨 일이야? 말해 줘. 여기 있어.', miyu:'무슨 일이야? 말해 줘. 옆에 있어.', jadu:'무슨 일이야? 천천히 말해 줘. 옆에 있어.'};
   // a sour, mixed or hard line that has no noun to answer: heard quietly, with a question when one may still be asked
   const softLine = {mugi:'아이고, 그랬구나. 무슨 일 있었어?', bami:'…그랬구나. 무슨 일 있었어?', nabi:'아, 그랬어? 무슨 일인데?', dori:'어이쿠, 그랬구나. 무슨 일이야?', tori:'음, 그랬구나. 무슨 일 있었어?', nunu:'으응, 그랬구나아. 무슨 일이야?', bibi:'그랬구나. 왜 그래?', dot:'아… 그랬구나. 무슨 일이야?', podo:'저런, 그랬구나. 무슨 일이야?', sori:'응… 그랬구나. 말해 줄래?', miyu:'그랬구나. 무슨 일이 있었는지 말해 줄래?', jadu:'그랬구나. 괜찮으면 무슨 일인지 들려줄래?'};
+  // "오늘 기분 어때?" and "나도 해 보고 싶어, 어떻게 해?" were answered with "그건 나도 몰라" (real play, 2026-12-14).
+  // The resident's own mood is its own to tell, and how to do what it is doing is shown beside it, not explained.
+  const moodAskRe = /(?:기분|컨디션)[은이는가]?\s*(?:좀\s*)?(?:어때|어떠니|어떤데|어떤지|괜찮아|좋아)[?？~\s]*$|^(?:너는?|넌)?\s*(?:오늘|요즘|요새)\s*(?:은\s*)?(?:좀\s*)?어때[?？~\s]*$|잘\s*(?:지내|지냈어|있었어)[?？~\s]*$|별일\s*없(?:어|지|었어)[?？~\s]*$/;
+  const mineRe = /(?:^|\s)(?:내|제|나의|우리)\s|(?:^|\s)(?:나|저)(?:는|도)?\s*(?:오늘|요즘|지금)?\s*(?:기분|컨디션)/;
+  const moodLine = {
+    mugi:['좋아! 아침에 새 잎이 하나 펴졌거든.', '나쁘지 않아. 흙 냄새가 좋은 날이야.'],
+    bami:['…괜찮아. 조용해서 좋아.', '응. 오늘은 마음이 느긋해.'],
+    nabi:['보통. 보통이 제일 좋은 거임.', '나쁘지 않음. 손에 밀가루만 안 묻으면 완벽.'],
+    dori:['좋아! 오늘은 발이 가벼워!', '완전 괜찮아! 물어봐 줘서 더 좋아!'],
+    tori:['음, 꽤 좋아. 모자 각도가 잘 잡힌 날이거든.', '괜찮아. 이런 날은 뭘 해도 그럴듯해.'],
+    nunu:['으응, 나른하니 좋아아.', '좋아아. 눈이 반쯤 감기는 게 딱이야.'],
+    bibi:['괜찮아.', '나쁘지 않아. 손이 잘 움직여.'],
+    dot:['좋아. 오늘은 뭐가 자꾸 눈에 띄어.', '괜찮아. 조금 엉뚱한 기분이야.'],
+    podo:['괜찮아. 읽던 데가 재미있는 대목이라.', '차분해. 이런 날이 좋아.'],
+    sori:['응… 고요해. 그래서 좋아.', '괜찮아. 천천히 가는 날이야.'],
+    miyu:['나쁘지 않아. 리본이 마음에 들게 묶였거든.', '괜찮은 편이야. 물어봐 주니까 조금 더.'],
+    jadu:['좋아. 오늘은 뭘 걸쳐도 예쁠 것 같은 날이야.', '응, 기분 좋아. 물어봐 줘서 고마워.']};
+  const howAskRe = /어떻게\s*(?:해|하는|하면|접|만들|만드|굽|구워|끓|짜|쌓|찍|심|띄)|(?:나도|저도)[^.!?]{0,14}(?:보고\s*싶|하고\s*싶|배우고\s*싶)|[가-힣]는\s*법/;
+  const notTheirsRe = /숙제|과제|회사|학교|시험|공부|업무|보고서|면접|신청|결제|로그인|설치|비밀번호|약|병원/;
+  const howLine = {
+    mugi:'말로 하면 헷갈려. 옆에서 한 번 보면 금방이야.', bami:'…말로는 어려워. 옆에서 보면 돼.', nabi:'설명은 못 함. 옆에서 보고 따라 해.',
+    dori:'말로는 나도 못 해! 옆에 와서 봐, 손이 먼저 알아!', tori:'음, 요령이 있긴 한데. 옆에서 보는 게 빨라.', nunu:'으응, 천천히 하면 돼애. 옆에서 같이 해 보자아.',
+    bibi:'보면 알아. 옆에 와.', dot:'말보다 보는 게 빨라. 옆에서 봐.', podo:'책에는 길게 적혀 있는데, 옆에서 보는 게 한 줄이야.',
+    sori:'서두를 것 없어. 옆에서 천천히 보면 돼.', miyu:'말로 하면 재미없어. 옆에서 봐, 한 번만 보여 줄게.', jadu:'어렵지 않아. 옆에서 같이 해 보면 금방 돼.'};
+  function selfLine(id, raw, history) {
+    const plain = bare(raw);
+    if (!plain || plain.length > 44 || careful(raw, history) || notTheirsRe.test(plain)) return '';
+    if (moodAskRe.test(plain) && !mineRe.test(plain)) {
+      const turn = (history || []).filter(m => m && m.from === 'me').length;
+      return voiceLine(moodLine, id)[turn % 2];
+    }
+    // only while the resident is really in the middle of something on the scene
+    const doing = W.KkulWorldSocial?.context?.(id), busy = !!(doing && (doing.work || doing.activity) && !doing.quiet);
+    if (busy && howAskRe.test(plain)) return voiceLine(howLine, id);
+    return '';
+  }
   function askLine(id, raw, history) {
     const t = flat(raw), plain = bare(raw);
     if (!t || t.length > 30 || byeRe.test(t) || byeSleepRe.test(t)) return '';
@@ -1471,7 +1507,7 @@
       // The rules' "I don't know" to a request, an invitation or a goodbye is replaced by an answer to what it is.
       const unsure = act === 'unknown' || !!W.KkulConversation?.unsure?.(id, reply.text);
       if ((unsure || ['fact', 'detail'].includes(act)) && !night) {
-        const fit = askLine(id, raw, history) || (unsure ? smallLine(id, raw, history) : '');
+        const fit = askLine(id, raw, history) || (unsure ? smallLine(id, raw, history) || selfLine(id, raw, history) : '');
         if (fit) return {...reply, text:fit, beat:{topic:reply.beat?.topic || 'chat', act:'reflect', asked:''}};
       }
       const reflective = ['fact', 'detail'].includes(act) && !/[?？]\s*$/.test(reply.text);
