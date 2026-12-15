@@ -55,8 +55,12 @@ function initReport(){
   const device=location.origin==='https://appassets.androidplatform.net';
   const connection=document.getElementById('connection'),report=document.getElementById('report');
   const tools=document.getElementById('tools'),select=document.getElementById('day');
-  let example=!device && (location.hash==='#example'||!!window.KkulMode?.demo);
-  let data=example?sample(Date.now()):null;
+  let example=!device && (location.hash==='#example'||!!window.KkulMode?.demo||!!window.KkulMode?.guest);
+  let data=example?KkulNight.example():null;
+  if(document.referrer && new URL(document.referrer).origin===location.origin &&
+      new URL(document.referrer).pathname===new URL('index.html',location.href).pathname && history.length>1){
+    document.querySelector('.back').onclick=e=>{e.preventDefault();history.back()};
+  }
   const time=ms=>{const d=new Date(ms),h=d.getHours();return (h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+' '+(h<12?'AM':'PM')};
   const date=ms=>new Date(ms).toLocaleDateString('ko-KR',{month:'long',day:'numeric'});
   const duration=ms=>ms<minute?'1분 미만':Math.round(ms/minute)+'분';
@@ -79,29 +83,45 @@ function initReport(){
   function stat(dl,label,value){const box=el('div',null,dl);el('dt',label,box);el('dd',value,box)}
   function summarize(rows){return rows.length?duration(total(rows)):'확인된 구간 없음'}
   function linkSettings(parent){
-    el('p','수면은 삼성 헬스가 Health Connect에 공유한 기록을 읽어요. 앱 이름과 시각은 별도 권한으로 이 휴대폰에서만 확인해요.',parent,'muted');
-    action(parent,'수면 읽기 설정','kkuljam://sleep');action(parent,'앱 사용 정보 접근 설정','kkuljam://usage');
+    el('p','수면은 삼성 헬스가 Health Connect에 공유한 기록이에요. 걸음 수와 심박은 Health Connect에서 읽고, 화면 시간은 휴대폰 사용 정보에서 확인해요. 필요한 항목만 허용해 주세요.',parent,'muted');
+    action(parent,'수면','kkuljam://sleep');action(parent,'걸음 수','kkuljam://steps');
+    action(parent,'심박','kkuljam://heart');action(parent,'화면과 앱 사용','kkuljam://usage');
+    el('p','수면 중 심박을 보려면 수면과 심박을 모두 연결해 주세요. 마을에서 주민이 안부를 물어도 좋다면 내 방의 기록 설정에서 따로 켤 수 있어요.',parent,'muted');
   }
   function draw(){
     connection.replaceChildren();report.replaceChildren();tools.hidden=true;
+    const exampleControl=document.getElementById('exampleControl');exampleControl.replaceChildren();
     if(!device){
-      el('p',example?'예시 데이터예요. 수면과 앱 사용 기록은 모두 가상이에요.':'웹에서는 휴대폰 기록을 읽을 수 없어요. Android 앱에서 두 권한을 선택하면 이 화면을 열 때 최근 기록을 불러와요.',connection,'muted');
-      const b=el('button',example?'예시 닫기':'예시로 살펴보기',connection);b.onclick=()=>{example=!example;data=example?sample(Date.now()):null;select.replaceChildren();draw()};
+      el('p',example?'가상의 일주일이에요. 내 휴대폰 기록은 읽지 않아요.':'휴대폰 기록은 Android 앱에서 확인할 수 있어요. 여기서는 예시로 먼저 둘러보세요.',connection,'muted');
+      const b=el('button',example?'예시 닫기':'예시로 살펴보기',example?exampleControl:connection);b.onclick=()=>{example=!example;data=example?KkulNight.example():null;select.replaceChildren();draw()};
     }
     if(!data){if(device)el('p','기기의 연결 상태를 확인하고 있어요.',connection,'muted');return}
     if(device){
       const status=x=>x==='ok'?'읽기 허용됨':x==='denied'?'접근 꺼짐':'지금 읽을 수 없음';
-      el('p','삼성 수면은 '+status(data.sleep)+', 앱 사용은 '+status(data.usage),connection,'sources');
-      const options=fold('연결 설정',connection);options.open=data.sleep!=='ok'&&data.usage!=='ok';linkSettings(options);
-      if(data.sleep!=='ok'&&data.usage!=='ok')return;
+      const options=fold('기록 연결 설정',connection);
+      const usable=data.sleep==='ok'||data.usage==='ok'||data.stepsStatus==='ok';
+      options.open=!usable;
+      el('p',['수면 '+status(data.sleep),'화면 '+status(data.usage),'걸음 '+status(data.stepsStatus),'심박 '+status(data.heartStatus)].join(' · '),options,'sources');
+      linkSettings(options);
+      if(!usable){select.replaceChildren();return}
     }
     tools.hidden=false;
-    const days=[0,-1,-2].map(i=>localDay(data.now,i)),old=Number(select.value);
+    const days=Array.from({length:7},(_,i)=>localDay(data.now,-i)),old=Number(select.value);
     select.replaceChildren(...days.map(day=>new Option(date(day),String(day))));
-    const lastNight=days.find(d=>nightFor(data,d));
-    select.value=String(days.includes(old)?old:(lastNight??days[0]));
+    select.value=String(days.includes(old)?old:KkulNight.lastMorning(data.now));
     const day=Number(select.value),night=nightFor(data,day),phone=data.usage==='ok';
+    const summary=renderNight(report,data,day,el,fold);
     const daily=clip(data.sessions,day,Math.min(localDay(day,1),data.now));
+    if(phone){
+      const nightApps=clip(data.sessions,summary.from,Math.min(summary.to,data.now));
+      const appTime=Math.round(total(nightApps)/minute),hours=Math.floor(appTime/60),remain=appTime%60;
+      const appLabel=hours?hours+'시간'+(remain?' '+remain+'분':''):summarize(nightApps);
+      const apps=fold('밤 9시~아침 6시 앱 사용 · '+appLabel,report);
+      el('p','잠금을 푼 뒤 앱이 화면에 있던 시간이에요. 동시에 열린 앱은 합계에서 한 번만 세요.',apps,'muted');
+      for(const a of byApp(nightApps)){
+        const f=fold(a.name+' · '+duration(a.ms),apps);list(a.times.map(r=>[...r,'',a.name]),f);
+      }
+    }
     const part=el('section',null,report);el('h2','수면 기록 앞뒤',part);
     if(!night){
       el('p',data.sleep==='ok'?'이 날짜에 끝난 삼성 수면 기록이 없어요. 삼성 헬스에서 Health Connect로 수면 공유를 켰는지 확인할 수 있어요.':'수면 읽기를 연결하면 휴대폰 사용과 함께 볼 수 있어요.',part);
@@ -146,7 +166,11 @@ function initReport(){
     }
   }
   select.onchange=draw;
-  window.clearDevice=()=>{data=null;draw()};
-  window.acceptDevice=payload=>{if(device){data=payload;draw()}};
+  window.clearDevice=()=>{data=null;select.replaceChildren();draw()};
+  window.acceptDevice=payload=>{if(device){
+    data=payload&&{...payload,example:false,sessions:payload.usage==='ok'?payload.sessions||[]:[],
+      screens:payload.usage==='ok'?payload.screens||[]:[],sleeps:payload.sleep==='ok'?payload.sleeps||[]:[]};
+    draw();
+  }};
   draw();
 }

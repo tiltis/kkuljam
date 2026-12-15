@@ -122,6 +122,11 @@
     return {next:0,peers:{}};
   }
   function saveLedger(){try{localStorage.setItem(ledgerKey,JSON.stringify(ledger));}catch(_){}}
+  // A greeting cooldown only, cleared along with the rest of the ledger.
+  function morningHello(day){
+    if(!day||day===ledger.lastMorningHello)return false;
+    ledger.lastMorningHello=day;saveLedger();return true;
+  }
   function loadIntent(){
     try{
       const data=JSON.parse(localStorage.getItem(intentKey));
@@ -433,7 +438,12 @@
     if(e.phase==='arrived'){
       if(!KkulSocial.greet(a.id,player,e.style==='beside'?'breathe':'wave')){dismiss();return false;}
       e.phase='wait';e.here={...player};e.deadline=time+(e.offer==='talk'&&e.mode!=='wave'?settings.approach.waitMs.talk:settings.approach.waitMs.wave);
-      notice=makeNotice(e);return true;
+      notice=makeNotice(e);
+      if(e.mode!=='follow'&&notice.offer==='talk'){
+        const line=window.KkulCare?.invite(world,e.id);
+        if(line){notice.line=line;notice.offer='care';}
+      }
+      return true;
     }
     if(e.phase==='wait'&&distance(player,e.here)>20&&distance(player,a)>44){dismiss();return true;}
     return false;
@@ -520,7 +530,7 @@
     const d=new Date(input);if(!isNaN(d.getTime())){preview={time:d.getTime(),weather};previewSince=Date.now();previewSerial++;}
   }
   window.KkulRhythm={dateFor,weatherFor,enrich,tick,enter,leave,clear,previewAt,gestures,moods,seasons,birthday,setIntent,dismiss,
-    meet,configure,settings,restWish,clockMs,nightEnd,decide,
+    meet,configure,settings,restWish,clockMs,nightEnd,decide,morningHello,
     get previewSerial(){return previewSerial;},
     get intent(){const now=activeIntent();return now?{...now}:null;},
     get notice(){

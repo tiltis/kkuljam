@@ -33,6 +33,8 @@ h2:before,h2:after{content:'';border-top:2px dashed #d4b280;flex:1}
 aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 aside a{background:#ffebbb;border:2px solid #986c46;box-shadow:inset 0 3px #fff8dd,0 3px #bc8b56;border-radius:6px;padding:8px 2px 9px;flex-direction:column;gap:3px}
 aside canvas{height:48px;width:48px}
+#care{grid-column:1/-1;flex-direction:row;gap:10px;padding:2px 6px}
+#care canvas{width:40px;height:40px}
 aside a:last-child{background:#e4dff2;border-color:#756080;box-shadow:inset 0 3px #f9f4ff,0 3px #a08baa;color:#534361}
 @media(max-width:480px){body{background:#fff4d8;align-items:start}main{box-shadow:none}}
 @media(max-height:740px){header{padding-top:calc(env(safe-area-inset-top) + 16px)}nav{padding-top:18px}aside canvas{width:36px;height:36px}h2{margin-top:10px}}
@@ -52,6 +54,7 @@ aside a:last-child{background:#e4dff2;border-color:#756080;box-shadow:inset 0 3p
 <aside>
 <a id="dawn" href="앱_웹시제품/index.html?mode=demo&amp;story=village&amp;t=morning&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>광장의 아침 인사</a>
 <a id="night" href="앱_웹시제품/index.html?mode=demo&amp;story=jadu&amp;t=evening&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>디엉의 밤 문자</a>
+<a id="care" href="앱_웹시제품/index.html?mode=demo&amp;story=care&amp;t=morning&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>어젯밤 돌아보기</a>
 </aside>
 <p>이야기 속에서는 성현이로 잠깐 놀아요.</p>
 </nav>
@@ -63,6 +66,7 @@ const ctx=id=>document.querySelector('#'+id+' canvas').getContext('2d');
 KkulPocketArt.draw(ctx('guest'),'acorn');
 KkuljamCompanions.draw(ctx('dawn'),'bibi',0,0,'happy');
 KkuljamCompanions.draw(ctx('night'),'jadu',0,0,'sleep');
+KkuljamCompanions.draw(ctx('care'),'miyu',0,0,'calm');
 const play=document.getElementById('play');
 try {
   if(localStorage.getItem('kkuljam.village.avatar.v1'))play.textContent='내 마을 이어하기';

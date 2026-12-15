@@ -130,6 +130,7 @@ details .ev{margin-top:10px}
 <link rel="stylesheet" href="village-social.css">
 <link rel="stylesheet" href="pixel.css">
 <link rel="stylesheet" href="jadu-story.css">
+<link rel="stylesheet" href="resident-care.css">
 <link rel="stylesheet" href="morning.css">
 <link rel="stylesheet" href="pocket.css">
 </head>
@@ -164,7 +165,7 @@ details .ev{margin-top:10px}
     </button>
     <nav id="sleepLinks" aria-label="수면 기록과 도구">
       <button type="button" id="sleepWeek">내 수면 흐름</button>
-      <a href="phone.html" id="sleepPhone">수면과 휴대폰</a>
+      <a href="phone.html" id="sleepPhone">어젯밤 돌아보기</a>
       <button type="button" id="sleepBooks">잠이 안 올 때</button>
       <button type="button" id="sleepMemo">이번 주 잠 노트</button>
     </nav>
@@ -309,7 +310,11 @@ details .ev{margin-top:10px}
     <button class="home" data-close>방으로</button>
     <div class="body" style="padding-top:56px">
       <p class="head">수면 데이터 연결</p>
-      <p class="support-nav"><a class="link" href="phone.html">수면과 휴대폰 연결 보기</a></p>
+      <p class="support-nav"><a class="link" href="phone.html">어젯밤 돌아보기 · 화면 시간, 걸음 수, 수면과 심박</a></p>
+      <div id="careSetting">
+        <label class="data-choice"><input type="checkbox" id="careOptIn"> <span id="careLabel">주민이 어젯밤 안부를 물어도 좋아요</span></label>
+        <p class="quiet" id="careNote">허용한 수면·화면 시간·걸음 수·수면 중 심박 기록을 이 기기에서만 살펴봐요. 수치나 앱 이름은 주민 대화에 넣지 않아요. 언제든 끌 수 있어요.</p>
+      </div>
       <p>삼성 헬스에서 내보낸 수면 세션 CSV를 불러올 수 있어요.</p>
       <p class="quiet" id="dataState"></p>
       <label class="filelabel primary" tabindex="0">삼성 헬스 파일 불러오기<input type="file" id="csvIn" accept=".csv,text/csv"></label>
@@ -382,6 +387,8 @@ window.KkulText=(function(){
 <script src="village-board.js"></script>
 <script src="gathering.js"></script>
 <script src="morning.js"></script>
+<script src="night-data.js"></script>
+<script src="resident-care.js"></script>
 <script>
 (function(){
 'use strict';
@@ -402,6 +409,7 @@ var KEY='sumyeon.proto.v4';
 var store={records:{},worry:null,nights:null,source:'none',guide:true,exp:null,sosWorry:[]};
 var canSave=true,sessionFeeling=null;
 store.rhythmLight=false;store.keepFeelings=false;store.sleepGentle=false;
+store.careOptIn=false;
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){
   if(o.records&&typeof o.records==='object'&&!Array.isArray(o.records))store.records=o.records;
   if(o.worry&&typeof o.worry.text==='string')store.worry=o.worry;
@@ -409,6 +417,7 @@ try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&typeof
   if(o.source==='file'&&store.nights&&store.nights.length)store.source='file';
 
   store.rhythmLight=o.rhythmLight===true;store.keepFeelings=o.keepFeelings===true;store.sleepGentle=o.sleepGentle===true;
+  store.careOptIn=o.careOptIn===true;
   if(typeof o.guide==='boolean')store.guide=o.guide;
   if(o.exp&&validNightDate(o.exp.start)&&typeof o.exp.id==='string'&&
     ((o.exp.source==='file'&&store.source==='file'&&Number.isFinite(o.exp.base))||
@@ -517,7 +526,16 @@ function nativeNights(payload){
 }
 /* The Android wrapper asks this before reading sleep records for the village light; with the setting off nothing needs reading. */
 window.roomSleepWanted=function(){return !previewMode&&!!(store.rhythmLight||store.sleepGentle)};
+window.roomCareWanted=function(){return onAndroid&&store.careOptIn===true};
+var demoCare=!!(KkulMode.demo&&qs.get('story')==='care'),sampleCare=demoCare||KkulMode.guest;
+function clearCare(){KkulNight.update(null);window.KkulCare?.clear()}
+if(!onAndroid){
+  document.getElementById('careLabel').textContent='예시 기록으로 주민 안부 체험하기';
+  document.getElementById('careNote').textContent='웹에서는 가상의 기록만 써요. 마을에서 원하는 주민을 누르고 어젯밤 이야기를 나눠 보세요.';
+  if(sampleCare)KkulNight.update(KkulNight.example());
+}
 window.suspendRoomSleep=function(){
+  if(onAndroid)clearCare();
   watchPending=onAndroid;
   deviceNights=[];
   if(!KkulVillage.resting())refreshPorch();
@@ -530,7 +548,15 @@ window.suspendRoomSleep=function(){
 window.acceptRoomSleep=function(payload){
   if(previewMode)return;
   watchPending=false;
-  deviceNights=nativeNights(payload);
+  deviceNights=window.roomSleepWanted()?nativeNights(payload):[];
+  if(onAndroid){
+    if(window.roomCareWanted()&&payload?.care){
+      var previousCue=KkulNight.current();
+      KkulNight.update(payload.care);
+      var nextCue=KkulNight.current();
+      if(!nextCue||previousCue?.date!==nextCue.date||previousCue?.kind!==nextCue.kind)window.KkulCare?.clear();
+    }else clearCare();
+  }
   refreshVillageLife();
   if(opened&&opened.id==='ovWeek'&&!showingExample)openWeek();
   else if(opened&&opened.id==='ovMemo')openMemo();
@@ -1534,8 +1560,14 @@ document.getElementById('porchMail').onclick=function(){KkulFriends.open()};
 function consentChanged(){
   save();
   if(!store.rhythmLight&&!store.sleepGentle){deviceNights=[];watchPending=onAndroid}
+  if(onAndroid)window.KkulHost?.refreshRoomSleep();
   refreshVillageLife();openData();
 }
+document.getElementById('careOptIn').onchange=function(){
+  if(!this.checked)clearCare();
+  if(onAndroid){store.careOptIn=this.checked;consentChanged()}
+  else{sampleCare=this.checked;if(sampleCare)KkulNight.update(KkulNight.example())}
+};
 document.getElementById('rhythmLight').onchange=function(){store.rhythmLight=this.checked;consentChanged()};
 document.getElementById('sleepGentle').onchange=function(){store.sleepGentle=this.checked;consentChanged()};
 function openFeelingRecords(){
@@ -1570,6 +1602,7 @@ function openData(){
   document.getElementById('dataWeek').hidden=!nights().length;
   document.getElementById('rhythmLight').checked=store.rhythmLight;
   document.getElementById('sleepGentle').checked=store.sleepGentle;
+  document.getElementById('careOptIn').checked=onAndroid?store.careOptIn:sampleCare;
   var bed=worldOptions().bedtimeMinutes;
   document.getElementById('rhythmNote').textContent=Number.isInteger(bed)?'최근 기록의 가운데 시작 시각은 '+cardTime(bed)+'예요. 이 무렵 마을이 조용해져요.':'최근 14일에 비슷한 시각의 자동 기록이 3밤 이상 있으면 조명에 반영해요.';
   var files=nights('file');
@@ -1589,6 +1622,8 @@ document.getElementById('wipe').addEventListener('click',function(){
   store.records={};store.worry=null;store.nights=null;store.source='none';store.exp=null;store.sosWorry=[];
   var gatheringCleared=KkulGathering.reset(),roomCleared=KkulCollection.reset(),mailCleared=KkulFriends.reset(),dmCleared=KkulDMStore.reset();
   sessionFeeling=null;store.keepFeelings=false;store.rhythmLight=false;store.sleepGentle=false;
+  store.careOptIn=false;sampleCare=false;deviceNights=[];watchPending=onAndroid;clearCare();
+  if(onAndroid)window.KkulHost?.refreshRoomSleep();
   var brookCleared=Kkul3Village.reset();
   var worldCleared=KkulVillage.reset()&&brookCleared,memoryCleared=KkulKeepsakes.reset(),calendarCleared=KkulWorld.clear();
   var playerCleared=KkulAvatar.reset(),groupCleared=KkulGroup.reset(),boardCleared=KkulBoard.reset();
@@ -1796,6 +1831,7 @@ paintRoomPortrait();
 if(previewMode&&Object.hasOwn(MOOD,qs.get('rec'))){sessionFeeling={date:todayKey(),mood:qs.get('rec')}}
 applyTheme();refreshScene(false);renderTags();render();
 var oq=qs.get('o');
+if(demoCare){KkulVillage.show('square');requestAnimationFrame(()=>KkulCare.start('miyu'));oq=''}
 if(window.JaduStory){openVillageDM('jadu');oq='';}
 if(window.MorningWalk){openOv('morningOv');window.KkulMorning.start(()=>{closeOv();KkulVillage.show('square')},()=>closeOv());oq='';}
 if(oq==='movein'){

@@ -1197,7 +1197,7 @@
     return items.filter(o=>o.kind==='object'&&!['travel','decor'].includes(o.action)&&distance(a,o)<=56)
       .sort((x,y)=>distance(a,x)-distance(a,y))[0]||null;
   }
-  function openField(id,fromMeeting=false,opening='') {
+  function openField(id,fromMeeting=false,opening='',night=false) {
     const v=lastView,a=people.get(id);if(!a||!v?.canvas.isConnected||a.place!==v.place)return false;
     const live=(v.figures||[]).find(f=>f.id===id);
     if(live&&Number.isFinite(live.x)&&!a.held){a.x=live.x;a.y=live.y;}
@@ -1243,6 +1243,26 @@
       if(copy.tagName==='CANVAS')copy.getContext('2d').drawImage(portrait,0,0);
       copy.setAttribute('aria-hidden','true');head.prepend(copy);
     }
+    // A private aside is deliberately absent from both the field history
+    // and the language model prompt. The village hears just a greeting.
+    if(!joined&&window.KkulCare?.available()){
+      const current=field;
+      const aside=()=>{
+        if(field!==current||field.sending||field.sensitive||field.leaveAfter||field.action||input.value.trim())return;
+        window.KkulCare.show(id,form,closeWithFocus,(line,reply)=>{
+          if(field!==current)return;
+          field.echo?.box.remove();field.echo=null;
+          field.line=line;
+          a.overlayGesture=reply?'wave':'breathe';a.overlayUntil=now()+2300;
+          a.overlayEmotion=reply?'happy':'shy';a.overlayEmotionUntil=now()+2300;
+          paintBubble();
+        });
+      };
+      const button=control('field-care','어젯밤 얘기',aside);
+      head.insertBefore(button,head.lastElementChild);
+      input.addEventListener('input',()=>button.hidden=!!(input.value.trim()||current.sending||current.sensitive||current.leaveAfter||current.action));
+      if(night)aside();
+    }
     if(shell)shell.scrollTop=0;
     // A mobile keyboard changes the visual viewport separately from the game.
     // Keep the input in view without magnifying the map or scrolling the page.
@@ -1270,6 +1290,8 @@
       speakHere(v,f,text);
       window.KkulRhythm?.setIntent(text);
       f.sending=true;send.disabled=true;input.value='';
+      const asideButton=form.querySelector('[data-v="field-care"]');
+      if(asideButton)asideButton.hidden=true;
       f.action=null;form.querySelector('[data-v="field-action"]')?.remove();
       const turn=(f.turn||0)+1;f.turn=turn;
       const args={place:f.place,object:nearestObject(a),history:f.history.slice(-80),visit:window.KkulVillage?.visitContext?.(id)};
@@ -1299,6 +1321,7 @@
         }else if(action&&label)form.append(control('field-action',label,()=>{const act=f.action,hint=act?.object;closeField(true);config.doAction(id,action,hint,act);}));
       }
       if(reply?.ending||reply?.closing||reply?.close){f.leaveAfter=now()+2300;}
+      if(asideButton&&!f.action&&!f.sensitive&&!f.leaveAfter&&!input.value.trim())asideButton.hidden=false;
       // Keep both speakers visible when there is room. An urgent reply has
       // priority over the echo, even when the keyboard leaves very little space.
       if(reply?.safety||reply?.policy){f.echo?.box.remove();f.echo=null;}

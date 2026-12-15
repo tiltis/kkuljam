@@ -904,17 +904,21 @@
     return false;
   }
   // Walking up to a resident and speaking is one gesture: a tap on them, or Enter beside them.
-  function meet(spot,tries=0){
+  function meet(spot,tries=0,privateVisit=false){
     if(joint){finishJoint();return;}
     const id=spot.id;
     const open=()=>{
       const peer=presentFigures().find(f=>f.id===id);
       if(!peer){renderScene();return;}
       // They walked on while the player was coming: follow once more before giving up.
-      if(Math.hypot(position.x-peer.x,position.y-peer.y)>40&&tries<2){meet(peer,tries+1);return;}
+      if(Math.hypot(position.x-peer.x,position.y-peer.y)>40&&tries<2){meet(peer,tries+1,privateVisit);return;}
       stopWalking();residentId=id;touched=id;direction=peer.x>=position.x?1:-1;
       const dx=peer.x-position.x,dy=peer.y-position.y;facing=Math.abs(dx)>=Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
       note='';renderScene();
+      if(privateVisit){
+        if(window.KkulCare?.available())KkulSocial.openField(id,false,'',true);
+        return;
+      }
       if(T.held(room)&&!world.quiet){offerHeld(peer,true);return;}
       speakTo(id);
     };
@@ -2221,13 +2225,13 @@
       osc.connect(vol);vol.connect(master);osc.start(t);osc.stop(t+.6);frame++;paintWalk(false);
     },'vv-soft'));
     if(greeter){
-      const labels={walk:'같이 한 바퀴',gift:'선물 받아 보기',sit:'옆에 앉기',talk:'인사 나누기'};
+      const labels={walk:'같이 한 바퀴',gift:'선물 받아 보기',sit:'옆에 앉기',talk:'인사 나누기',care:'어젯밤 얘기'};
       const offered=helloOffer(greeting);
       const offer=button('hello-offer',labels[offered],()=>respondToGreeting(greeting),'vv-link');
       const choices=content.querySelector('.vv-choices');
       const usual=choices.querySelector('[data-v="'+offered+'"]');
       if(usual)usual.replaceWith(offer);
-      else if(offered==='talk')status.querySelector('[data-v="field-talk"]')?.replaceWith(offer);
+      else if(offered==='talk'||offered==='care')status.querySelector('[data-v="field-talk"]')?.replaceWith(offer);
       else choices.prepend(offer);
     }
     if(p&&!joint){
@@ -2361,6 +2365,14 @@
     const friend=world.residents.find(r=>r.id===g.id);
     if(!friend||KkulSocial.state(g.id)?.place!==place)return;
     residentId=g.id;
+    if(g.offer==='care'){
+      const peer=presentFigures().find(f=>f.id===g.id);
+      if(peer){
+        stopWalking();KkulRhythm.dismiss();
+        meet(peer,0,!!window.KkulCare?.available());
+      }
+      return;
+    }
     if(helloOffer(g)==='talk'){
       stopWalking();KkulSocial.openField(g.id,false,KkulRhythm.notice.line);return;
     }
@@ -3140,7 +3152,22 @@
     if(intoBrook){standAtBrookSign();openBrook();}
     else if (first==='sit') perform('sit');
   }
+  // A requested visit uses the same landing, walk and facing as a tap on the
+  // resident. Never pull a resident out of their day or cancel a joint action.
+  function meetForNight(id) {
+    if(!cfg||!window.KkulCare?.available()||joint||active&&(page!=='scene'||destination||trail||picking||overlay.querySelector('.vs-field')))return false;
+    const pal=KkulWorld.snapshot(new Date(),cfg.worldOptions?.()||{}).residents.find(r=>r.id===id);
+    if(!pal)return false;
+    const area=KkulSocial.physicalPlace(id)||pal.place;
+    if(area==='brook'||area==='home'&&(!active||place!=='home'))return false;
+    if(!active||place!==area)show(area,id);
+    const spot=presentFigures().find(f=>f.id===id);
+    if(!spot)return false;
+    meet(spot,0,true);
+    return true;
+  }
   function back() {
+    if(active&&overlay.querySelector('.kc-dock')){KkulSocial.closeField();return true;}
     if(active&&overlay.dataset.bedside===page){cfg.enterHome();return true;}
     if (!active || page==='scene' || page==='rest') return false;
     if (page==='album' && albumView) {albumView.back();return true;}
@@ -3261,7 +3288,8 @@
     return paint;
   }
   window.KkulVillage={mirrorPiece,fieldOptions,sharedLine,proposal,ask,things:thingsContext,returnFromBrook,arriveAt,setCompanion,collect,pocket,homeLook,setHome,atmosphere:()=>active&&world?atmosphereWords(world):'',mount,show,rest,back,leave,refresh,reset,preview,receiveCookie,joinWalk,joinActivity,companion,endWalk,visitContext,
-    bedside,advanceVisitors,heldAtBedside,
+    bedside,advanceVisitors,heldAtBedside,meetForNight,
+    clearMorningOffer:()=>{if(active&&page==='scene')renderScene(true);},
     usingObject:area=>joint&&joint.place===area?(joint.usedThing?'thing-'+joint.usedThing:joint.objectId||touched)||'':'',
     joint:()=>joint?{id:joint.id,kind:joint.kind,place:joint.place,phase:joint.phase,committed:joint.committed,
       peer:joint.peer?{x:joint.peer.x,y:joint.peer.y,facing:joint.peer.facing}:null,

@@ -4,10 +4,11 @@
   'use strict';
   if (!window.KkulMode?.demo) return;
   const story = new URLSearchParams(location.search).get('story');
-  if (!['jadu','village'].includes(story)) return;
+  if (!['jadu','village','care'].includes(story)) return;
   const profile = {version:1,id:'player',name:'성현',species:'rabbit'};
   if (!localStorage.getItem('kkuljam.village.avatar.v1'))
     localStorage.setItem('kkuljam.village.avatar.v1',JSON.stringify(profile));
+  if (story === 'care') return;
   if (story === 'village') {
     if(new URLSearchParams(location.search).get('o')!=='village') window.MorningWalk=true;
     return;

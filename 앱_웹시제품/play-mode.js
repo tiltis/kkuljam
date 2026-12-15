@@ -8,7 +8,7 @@
   window.KkulMode = Object.freeze({demo, dev, guest});
   if (!demo && !dev && !guest) return;
   const story = demo && new URLSearchParams(location.search).get('story');
-  const prefix = 'kkuljam/' + mode + (story==='jadu' || story==='village' ? '/scene12-'+story : '') + '/';
+  const prefix = 'kkuljam/' + mode + (['jadu','village','care'].includes(story) ? '/scene12-'+story : '') + '/';
   let backing;
   // Guest play and one-off poster visits are in memory only. A shared tablet
   // must never restore a previous visitor's chat when the next person scans.
@@ -42,9 +42,10 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     for (const link of document.querySelectorAll('a[href="phone.html"],a[href="index.html"]')) {
-      link.search = '?mode=' + mode + (once?'&visit=once':'');
+      link.search = '?mode=' + mode + (once?'&visit=once':'') + (story==='care'?'&story=care&t=morning':'');
     }
     if(guest){document.title='잠깐 놀러 온 마을 · 꿀잠';return;}
+    if(story==='care'){document.title='어젯밤 돌아보기 | 꿀잠마을';return;}
     if(story==='jadu'){document.title='디엉과 문자 | 꿀잠마을';return;}
     if(story==='village'){document.title='아침 인사 | 꿀잠마을';return;}
     document.title = (demo ? '시연 · ' : '개발 · ') + document.title;

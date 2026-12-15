@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23d8e8d6%27/%3E%3Cpath d=%27M21 6a11 11 0 1 0 5 17A9 9 0 0 1 21 6z%27 fill=%27%2353644d%27/%3E%3C/svg%3E">
-<title>수면과 휴대폰 · 꿀잠</title>
+<title>어젯밤 돌아보기 · 꿀잠</title>
 <link rel="stylesheet" href="fonts/type.css">
 <link rel="stylesheet" href="pixel.css">
 <style>
@@ -21,12 +21,15 @@ details{margin:8px 0}summary{cursor:pointer;padding:10px 0;color:var(--moss);tex
 .night div{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:baseline}
 .night dd{margin:0;color:inherit;font:var(--font-action)}
 .sources{color:var(--muted)}
-</style></head><body><main>
-<a class="back" href="index.html">◀ 방으로</a>
-<h1>수면과 휴대폰</h1>
+</style>
+<link rel="stylesheet" href="night-report.css">
+</head><body><main>
+<header><a class="back" href="index.html">◀ 돌아가기</a><h1>나의 수면과 활동</h1></header>
 <div id="connection"></div>
-<div id="tools" hidden><label>살펴볼 날짜 <select id="day"></select></label></div>
+<div id="tools" hidden><label>살펴볼 날짜 <select id="day"></select></label><span id="exampleControl"></span></div>
 <div id="report" aria-live="polite"></div>
 <script src="play-mode.js"></script>
+<script src="night-data.js"></script>
+<script src="night-report.js"></script>
 <script src="phone.js"></script>
 </main></body></html>
