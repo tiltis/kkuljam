@@ -1831,7 +1831,7 @@ paintRoomPortrait();
 if(previewMode&&Object.hasOwn(MOOD,qs.get('rec'))){sessionFeeling={date:todayKey(),mood:qs.get('rec')}}
 applyTheme();refreshScene(false);renderTags();render();
 var oq=qs.get('o');
-if(demoCare){KkulVillage.show('square');requestAnimationFrame(()=>KkulCare.start('miyu'));oq=''}
+if(demoCare){KkulCare.start('miyu');oq=''}
 if(window.JaduStory){openVillageDM('jadu');oq='';}
 if(window.MorningWalk){openOv('morningOv');window.KkulMorning.start(()=>{closeOv();KkulVillage.show('square')},()=>closeOv());oq='';}
 if(oq==='movein'){

@@ -1234,6 +1234,7 @@
         if(e.key==='Escape'){
           if(choice){closeChoice();return true;}
           if(overlay.querySelector('.vs-field')){window.KkulSocial?.closeField();renderScene(true);return true;}
+          if(cancelCheckIn())return true;
           return false;
         }
         if(e.key==='Enter'||e.key===' '||e.code==='KeyE'){
@@ -3045,9 +3046,11 @@
     if(focusId) focusControl(focusId);
   }
   function stopClock() { clearInterval(timer); timer=0; }
+  const clockPeriod=()=>world.quiet||reduced.matches&&!KkulRhythm.signal?1000:100;
   function startClock() {
     stopClock();
     if (!active || page!=='scene' || document.hidden) return;
+    const period=clockPeriod();
     minute=Math.floor(Date.now()/60000);
     timer=setInterval(()=>{
       if (!active || document.hidden || !overlay.classList.contains('on')) { stopClock(); return; }
@@ -3062,7 +3065,13 @@
       // The hold of a shared activity is drawn by this clock, so its small exchanges are timed here too.
       if(c&&page==='scene'&&joint?.phase==='hold'&&joint.committed)jointBeat(joint);
       if(c&&KkulRhythm.tick(world,place,position,(performance.now()-sceneEpoch)/1000,available,reduced.matches,room.placement,gathered)){
-        renderScene();
+        const hello=KkulRhythm.notice;
+        if(hello?.showcase&&hello.offer==='care'&&!destination){
+          const pal=KkulSocial.state(hello.id);
+          direction=pal.x<position.x?-1:1;facing=direction<0?'left':'right';
+          art(c);
+          KkulSocial.openField(hello.id,false,'',true);
+        }else renderScene();
       }else if(trail&&!destination&&page==='scene'&&!overlay.querySelector('.vs-field')&&(besideWalk()?.id||'')!==besideShown){
         const focused=document.activeElement?.dataset?.v;renderScene();if(focused)focusControl(focused);
       }
@@ -3070,7 +3079,8 @@
         elapsed=(performance.now()-sceneEpoch)/1000;
         frame=Math.floor(elapsed*7);art(c);lastArtRevision=revision;
       }
-    },reduced.matches||world.quiet?1000:100);
+      if(period!==clockPeriod())startClock();
+    },period);
   }
   function refresh() {
     if (!active || !world) return;
@@ -3152,22 +3162,27 @@
     if(intoBrook){standAtBrookSign();openBrook();}
     else if (first==='sit') perform('sit');
   }
-  // A requested visit uses the same landing, walk and facing as a tap on the
-  // resident. Never pull a resident out of their day or cancel a joint action.
-  function meetForNight(id) {
+  // Start with both characters where they actually are. Only the resident approaches.
+  function meetForNight(id,line) {
     if(!cfg||!window.KkulCare?.available()||joint||active&&(page!=='scene'||destination||trail||picking||overlay.querySelector('.vs-field')))return false;
     const pal=KkulWorld.snapshot(new Date(),cfg.worldOptions?.()||{}).residents.find(r=>r.id===id);
     if(!pal)return false;
     const area=KkulSocial.physicalPlace(id)||pal.place;
     if(area==='brook'||area==='home'&&(!active||place!=='home'))return false;
     if(!active||place!==area)show(area,id);
-    const spot=presentFigures().find(f=>f.id===id);
-    if(!spot)return false;
-    meet(spot,0,true);
+    if(!line||!KkulRhythm.beginCare(world,place,id,position,line))return false;
+    startClock();
+    return true;
+  }
+  function cancelCheckIn(){
+    if(!KkulRhythm.signal&&KkulRhythm.notice?.offer!=='care')return false;
+    KkulRhythm.dismiss();
+    if(active&&page==='scene')renderScene(true);
     return true;
   }
   function back() {
     if(active&&overlay.querySelector('.kc-dock')){KkulSocial.closeField();return true;}
+    if(active&&cancelCheckIn())return true;
     if(active&&overlay.dataset.bedside===page){cfg.enterHome();return true;}
     if (!active || page==='scene' || page==='rest') return false;
     if (page==='album' && albumView) {albumView.back();return true;}

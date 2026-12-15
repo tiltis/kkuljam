@@ -17,13 +17,21 @@
 #villageOv .kc-portrait {width:100%; height:auto; image-rendering:pixelated}
 #villageOv .kc-title {display:flex; align-items:center; flex-wrap:wrap; gap:0 .55rem; min-height:42px}
 #villageOv .kc-name {color:var(--moss); font:var(--font-name); font-size:1.15rem}
-#villageOv .kc-privacy,#villageOv .kc-sample {font:var(--font-body); color:var(--muted); font-size:.85rem}
-#villageOv .kc-sample {color:var(--moss)}
+#villageOv .kc-notice:not([hidden]){
+  position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-100%);
+  width:34px; height:34px; box-sizing:border-box; text-align:center;
+  color:#c44734; background:#fff4d6; font:bold 29px/33px Arial,sans-serif;
+  box-shadow:0 -3px #613f39,0 3px #613f39,-3px 0 #613f39,3px 0 #613f39;
+}
+#villageOv .kc-notice:after{
+  content:""; position:absolute; bottom:-4px; left:12px; width:10px; height:5px;
+  background:#fff4d6; box-shadow:-3px 2px #613f39,3px 2px #613f39,0 5px #613f39;
+}
+#villageOv:has(.kc-notice:not([hidden])) .vv-figure :is(.vv-ring,.vv-mark,.vv-reach){display:none}
 #villageOv .kc-close {font:var(--font-action); color:var(--muted); cursor:pointer; border:0; background:none; padding:0; min-height:44px; margin-left:auto}
 #villageOv .kc-line {margin:0; word-break:keep-all; overflow-wrap:anywhere; font:var(--font-dialogue); font-size:1.08rem; line-height:1.48}
 #villageOv .kc-actions {display:grid; grid-template-columns:2fr 3fr; gap:.6rem; grid-column:1/-1; margin-top:2px; word-break:keep-all}
 @media(max-width:380px){
-  #villageOv .kc-privacy {display:none}
   #villageOv .kc-dock {padding-inline:10px}
   #villageOv .vs-field-head:has([data-v=field-care]:not([hidden])) .vv-face {display:none}
 }

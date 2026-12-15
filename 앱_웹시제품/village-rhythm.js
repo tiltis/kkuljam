@@ -123,8 +123,9 @@
   }
   function saveLedger(){try{localStorage.setItem(ledgerKey,JSON.stringify(ledger));}catch(_){}}
   // A greeting cooldown only, cleared along with the rest of the ledger.
-  function morningHello(day){
+  function morningHello(day,preview=false){
     if(!day||day===ledger.lastMorningHello)return false;
+    if(preview)return true;
     ledger.lastMorningHello=day;saveLedger();return true;
   }
   function loadIntent(){
@@ -380,7 +381,7 @@
     return path.length===1&&distance(path[0],player)<2;
   }
   // The resident stops beside the player, never on top: a fixed sideways offset on the side they come from.
-  function approachPath(place,a,target,placement,crowd=[]){
+  function approachPath(place,a,target,placement,crowd=[],clearance=15){
     const beside=settings.approach.stopBeside,side=a.x<target.x?-1:1;
     for(const s of [side,-side]){
       for(const dy of [0,5,-5]){
@@ -390,7 +391,7 @@
           if(!spot||Math.abs(spot.x-target.x)<beside-9)continue;
           stop=spot;
         }
-        if(crowd.some(o=>distance(o,stop)<15))continue;
+        if(crowd.some(o=>distance(o,stop)<clearance))continue;
         if(distance(a,stop)<5)return [{...stop}];
         const route=KkulWorld.walkRoute(place,a,stop,placement);
         if(route.length&&distance(route.at(-1),stop)<3)return route;
@@ -402,22 +403,41 @@
     const book=window.KkulKeepsakes;
     let line=e.line;
     if(e.memoryId&&!book?.sharedMoment(e.memoryId,e.id))line=e.fallbackLine||e.line;
-    return {token:e.token,id:e.id,name:names[e.id],place:e.place,offer:e.offer,line,mode:e.mode};
+    return {token:e.token,id:e.id,name:names[e.id],place:e.place,offer:e.offer,line,mode:e.mode,showcase:!!e.showcase};
+  }
+  // A requested greeting uses the resident's existing feet and walking controller.
+  // It is the same encounter as a spontaneous one, except for the initial roll.
+  function beginCare(world,place,id,player,line){
+    const a=KkulSocial.state(id),time=Date.now();
+    const showcase=!!window.KkulMode?.demo&&new URLSearchParams(location.search).get('story')==='care';
+    if(!showcase&&(time<ledger.next||time<ledger.peers[id]?.next||!window.KkulCare?.invite(world,id,true)))return false;
+    if(!a||a.place!==place||world.quiet||activeIntent()?.mode==='quiet'||encounter||
+      distance(a,player)>settings.awareness.exit||!KkulSocial.greet(id,player,'ponder'))return false;
+    // Leaving this approach should not immediately trigger a second neighbour.
+    const record=ledger.peers[id]||(ledger.peers[id]={});
+    record.next=Math.max(record.next||0,time+spacingFor(id,personalities[id][0]));
+    ledger.next=Math.max(ledger.next,time+settings.spacing.villageMs);
+    saveLedger();
+    encounter={token:++serial,id,place,mode:'approach',phase:'look',next:time+1400,deadline:time+16000,
+      speed:20,steps:0,offer:'care',line,showcase,origin:{...player}};
+    return true;
   }
   function advance(world,place,player,time,enabled,placement){
     const e=encounter,a=window.KkulSocial.state(e.id);
     const others=world.residents.filter(r=>r.id!==e.id).map(r=>KkulSocial.state(r.id)).filter(o=>o&&o.place===place);
-    if(!enabled||world.quiet||!a||a.place!==place||a.partner||a.held||time>=e.deadline||distance(a,player)>settings.awareness.exit){
+    if(!enabled||world.quiet||!a||a.place!==place||a.partner||a.held||time>=e.deadline||distance(a,player)>settings.awareness.exit||
+      (e.offer==='care'&&(!window.KkulCare?.available()||distance(player,e.origin)>20))){
       const had=!!notice;dismiss();return had;
     }
     if(e.phase==='look'&&time>=e.next){
       if(e.mode==='look'){dismiss();return false;}
       // A wave from right beside the player first takes a step sideways so the two never stand on each other.
       const close=Math.abs(a.x-player.x)<settings.approach.stopBeside-4&&Math.abs(a.y-player.y)<30;
-      const route=e.mode==='wave'&&!close?[]:approachPath(place,a,player,placement,others);
+      const route=e.mode==='wave'&&!close?[]:approachPath(place,a,player,placement,others,e.offer==='care'?24:15);
       if(route.length&&KkulSocial.greet(a.id,player,'wave',route,e.speed)){
         e.phase='approach';e.lastTarget={...player};e.deadline=time+16000;
-      }else e.phase='arrived';
+      }else if(e.offer==='care'&&distance(player,a)>settings.approach.stopBeside+16){dismiss();return false;}
+      else e.phase='arrived';
     }
     if(e.phase==='approach'){
       const away=distance(e.lastTarget,player)>settings.approach.walkAwayPx;
@@ -437,12 +457,9 @@
     }
     if(e.phase==='arrived'){
       if(!KkulSocial.greet(a.id,player,e.style==='beside'?'breathe':'wave')){dismiss();return false;}
-      e.phase='wait';e.here={...player};e.deadline=time+(e.offer==='talk'&&e.mode!=='wave'?settings.approach.waitMs.talk:settings.approach.waitMs.wave);
+      if(e.offer==='care'&&!e.showcase&&!window.KkulCare?.invite(world,e.id)){dismiss();return false;}
+      e.phase='wait';e.here={...player};e.deadline=time+(e.offer==='care'||e.offer==='talk'&&e.mode!=='wave'?settings.approach.waitMs.talk:settings.approach.waitMs.wave);
       notice=makeNotice(e);
-      if(e.mode!=='follow'&&notice.offer==='talk'){
-        const line=window.KkulCare?.invite(world,e.id);
-        if(line){notice.line=line;notice.offer='care';}
-      }
       return true;
     }
     if(e.phase==='wait'&&distance(player,e.here)>20&&distance(player,a)>44){dismiss();return true;}
@@ -497,6 +514,16 @@
           encounter={token:++serial,id:p.id,place,style,mode:pick.mode,phase:'look',next:time+lookMs,deadline:time+16000,
             speed:style==='bound'?27:16,memoryId:pick.memoryId,steps:0,offer:pick.mode==='wave'||offeredGift||pick.bring?'talk':p.life.offer,
             line:pick.line,fallbackLine:pickLine(p.id,'approach',{...snapshotContext(p.id,{place,weather:world.weather,hour:world.hour,gesture:a.gesture,outdoors:!!window.KkulJourney?.outdoor(place)})})};
+          // Preview leaves today's single check-in unspent if the player walks away.
+          if(!['look','follow'].includes(pick.mode)&&encounter.offer==='talk'){
+            const line=window.KkulCare?.invite(world,p.id,true);
+            if(line){
+              const gentle=reduced||world.gentle?.nearBed||world.gentle?.shortNight;
+              if(!gentle||gap<=settings.approach.stopBeside+16){
+                Object.assign(encounter,{offer:'care',line,mode:gentle?'wave':'approach',origin:{...position},next:time+Math.max(1250,lookMs)});
+              }
+            }
+          }
         }
       }
     }
@@ -530,7 +557,11 @@
     const d=new Date(input);if(!isNaN(d.getTime())){preview={time:d.getTime(),weather};previewSince=Date.now();previewSerial++;}
   }
   window.KkulRhythm={dateFor,weatherFor,enrich,tick,enter,leave,clear,previewAt,gestures,moods,seasons,birthday,setIntent,dismiss,
-    meet,configure,settings,restWish,clockMs,nightEnd,decide,morningHello,
+    meet,configure,settings,restWish,clockMs,nightEnd,decide,morningHello,beginCare,
+    get signal(){
+      return encounter?.offer==='care'&&encounter.phase!=='wait'
+        ?{id:encounter.id,place:encounter.place,phase:encounter.phase}:null;
+    },
     get previewSerial(){return previewSerial;},
     get intent(){const now=activeIntent();return now?{...now}:null;},
     get notice(){

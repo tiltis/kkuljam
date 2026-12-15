@@ -15,7 +15,7 @@
     const paper=el('div',null,report,'night-summary');
     const title=el('div',null,paper,'night-heading');
     el('strong',day===KkulNight.lastMorning(data.now)?'어젯밤 돌아보기':stamp(day)+' 돌아보기',title);
-    el('span',data.example?'예시 기록':'기기 기록',title);
+    if(!data.example)el('span','기기 기록',title);
     const head=el('div',null,paper,'nm-row nm-labels');
     for(const s of ['기록',stamp(day)+' 기준','최근 7일','평소보다'])el('span',s,head);
     for(const [key,label,unit,format,color] of metrics){

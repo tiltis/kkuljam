@@ -1409,8 +1409,30 @@
     else line.removeAttribute('tabindex');
   }
   const roundPx=value=>Math.round(value)+'px';
+  // Anchor to the rendered feet, including any small separation from other residents.
+  // Keep the punctuation at UI scale while the camera zooms.
+  function paintSignal(v){
+    const cue=window.KkulRhythm?.signal;
+    const who=!field&&!v.focusMoment&&cue?.place===v.place&&v.figures?.find(a=>a.id===cue.id);
+    const head=who&&KkulJourney.project(v.place,who.x,who.y-30);
+    if(!head?.visible){if(v.signal)v.signal.hidden=true;return false;}
+    const box=v.canvas.parentElement;
+    if(!v.signal){
+      v.signal=node('div','kc-notice','!');
+      v.signal.setAttribute('aria-hidden','true');
+      box.append(v.signal);
+    }
+    const mark=v.signal;
+    mark.hidden=false;
+    if(mark.dataset.speaker!==cue.id)mark.dataset.speaker=cue.id;
+    if(mark.dataset.phase!==cue.phase)mark.dataset.phase=cue.phase;
+    mark.style.left=Math.round(Math.max(23,Math.min(box.clientWidth-23,head.u*box.clientWidth)))+'px';
+    mark.style.top=Math.round(Math.max(49,head.v*box.clientHeight-5))+'px';
+    return true;
+  }
   function paintBubble(){
     const v=lastView;if(!v?.canvas.isConnected)return;
+    if(paintSignal(v)){v.bubble.hidden=v.join.hidden=true;return;}
     if(field&&(field.place!==v.place||distance(field.at,v.position)>32||field.leaveAfter&&now()>=field.leaveAfter))closeField(!field.leaveAfter);
     if(field?.echo&&(field.sending||now()<field.echo.firstUntil)){
       v.bubble.hidden=true;placeEcho(v,field.echo,null);return;

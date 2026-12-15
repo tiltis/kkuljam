@@ -35,16 +35,16 @@
     return !!window.KkulNight?.current();
   }
   function start(id='miyu'){
-    return Object.hasOwn(residents,id)&&available()&&window.KkulVillage.meetForNight(id);
+    return Object.hasOwn(residents,id)&&available()&&window.KkulVillage.meetForNight(id,voice(id));
   }
 
   // Opportunistic: only a neighbour already greeting the player can offer.
   // The cooldown remembers the day of the greeting, not a record or a reason.
-  function invite(world,id){
+  function invite(world,id,preview=false){
     if(!Object.hasOwn(residents,id)||!world.dayKey||world.quiet||world.hour<6||world.hour>=17||
       document.hidden||window.KkulRhythm?.intent?.mode==='quiet'||
       window.KkulVillage?.companion()||window.KkulVillage?.joint()||!available()||
-      !KkulRhythm.morningHello(world.dayKey))return '';
+      !KkulRhythm.morningHello(world.dayKey,preview))return '';
     return voice(id);
   }
   function el(tag,cls,text){
@@ -64,9 +64,7 @@
     dock.setAttribute('aria-label',pal.name+'의 안부');
     const title=el('div','kc-title');
     const dismiss=button('kc-close','care-dismiss','다음에',close);
-    title.append(el('strong','kc-name',pal.name),el('span','kc-privacy','둘만의 얘기'));
-    if(signal.example)title.append(el('span','kc-sample','예시 기록'));
-    title.append(dismiss);
+    title.append(el('strong','kc-name',pal.name),dismiss);
     const portrait=el('canvas','kc-portrait');
     portrait.setAttribute('aria-hidden','true');
     function paint(smiling) {
@@ -105,7 +103,7 @@
   function clear(){
     if(document.querySelector('#villageOv .kc-dock'))window.KkulSocial?.closeField();
     document.querySelector('#villageOv [data-v="field-care"]')?.remove();
-    if(window.KkulRhythm?.notice?.offer==='care'){
+    if(window.KkulRhythm?.notice?.offer==='care'||window.KkulRhythm?.signal){
       KkulRhythm.dismiss();window.KkulVillage?.clearMorningOffer();
     }
   }
