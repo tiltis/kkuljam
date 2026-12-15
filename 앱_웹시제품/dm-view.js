@@ -184,7 +184,7 @@
     },'dmMemorySettings'));
     details.append(anchor,action('밤 이야기하기','dm-text-link',()=>config.openNight(peer),'dmNight'));
     const history = node('div','dm-history'); history.id = 'dmHistory';
-    history.setAttribute('role','region'); history.setAttribute('aria-label', pal.name+'와 나눈 메시지');
+    history.setAttribute('role','region'); history.setAttribute('aria-label', window.KkulThings.josa(pal.name,'과','와')+' 나눈 메시지');
     const foot = node('div','dm-footer');
     const context = node('div','dm-context'); context.id = 'dmContext'; context.hidden = true;
     const extra = node('div','dm-tray'); extra.id = 'dmTray'; extra.hidden = true;
@@ -229,7 +229,7 @@
   }
   function submit(kind,text) {
     if(window.KkulDialogue?.busy('dm/'+peer)){
-      body.querySelector('#dmStatus').textContent=names.get(peer).name+'가 답장을 쓰고 있어요.';
+      body.querySelector('#dmStatus').textContent=window.KkulThings.josa(names.get(peer).name,'이','가')+' 답장을 쓰고 있어요.';
       return;
     }
     if (store.send(peer,{kind,text,replyTo:quoted || undefined}) === false) {
@@ -268,6 +268,7 @@
   }
   function quoteText(m) {
     if (isPhoto(m)) return mediaName(m)+': '+m.text;
+    if (m.kind === 'sticker' && m.text==='🥺') return '걱정하는 이모티콘';
     if (m.kind === 'sticker') return (stickers.find(s=>s.icon===m.text)?.name || m.text)+' 이모티콘';
     return m.text;
   }
@@ -466,7 +467,16 @@
     } else if (m.kind === 'sticker') {
       bubble.classList.add('dm-sticker');
       const sticker = stickers.find(s=>s.icon === m.text);
-      if (sticker) {
+      if (!outgoing && peer==='jadu' && m.text==='🥺') {
+        const card=node('span','dm-sticker-art'), face=node('canvas');
+        face.width=face.height=64;
+        window.KkuljamCompanions.drawConcern(face.getContext('2d'));
+        bubble.classList.add('dm-concern');
+        card.append(face);
+        if(window.JaduStory) card.append(node('span','dm-sticker-word','걱정돼…'));
+        bubble.replaceChildren(card);
+        bubble.setAttribute('aria-label',sentAt+' '+who+'의 걱정스러운 표정 스티커. 반응 또는 답장');
+      } else if (sticker) {
         bubble.replaceChildren(stickerArt(outgoing?'player':peer,sticker,m.avatar));
         bubble.setAttribute('aria-label',sentAt+' '+who+'의 '+sticker.name+' 스티커. '+sticker.word+'. 반응 또는 답장');
       }
@@ -489,7 +499,11 @@
     const thread = store.thread(peer);
     const messages = thread.messages;
     const history = body.querySelector('#dmHistory');
-    body.querySelector('#dmBond').textContent = thread.label;
+    const scene=peer==='jadu'&&window.JaduStory;
+    history.classList.toggle('dm-story',!!scene);
+    const bond=body.querySelector('#dmBond');
+    bond.hidden=!!scene;
+    bond.textContent=scene?'':thread.label;
     const key = JSON.stringify([visibleCount,messages]);
     if (key === historyKey) return;
     const viewer = body.querySelector('#dmPhotoViewer');
@@ -501,6 +515,7 @@
       }
     }
     const first = !historyKey;
+    history.classList.toggle('dm-evening',!!scene && first && messages.length===2 && !!scene.next(messages));
     historyKey = key;
     const focused = document.activeElement?.dataset.dmMessage;
     const scroll = history.scrollTop, nearBottom = history.scrollHeight - scroll - history.clientHeight < 32;
@@ -520,7 +535,8 @@
     for (const m of items) {
       const newDay = !previous || new Date(m.at).toDateString() !== new Date(previous.at).toDateString();
       if (newDay || m.at - previous.at >= 15*60*1000) {
-        const time = node('time','dm-date',(newDay ? calendar(m.at)+' ' : '')+hour(m.at));
+        const stamp=scene?scene.stamp(m.at):(newDay ? calendar(m.at)+' ' : '')+hour(m.at);
+        const time = node('time','dm-date',stamp);
         time.dateTime = new Date(m.at).toISOString();
         content.append(time);
       }
@@ -533,7 +549,7 @@
     }
     const latest = messages.at(-1);
     if(latest?.from==='me' && window.KkulDialogue?.busy('dm/'+peer)){
-      const typing=node('p','dm-older',names.get(peer).name+'가 답장을 쓰는 중…');
+      const typing=node('p','dm-older',window.KkulThings.josa(names.get(peer).name,'이','가')+' 답장을 쓰는 중…');
       typing.setAttribute('role','status');content.append(typing);
     }
     if(latest?.worldHint && window.KkulWorldSocial){
@@ -556,7 +572,7 @@
       }
     }
     // A reply about bedtime trouble comes with the way to the tool the room keeps for it.
-    const tools={night:'밤 문자하기',phone:'수면과 휴대폰 보기',memo:'해 볼 것 메모 보기'};
+    const tools={night:'밤 문자하기',phone:'수면과 휴대폰 보기',memo:'잠 노트 펼치기'};
     if(latest?.from==='pal' && tools[latest.tool] && config.openTool){
       const open=action(tools[latest.tool],'dm-topic',()=>config.openTool(latest.tool,peer));
       open.dataset.sleepTool=latest.tool;content.append(open);
@@ -592,6 +608,15 @@
     if (messages.length <= 1 && !messages.some(m=>m.from==='me') && window.KkulKeepsakes?.policy().chat === false) {
       /* A fresh or reloaded room: say once, quietly, that this talk is not kept. */
       content.append(node('p','dm-keep-note','이 대화는 앱을 닫으면 지워져요.'));
+    }
+    if(scene){
+      const next=scene.next(messages);
+      if(next){
+        const sticker=next[0]==='🧸';
+        const send=action(sticker?'꼬옥 스티커 보내기':'답장  〉 '+next[0],'dm-topic dm-run',()=>submit(sticker?'sticker':'text',next[0]));
+        send.dataset.demoReply='1';
+        content.append(send);
+      }
     }
     history.replaceChildren(content);
     renderedMessages.clear();

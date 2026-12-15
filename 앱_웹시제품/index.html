@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23d8e8d6%27/%3E%3Cpath d=%27M21 6a11 11 0 1 0 5 17A9 9 0 0 1 21 6z%27 fill=%27%2353644d%27/%3E%3C/svg%3E">
 <title>꿀잠 작은 마을</title>
-<link rel="preload" href="fonts/NeoDunggeunmoPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/type.css">
 <style>
 *{box-sizing:border-box}
@@ -130,6 +129,9 @@ details .ev{margin-top:10px}
 <link rel="stylesheet" href="village-board.css">
 <link rel="stylesheet" href="village-social.css">
 <link rel="stylesheet" href="pixel.css">
+<link rel="stylesheet" href="jadu-story.css">
+<link rel="stylesheet" href="morning.css">
+<link rel="stylesheet" href="pocket.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -147,8 +149,12 @@ details .ev{margin-top:10px}
       <canvas id="porchScene" width="192" height="112" aria-hidden="true"></canvas>
       <span class="porch-sign">마을 둘러보기</span>
     </button>
-    <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="porchSit" type="button">옆에 앉기</button><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
-    <button id="porchRest" type="button" hidden>오늘은 이만 쉴게</button>
+    <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
+    <nav id="frontDoors" aria-label="친구와 휴식">
+      <button id="porchSit" type="button">옆에 앉기</button>
+      <button id="porchRest" type="button" aria-label="오늘은 이만 쉴게">이만 쉴게</button>
+    </nav>
+    <div id="frontVisit"></div>
   </main>
   <div id="nightShortcut">
     <button type="button" id="sleepEntry" class="sleep-action">
@@ -159,8 +165,8 @@ details .ev{margin-top:10px}
     <nav id="sleepLinks" aria-label="수면 기록과 도구">
       <button type="button" id="sleepWeek">내 수면 흐름</button>
       <a href="phone.html" id="sleepPhone">수면과 휴대폰</a>
-      <button type="button" id="sleepBooks">잠 안 올 때 기술</button>
-      <button type="button" id="sleepMemo">이번 주에 해 볼 것</button>
+      <button type="button" id="sleepBooks">잠이 안 올 때</button>
+      <button type="button" id="sleepMemo">이번 주 잠 노트</button>
     </nav>
   </div>
   <div id="dmArrival" hidden>
@@ -170,24 +176,23 @@ details .ev{margin-top:10px}
       <span class="dm-arrival-arrow" aria-hidden="true"></span>
     </button>
   </div>
-  <details id="oldRoom"><summary>친구들이 모이는 방</summary>
+  <section id="oldRoom" aria-labelledby="roomName">
   <div class="visit-note" id="guestStatus" tabindex="-1">
-    <div class="room-heading"><strong id="roomName">무기의 방</strong><span id="guestNote" role="status"></span></div>
+    <div class="room-heading"><strong id="roomName">내 방</strong><span id="guestNote" role="status"></span></div>
     <div class="room-doors">
-      <button class="door-invite" id="inviteResidents" type="button">주민 초대</button>
+      <button class="door-invite" id="inviteResidents" type="button">친구 초대</button>
       <button class="door-leave" id="endGuest" type="button" hidden>혼자 쉴래</button>
     </div>
   </div>
   <div class="stage" id="stage">
     <canvas id="scene" aria-hidden="true"></canvas>
     <button class="hot main-object" id="hWindow" aria-label="창밖 구경"><span class="tag">창밖 구경</span></button>
-    <button class="hot" id="hMemo" aria-label="메모: 이번 주에 해 볼 것"><span class="tag">해 볼 것</span></button>
-    <button class="hot" id="hShelf" aria-label="책 선반: 잠 안 올 때 쓰는 기술"><span class="tag">기술 책</span></button>
+    <button class="hot" id="hMemo" aria-label="이번 주 잠 노트"><span class="tag">잠 노트</span></button>
+    <button class="hot" id="hShelf" aria-label="잠이 안 올 때 펼쳐 보는 책"><span class="tag">책 펼치기</span></button>
     <button class="hot" id="hLamp" aria-label="램프: 잠이 안 오거나 깼을 때"><span class="tag">잠 안 올 때</span></button>
-    <button class="hot" id="hClock" aria-label="시계: 시간대 바꿔 보기, 시연용"><span class="tag">시간</span></button>
-    <button class="hot" id="hPhone" aria-label="휴대폰: 수면 데이터 연결"><span class="tag">데이터</span></button>
+    <button class="hot" id="hClock" hidden aria-label="시계: 시간대 바꿔 보기, 시연용"><span class="tag">시간</span></button>
+    <button class="hot" id="hPhone" aria-label="수면 기록 연결"><span class="tag">기록 연결</span></button>
     <button class="hot main-object" id="hBed" aria-label="어젯밤 수면 기록"><span class="tag">어젯밤</span></button>
-    <button class="hot" type="button" id="hFriend" aria-label="친구와 놀기"><span class="tag">친구와 놀기</span></button>
     <button class="hot" type="button" id="hGuest" hidden><span class="tag">이불 곁으로</span></button>
     <button class="hot" type="button" id="hGuest2" hidden><span class="tag"></span></button>
     <button class="hot" type="button" id="hGuest3" hidden><span class="tag"></span></button>
@@ -196,15 +201,22 @@ details .ev{margin-top:10px}
 
   <section id="roomGathering" aria-label="주민들의 이야기" hidden></section>
 
+  <div id="roomPlay" hidden></div>
+  <nav id="bedsideActions" aria-label="내 방에서">
+    <button id="roomPlayWith" type="button" hidden>같이 놀기</button>
+    <button id="roomArrange" type="button">방 꾸미기</button>
+    <button id="roomSleep" type="button">잘 준비</button>
+  </nav>
   <nav id="homeActions" aria-label="방 꾸미기와 우편함">
-    <button class="home-tile" id="roomEntry" type="button"><canvas id="roomPortrait" width="32" height="32" aria-hidden="true"></canvas><strong>방 꾸미기</strong></button>
+    <button class="home-tile" id="roomEntry" type="button"><canvas id="roomPortrait" width="32" height="32" aria-hidden="true"></canvas><strong>선반 소품</strong></button>
     <button class="home-tile" id="mailEntry" type="button"><span class="mail-icon" aria-hidden="true"></span><span class="tile-label"><strong>마을 우편함</strong><small id="mailCount" hidden></small></span></button>
   </nav>
-  </details>
+  </section>
   <div class="talk" id="talk" aria-live="polite"></div>
   <section class="ov" id="avatarOv" role="dialog" aria-modal="true" aria-label="내 주민 꾸미기"></section>
   <section class="ov" id="groupOv" role="dialog" aria-modal="true" aria-label="주민 단체 대화"></section>
   <section class="ov" id="boardOv" role="dialog" aria-modal="true" aria-label="마을 게시판"></section>
+  <section class="ov" id="morningOv" role="dialog" aria-modal="true" aria-label="느티나무 광장의 아침"></section>
   <section class="ov" id="villageOv" role="dialog" aria-modal="true" aria-label="작은 마을"></section>
   <section class="ov" id="threeVillageOv" role="dialog" aria-modal="true" aria-label="물가 찻집"></section>
   <section class="ov" id="memoryOv" role="dialog" aria-modal="true" aria-label="추억과 기억"><div id="memoryPanel" class="km-standalone"></div></section>
@@ -249,14 +261,16 @@ details .ev{margin-top:10px}
   </section>
   <section class="ov" id="ovWeek" aria-label="내 수면 흐름">
     <button class="home" data-close>방으로</button>
-    <div class="body" id="weekText"></div>
+    <div class="body" id="weekIntro"></div>
     <div class="week-chart" id="weekChart">
-      <p class="quiet">기록을 시작한 시각이에요. 위쪽일수록 늦게 시작한 밤이에요.</p>
+      <p class="quiet">수면 시작 시각 (24시간제 · 시:분)</p>
       <div class="week-plot"><div class="week-axis" id="weekAxis" aria-hidden="true"></div><canvas id="weekCv" aria-hidden="true"></canvas></div>
       <div class="days" id="weekDays"></div>
+      <p class="quiet">가로는 잠에서 깬 날짜예요. 점이 높을수록 늦게 잠들었고, 빈칸은 기록이 없는 날이에요.</p>
     </div>
+    <div class="body" id="weekText"></div>
   </section>
-  <section class="ov" id="ovMemo" aria-label="이번 주에 해 볼 것">
+  <section class="ov" id="ovMemo" aria-label="이번 주 잠 노트">
     <button class="home" data-close>방으로</button>
     <div class="body" id="memoBody"></div>
   </section>
@@ -310,6 +324,8 @@ details .ev{margin-top:10px}
   </section>
 </div>
 
+<script src="play-mode.js"></script>
+<script src="jadu-story.js"></script>
 <script>
 /* One place for the app's small wording: clock times read "11:47 PM", and sky lines read as plain words. */
 window.KkulText=(function(){
@@ -335,6 +351,8 @@ window.KkulText=(function(){
 <script src="village-craft.js"></script>
 <script src="village-things.js"></script>
 <script src="village-island.js"></script>
+<script src="village-grove.js"></script>
+<script src="village-interiors.js"></script>
 <script src="village-art.js"></script>
 <script src="village-light.js"></script>
 <script src="village-world.js"></script>
@@ -346,6 +364,9 @@ window.KkulText=(function(){
 <script src="resident-day.js"></script>
 <script src="village-social.js"></script>
 <script src="neighbor-talk.js"></script>
+<script src="pocket-guide.js"></script>
+<script src="pocket-art.js"></script>
+<script src="pocket.js"></script>
 <script src="village-view.js"></script>
 <link rel="stylesheet" href="three-village/scene.css">
 <script src="three-village/client.js"></script>
@@ -360,6 +381,7 @@ window.KkulText=(function(){
 <script src="dm-view.js"></script>
 <script src="village-board.js"></script>
 <script src="gathering.js"></script>
+<script src="morning.js"></script>
 <script>
 (function(){
 'use strict';
@@ -370,11 +392,14 @@ var litA=document.createElement('canvas'),litB=document.createElement('canvas');
 var motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)'),reduce=!!motionPreference?.matches;
 motionPreference?.addEventListener?.('change',function(event){reduce=event.matches;if(reduce)prevCanvas=null;requestSceneFrame();});
 var qs=new URLSearchParams(location.search);
+var previewMode=!!(window.KkulMode?.dev||window.KkulMode?.demo);
+var phoneUrl='phone.html'+(KkulMode.demo?'?mode=demo':KkulMode.dev?'?mode=dev':KkulMode.guest?'?mode=guest':'');
+if(previewMode&&qs.get('visit')==='once')phoneUrl+='&visit=once';
 var app=document.getElementById('app'),talk=document.getElementById('talk'),stage=document.getElementById('stage');
 
 /* ================= storage ================= */
 var KEY='sumyeon.proto.v4';
-var store={records:{},worry:null,nights:null,source:'none',guide:true,exp:null,sosWorry:[],demo:false};
+var store={records:{},worry:null,nights:null,source:'none',guide:true,exp:null,sosWorry:[]};
 var canSave=true,sessionFeeling=null;
 store.rhythmLight=false;store.keepFeelings=false;store.sleepGentle=false;
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){
@@ -411,7 +436,7 @@ function demoNights(){
   for(var i=0;i<7;i++){if(on[i]!=null)out.push({date:ymd(addDays(t,i-6)),onset:on[i],wake:wk[i],awake:aw[i]})}
   return out;
 }
-var deviceNights=[],onAndroid=location.origin==='https://appassets.androidplatform.net',watchPending=onAndroid;
+var deviceNights=[],onAndroid=!previewMode&&location.origin==='https://appassets.androidplatform.net',watchPending=onAndroid;
 /* A time of day the last two weeks agree on: at least 3 nights, two thirds of them within 90 minutes of the middle. */
 function steadyTime(pick){
   var cutoff=ymd(addDays(today0(),-13));
@@ -455,7 +480,7 @@ function sourceLabel(source){
   return {device:'삼성 헬스 자동 기록',file:'가져온 CSV 기록',mixed:'삼성 헬스 자동 기록과 CSV',demo:'예시 데이터',none:'기록 없음'}[source];
 }
 function nights(source){
-  if(!source&&store.demo)return demoNights();
+  if(source==='demo')return demoNights();
   var files=store.source==='file'&&Array.isArray(store.nights)?store.nights:[];
   if(source==='file')return files;
   if(source==='device')return deviceNights;
@@ -491,23 +516,23 @@ function nativeNights(payload){
   return Array.from(out.values()).sort(function(a,b){return a.date.localeCompare(b.date)});
 }
 /* The Android wrapper asks this before reading sleep records for the village light; with the setting off nothing needs reading. */
-window.roomSleepWanted=function(){return !!(store.rhythmLight||store.sleepGentle)};
+window.roomSleepWanted=function(){return !previewMode&&!!(store.rhythmLight||store.sleepGentle)};
 window.suspendRoomSleep=function(){
   watchPending=onAndroid;
   deviceNights=[];
   if(!KkulVillage.resting())refreshPorch();
   renderSupport();
-  if(opened&&opened.id==='ovWeek')openWeek();
+  if(opened&&opened.id==='ovWeek'&&!showingExample)openWeek();
   if(opened&&opened.id==='ovData')openData();
   if(opened&&opened.id==='ovMemo')openMemo();
   if(document.getElementById('backTalk'))showLastNight(false);
 };
 window.acceptRoomSleep=function(payload){
+  if(previewMode)return;
   watchPending=false;
   deviceNights=nativeNights(payload);
   refreshVillageLife();
-  if(store.demo)return;
-  if(opened&&opened.id==='ovWeek')openWeek();
+  if(opened&&opened.id==='ovWeek'&&!showingExample)openWeek();
   else if(opened&&opened.id==='ovMemo')openMemo();
   else if(opened&&opened.id==='ovData')openData();
   if(document.getElementById('backTalk'))showLastNight(false);
@@ -573,7 +598,7 @@ function lastNightHtml(){
     return '<p class="quiet">어젯밤 기록은 시계에 안 남았어.</p>'}
   var slept=Number.isInteger(n.asleepMinutes)?n.asleepMinutes:n.awake==null?null:n.wake-n.onset-n.awake,v=others().map(function(x){return x.onset}),cmp='';
   if(v.length>=5){var d=n.onset-median(v);if(d>=30)cmp=' 이전 기록의 가운데 시각보다 '+dur(d)+' 늦게 시작했어요.';else if(d<=-30)cmp=' 이전 기록의 가운데 시각보다 '+dur(-d)+' 일찍 시작했어요.'}
-  var label=store.demo?'예시 수면 기록':n.device?'어젯밤 삼성 헬스 기록':'어젯밤 수면 기록';
+  var label=n.device?'어젯밤 삼성 헬스 기록':'어젯밤 수면 기록';
   return '<p class="head">'+label+'</p><p class="quiet">'+(slept==null?'':'수면은 '+dur(slept)+'이에요. ')+'기록은 '+fmt(n.onset)+'에 시작해 '+fmt(n.wake)+'에 끝났어요.'+cmp+'</p>';
 }
 
@@ -615,9 +640,15 @@ var P={
 };
 var ORDER=['morning','day','evening','night'];
 /* Night here is the village's own night (KkulWorld.quietAt), with the shared bedtime window when the player allowed it. */
-function autoTod(){var d=new Date(),h=d.getHours();if(KkulWorld.quietAt(d,worldOptions().bedtimeMinutes))return 'night';if(h<10)return 'morning';if(h<17)return 'day';return 'evening'}
-var demoTod=ORDER.indexOf(qs.get('t'))>=0?qs.get('t'):null;
-var tod=demoTod||autoTod();
+function autoTod(){var d=KkulRhythm.dateFor(new Date()),h=d.getHours();if(KkulWorld.quietAt(d,worldOptions().bedtimeMinutes))return 'night';if(h<12)return 'morning';if(h<18)return 'day';return 'evening'}
+function previewHour(slot){
+  if(!previewMode||!ORDER.includes(slot))return;
+  var at=KkulRhythm.dateFor(new Date());
+  at.setHours({morning:8,day:14,evening:19,night:23}[slot],0,0,0);
+  KkulRhythm.previewAt(at,KkulRhythm.preview?.weather);
+}
+previewHour(qs.get('t'));
+var tod=autoTod();
 var LIGHT={
   morning:{amb:[1,.97,.94],lamp:0,win:[1,.9,.72],winS:.09,app:'#f6edd6'},
   day:{amb:[1,1,1],lamp:0,win:[1,.98,.88],winS:.06,app:'#f6edd6'},
@@ -703,6 +734,7 @@ function drawBase(){
   R(c,29,65,24,1,P.wood[3]);R(c,21,72,3,1,P.wood[3]);R(c,60,79,3,1,P.wood[1]);
   trap(c,90,116,16,65,10,71,function(x,y,xl,xr){return x===xl?P.linen[2]:x===xr?P.linen[1]:P.linen[3]});
   R(c,24,84,34,11,P.linen[3]);R(c,25,84,32,1,P.linen[4]);R(c,24,85,1,9,P.linen[2]);R(c,57,85,1,9,P.linen[1]);R(c,24,94,34,1,P.linen[1]);R(c,27,86,8,2,P.linen[4]);
+  drawSleepingHost(c);
   blanket(c);
   R(c,12,126,3,5,P.wood[1]);R(c,67,126,3,5,P.wood[1]);
   R(c,11,129,60,2,'rgba(89,69,53,.15)');
@@ -729,11 +761,10 @@ function drawBase(){
   });
   /* phone charging on floor */
   R(c,99,138,10,5,'#231e3c');R(c,100,139,8,3,'#36488a');px(c,101,139,'#6b82c6');R(c,109,140,6,1,'#231e3c');lineTo(c,114,140,118,132,'#231e3c');
-  if(KkulCollection.guests().includes(KkulCollection.activeCompanion()))drawSleepingHost(c);
 }
 
 function drawSleepingHost(c){
-  KkulAvatar.draw(c,25,72,'sleep',{outfit:'pajamas'});
+  KkulAvatar.draw(c,25,72,homeLook.lamp==='off'||tod==='night'?'sleep':'idle',{pajamas:homeLook.pajamas});
   R(c,32,94,18,5,P.teal[3]);R(c,29,96,24,3,P.teal[3]);R(c,34,94,14,1,P.teal[4]);
 }
 function curtain(c,x,y,w,h,right){
@@ -775,9 +806,9 @@ function lampShade(c,lit){
   R(c,84,87,1,3,P.wood[1]);px(c,84,90,r[1]);
 }
 
-/* Seat the chosen companion on the pillow, under the room's current light. */
+/* This close-up shares the walkable home's host and admitted guests. */
 var happyUntil=0,noteUntil=0,touchedResident='',speechTimeout;
-var bedSeat={x:25,y:67,size:32};
+var homeLook;
 var floorSeats=[
   {x:55,y:101,size:31,colors:['#ae806f','#e7bb94','#f4d6ae']},
   {x:12,y:113,size:28,colors:['#828d78','#bdc5a4','#e1dcc0']},
@@ -803,17 +834,16 @@ function resident(){
   return KkuljamCompanions.list.find(function(friend){return friend.id===KkulCollection.activeCompanion()});
 }
 function paintRoomPortrait(){
-  var host=resident(),visitors=KkulCollection.guests(),face=document.getElementById('roomPortrait').getContext('2d');
+  var visitors=KkulCollection.arrivedGuests(),face=document.getElementById('roomPortrait').getContext('2d');
   face.clearRect(0,0,32,32);
-  KkuljamCompanions.draw(face,host.id,0,0,'awake');
+  KkulAvatar.draw(face,0,0,'idle');
   residentSeats=[];
-  if(!visitors.includes(host.id))residentSeats.push({id:host.id,seat:bedSeat});
   visitors.forEach(function(id,i){residentSeats.push({id:id,seat:floorSeats[i]});});
-  ['hFriend','hGuest','hGuest2','hGuest3'].forEach(function(id){
+  ['hGuest','hGuest2','hGuest3'].forEach(function(id){
     var button=document.getElementById(id);button.hidden=true;delete button.dataset.resident;
   });
   residentSeats.forEach(function(actor){
-    var id=actor.id===host.id?'hFriend':['hGuest','hGuest2','hGuest3'][visitors.indexOf(actor.id)];
+    var id=['hGuest','hGuest2','hGuest3'][visitors.indexOf(actor.id)];
     var button=document.getElementById(id),seat=actor.seat;
     var name=KkuljamCompanions.list.find(function(p){return p.id===actor.id}).name;
     button.hidden=false;button.dataset.resident=actor.id;
@@ -829,7 +859,7 @@ function greetFriend(){
   var actor=residentSeats.find(p=>p.id===this.dataset.resident);
   if(!actor)return;
   var pal=KkuljamCompanions.list.find(p=>p.id===actor.id),speech=document.getElementById('friendSpeech');
-  speech.textContent=actor.seat.colors?pal.name+': “'+sleepyWords[pal.id]+'”':pal.reaction;
+  speech.textContent=tod==='night'?pal.name+': “'+sleepyWords[pal.id]+'”':pal.reaction;
   speech.classList.toggle('by-quilt',actor.seat.x>45);
   speech.style.bottom=pct(H-actor.seat.y+1,H);
   touchedResident=actor.id;happyUntil=performance.now()+1700;
@@ -904,7 +934,7 @@ function drawChar(now,L){
     var seat=actor.seat,role=inScene&&(actor===speaker||actor===partner);
     var other=actor===speaker?partner:speaker;
     var pose=happyUntil>now&&actor.id===touchedResident?'happy':
-      role?'awake':(seat.colors||tod==='night'?'sleep':'awake');
+      role?'awake':(tod==='night'?'sleep':'awake');
     var lift=role&&actor===speaker?bob:0;
     var tile=residentTile(actor,pose,!!(role&&other.seat.x<seat.x),lift,L);
     ctx.imageSmoothingEnabled=false;
@@ -957,7 +987,19 @@ function bake(target,name){
 }
 var cur=null,prevCanvas=null,fadeT0=0;
 function rebake(name,animate){var tgt=(cur===litA)?litB:litA;bake(tgt,name);if(animate&&cur&&!reduce){prevCanvas=cur;fadeT0=performance.now()}else prevCanvas=null;cur=tgt}
-function refreshScene(animate){b.clearRect(0,0,W,H);drawBase();rebake(tod,animate)}
+function refreshScene(animate){
+  homeLook=KkulVillage.homeLook();
+  P.teal={
+    sage:['#547e70','#749889','#96b8a2','#b2cdb5','#d3e0c6'],
+    berry:['#934f61','#b56c74','#d48a8b','#e4aca3','#f4cabc'],
+    sky:['#507181','#7292a8','#92b9c8','#b4d6df','#d9eee7']
+  }[homeLook.quilt];
+  LAMP.col={moon:[.65,.8,1],peach:[1,.67,.57],honey:[1,.74,.4]}[homeLook.glow];
+  LIGHT.evening.lamp=homeLook.lamp==='off'?0:.32;
+  LIGHT.night.lamp=homeLook.lamp==='off'?0:.55;
+  residentTiles.clear();
+  b.clearRect(0,0,W,H);drawBase();rebake(tod,animate);
+}
 var frameId=0,idlePaint=0;
 function requestSceneFrame(){
   clearTimeout(idlePaint);
@@ -973,7 +1015,7 @@ function frame(now){
     }
     return;
   }
-  if(!document.getElementById('oldRoom').open)return;
+  if(document.getElementById('stage').hidden)return;
   ctx.clearRect(0,0,W,H);
   if(prevCanvas){var t=Math.min(1,(now-fadeT0)/1000);ctx.drawImage(prevCanvas,0,0);ctx.globalAlpha=t;ctx.drawImage(cur,0,0);ctx.globalAlpha=1;if(t>=1)prevCanvas=null}else ctx.drawImage(cur,0,0);
   if(tod==='night'||tod==='evening'){var tw=Math.floor(now/700);ctx.fillStyle=tod==='night'?'#fff3cc':'#f4d4c0';for(var i=0;i<STARS.length;i++){if(reduce||((tw+i)%5!==0))ctx.fillRect(STARS[i][0],STARS[i][1],1,1)}}
@@ -991,7 +1033,6 @@ function pct(v,t){return (v/t*100)+'%'}
 function place(id,x,y,w,h){var e=document.getElementById(id);e.style.left=pct(x,W);e.style.top=pct(y,H);e.style.width=pct(w,W);e.style.height=pct(h,H)}
 place('hWindow',14,6,54,52);place('hMemo',68,30,11,15);place('hShelf',78,34,28,22);
 place('hLamp',70,70,15,26);place('hClock',85,84,11,14);place('hBed',6,88,62,44);place('hPhone',94,128,24,18);
-place('hFriend',25,67,32,32);
 var showAllTags=true;
 function renderTags(){
   stage.classList.toggle('with-labels',store.guide);
@@ -1021,7 +1062,7 @@ function renderSupport(){
   var previousMenu=document.getElementById('homeSecondary');
   var menuOpen=previousMenu&&previousMenu.open;
   var moodRecord=rec();
-  var mood=!store.demo?'<button class="link" id="openMood">'+(moodRecord&&moodRecord.mood?'오늘 기분 보기':'기분 남기기')+'</button>':'';
+  var mood='<button class="link" id="openMood">'+(moodRecord&&moodRecord.mood?'오늘 기분 보기':'기분 남기기')+'</button>';
   // The sleep flow, the phone report and the tools sit at the top of the page (#sleepLinks); what stays down here is set up once.
   box.innerHTML='<div class="home-tools"><details id="homeSecondary"'+(menuOpen?' open':'')+'><summary>수면 데이터 연결과 도움</summary>'+
     '<div class="support-nav"><button class="link" id="supportData">데이터 연결</button>'+mood+guideLink()+
@@ -1035,7 +1076,6 @@ function renderSupport(){
 }
 function render(){
   renderSupport();
-  if(store.demo){set('<p class="quiet">예시 화면이에요. 내 기록은 따로 보관돼요.</p>');return}
   set('');
 }
 function openMood(){
@@ -1075,10 +1115,17 @@ function openOv(id){if(!opened)opener=document.activeElement;closeOv(true);opene
   homeRegions.forEach(function(x){document.getElementById(x).setAttribute('inert','')});opened.scrollTop=0;opened.focus()}
 function closeOv(silent){
   if(!opened)return;
+  if(opened.dataset.bedside){
+    document.getElementById('app').appendChild(opened);
+    opened.removeAttribute('data-bedside');opened.setAttribute('role','dialog');opened.setAttribute('aria-modal','true');
+    document.getElementById('roomPlay').hidden=true;
+    document.getElementById('stage').hidden=false;
+  }
   if(['ovDM','groupOv','ovSos'].includes(opened.id))window.KkulDialogue?.cancel();
+  if(opened.id==='morningOv')window.KkulMorning?.stop();
   if(opened.id==='ovDM')KkulDMView.leave();
   if(opened.id==='groupOv')KkulGroup.leave();
-  if(opened.id==='villageOv'){KkulVillage.leave();refreshPorch()}
+  if(opened.id==='villageOv'){KkulVillage.leave();refreshPorch();syncBedside()}
   if(opened.id==='threeVillageOv')Kkul3Village.leave();
   if(opened.id==='ovSos'){
     KkulMotion.stop(document.getElementById('sleepArt'));
@@ -1165,11 +1212,17 @@ document.querySelectorAll('[data-view]').forEach(function(bt){bt.addEventListene
 })});
 document.getElementById('windowMotion').addEventListener('click',function(){windowMoving=!windowMoving;updateWindow();if(windowMoving)requestSceneFrame()});
 
-function openWeek(){
-  var dates=nights().map(function(n){return n.date}).filter(function(k){return k<=todayKey()}).sort();
-  var onDevice=location.origin==='https://appassets.androidplatform.net';
-  var phoneLink=onDevice?'<a class="link" href="phone.html">잠들기 전후 휴대폰 사용 보기</a>':'<a class="link" href="phone.html#example">잠들기 전후 휴대폰 사용 예시 보기</a>';
+// An example belongs only to its chart, never to the player's village or sleep data.
+var showingExample=false;
+function openWeek(example){
+  showingExample=example===true;
+  var source=showingExample?'demo':undefined;
+  var dates=nights(source).map(function(n){return n.date}).filter(function(k){return k<=todayKey()}).sort();
+  var onDevice=onAndroid;
+  var phoneLink=onDevice&&!showingExample?'<a class="link" href="phone.html">잠들기 전후 휴대폰 사용 보기</a>':'<a class="link" href="'+phoneUrl+'#example">잠들기 전후 휴대폰 사용 예시 보기</a>';
   var phoneRow='<p class="support-nav">'+phoneLink+'</p>';
+  var intro=document.getElementById('weekIntro');
+  intro.replaceChildren();
   document.getElementById('weekChart').hidden=!dates.length;
   if(!dates.length){
     document.getElementById('weekDays').textContent='';
@@ -1177,27 +1230,34 @@ function openWeek(){
       (onDevice?'<p class="quiet">삼성 헬스에서 Health Connect에 수면을 공유하고 꿀잠의 수면 읽기를 허용하면 이곳에 자동으로 표시돼요.</p>':'')+
       phoneRow+'<div class="links"><button class="link" id="weekDemo">예시 기록으로 보기</button><button class="link" id="weekConnect">내 기록 가져오기</button></div>';
     document.getElementById('weekConnect').addEventListener('click',openData);
-    document.getElementById('weekDemo').addEventListener('click',function(){store.demo=true;render();openWeek()});
+    document.getElementById('weekDemo').addEventListener('click',function(){openWeek(true)});
     openOv('ovWeek');return;
   }
   var c=document.getElementById('weekCv'),x=c.getContext('2d');c.width=96;c.height=72;
   R(x,0,0,96,72,'#fbf2d9');
-  for(var y=9;y<72;y+=13)R(x,0,y,96,1,'#e9d9b4');
-  var cal=lastDays(dates[dates.length-1],7),changes=typicalTimingChange(cal);
+  [8,35,62].forEach(function(y){R(x,0,y,96,1,'#e9d9b4')});
+  var cal=lastDays(dates[dates.length-1],7,source),changes=typicalTimingChange(cal);
   var vals=cal.filter(function(d){return d.n}).map(function(d){return d.n.onset});
   var low=Math.min.apply(null,vals)-15,high=Math.max.apply(null,vals)+15;
   var pts=cal.map(function(day,i){return day.n?[Math.round((i+.5)*96/7),Math.round(62-(day.n.onset-low)/(high-low)*54)]:null});
   // The plotted band runs from y 62 (earliest start) up to y 8 (latest start) of the 72 rows.
+  function clock24(value){
+    var m=(Math.round(value)%1440+1440)%1440;
+    return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  }
   document.getElementById('weekAxis').innerHTML=[[8,high],[35,(low+high)/2],[62,low]].map(function(t){
-    return '<span style="top:'+(t[0]/72*100)+'%">'+fmt(t[1])+'</span>'}).join('');
+    return '<span style="top:'+(t[0]/72*100)+'%">'+clock24(t[1])+'</span>'}).join('');
   var prev=null;pts.forEach(function(p){if(prev&&p)lineTo(x,prev[0],prev[1],p[0],p[1],'#6a8773');prev=p});
-  pts.forEach(function(p,i){var cx2=Math.round((i+.5)*96/7);if(!p){x.fillStyle='#a8977a';[[0,-1],[-1,0],[1,0],[0,1]].forEach(function(o){x.fillRect(cx2+o[0],36+o[1],1,1)});return}
+  pts.forEach(function(p){if(!p)return;
     x.fillStyle='#41654f';[[0,-1],[-1,0],[1,0],[0,1]].forEach(function(o){x.fillRect(p[0]+o[0],p[1]+o[1],1,1)});x.fillStyle='#f7ddae';x.fillRect(p[0],p[1],1,1)});
-  document.getElementById('weekDays').innerHTML=cal.map(function(d){return '<span>'+WD[new Date(d.key+'T00:00:00').getDay()]+'</span>'}).join('');
-  var weekSource=store.demo?'demo':daySource(cal.map(function(d){return d.n}));
-  var s='<p class="head">내 수면 흐름</p><p class="quiet">'+sourceLabel(weekSource)+'. '+md(cal[0].key)+'부터 '+md(cal[6].key)+'까지예요.</p>';
+  document.getElementById('weekDays').innerHTML=cal.map(function(d){return '<span>'+WD[new Date(d.key+'T00:00:00').getDay()]+'<br>'+Number(d.key.slice(-2))+'일</span>'}).join('');
+  var weekSource=showingExample?'demo':daySource(cal.map(function(d){return d.n}));
+  intro.innerHTML='<p class="head">'+(showingExample?'예시 수면 흐름':'내 수면 흐름')+'</p><p class="quiet">'+sourceLabel(weekSource)+' · '+md(cal[0].key)+' ~ '+md(cal[6].key)+'</p>'+
+    '<button type="button" class="link" id="weekDemo">'+(showingExample?'내 기록으로 돌아가기':'예시 기록으로 보기')+'</button>';
+  document.getElementById('weekDemo').onclick=function(){openWeek(!showingExample)};
+  var s='';
   var kept=cal.filter(function(d){return d.n&&Number.isFinite(d.n.onset)&&Number.isFinite(d.n.wake)}).map(function(d){return d.n});
-  if(kept.length)s+='<dl class="timing"><div><dt>보통 시작한 시각</dt><dd>'+fmt(meanClock(kept.map(function(n){return n.onset})))+'</dd></div><div><dt>보통 끝난 시각</dt><dd>'+fmt(meanClock(kept.map(function(n){return n.wake})))+'</dd></div></dl>';
+  if(kept.length)s+='<dl class="timing"><div><dt>보통 시작한 시각</dt><dd>'+clock24(meanClock(kept.map(function(n){return n.onset})))+'</dd></div><div><dt>보통 끝난 시각</dt><dd>'+clock24(meanClock(kept.map(function(n){return n.wake})))+'</dd></div></dl>';
   s+='<p>그 시각이 하루 사이에 얼마나 움직였을까요?</p>';
   if(changes.start!==null){
     s+='<dl class="timing"><div><dt>시작 시각 차이</dt><dd>'+changes.start+'분</dd></div><div><dt>종료 시각 차이</dt><dd>'+changes.end+'분</dd></div></dl>'+
@@ -1206,12 +1266,12 @@ function openWeek(){
     if(count>changes.pairs/2)s+='<p>비교한 '+changes.pairs+'쌍 중 '+count+'쌍은 '+(changes.startLarger>changes.endLarger?'시작':'종료')+' 시각이 더 많이 달라졌어요.</p>';
   }else{s+='<p>비교할 수 있는 이틀이 두 쌍 모이면 시각 차이가 여기에 보여요.</p>'}
   s+='<p class="quiet">7일 중 '+changes.recorded+'일을 기록했고, 이어진 날짜는 '+changes.pairs+'쌍이에요.</p>';
-  var hasWeeklyOption=!store.demo&&(store.exp||candidates().list.length>0);
+  var hasWeeklyOption=!showingExample&&(store.exp||candidates().list.length>0);
   if(hasWeeklyOption)s+='<p class="support-nav"><button class="link" id="weekExperiment">'+(store.exp?'해보는 방법 다시 보기':'이번 주에 해볼 방법 보기')+'</button></p>';
   s+=phoneRow;
   s+='<details><summary>두 숫자를 읽는 법</summary><p>마지막 기록까지 일주일 동안, 연달아 기록된 이틀의 시각 차이를 구해요. 예를 들어 밤 11시 50분과 새벽 0시 10분은 20분 차이예요. 각 차이를 크기순으로 놓고 가운데 값(중앙값)을 보여줘요. 수면의 질이나 그날 느낀 피로는 이 숫자만으로 알 수 없어요.</p></details>';
   s+='<details><summary>날짜별 기록 시작과 끝</summary><ul>'+cal.map(function(d){
-    return '<li>'+md(d.key)+(d.n?' '+fmt(d.n.onset)+' ~ '+fmt(d.n.wake)+(Number.isInteger(d.n.asleepMinutes)?', 수면 '+dur(d.n.asleepMinutes):'')+(weekSource==='mixed'?(d.n.device?', 삼성 헬스':', CSV'):''):', 기록 없음')+'</li>';
+    return '<li>'+md(d.key)+(d.n?' '+clock24(d.n.onset)+' ~ '+clock24(d.n.wake)+(Number.isInteger(d.n.asleepMinutes)?', 수면 '+dur(d.n.asleepMinutes):'')+(weekSource==='mixed'?(d.n.device?', 삼성 헬스':', CSV'):''):', 기록 없음')+'</li>';
   }).join('')+'</ul><p class="quiet">날짜는 수면 기록이 끝난 날 기준이에요.</p></details>';
   document.getElementById('weekText').innerHTML=s;
   if(hasWeeklyOption)document.getElementById('weekExperiment').addEventListener('click',openMemo);
@@ -1227,7 +1287,6 @@ function startExperiment(r,source,baseline){
 }
 function openMemo(){
   var body=document.getElementById('memoBody');
-  if(store.demo){body.innerHTML='<p>예시 기록이에요. 내 기록에서 실험을 시작할 수 있어요.</p>';openOv('ovMemo');return}
   if(store.exp){
     var r=ruleById(store.exp.id),day=daysBetween(store.exp.start,todayKey())+1;
     if(day<=7){
@@ -1309,29 +1368,80 @@ function updateVillageHome(){
   };
   paintFace();
   document.getElementById('textRecipient').textContent=friend.name+'에게 문자 보내기';
-  var visitors=KkulCollection.guests();
-  document.getElementById('roomName').textContent=friend.name+'의 방';
+  var invited=KkulCollection.guests(),visitors=KkulCollection.arrivedGuests();
+  var roomTitle=KkulAvatar.isNew()?'내 방':KkulAvatar.get().name+'의 방';
+  document.getElementById('roomName').textContent=roomTitle;
+  document.getElementById('scene').setAttribute('aria-label',roomTitle+' 침대 곁');
   var names=visitors.map(function(id){return KkuljamCompanions.list.find(function(p){return p.id===id}).name});
-  document.getElementById('guestNote').textContent=names.length?'놀러 온 친구: '+names.join(', '):'';
-  document.getElementById('endGuest').hidden=!names.length;
-  document.getElementById('inviteResidents').textContent=visitors.length===3?'초대와 배웅':'주민 초대';
-  KkulGathering.sync({ids:Array.from(new Set([friend.id].concat(visitors))),decor:KkulCollection.decor(),time:tod});
+  var heading=invited.length-visitors.length;
+  document.getElementById('guestNote').textContent=KkulCollection.guestLine();
+  document.getElementById('endGuest').hidden=!invited.length;
+  var invite=document.getElementById('inviteResidents');
+  invite.textContent=invited.length===3?'초대 목록':'친구 초대';
+  invite.classList.toggle('door-invite',invited.length<3);
+  var play=document.getElementById('roomPlayWith'),held=KkulVillage.heldAtBedside();
+  play.hidden=!visitors.length&&!held;
+  play.textContent=held?'손에 든 '+held:visitors.length===1?KkulThings.josa(names[0],'이랑','랑')+' 놀기':'같이 놀기';
+  queueVisitors();
+  KkulGathering.sync({ids:visitors,decor:KkulCollection.decor(),time:tod});
+}
+function syncBedside(){
+  paintRoomPortrait();updateVillageHome();refreshScene(false);requestSceneFrame();
+}
+function showDoorstep(world){
+  var area=document.getElementById('frontVisit');
+  var request=KkulCollection.renderVisitRequest(world,function(choice){
+    if(choice==='yes')enterHome();
+    else document.getElementById('inviteResidents').focus({preventScroll:true});
+  });
+  if(!request)area.replaceChildren();
+  else if(area.firstChild?.dataset.knock!==request.dataset.knock)area.replaceChildren(request);
 }
 function roomMoment(){return KkulGathering.moment()}
 function openRoomDoors(){KkulCollection.openGuests()}
 document.getElementById('inviteResidents').addEventListener('click',openRoomDoors);
+function enterHome(){
+  if(opened)closeOv();
+  syncBedside();
+  var target=document.getElementById('guestStatus');
+  target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+}
+// The bedside is on the first screen. While a friend is on the way,
+// continue their real route without opening a second village scene.
+var visitorTimer;
+function queueVisitors(){
+  clearTimeout(visitorTimer);
+  if(document.hidden||KkulVillage.resting()||KkulCollection.guests().length===KkulCollection.arrivedGuests().length)return;
+  visitorTimer=setTimeout(function(){
+    if(document.hidden||KkulVillage.resting())return;
+    if(opened?.id!=='villageOv')KkulVillage.advanceVisitors();
+    queueVisitors();
+  },400);
+}
+document.addEventListener('visibilitychange',queueVisitors);
+function useBedside(){
+  closeOv();
+  var slot=document.getElementById('roomPlay');
+  opener=document.activeElement;
+  opened=document.getElementById('villageOv');
+  opened.setAttribute('role','region');opened.removeAttribute('aria-modal');
+  opened.dataset.bedside='true';opened.classList.add('on');
+  slot.appendChild(opened);slot.hidden=false;document.getElementById('stage').hidden=true;
+  requestAnimationFrame(function(){if(!slot.hidden)slot.scrollIntoView({block:'nearest'});});
+}
+document.getElementById('roomPlayWith').onclick=function(){KkulVillage.bedside('play')};
+document.getElementById('roomArrange').onclick=function(){KkulVillage.bedside('decor')};
+document.getElementById('roomSleep').onclick=function(){KkulVillage.bedside('bedtime')};
 function alreadyWithGroup(id){
-  var guests=KkulCollection.guests();
-  return guests.includes(id)||(guests.length>0&&id===KkulCollection.activeCompanion());
+  return KkulCollection.guests().includes(id);
 }
 function inviteToRoom(id){
   if(!alreadyWithGroup(id)&&!KkulCollection.inviteGuest(id))return false;
-  closeOv();
-  document.getElementById('oldRoom').open=true;
-  document.getElementById('guestStatus').focus({preventScroll:true});
+  enterHome();
   return true;
 }
 document.getElementById('endGuest').addEventListener('click',function(){
+  KkulRhythm.setIntent('혼자 쉴게');
   KkulCollection.endVisit();
   document.getElementById('inviteResidents').focus();
 });
@@ -1356,6 +1466,9 @@ motionPreference?.addEventListener('change',schedulePorchMotion);
 function refreshPorch(){
   clearTimeout(porchTimer);
   var now=new Date(),world=KkulWorld.snapshot(now,worldOptions());
+  var next=autoTod();
+  if(next!==tod){tod=next;applyTheme();refreshScene(true);requestSceneFrame()}
+  showDoorstep(world);
   var outside=world.residents.filter(function(r){return Object.hasOwn(KkulWorld.places,r.place)&&r.place!=='home'});
   // Where the village can be walked, the home screen looks into that village: whoever is by the tea house or in the square.
   var walkable=Kkul3Village.supported();
@@ -1363,8 +1476,8 @@ function refreshPorch(){
   var company=near.filter(function(r){return r.partner});
   var candidates=company.length?company:near;
   var pal=world.quiet||!candidates.length?null:candidates[(now.getDate()+now.getHours())%candidates.length];
-  porchPlace=pal?pal.place:world.quiet?'home':'square';porchPal=pal?pal.id:null;
-  document.getElementById('villageHeading').textContent=world.quiet?'작은 집의 밤':KkulWorld.places[porchPlace];
+  porchPlace=pal?pal.place:'square';porchPal=pal?pal.id:null;
+  document.getElementById('villageHeading').textContent=world.quiet?'광장의 밤':KkulWorld.places[porchPlace];
   document.getElementById('villageWeather').textContent=KkulText.sky(world.season,world.weather);
   // Two who are at it together are both named; a shared activity under one name reads as if the other were missing.
   var mate=pal&&pal.partner?world.residents.find(function(r){return r.id===pal.partner&&r.place===pal.place}):null;
@@ -1417,7 +1530,6 @@ document.getElementById('openBoard').onclick=function(){KkulBoard.open()};
 document.getElementById('openMemory').onclick=function(){showShelf('settings')};
 document.getElementById('dataMemory').onclick=function(){showShelf('settings')};
 document.getElementById('porchMail').onclick=function(){KkulFriends.open()};
-document.getElementById('oldRoom').ontoggle=requestSceneFrame;
 /* Turning the last purpose off drops the records read for it at once. */
 function consentChanged(){
   save();
@@ -1461,20 +1573,20 @@ function openData(){
   var bed=worldOptions().bedtimeMinutes;
   document.getElementById('rhythmNote').textContent=Number.isInteger(bed)?'최근 기록의 가운데 시작 시각은 '+cardTime(bed)+'예요. 이 무렵 마을이 조용해져요.':'최근 14일에 비슷한 시각의 자동 기록이 3밤 이상 있으면 조명에 반영해요.';
   var files=nights('file');
-  document.getElementById('dataState').textContent=store.demo?'예시 데이터를 보고 있어요.':
+  document.getElementById('dataState').textContent=
     deviceNights.length?'최근 30일 삼성 헬스 자동 기록 '+deviceNights.length+'밤'+
       (files.length?', CSV 파일은 '+files.length+'밤이에요. 같은 날짜에는 자동 기록을 사용해요.':'.'):
     files.length?'가져온 수면 기록 '+files.length+'밤이 있어요.':'아직 가져온 수면 기록이 없어요.';
-  document.getElementById('useDemo').textContent=store.demo?'내 기록으로 돌아가기':'예시 데이터로 보기';
+  document.getElementById('useDemo').textContent='예시 데이터로 보기';
   document.getElementById('guideToggle').textContent=store.guide?'방 안내 글씨 끄기':'방 안내 글씨 켜기';
   wipeArmed=false;document.getElementById('wipe').textContent='이 앱에 저장된 데이터 지우기';openOv('ovData');
 }
 document.getElementById('dataWeek').addEventListener('click',openWeek);
-document.getElementById('useDemo').addEventListener('click',function(){store.demo=!store.demo;render();if(store.demo)openWeek();else openData()});
+document.getElementById('useDemo').addEventListener('click',function(){openWeek(true)});
 document.getElementById('guideToggle').addEventListener('click',function(){store.guide=!store.guide;showAllTags=true;save();renderTags();openData();render()});
 document.getElementById('wipe').addEventListener('click',function(){
   if(!wipeArmed){wipeArmed=true;this.textContent='한 번 더 누르면 수면·기분 기록, 내 주민과 방, 정원, 우편함, 개인·단체 대화와 추억 서랍을 지워요';return}
-  store.records={};store.worry=null;store.nights=null;store.source='none';store.demo=false;store.exp=null;store.sosWorry=[];
+  store.records={};store.worry=null;store.nights=null;store.source='none';store.exp=null;store.sosWorry=[];
   var gatheringCleared=KkulGathering.reset(),roomCleared=KkulCollection.reset(),mailCleared=KkulFriends.reset(),dmCleared=KkulDMStore.reset();
   sessionFeeling=null;store.keepFeelings=false;store.rhythmLight=false;store.sleepGentle=false;
   var brookCleared=Kkul3Village.reset();
@@ -1495,7 +1607,7 @@ document.getElementById('csvIn').addEventListener('change',function(e){
     var merged=new Map((store.nights||[]).map(function(n){return [n.date,n]}));
     res.forEach(function(n){merged.set(n.date,n)});
     store.nights=Array.from(merged.values()).sort(function(a,b){return a.date.localeCompare(b.date)}).slice(-60);
-    store.source='file';store.demo=false;
+    store.source='file';
     var saved=save();render();openData();
     st.textContent='이번 파일에서 '+res.length+'밤을 찾았어요. 마지막 날은 '+md(res[res.length-1].date)+'이에요.'+
       (saved?'':' 현재 화면에서 볼 수 있지만 브라우저에 저장하지 못했어요.');
@@ -1531,7 +1643,7 @@ function parseSamsung(text,filename){
 
 /* ================= wiring ================= */
 function applyTheme(){updateVillageHome();app.style.backgroundColor=LIGHT[tod].app;app.classList.toggle('night',tod==='night');
-  var today=new Date(),dateLabel=document.getElementById('roomDate');
+  var today=KkulRhythm.dateFor(new Date()),dateLabel=document.getElementById('roomDate');
   dateLabel.dateTime=ymd(today);dateLabel.textContent=(today.getMonth()+1)+'월 '+today.getDate()+'일 '+WD[today.getDay()]+'요일'}
 document.getElementById('hWindow').addEventListener('click',openWindow);
 document.getElementById('hMemo').addEventListener('click',openMemo);
@@ -1540,17 +1652,21 @@ document.getElementById('hLamp').addEventListener('click',openSos);
 document.getElementById('careWeek').addEventListener('click',openWeek);
 document.getElementById('careHelp').addEventListener('click',function(){openOv('ovHelp')});
 document.getElementById('hPhone').addEventListener('click',openData);
-['hFriend','hGuest','hGuest2','hGuest3'].forEach(function(id){document.getElementById(id).addEventListener('click',greetFriend);});
+['hGuest','hGuest2','hGuest3'].forEach(function(id){document.getElementById(id).addEventListener('click',greetFriend);});
 function showLastNight(focus){set(lastNightHtml()+'<div class="links"><button class="link" id="backTalk">알겠어</button></div>',focus?'#backTalk':null);document.getElementById('backTalk').addEventListener('click',render)}
 document.getElementById('hBed').addEventListener('click',function(){showLastNight(true)});
-document.getElementById('hClock').addEventListener('click',function(){var nx=ORDER[(ORDER.indexOf(tod)+1)%4];demoTod=nx;tod=nx;applyTheme();rebake(nx,true);render();
-});
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!demoTod){var t=autoTod();if(t!==tod){tod=t;applyTheme();rebake(t,true)}if(!opened)render()}});
+if(previewMode){
+  document.getElementById('hClock').hidden=false;
+  document.getElementById('hClock').addEventListener('click',function(){
+    previewHour(ORDER[(ORDER.indexOf(tod)+1)%4]);refreshVillageLife();render();
+  });
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!opened)render()});
 
 function drawMyResident(){
   var button=document.getElementById('myResident'),c=button.querySelector('canvas').getContext('2d');
   c.clearRect(0,0,32,32);KkulAvatar.draw(c,0,0,'awake');
-  var label=KkulAvatar.isNew()?'내 모습 정하기':KkulAvatar.get().name;
+  var label=KkulAvatar.isNew()?'옷장':KkulAvatar.get().name;
   button.querySelector('span').textContent=label;
   button.setAttribute('aria-label',KkulAvatar.isNew()?'처음 온 내 주민 꾸미기':label+'의 옷장 열기');
 }
@@ -1579,14 +1695,14 @@ Kkul3Village.mount({open:function(){brookFromVillage=brookOpenedFrom||!!(opened&
 /* While the walkable 3D village is switched off the picture already opens the island, so the second link is put away. */
 document.getElementById('openIsland').hidden=!Kkul3Village.supported();
 document.getElementById('openIsland').onclick=function(){KkulVillage.show(porchPlace,porchPal)};
-function changedPlayer(){drawMyResident();refreshPorch();refreshScene(false);}
+function changedPlayer(){drawMyResident();refreshPorch();syncBedside();}
 document.getElementById('myResident').onclick=function(){KkulAvatar.open(changedPlayer)};
 window.addEventListener('kkul-avatar-change',changedPlayer);
 drawMyResident();
 KkulGroup.mount({open:openOv,back:function(){openVillageDM()},help:function(){openOv('ovHelp')},worldOptions:worldOptions});
 KkulBoard.mount({open:openOv,close:function(){closeOv()},worldOptions:worldOptions,visit:function(place,id){KkulVillage.show(place,id)}});
 KkulKeepsakes.setWorldOptions(worldOptions);
-KkulVillage.mount({open:openOv,close:function(){closeOv()},worldOptions:worldOptions,openDM:openVillageDM,openMail:function(){KkulFriends.open()},
+KkulVillage.mount({open:openOv,close:function(){closeOv()},enterHome:enterHome,useBedside:useBedside,guestsChanged:syncBedside,worldOptions:worldOptions,openDM:openVillageDM,openMail:function(){KkulFriends.open()},
   openGroup:function(ids){KkulGroup.open(ids)},goodnight:function(id){return KkulDMStore.send(id,{kind:'text',text:'잘 자, 내일 봐.'})},
   onRest:function(){
   clearTimeout(porchTimer);
@@ -1605,17 +1721,19 @@ KkulCollection.mount({
   openWindow:function(view){windowView=view;openWindow()},
   openCollection:function(){openOv('ovCollection')},closeCollection:function(){closeOv()},
   quiet:function(d){return KkulWorld.quietAt(d,worldOptions().bedtimeMinutes)},
-  onChange:function(){paintRoomPortrait();updateVillageHome();refreshScene(false)}
+  enterHome:enterHome,world:function(){return KkulWorld.snapshot(new Date(),worldOptions())},
+  getBond:function(id){return worldOptions().pending?0:KkulDMStore.bondFor(id)},
+  onChange:function(){syncBedside();showDoorstep()}
 });
-document.getElementById('roomEntry').addEventListener('click',function(){KkulCollection.open()});
+document.getElementById('roomEntry').addEventListener('click',function(){KkulCollection.open('items')});
 KkulSleep.mount({
   body:document.getElementById('sosBody'),close:function(){closeOv()},
   sit:function(id){var r=KkulWorld.snapshot(new Date(),worldOptions()).residents.find(function(p){return p.id===id});KkulVillage.show(r.place,id,'sit')},
   rest:function(){KkulVillage.rest()},
-  getBond:function(id){return KkulDMStore.thread(id).bond},
+  getBond:KkulDMStore.bondFor,chooseFriend:KkulCollection.chooseNightFriend,
   getCompanion:KkulCollection.activeCompanion,invite:inviteToRoom,alreadyWithGroup:alreadyWithGroup,openGuests:openRoomDoors,
   openCare:function(){openOv('ovCare')},openHelp:function(){openOv('ovHelp')},
-  openBooks:function(){document.getElementById('hShelf').click()},openMemo:openMemo,openPhone:function(){location.href='phone.html'},
+  openBooks:function(){document.getElementById('hShelf').click()},openMemo:openMemo,openPhone:function(){location.href=phoneUrl},
   onStep:function(step,id){KkulMotion.settle(document.getElementById('sleepArt'),id,step)}
 });
 document.getElementById('sleepEntry').addEventListener('click',openSos);
@@ -1663,7 +1781,7 @@ function openVillageDM(id,prompt){
 KkulDMView.mount({body:document.getElementById('dmBody'),portrait:KkulFriends.portrait,
   close:function(){closeOv()},openGroup:function(){KkulGroup.open()},openMail:KkulFriends.open,openNight:openSos,
   // a chat reply about bedtime trouble opens the room's own tool for it
-  openTool:function(tool,peer){if(tool==='night')openSos(peer);else if(tool==='memo')openMemo();else if(tool==='phone')location.href='phone.html'}});
+  openTool:function(tool,peer){if(tool==='night')openSos(peer);else if(tool==='memo')openMemo();else if(tool==='phone')location.href=phoneUrl}});
 KkulDMStore.init({residents:KkuljamCompanions.list.map(function(pal){return pal.id}),
   active:KkulCollection.activeCompanion,getMemory:KkulGathering.lastMemory,onChange:updateVillageDM});
 refreshPorch();updateVillageDM();
@@ -1675,10 +1793,16 @@ document.addEventListener('visibilitychange',function(){
 });
 document.getElementById('mailEntry').addEventListener('click',function(){KkulFriends.open()});
 paintRoomPortrait();
-if(Object.hasOwn(MOOD,qs.get('rec'))){sessionFeeling={date:todayKey(),mood:qs.get('rec')}}
+if(previewMode&&Object.hasOwn(MOOD,qs.get('rec'))){sessionFeeling={date:todayKey(),mood:qs.get('rec')}}
 applyTheme();refreshScene(false);renderTags();render();
 var oq=qs.get('o');
-if(oq==='village')KkulVillage.show();else if(oq==='album')showShelf('album');else if(oq==='week')openWeek();else if(oq==='memo')openMemo();else if(oq==='books')openOv('ovBooks');else if(oq==='book0'){openOv('ovBooks');openPage(0)}else if(oq==='sos')openSos();else if(oq==='data')openData();else if(oq==='help')openOv('ovHelp');
+if(window.JaduStory){openVillageDM('jadu');oq='';}
+if(window.MorningWalk){openOv('morningOv');window.KkulMorning.start(()=>{closeOv();KkulVillage.show('square')},()=>closeOv());oq='';}
+if(oq==='movein'){
+  if(KkulAvatar.isNew())KkulAvatar.open(function(){KkulVillage.show('square')});
+  else KkulVillage.show('square');
+}
+if(oq==='village')KkulVillage.show(window.KkulMode?.demo&&qs.get('story')==='village'?'shore':undefined);else if(oq==='album')showShelf('album');else if(oq==='week')openWeek();else if(oq==='memo')openMemo();else if(oq==='books')openOv('ovBooks');else if(oq==='book0'){openOv('ovBooks');openPage(0)}else if(oq==='sos')openSos();else if(oq==='data')openData();else if(oq==='help')openOv('ovHelp');
 requestSceneFrame();
 })();
 </script>

@@ -4,7 +4,6 @@
   'use strict';
   const planKey='kkuljam.village.walk.v1';
   let sessionPlan;
-  const homeGuests=new Map();
   const cast=new Map(KkuljamCompanions.list.map(r=>[r.id,r]));
   const names=place=>KkulWorld.places[place] || (cast.get(place?.split(':')[1])?.name || '주민')+'네 집';
   const outings={
@@ -50,7 +49,7 @@
     return p;
   }
   function reset() {
-    sessionPlan=null;homeGuests.clear();
+    sessionPlan=null;
     try{localStorage.removeItem(planKey);return true;}catch(_){return false;}
   }
   function range(date){return date.getHours()>=9 && date.getHours()<12 || date.getHours()>=15 && date.getHours()<17;}
@@ -87,9 +86,17 @@
       const script=outings[plan.action];
       relocate(plan.residentId,plan.place,script.activity,script.line,plan.action);
     }
-    if(!historical)for(const [id,until] of homeGuests){
-      if(until<=Date.now()){homeGuests.delete(id);continue;}
-      if(!lookup.get(id)?.work)relocate(id,'home','창가에 앉아 찻잔을 데워요','네 집은 창에 나무가 비치네. 여기 앉을게.','visiting');
+    // Plan membership comes from the calendar, never from the last people on screen.
+    // A group goes out in daylight and returns to its usual timetable at dusk.
+    if(!historical&&world.hour>=9&&world.hour<18){
+      const visiting=new Set(window.KkulCollection?.guests?.()||[]);
+      for(const meet of window.KkulTurn?.promises?.()||[]){
+        if(meet.date!==world.dayKey||!KkulWorld.places[meet.place])continue;
+        for(const id of meet.members){
+          if(!lookup.has(id)||visiting.has(id)||plan?.residentId===id)continue;
+          relocate(id,meet.place,'소풍 자리를 둘러봐요','여기서 쉬어 갈까?','outing');
+        }
+      }
     }
     return world;
   }
@@ -116,7 +123,7 @@
     const place=live?.place||(walking?where.place:resident.place);
     const arrived=place===resident.place&&!(live?.held||live?.destination);
     const actions=[{id:'visit',label:names(place)+' 가기'}];
-    if(!world.quiet&&!resident.work&&resident.place!=='home')actions.push({id:'invite-home',label:'우리 집에서 차 마시기'});
+    if(!world.quiet&&!resident.work&&resident.place!=='home')actions.push({id:'invite-home',label:'내 방에 초대하기'});
     const appointment=!world.quiet && plan?.residentId===residentId?plan:null;
     if(!world.quiet && !plan && !walking)for(const key of Object.keys(outings)){
       const spec=outing(key);actions.push({id:key,label:spec.name+'에서 만나기'});
@@ -173,8 +180,10 @@
       return {ok:true,label:spec.name+'에서 만나기로 했어요.',follow:{id:'meet@'+spec.key,label:spec.travelLabel},placeId:spec.place};
     }
     if(actionId==='invite-home'){
-      homeGuests.set(id,Date.now()+45*60000);village.show('home',id);
-      return {ok:true,label:cast.get(id).name+'와 창가에 자리를 잡았어요.',placeId:'home'};
+      if(!window.KkulCollection?.inviteGuest?.(id))return {ok:false,label:'지금은 초대할 자리가 없어요.'};
+      if(village.companion?.()===id)village.endWalk();
+      village.show('home');
+      return {ok:true,label:cast.get(id).name+'한테 초대장을 건넸어요.',placeId:'home'};
     }
     if(actionId==='visit'){
       if(state.placeId==='brook'){

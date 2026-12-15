@@ -76,7 +76,7 @@
   // Unless one world pixel covers a whole number of screen pixels, neighbouring columns come out one and two
   // screen pixels wide (or three and four) and a resident's two eyes look unequal. So at rest the view is as
   // many world pixels wide as gives a whole number. While two fingers pinch it moves freely and settles on release.
-  let screenWidth=0,sized=null;
+  let screenWidth=0,sized=null,talkAspect=0;
   function crisp(width){
     if(!screenWidth||frozen)return width;
     const per=Math.max(1,Math.round(screenWidth/width));
@@ -86,7 +86,7 @@
   function size(canvas){
     sized=canvas;
     viewWidth=out?reach():frameWidth;
-    viewHeight=viewWidth*H/frameWidth;
+    viewHeight=Math.min(bounds.height,viewWidth*(talkAspect||H/frameWidth));
     backingHeight=2*Math.ceil(viewHeight/2);
     for(const layer of [canvas,canvas.previousElementSibling]){
       if(layer.width!==viewWidth*2)layer.width=viewWidth*2;
@@ -106,11 +106,18 @@
     screenWidth=available*(window.devicePixelRatio||1);
     const width=isOut?Math.min(bounds.width,crisp(Math.round(W/zoom*spread))):next;
     const aspect=next+' / '+H;
-    if(!pendingFrame&&frameWidth===next&&out===isOut&&canvas.width===width*2&&figure.style.aspectRatio===aspect)return;
+    // The field composer replaces the action tray. Keep the screen pitch and
+    // reveal only the extra ground below the characters when space opens up.
+    const talk=isOut&&!shortLandscape&&figure.nextElementSibling?.classList.contains('vs-room-compose');
+    const ratio=talk&&figure.clientHeight?figure.clientHeight/available:0;
+    if(!pendingFrame&&frameWidth===next&&out===isOut&&canvas.width===width*2&&figure.style.aspectRatio===aspect&&talkAspect===ratio)return;
+    const refitTalk=(ratio||talkAspect)&&frameWidth===next&&out===isOut&&canvas.width===width*2;
+    talkAspect=ratio;
     const centre={x:cameraX+viewWidth/2,y:cameraY+viewHeight/2};
     const changedMode=out!==isOut||!activePlace;
     out=isOut;frameWidth=next;widen=spread;figure.style.aspectRatio=aspect;size(canvas);
     if(changedMode||pendingFrame)reset(id,x,y);
+    else if(refitTalk&&viewHeight>lastFoot.y-cameraY+6)boundCamera(cameraX,cameraY);
     else boundCamera(centre.x-viewWidth/2,centre.y-viewHeight/2);
     pendingFrame=false;canvas.dataset.framed=id;
   }
@@ -307,6 +314,10 @@
     }
     return true;
   }
+  function clearStep(x,y,dx,dy){
+    // Position is global, including on a step across a district boundary.
+    return clearG({x,y},{x:x+dx,y:y+dy},openPlain);
+  }
   function openNear(p,reach,open=openG){
     const x=Math.round(p.x),y=Math.round(p.y);
     if(open(p.x,p.y))return {x:p.x,y:p.y};
@@ -319,19 +330,26 @@
   // Room for both feet: a pier or a plank narrower than the walker is crossed, not stopped on.
   const footing=p=>openG(p.x-6,p.y)&&openG(p.x+6,p.y)&&openG(p.x,p.y-3)&&openG(p.x,p.y+3);
   const dirsG=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
-  function roam(startPlace,start,targetPlace,end,exact=false){
+  function roam(startPlace,start,targetPlace,end,exact=false,avoid=[]){
     if(!outdoor(startPlace)||!outdoor(targetPlace))return [];
     const s=openNear(global(startPlace,start.x,start.y),5,openPlain),tap=global(targetPlace,end.x,end.y);
     if(!s)return [];
     const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    // Only a stalled walker takes a snapshot of moving neighbours. Leave the
+    // starting cell open even when a neighbour has stepped up next to us.
+    const originCell={x:Math.floor(s.x)+.5,y:Math.floor(s.y)+.5};
+    const people=avoid.map(p=>({...p,r:Math.min(17,far(originCell,p)-.01)}));
+    const free=(x,y)=>people.every(p=>(Math.floor(x)+.5-p.x)**2+(Math.floor(y)+.5-p.y)**2>=p.r**2);
+    const road=people.length?(x,y)=>openG(x,y)&&free(x,y):openG;
+    const sole=people.length?(x,y)=>openPlain(x,y)&&free(x,y):openPlain;
     // The walker may have been set down on a rim; from there the first stretch only needs a sole's width.
-    const fromRim=!openG(s.x,s.y),leave=(a,b)=>fromRim?clearG(a,b,openPlain)&&openG(b.x,b.y):clearG(a,b);
+    const fromRim=!road(s.x,s.y),leave=(a,b)=>fromRim?clearG(a,b,sole)&&road(b.x,b.y):clearG(a,b,road);
     // A tap a few pixels inside a trunk or a bank means the ground right beside it. A place asked for by name (a door,
     // the spot beside a bench) is stood on exactly, even on a rim: the last stretch to it needs a sole's width only.
-    const rim=exact&&openPlain(tap.x,tap.y)&&!openG(tap.x,tap.y);
-    const goal=rim?{x:tap.x,y:tap.y}:openNear(tap,8),aim=goal||tap;
-    const reachGoal=p=>rim?clearG(p,goal,openPlain):clearG(p,goal);
-    if(goal&&(rim?far(s,goal)<=14&&clearG(s,goal,openPlain):leave(s,goal)))return [goal];
+    const rim=exact&&sole(tap.x,tap.y)&&!openG(tap.x,tap.y);
+    const goal=rim?{x:tap.x,y:tap.y}:openNear(tap,8,road),aim=goal||tap;
+    const reachGoal=p=>rim?clearG(p,goal,sole):clearG(p,goal,road);
+    if(goal&&(rim?far(s,goal)<=14&&clearG(s,goal,sole):leave(s,goal)))return [goal];
     const total=colsG*rowsG,cost=new Float32Array(total).fill(Infinity),parent=new Int32Array(total).fill(-1),closed=new Uint8Array(total);
     const heapF=[],heapN=[];
     function push(node,f){
@@ -363,7 +381,7 @@
         const next={x:p.x+dx*cellG,y:p.y+dy*cellG};
         if(next.x<0||next.x>GW||next.y<0||next.y>GH)continue;
         const k=node+dx+dy*colsG,d=cost[node]+(dx&&dy?cellG*Math.SQRT2:cellG);
-        if(closed[k]||d>=cost[k]||!clearG(p,next))continue;
+        if(closed[k]||d>=cost[k]||!clearG(p,next,road))continue;
         cost[k]=d;parent[k]=node;push(k,d+far(next,aim));
       }
     }
@@ -374,12 +392,12 @@
     // Straighten the way: skip lattice points wherever the walk between two of them is clear.
     const body=last>=0&&rim?points.length-1:points.length,way=[];let from=s,first=true;
     for(let i=0;i<body;){
-      let j=i;while(j+1<body&&(first?leave(from,points[j+1]):clearG(from,points[j+1])))j++;
+      let j=i;while(j+1<body&&(first?leave(from,points[j+1]):clearG(from,points[j+1],road)))j++;
       from=points[j];way.push(from);i=j+1;first=false;
     }
     if(body<points.length)way.push(goal);
     return way;
   }
-  window.KkulJourney=Object.freeze({order,rows,bounds,outdoor,neighbours,global,project,locate,worldPoint,reset,track,paint,route,roam,canStand:(place,x,y)=>{const g=global(place,x,y);return openPlain(g.x,g.y);},hasRoom:(place,x,y)=>{const g=global(place,x,y);return openG(g.x,g.y);},makeTrail,frame,
+  window.KkulJourney=Object.freeze({order,rows,bounds,outdoor,neighbours,global,project,locate,worldPoint,reset,track,paint,route,roam,clearStep,canStand:(place,x,y)=>{const g=global(place,x,y);return openPlain(g.x,g.y);},hasRoom:(place,x,y)=>{const g=global(place,x,y);return openG(g.x,g.y);},makeTrail,frame,
     origin:id=>global(id,0,0).x,camera,lens,holdLens,resetLens,stepLens,usualLens,defaultZoom,minZoom,maxZoom,settling:()=>out&&following&&!frozen});
 })();

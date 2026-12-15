@@ -182,7 +182,7 @@
     }
     // Night glass of the indoor window: a deep blue pane laid over the daylit one before the tint.
     let glassLayer = null;
-    if (inside) {
+    if (inside && !(place.startsWith('house:') && window.KkulInteriors?.has(place.slice(6)))) {
       glassLayer = layer(height);
       const gc = glassLayer.getContext('2d');
       const glass = place === 'cafe-room' ? [roomGlass(124, 2, 48, 32)] : [roomGlass(place === 'home' ? 4 : 11, 5, 52, 40)];

@@ -66,7 +66,9 @@
 #villageOv .vv-doors {padding:6px 0}
 #villageOv .vv-doors>summary {color:var(--v-leaf);font:var(--font-action);min-height:44px;padding:12px 0;cursor:pointer}
 #villageOv .vv-houses {display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-#villageOv .vv-house-link {gap:5px}
+#villageOv .vv-house-link {gap:6px}
+#villageOv .vv-house-copy small:first-of-type {color:var(--v-leaf)}
+#villageOv .vv-house-copy .vv-away {font-size:.94em;line-height:1.3;word-break:keep-all}
 #villageOv .vv-house-link canvas {width:32px;height:32px}
 #villageOv .vv-list-button {padding:11px 2px}
 #villageOv .vv-preview {margin-bottom:12px}

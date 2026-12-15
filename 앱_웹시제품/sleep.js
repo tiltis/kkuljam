@@ -6,18 +6,18 @@
 
   const voices = {
     // The first line only says the resident is here. It asks for no reason and guesses no feeling.
-    mugi: ['나도 이불 속에 잎만 쏙 내놓고 있어. 얘기하고 싶으면 해도 되고, 그냥 있어도 돼.', '잎사귀는 접어 놓을게. 잘 자라는 말도 아껴 둘게.'],
-    bami: ['응, 듣고 있어. 귀 하나는 네 쪽으로 쫑긋. 천천히 해도 돼.', '귀 한쪽 접고 나도 좀 쉴게.'],
-    nabi: ['나 여기 있어. 이불 한쪽 꾹꾹 누르는 중이야. 하고 싶은 말 있으면 해.', '여기 이불 한 귀퉁이, 네 몫으로 남겨 놨어.'],
-    dori: ['손수건 베고 막 누웠어. 와 줘서 반가워. 아무 얘기나 해도 돼.', '파란 손수건은 베개 옆에 둘게. 편히 쉬어.'],
-    tori: ['도토리 모자 벗고 누웠는데 톡이 왔네. 반가워. 편한 대로 해.', '모자도 나도 오늘은 여기까지. 너도 편히 쉬어.'],
-    nunu: ['베개 자국이 아직 이마에 있어. 문자 왔네. 하고 싶은 얘기 하면 돼.', '이불을 턱까지 올렸어. 답장은 내일 해도 돼.'],
-    bibi: ['유리 조각 내려놓고 네 문자부터 봤어. 편할 때 말해 줘.', '내가 주운 초록빛은 내일 보여 줄게.'],
-    dot: ['가방에서 빗방울 떨어지는 소리가 나. 문자 왔네. 뭐든 편하게 말해.', '가방은 문 옆에 살며시 놓을게.'],
-    podo: ['목도리 끝을 베개 밑에 넣고 있었어. 와 줘서 좋아. 편한 만큼만 말해.', '목도리 반은 네 쪽에 덮어 둘게.'],
-    sori: ['응, 문자 봤어. 천천히 말해도 돼. 말 안 해도 돼.', '나는 느릿느릿 쉴게. 너도 네 속도로 쉬어.'],
-    miyu: ['리본 풀어서 머리맡에 반듯하게 놓던 참이야. 문자 왔네. 하고 싶은 말 있으면 해.', '리본은 내일 아침에 다시 묶을게. 너도 편히 쉬어.'],
-    jadu: ['꽃관은 물컵에 꽂아 두고 막 누웠어. 문자 반가워. 얘기해도 되고, 그냥 있어도 돼.', '꽃관은 아침에 다시 쓸게. 오늘은 여기까지, 편히 쉬어.']
+    mugi: ['어, 반가워. 잎이 살짝 들썩했어.', '잘 자. 좋은 꿈 꾸고.'],
+    bami: ['응, 듣고 있어. 귀 한쪽 쫑긋.', '귀 한쪽 접고 나도 좀 쉴게.'],
+    nabi: ['나야. 이 시간에 만나니까 더 좋네.', '이불 꼭 덮고.'],
+    dori: ['어라, 반갑다! 나랑 수다 떨까?', '손수건처럼 보들보들한 꿈 꿔.'],
+    tori: ['오, 왔네. 나 아직 안 자.', '나도 슬슬 모자 벗어야겠다.'],
+    nunu: ['으응… 나 안 자. 아마도.', '나도 눈 좀 붙일게.'],
+    bibi: ['앗, 네 이름 보이니까 반갑다.', '푹 쉬어. 내일 봐!'],
+    dot: ['도트야. 무슨 얘기든 들을게.', '나도 살며시 눈 감아 볼게.'],
+    podo: ['응. 나 여기 있어.', '따뜻하게 자.'],
+    sori: ['반가워. 난 늘 그렇듯 천천히 듣고 있어.', '너도 네 속도로 쉬어.'],
+    miyu: ['어, 안녕. 하고 싶은 얘기 있으면 살짝 들려줘.', '좋은 꿈 꿔.'],
+    jadu: ['너다! 그냥 인사만 해도 좋아.', '내일 봐. 푹 쉬어.']
   };
   // Replies to a picked line. They say back what the player picked and never name a feeling the player did not.
   const tomorrow = {
@@ -88,20 +88,17 @@
   };
   const stay = {mugi:'나는 여기서 들을게.',bami:'여기 있어.',nabi:'옆에 앉아 있을게.',dori:'끝까지 들을게.',tori:'나 여기 있어.',
     nunu:'천천히 해. 기다릴게.',bibi:'듣고 있어.',dot:'곁에 있을게.',podo:'조용히 들을게.',sori:'천천히. 나는 서두르지 않아.',miyu:'여기 있을게. 네가 다 말할 때까지.',jadu:'옆에 있을게. 천천히 해도 돼.'};
-  // A typed line that no other part answered. It only echoes the player's own short words (quoted, never read into),
-  // says the resident is here, and asks about bed or phone once, so no line comes back word for word.
-  // A bare hello, or a question about what the resident is doing: the resident's own short line answers it. The general
-  // chat voice would invent an event of the resident's day here, and the player never asked for a story at night.
+  // Reserve the short local greeting for greetings. Questions about a
+  // resident's day need the same grounded history as the village conversation.
   const askingAfter = s => /^(?:너)?(?:지금)?(?:뭐해|뭐하고있(?:어|었어|니)|뭐하는중|오늘뭐했어|뭐했어|뭐하고있었어)[?？.!~]*$/.test(s);
   function bareSocial(text) {
     const s = String(text || '').replace(/\s/g,'').toLowerCase();
-    return /^(?:안녕|하이|ㅎㅇ|헬로|왔어|나왔어)[.!~]*$/.test(s) || askingAfter(s);
+    return /^(?:안녕|하이|ㅎㅇ|헬로|왔어|나왔어)[.!~]*$/.test(s);
   }
   function plainReply(id, text, conversation) {
     const v = chat[id] || chat.sori, t = String(text || '').trim(), s = t.replace(/\s/g,'').toLowerCase();
     const prior = (conversation || []).filter(m => m.from !== 'me').map(m => m.text);
     const said = line => prior.includes(line);
-    const asked = prior.some(line => line.includes(v.ask));
     let lead = [], tool;
     if (/^(?:안녕|하이|ㅎㅇ|헬로|왔어|나왔어)[.!~]*$/.test(s)) lead = [v.greet];
     else if (askingAfter(s)) lead = [v.here];
@@ -111,11 +108,7 @@
     else if (/[?？]/.test(t)) lead = ['물어봐 줘서 좋아. 오늘 밤에 답을 다 못 찾아도 괜찮아. ' + (stay[id] || stay.sori)];
     let line = lead.find(l => !said(l));
     if (!line) {
-      const bare = t.replace(/[.!~…\s]+$/,''), quote = bare.replace(/[^가-힣]/g,'').length >= 3 && t.length <= 18 && !/[?？]/.test(t) ? '“' + bare + '”라고 했구나. ' : '';
-      const options = [];
-      for (const h of v.heard) options.push(quote + h, h);
-      line = options.find(l => !said(l)) || v.heard[prior.length % v.heard.length];
-      if (!asked && !tool) line += ' ' + v.ask;
+      line = v.heard.find(l => !said(l)) || v.heard[prior.length % v.heard.length];
     }
     return tool ? {text:line, tool} : {text:line};
   }
@@ -154,7 +147,7 @@
     if (!full) {
       full = el('div','ks-room-full');
       full.id = 'nightRoomFull';
-      full.append(el('p','ks-note','방에 세 친구가 먼저 와 있어. 한 친구를 배웅하면 자리가 나.'),
+      full.append(el('p','ks-note','세 친구를 이미 초대했어. 한 자리가 비면 갈게.'),
         button('nightSeats','방 자리 보기',options.openGuests,'ks-link'));
       options.body.querySelector('.ks-thread').after(full);
     }
@@ -178,6 +171,13 @@
         else answer={text:replies.urgent.words};
       }
       if(!answer&&bareSocial(words))answer=plainReply(resident.id,words,conversation);
+      if(!answer&&askingAfter(words.replace(/\s/g,''))){
+        answer=T?.observed?.(resident.id,words,conversation,{channel:'night'});
+        if(!answer){
+          const activity=T?.now?.(resident.id,{history:conversation,plain:true});
+          answer=activity?{text:activity}:plainReply(resident.id,words,conversation);
+        }
+      }
       if(!answer){
         // Then the general chat engine, so a typed line gets a natural answer that follows what was said.
         // Sleepiness, the phone and a due time are led towards the bed first.
@@ -233,16 +233,37 @@
     return details;
   }
 
+  function correspondent(){
+    const panel=el('details','ks-correspondent');
+    panel.append(el('summary',null,'다른 친구 고르기'));
+    const grid=el('div','ks-friends');
+    for(const pal of window.KkuljamCompanions.list){
+      if(pal.id===resident.id)continue;
+      const pick=button('night-friend-'+pal.id,pal.name,()=>{
+        options.chooseFriend?.(pal.id);
+        open(pal.id);
+      });
+      const portrait=el('canvas');
+      portrait.width=portrait.height=32;
+      portrait.setAttribute('aria-hidden','true');
+      panel.addEventListener('toggle',()=>{
+        window.KkuljamCompanions.draw(portrait.getContext('2d'),pal.id,0,0,'awake');
+      },{once:true});
+      pick.prepend(portrait);grid.append(pick);
+    }
+    panel.append(grid);
+    return panel;
+  }
   function show(key) {
     const body = options.body;
     const voice = voices[resident.id];
-    const greeting = window.KkulDMVoice.nightHello(resident.id,options.getBond(resident.id)) || voice[0];
-    const visitText = options.alreadyWithGroup(resident.id) ? '방에서 같이 쉴래?' : '우리 방에 와 줄래?';
+    const visitText = options.alreadyWithGroup(resident.id) ? '내 방에서 보자' : '내 방에 와 줄래?';
     const ending=(resident.name.charCodeAt(resident.name.length-1)-44032)%28?'과':'와';
     const title = el('h2','ks-title',resident.name+ending+' 문자');
     title.tabIndex = -1;
     const fragment = document.createDocumentFragment();
     fragment.append(title);
+    if(key==='home'&&conversation.length===1)fragment.append(correspondent());
     const thread = el('div','ks-thread');
     fragment.append(thread);
     if (key === 'rest') {
@@ -250,8 +271,7 @@
       fragment.append(button('restBack','방으로 돌아가기',options.close,'ks-primary'));
     } else if (key === 'home') {
       // Only the resident has spoken here. What the player says is what the player picks or types below.
-      thread.append(bubble(resident.name,greeting,false));
-      fragment.append(el('p','ks-note','한마디 골라도 되고, 안 골라도 돼.'));
+      thread.append(bubble(resident.name,conversation.at(-1).text,false));
       const choices = el('div','ks-choices');
       choices.setAttribute('role','group');
       choices.setAttribute('aria-label','빠른 답장');
@@ -261,7 +281,7 @@
       }
       choices.prepend(button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-choice'));
       choices.append(button('nightCompany',visitText,visit,'ks-choice'));
-      fragment.append(choices,composer(),button('restDone','오늘은 이만 쉴게',()=>options.rest()),actions());
+      fragment.append(button('restDone','오늘은 이만 쉴게',()=>options.rest(),'ks-primary'),composer(),choices,actions());
     } else {
       const answer = replies[key];
       const history = el('details','ks-history');
@@ -269,26 +289,34 @@
       for(const m of conversation.slice(0,-2))history.append(bubble(m.from==='me'?'나':resident.name,m.text,m.from==='me'));
       thread.before(history);
       thread.append(bubble('나',message,true),bubble(resident.name,conversation.at(-1)?.text||answer.words,false));
+      const endingHere=key!=='urgent'&&conversation.at(-1)?.tool==='rest';
       if (key === 'urgent') {
         fragment.append(button('nightHelpNow','지금 도움받을 연락처 보기',options.openHelp,'ks-primary'));
+      } else if (endingHere) {
+        // A rest shortcut isn't consent to end the conversation. Keep the
+        // optional composer folded, without proposing anything else.
+        fragment.append(button('nightSleepNow','폰 내려놓고 잘게',()=>options.rest(),'ks-primary'),composer());
       } else {
         // The talk hands over to something to try now: the techniques on the shelf for a head that will not stop,
         // the week's note for a bed that feels like a cage.
         const next = el('div','ks-nav'), tool = conversation.at(-1)?.tool;
         next.append(button('nightInvite',visitText,visit,'ks-link'));
         if (tool === 'phone' && options.openPhone) next.append(button('nightPhone','수면과 휴대폰 보기',options.openPhone,'ks-link'));
-        if ((tool === 'memo' || !tool && key === 'awake') && options.openMemo) next.append(button('nightMemo','이번 주에 해 볼 것 보기',options.openMemo,'ks-link'));
+        if ((tool === 'memo' || !tool && key === 'awake') && options.openMemo) next.append(button('nightMemo','잠 노트 펼치기',options.openMemo,'ks-link'));
         else if ((tool === 'books' || !tool && (key === 'deadline' || key === 'thought')) && options.openBooks) next.append(button('nightBooks','잠 안 올 때 쓰는 기술 보기',options.openBooks,'ks-link'));
         // When the talk has come to "자자", the way to bed is the first thing to press.
-        if (tool === 'rest' || tool === 'phone') fragment.append(button('nightSleepNow','폰 내려놓고 잘게',()=>options.rest(),'ks-primary'),button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-link'),next);
+        if (tool === 'phone') fragment.append(button('nightSleepNow','폰 내려놓고 잘게',()=>options.rest(),'ks-primary'),button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-link'),next);
         else fragment.append(button('nightSilent','말없이 옆에 앉을래',()=>options.sit(resident.id),'ks-primary'),next);
         fragment.append(composer());
       }
       const nav = el('div','ks-nav');
       // the way to bed is already the first button when the talk has led there
       if (!['rest','phone'].includes(conversation.at(-1)?.tool) || key === 'urgent') nav.append(button('restDone','폰 내려놓고 쉴게',()=>options.rest()));
-      nav.append(button('nightChooseAgain','다른 말 보내기',()=>{message='';show('home');}));
-      fragment.append(nav,actions());
+      if(!endingHere){
+        nav.append(button('nightChooseAgain','다른 말 보내기',()=>{message='';show('home');}));
+        fragment.append(nav);
+      }
+      fragment.append(actions());
     }
     body.dataset.step = key;
     body.replaceChildren(fragment);
@@ -311,7 +339,7 @@
     resident = list.find(friend => friend.id === selected) || list[0];
     message = '';
     conversation=[{from:'pal',kind:'text',
-      text:window.KkulDMVoice.nightHello(resident.id,options.getBond(resident.id))||voices[resident.id][0]}];
+      text:window.KkulVillage?.sharedLine?.(resident.id)||window.KkulDMVoice.nightHello(resident.id,options.getBond(resident.id))||voices[resident.id][0]}];
     show('home');
   }
   window.KkulSleep = {mount(config){options=config;},open,clear};

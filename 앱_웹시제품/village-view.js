@@ -13,7 +13,7 @@
   const places = ['square','garden','shore','hill','cafe','cafe-room','forest','lake','homes','meadow','home'];
   const bagNames={...Object.fromEntries(Object.entries(T.kinds).map(([key,v])=>[key,v.label])),...flowers,...window.KkulVillageCraft.labels,cookie:'종이에 싼 쿠키','paw-cookie':'나비의 앞발 쿠키',shell:'조개껍데기'};
   const pronouns = new Map(window.KkuljamCompanions.list.map(p => [p.id, p]));
-  const actionNames = {sit:'나란히 앉은 자리', tea:'찻잔 두 개', hug:'포근한 포옹', wave:'반가운 손인사',
+  const actionNames = {water:'둘이 물 준 화단',sit:'나란히 앉은 자리', tea:'찻잔 두 개', hug:'포근한 포옹', wave:'반가운 손인사',
     walk:'나란히 걸은 길', photo:'우리 둘의 사진', cook:'갓 구운 쿠키', fish:'물가에 띄운 찌',
     stars:'올려다본 하늘', read:'나란히 넘긴 책장', gift:'선물', plant:'작은 꽃밭', pick:'꽃 한 송이',
     picnic:'돗자리를 펼친 날',ensemble:'함께 두드린 나무 건반',loaf:'나란히 빈둥거린 오후',rain:'창가에서 들은 소리',wash:'세수',pajamas:'잠옷',sleep:'이불 속'};
@@ -35,7 +35,7 @@
     square:'나뭇잎 그림자가 벤치 위로 천천히 지나가요.', garden:'흙이 묻은 장갑 두 짝이 화분 옆에 놓여 있어요.',
     shore:'발치에서 잔물결이 자갈을 굴려요.', hill:'풀 끝에 맺힌 물방울이 소매에 묻어요.',
     cafe:'받침에 놓인 찻잔에서 가느다란 김이 올라와요.',forest:'그루터기의 나이테 사이로 솔잎이 한 장 끼었어요.',lake:'버드나무 끝이 수면에 닿을 때마다 동그라미가 퍼져요.',
-    homes:'집 앞 나무 우편함에 그늘이 비스듬히 앉았어요.',meadow:'들길 옆 풀씨가 소매에 하나 붙었어요.',
+    homes:'우물 옆 빨랫줄에 바람이 살랑살랑.',meadow:'들길 옆 풀씨가 소매에 하나 붙었어요.',
     home:'등받이에 몸을 기대니 어깨가 조금 내려가요.'
   };
   const teaLines = {
@@ -50,13 +50,14 @@
   let cfg, overlay, world, room, place = 'square', residentId = '', action = 'idle', page = 'scene';
   let note = '', mediaCaption = '', active = false, timer = 0, frame = 0, minute = 0, chosenSeed = 'daisy';
   let sound = null, master = null, fading = null, fadeTimer = 0, soundTimer = 0, tune = '';
+  let photoKey='';
   let returnControl = '', photoInSession = '', unsavedRoom, albumView;
   let position={x:57,y:101}, destination=null, direction=1, moveFrame=0, party=[], trail=null;
   let facing='front',elapsed=0,sceneEpoch=0,lastArtRevision=-1,engaged='';
   let steering=null;
   let joint=null, jointFrame=0, cameraFrame=0;
-  const jointKinds=new Set(['walk','sit','hug','tea','photo','loaf','read','wave','listen','rain','stars','fish','ensemble','picnic','cook','gift','sleep']);
-  const jointActivities={sit:'나란히 앉아 있어요',hug:'가만히 안아 주고 있어요',tea:'찻잔을 함께 들고 있어요',
+  const jointKinds=new Set(['water','walk','sit','hug','tea','photo','loaf','read','wave','listen','rain','stars','fish','ensemble','picnic','cook','gift','sleep']);
+  const jointActivities={water:'화단에 같이 물을 주고 있어요',sit:'나란히 앉아 있어요',hug:'가만히 안아 주고 있어요',tea:'찻잔을 함께 들고 있어요',
     photo:'나란히 사진을 찍고 있어요',loaf:'옆자리에서 쉬고 있어요',read:'책장을 넘기고 있어요',wave:'손 인사를 나눠요',
     listen:'이야기를 듣고 있어요',rain:'나란히 바깥 소리를 들어요',stars:'하늘을 올려다봐요',fish:'낚싯대를 드리웠어요',
     ensemble:'건반을 두드려요',picnic:'돗자리에 앉아 간식을 나눠요',eat:'간식을 나눠 먹고 있어요',cook:'오븐 앞에서 쿠키를 구워요',gift:'선물을 건네고 있어요',walk:'옆에서 걸음을 맞춰요'};
@@ -269,10 +270,11 @@
     }
     if(!options.live||!window.KkulJourney?.paint(canvas,options,target))window.KkulWorld.draw(canvas,options);
     if(options.live && window.KkulSocial)KkulSocial.draw(canvas,{world,place,position,
+      focusMoment:joint?.kind==='gift'||joint?.kind==='photo',
       placement:room.placement,handoff:joint?.kind==='gift'?joint.people:null,held:[joint?.id,companion(),engaged?.id].filter(Boolean),busy:!!(joint||engaged),figures:presentFigures(),objects:site().objects});
     // Coming in to see someone: they are at what the home screen said they were doing (see KkulSocial.atWork).
     if(options.live && featured && window.KkulSocial?.atWork){KkulSocial.atWork(featured);featured='';}
-    if(options.live)placeChoice();
+    if(options.live){refreshPresence();placeChoice();}
   }
   function canvasFor(cls, label) {
     const c = el('canvas',cls);
@@ -393,7 +395,7 @@
       if(onArrive&&!onArrive.plain){note='거기까지는 길이 닿지 않아요.';renderScene();}else paintWalk();
       return;
     }
-    const goal=route.at(-1);
+    let goal=route.at(-1);
     messageAfterWalk=onArrive;
     function arrive(){
       settleAt(goal.x,goal.y);
@@ -409,7 +411,26 @@
     destination={x:outside?goal.x-KkulJourney.origin(place):goal.x,y:outside?goal.y-KkulJourney.global(place,0,0).y:goal.y,worldX:goal.x,worldY:goal.y};
     let previous=performance.now(),speed=22,index=0,walkedPixels=0;
     // Neighbours move after the route is laid. Whoever is not the one being walked to is gone round, like when steering.
-    let crowd=[],crowdAt=-1e9,blocked=0;
+    let crowd=[],crowdAt=-1e9,blocked=0,replans=0;
+    let leg=-1,closest=Infinity,stalled=0,retryAt=0;
+    function detour(now){
+      if(now<retryAt)return true;
+      if(replans++>=4)return false;
+      const to=KkulJourney.locate(goal.x,goal.y);
+      const others=crowd.map(f=>KkulJourney.global(place,f.x,f.y));
+      const way=KkulJourney.roam(place,position,to.place,to,true,others);
+      const end=way.at(-1);
+      if(!end||Math.hypot(end.x-goal.x,end.y-goal.y)>4){
+        // A moving passer-by can close the only crossing for a moment.
+        // Keep the real goal and let them pass rather than heading to a dead end.
+        if(!others.length||replans>=4)return false;
+        retryAt=now+270;crowdAt=-1e9;speed=22;
+        return true;
+      }
+      retryAt=0;
+      route=way;goal=end;index=0;leg=-1;stalled=blocked=0;
+      return true;
+    }
     const maxSpeed=92;
     function advance(now){
       if(!active||page!=='scene'||document.hidden){stopWalking();return;}
@@ -421,6 +442,15 @@
       while(index<route.length&&budget>0){
         const next=route[index],dx=next.x-worldFeet(),dy=next.y-worldY(),dist=Math.hypot(dx,dy);
         if(dist<.01){index++;continue;}
+        // Sidesteps can oscillate indefinitely without ever becoming a full stop.
+        if(outside){
+          if(leg!==index||dist<closest-1){leg=index;closest=dist;stalled=0;}
+          else if((stalled+=dt)>.32){
+            if(detour(now))break;
+            stalled=0;
+            if(replans>4){stopWalking();paintWalk();refreshHint();return;}
+          }
+        }
         if(Math.abs(dx)>Math.abs(dy)){direction=Math.sign(dx);facing=direction<0?'left':'right';}
         else facing=dy<0?'up':'down';
         const distance=Math.min(budget,dist);
@@ -436,6 +466,12 @@
             if(side===position||Math.hypot(side.x-position.x,side.y-position.y)<.02){blocked+=dt;break;}
             stepX=side.x-position.x;stepY=side.y-position.y;aside=true;
           }
+        }
+        // A moving neighbour can push us off the route's original straight
+        // segment. Validate the new segment too, including reeds and shore.
+        if(outside&&!KkulJourney.clearStep(worldFeet(),worldY(),stepX,stepY)){
+          if(!detour(now)){stopWalking();paintWalk();refreshHint();return;}
+          break;
         }
         blocked=0;
         settleAt(worldFeet()+stepX,worldY()+stepY);
@@ -557,10 +593,17 @@
     }],['table-tea','차 마시기',()=>startJoint('tea',table,null,{spot:table.approach})]]);
     return true;
   }
-  function takeFromPocket(kind){
-    room=readRoom();T.stow(room);
-    const r=T.take(room,kind);saveRoom();
-    if(!r){inventory();return;}
+  // Re-read the slot before moving anything. A photo may have left the bag in another tab.
+  function equip(kind,thingId){
+    room=readRoom();
+    const row=thingId?T.byId(room,thingId):room.things.find(t=>t.at==='pocket'&&t.kind===kind);
+    if(!row||row.at!=='pocket'||row.owner!=='player'||row.kind!==kind)return false;
+    T.stow(room);
+    if(!T.take(room,kind,row.id)){room=readRoom();return false;}
+    saveRoom();return true;
+  }
+  function takeFromPocket(kind,thingId){
+    if(!equip(kind,thingId)){inventory();return;}
     const words=nameWith(T.label(kind),'을','를')+' 꺼내 손에 들었어요.';
     page='scene';settle(words);
     if(joint?.phase==='hold'){
@@ -618,7 +661,7 @@
     const host=presentFigures().find(f=>f.id===owner);
     if(host&&!world.quiet){
       residentId=owner;moodResident=owner;moodReply='happy';moodAt=performance.now()+5000;
-      settle('“'+T.reaction(owner,last.kind,'kept').text+'”');return;
+      settle('“'+T.reaction(owner,last.kind,'kept',last).text+'”');return;
     }
     const onShelf=rows.slice(-3).map(r=>T.label(r.kind)).join(', ');
     settle('선반에는 '+nameWith(onShelf,'이','가')+' 있어요.'+(rows.length>3?' 먼저 받은 선물 '+(rows.length-3)+'개는 선반 아래 서랍에 있어요.':''));
@@ -634,7 +677,7 @@
     if(!peer)return;
     residentId=id;direction=peer.x>=position.x?1:-1;facing=direction<0?'left':'right';
     window.KkulSocial?.glance?.(id,position);
-    const seen=T.reaction(id,r.kind,'show');
+    const seen=T.reaction(id,r.kind,'show',r);
     shown={id,kind:r.kind,label:T.label(r.kind),at:Date.now()};
     pop(id,{mark:'bang'});
     moodResident=id;moodReply='happy';moodAt=performance.now()+5000;
@@ -891,6 +934,7 @@
     if(spot.kind==='npc')return world.quiet?'작게 말하기':'말 걸기';
     if(spot.action==='travel'){
       if(!KkulJourney.outdoor(place))return '나가기';
+      if(spot.dest?.startsWith('house:'))return placeName(spot.dest)+' 들어가기';
       return KkulJourney.outdoor(spot.dest)?placeName(spot.dest)+' 쪽으로':'들어가기';
     }
     if(spot.action==='craft')return String(spot.id).startsWith('find-')?'줍기':'만들기';
@@ -906,7 +950,7 @@
   }
   function refreshHint(){
     const scene=overlay?.querySelector('.vv-figure'),c=scene?.querySelector('#villageScene');
-    const busy=!c||!active||page!=='scene'||choice||overlay.querySelector('.vs-field')||destination&&!steering;
+    const busy=!c||!active||page!=='scene'||choice||joint||overlay.querySelector('.vs-field,.vv-drawer[open],.vv-invite[open]')||destination&&!steering;
     const spot=busy?null:reachTarget(hint?.spot.id);
     if(!spot){dropHint();return;}
     const words=hintWords(spot),npc=spot.kind==='npc',key=spot.id+'/'+words;
@@ -941,9 +985,16 @@
   }
   // A short show over someone's head, so that picking and giving are seen and not only read: the thing just taken,
   // held up with its name, or a resident's small mark of feeling. It changes nothing but the picture.
-  const popMarks={heart:['.##.##.','#######','#######','.#####.','..###..','...#...'],
-    bang:['##','##','##','##','..','##'],note:['..###','..#.#','..#..','..#..','###..','###..']};
-  const popTint={heart:'#e8667f',bang:'#f2b84b',note:'#6f9fd0'};
+  // A single ink pixel at the same pitch as the face. Keep the cleft open
+  // and draw the lit and shaded sides explicitly, including diagonal edges.
+  const popMarks={
+    heart:['..ooo...ooo..','.ohhfo.offfo.','ohwhhfofffffo','ohwhffffffffo','ohfffffffffso','.offffffffso.','..offffffso..','...offffso...','....offso....','.....oso.....','......o......'],
+    bang:['.ooo.','ohhfo','ohffo','offfo','offfo','.oso.','..o..','.....','.ooo.','.ofo.','.ooo.'],
+    note:['.....oooo','..ooohhfo','..offffso','..ofooofo','..ofo.ofo','..ofooofo','.oofohfso','ohffoooo.','offso....','.ooo.....']};
+  const popTint={
+    heart:{o:'#a6535a',f:'#f58a88',h:'#ffb9a4',s:'#df6c72',w:'#fff6d9'},
+    bang:{o:'#9b663d',f:'#f3be62',h:'#ffe3a2',s:'#db9447'},
+    note:{o:'#506f77',f:'#8ec7bc',h:'#e3efd4',s:'#72a6a3'}};
   function pop(who,what){
     const scene=overlay?.querySelector('.vv-figure'),c=scene?.querySelector('#villageScene');
     if(!c||!active||page!=='scene')return;
@@ -956,13 +1007,15 @@
       art.width=art.height=16;T.drawItem(art.getContext('2d'),what.item,4,4);
       box.append(art,el('span','vv-soft vv-pop-name',what.label));
     }else{
-      const rows=popMarks[what.mark]||popMarks.heart,pen=art.getContext('2d');
-      art.width=rows[0].length+2;art.height=rows.length+2;
-      const cells=[];rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='#')cells.push([x+1,y+1]);}));
-      pen.fillStyle='#4f3d36';for(const [x,y] of cells)pen.fillRect(x-1,y-1,3,3);
-      pen.fillStyle=popTint[what.mark]||popTint.heart;for(const [x,y] of cells)pen.fillRect(x,y,1,1);
-      pen.fillStyle='#fff6e0';pen.fillRect(cells[0][0],cells[0][1],1,1);
-      art.style.width=art.width*3+'px';art.style.height=art.height*3+'px';
+      const rows=popMarks[what.mark]||popMarks.heart,ink=popTint[what.mark]||popTint.heart;
+      art.width=rows[0].length;art.height=rows.length;
+      const pen=art.getContext('2d');
+      rows.forEach((row,y)=>[...row].forEach((ch,x)=>{
+        if(ink[ch]){pen.fillStyle=ink[ch];pen.fillRect(x,y,1,1);}
+      }));
+      const dpr=window.devicePixelRatio||1;
+      const pitch=Math.round(dpr*Math.max(1.3,Math.min(2,c.clientWidth/KkulJourney.camera().width)))/dpr;
+      art.style.width=art.width*pitch+'px';art.style.height=art.height*pitch+'px';
       box.append(art);
     }
     const view=KkulJourney.camera(),r=c.getBoundingClientRect(),scale=r.width/view.width;
@@ -1226,6 +1279,82 @@
         title:'주운 '+(spot.label||'물건'),text:'함께 주운 물건이에요.',source:['pick',world.dayKey,id,place,spot.id].join('/')});
     }catch(_){}
   }
+  // A proposal refers to a real object in the current scene. Re-read on tap:
+  // another person, a harvest or a change of scene may invalidate the offer.
+  function fieldOptions(id,requested=''){
+    if(!active||page!=='scene'||joint)return {};
+    const peer=presentFigures().find(f=>f.id===id);
+    if(!peer)return {};
+    const near=o=>Math.hypot(o.x-peer.x,o.y-peer.y);
+    const objects=site().objects.sort((a,b)=>near(a)-near(b));
+    const out={};
+    const book=objects.find(o=>(o.action==='read'||o.uses?.includes('read'))&&near(o)<=150);
+    if(book)out.read={id:book.id,label:book.label};
+    const sky=objects.find(o=>o.action==='stars');
+    if(sky&&(world.quiet||['evening','dusk'].includes(world.slot)))out.stars={id:sky.id,label:sky.label};
+    const list=window.KkulCollection?.guests?.()||[];
+    if(place!=='home'&&list.length<3&&!list.includes(id)&&!world.quiet&&
+       !world.residents.find(r=>r.id===id)?.work&&KkulSocial.visitStatus(id)!=='leaving')
+      out.invite={id:'home',label:'내 방'};
+    if(place==='garden'&&!world.quiet){
+      // Keep loose petals, dried bookmarks and seasonal fruit out of a flower's name.
+      const beds=[...T.wild(place,world).filter(o=>!gathered.has(o.id)),
+        ...objects.filter(o=>o.plot!==undefined).map(o=>({...o,kind:o.craft}))];
+      const candidates=beds.filter(o=>T.group(o.kind)==='flower'&&!['petal','press'].includes(o.kind))
+        .sort((a,b)=>near(a)-near(b));
+      const named=requested&&candidates.find(o=>requested.includes(T.label(o.kind))||o.id===requested);
+      const plant=named||candidates[0]||objects.find(o=>o.id==='find-mint');
+      if(plant){
+        const kind=plant.craft||plant.kind;
+        out.water={id:plant.id,label:'화단',plant:T.label(kind),kind,x:plant.x,y:plant.y};
+      }
+    }
+    return out;
+  }
+  function takeFieldOffer(id,kind,target){
+    const choice=fieldOptions(id,target)[kind];
+    if(!choice||target&&choice.id!==target){settle('지금은 그 자리가 달라졌어요.');return;}
+    if(kind==='invite'){
+      if(!KkulCollection.inviteGuest(id)){settle('지금은 초대할 수 없어요.');return;}
+      if(trail?.id===id)endWalk();
+      settle(pronouns.get(id).name+' 초대! 내 방으로 오는 중');return;
+    }
+    if(kind==='water'){
+      const {x,y,plant}=choice;
+      startJoint('water',false,null,{objectId:choice.id,focus:{x,y},spot:{x,y:y+9},label:plant});
+      return;
+    }
+    const o=site().objects.find(o=>o.id===choice.id);
+    if(!o)return;
+    if(o.thing){usePlaced(o,o.thing,kind,id);return;}
+    touched=o.id;
+    startJoint(kind,false,null,{spot:o.approach||KkulWorld.walkPoint(place,o.x,o.y+8),objectId:o.id,label:o.label});
+  }
+  // A private conversation can refer to a shared day. No DM text, location trail
+  // or unaccepted plan is used, and deleting the memory removes this callback.
+  function sharedLine(id){
+    const k=window.KkulKeepsakes;
+    if(!pronouns.has(id)||!k?.policy().keepsakes)return '';
+    const now=new Date(),events=k.items(id).filter(m=>new Date(m.at).toDateString()===now.toDateString());
+    const gifts=T.keptBy(readRoom(),id);
+    for(const e of events){
+      if(e.kind==='gift'&&e.from==='me'){
+        const gift=gifts.find(r=>e.source==='gift/'+r.id+'/'+id);
+        if(!gift)continue;
+        const picture=gift.kind==='print'&&k.sharedMoment(gift.photoId,id);
+        if(picture&&picture.image)return '네가 준 액자에 우리 둘이 있네. '+(picture.place==='garden'?'꽃밭에서 찍은 거.':'볼 때마다 웃음 나.');
+        if(T.group(gift.kind)==='flower')return '오늘 네가 준 '+T.label(gift.kind)+', 내 방에 잘 뒀어.';
+      }
+      if(e.from!=='together')continue;
+      if(e.kind==='photo'&&e.image)return e.place==='garden'?'아까 꽃밭에서 같이 찍은 사진, 참 좋더라.':'오늘 같이 사진 찍길 잘했어.';
+      if(e.kind!=='moment')continue;
+      const words={water:'아까 같이 물 준 화단 생각나. 잎에 물방울이 조그맣게 맺혔겠지.',read:'아까 우리 같이 책 넘기던 소리가 아직 귀에 남아.',
+        walk:['lake','shore'].includes(e.place)?'아까 물가에서 같이 걸었지. 찰랑찰랑.':'오늘 너랑 나란히 걸어서 좋았어.',
+        tea:'같이 마신 차 덕에 손끝까지 따뜻했어.',stars:'나란히 올려다본 밤하늘이 생각나.'};
+      if(words[e.action])return words[e.action];
+    }
+    return '';
+  }
   // Can the world do what a resident was just asked to do here? Answers the talk layer.
   function proposal(kind,hint){
     if(!active||page!=='scene'||joint)return {ok:false,reason:'busy'};
@@ -1244,6 +1373,23 @@
       return cup?{ok:true,id:cup.id,label:cup.label}:place==='cafe-room'||place.startsWith('house:')?{ok:true}:{ok:false,reason:'no-tea'};
     }
     return {ok:true};
+  }
+  // The action tray may outlive a walk, an encounter and its last line.
+  // Keep its caption current without replacing the canvas or focus.
+  let presence=null;
+  function refreshPresence(){
+    if(!presence||presence.id!==residentId||!presence.line.isConnected||joint||note||action!=='idle')return;
+    const t=performance.now();
+    if(t<presence.next)return;
+    presence.next=t+240;
+    const live=window.KkulSocial?.state(residentId);
+    if(!live||live.place!==place)return;
+    const friend=live.partner&&pronouns.get(live.partner);
+    const chatting=friend&&live.talking;
+    const label=chatting?nameWith(presence.name,'과','와')+' '+friend.name:presence.name;
+    const words=chatting?'마주 보고 이야기를 나눠요.':live.activity;
+    if(presence.label.textContent!==label)presence.label.textContent=label;
+    if(words&&presence.line.textContent!==words)presence.line.textContent=words;
   }
   function whoIsHere() {
     const person = selected();
@@ -1282,7 +1428,8 @@
     window.KkulSocial?.closeField(true);
     returnControl = trigger;
     page = id; stopWalking();stopClock();
-    overlay.replaceChildren(header(() => returnScene(trigger),'풍경으로',() => rest(),'오늘은 이만'), title(heading));
+    const atBedside=overlay.dataset.bedside&&id===overlay.dataset.bedside;
+    overlay.replaceChildren(header(atBedside?cfg.enterHome:()=>returnScene(trigger),atBedside?'끝내기':'풍경으로',() => rest(),'오늘은 이만'), title(heading));
     const panel = el('div','vv-panel');
     overlay.append(panel); overlay.scrollTop = 0;
     overlay.querySelector('h2').focus({preventScroll:true});
@@ -1294,15 +1441,19 @@
     returnControl='album'; page='album'; stopWalking();stopClock();
     const panel=el('div','vv-album');
     overlay.replaceChildren(panel); overlay.scrollTop=0;
-    albumView=window.KkulKeepsakes.open(panel, tab, () => {albumView=null;returnScene('album');},{photoId,frame:id=>{
+    albumView=window.KkulKeepsakes.open(panel, tab, () => {albumView=null;returnScene('album');},{photoId,frame:framePhoto});
+    panel.querySelector('h2')?.focus({preventScroll:true});
+  }
+  function framePhoto(id){
       room=readRoom();
       if(room.things?.some(r=>r.photoId===id))return '이 사진은 이미 액자에 들어 있어요.';
       if(!window.KkulKeepsakes.items().some(m=>m.id===id&&m.kind==='photo'&&m.from==='together'&&m.image))return '사진을 찾을 수 없어요.';
-      T.stow(room);T.pick(room,{kind:'print',place,photoId:id},world.dayKey);saveRoom();return '액자를 손에 들었어요. 집에서 내려놓을 수 있어요.';
-    }});
-    panel.querySelector('h2')?.focus({preventScroll:true});
+      T.stow(room);T.pick(room,{kind:'print',place,photoId:id},world.dayKey);saveRoom();return '액자를 손에 들었어요. 내 방에 놓을 수 있어요.';
   }
   function returnScene(id) {
+    if(photoInSession&&photoKey&&!window.KkulKeepsakes?.items().some(m=>m.id===photoKey&&m.image)){
+      photoInSession=photoKey=mediaCaption='';
+    }
     world=getWorld();
     if (!here().some(r=>r.id===residentId) && (residentId || (here().length && action==='idle'))) {
       residentId=companion()||here()[0]?.id || ''; action=trail?'walk':'idle'; note=''; mediaCaption=''; photoInSession='';
@@ -1322,18 +1473,19 @@
   function souvenirPhoto(){
     const print=canvasFor(''),actors=overlay.querySelector('#villageScene');
     const ground=actors?.previousElementSibling;
-    if(actors && ground && KkulJourney.outdoor(place) && party.length<2){
+    if(actors && ground && KkulJourney.outdoor(place)){
       art(actors);
       const view=KkulJourney.camera(),localLeft=view.x-KkulJourney.origin(place),localTop=view.y-KkulJourney.global(place,0,0).y;
-      const friend=presentFigures().find(person=>person.id===residentId);
-      const feet=[position,friend].filter(Boolean);
+      const ids=party.length>1?party:[residentId];
+      const feet=[position,...presentFigures().filter(f=>ids.includes(f.id))];
       const left=Math.min(...feet.map(p=>p.x))-17-localLeft,right=Math.max(...feet.map(p=>p.x))+17-localLeft;
       const top=Math.min(...feet.map(p=>p.y))-33-localTop,bottom=Math.max(...feet.map(p=>p.y))+3-localTop;
-      const width=Math.min(view.width,view.height*print.width/print.height);
+      const width=Math.min(view.width,view.height*print.width/print.height,
+        Math.max(98,right-left+28,(bottom-top+18)*print.width/print.height));
       const height=width*print.height/print.width;
       // Take a landscape print of this path and its residents, using the same
       // foreground masks as the walking view. Older saved prints keep their dimensions.
-      if(feet.length===2 && left>=0 && top>=0 && right<=view.width && bottom<=view.height && right-left<=width && bottom-top<=height){
+      if(feet.length===ids.length+1 && left>=0 && top>=0 && right<=view.width && bottom<=view.height && right-left<=width && bottom-top<=height){
         const x=Math.max(0,Math.min(view.width-width,(left+right-width)/2));
         const y=Math.max(0,Math.min(view.height-height,(top+bottom-height)/2));
         const brush=print.getContext('2d');brush.imageSmoothingEnabled=false;
@@ -1429,15 +1581,15 @@
             }
           }
           perform(session.kind,true,true);
-          if(['read','tea','sit','walk'].includes(session.kind)){
+          if(joint===session&&session.phase==='hold'&&['read','tea','sit','walk','water','stars'].includes(session.kind)){
             const item=site().objects.find(o=>o.id===session.objectId);
             for(const guest of session.people.slice(1))KkulSocial.recordActivity(guest.id,session.place,session.kind,
               jointActivities[session.kind],item?.label||session.seatLabel);
           }
-          if(joint===session&&session.phase==='hold'&&['photo','wave','gift'].includes(session.kind)){
+          if(joint===session&&session.phase==='hold'&&['photo','wave','gift','water'].includes(session.kind)){
             session.linger=setTimeout(()=>{
               if(joint===session&&page==='scene'&&session.phase==='hold')finishJoint(true);
-            },session.kind==='photo'?1800:1100);
+            },session.kind==='photo'?1800:session.kind==='water'?4900:1100);
             if(session.kind==='gift')jointFrame=requestAnimationFrame(step);
           }
           return;
@@ -1566,7 +1718,7 @@
       room=readRoom();
       const inHand=T.held(room);
       if(inHand&&T.matchesItem(inHand.kind,t)){
-        const seen=T.reaction(id,inHand.kind,'show');
+        const seen=T.reaction(id,inHand.kind,'show',inHand);
         shown={id,kind:inHand.kind,label:T.label(inHand.kind),at:Date.now()};
         return {kind:'remark',what:'held',label:shown.label,line:seen.text,gesture:seen.gesture};
       }
@@ -1616,7 +1768,7 @@
     const inHand=T.held(room),g=intent.target.group,fits=k=>T.matchesItem(k,intent.target);
     if(intent.act==='show'){
       if(!inHand||!fits(inHand.kind))return {kind:'show',ok:false,wanted:g};
-      const seen=T.reaction(id,inHand.kind,'show');
+      const seen=T.reaction(id,inHand.kind,'show',inHand);
       shown={id,kind:inHand.kind,label:T.label(inHand.kind),at:Date.now()};
       return {kind:'show',ok:true,line:seen.text,gesture:seen.gesture,label:shown.label};
     }
@@ -1728,6 +1880,9 @@
     }
     const wanted=next==='tea'?(f=>f.action==='tea'&&f.foot):(f=>scenicActions.has(f.action)&&f.foot);
     const touchedFeature=features.find(f=>f.id===touched&&wanted(f));
+    // A photo proposal means here, not at a distant landmark that happens to
+    // be in the same map cell. A tapped photo spot still takes precedence.
+    if(next==='photo'&&!touchedFeature)return null;
     const options=(touchedFeature?[touchedFeature]:features.filter(wanted))
       .map(f=>({f,spot:front(f)})).filter(o=>!taken(o.spot)&&distance(o.spot)<=170)
       .sort((a,b)=>distance(a.spot)-distance(b.spot));
@@ -1738,10 +1893,12 @@
     const figures=presentFigures(),person=next==='sleep'?null:figures.find(f=>f.id===residentId);
     if(next==='ensemble'&&(!person||world.quiet)||next==='picnic'&&world.quiet)return;
     const guests=person?[person]:[];
-    if(!person&&['hug','photo','listen','wave','gift'].includes(next))return;
+    if(!person&&['hug','photo','listen','wave','gift','water'].includes(next))return;
     if(next==='picnic'||next==='photo'&&party.length>1){
-      const other=figures.find(f=>f.id!==person?.id&&(next==='picnic'||party.includes(f.id)));
-      if(other)guests.push(other);
+      const named=party.length>1&&party.includes(person?.id);
+      const others=figures.filter(f=>f.id!==person?.id&&(!named||party.includes(f.id)));
+      if(named&&others.length+1!==party.length){note='다 모이면 돗자리를 펼쳐요.';renderScene(true);return;}
+      guests.push(...others.slice(0,named?2:1));
     }
     if(next==='picnic'&&!guests.length)return;
     window.KkulSocial?.closeField(true);
@@ -1791,19 +1948,28 @@
     if(['rain','ensemble'].includes(action)&&next!==action)stopSound();
     stopWalking();if(!staged)facing='front';if(!['picnic','photo'].includes(next))party=[];page = 'scene'; action = next; mediaCaption = ''; photoInSession = '';
     switch (next) {
+      case 'water': {
+        const plot=joint.objectId.startsWith('plot-');
+        const saved=readRoom();
+        if(plot?T.label(saved.garden[Number(joint.objectId.slice(5))])!==joint.seatLabel:
+          collectedToday(saved,world.dayKey).has(joint.objectId)){finishJoint();return;}
+        note=joint.seatLabel+' 곁에 두 줄기 물이 내려요.';
+        joint.after=pair(n)+' '+joint.seatLabel+'에 물을 줬어요.';
+        break;
+      }
       case 'picnic': {
         if(world.quiet){returnScene('actions');return;}
         party=joint.people.slice(1).map(g=>g.id);
         const names=party.map(id=>pronouns.get(id).name);
-        note=party.map((id,i)=>names[i]+' “'+picnicLines[id][i]+'”').join('\n');
-        const heading=names.join('와 ')+'와 소풍';
+        note=party.map((id,i)=>names[i]+' “'+picnicLines[id][i%2]+'”').join('\n');
+        const heading=names.slice(0,-1).map(n=>nameWith(n,'이랑','랑')+' ').join('')+nameWith(names.at(-1),'이랑','랑')+' 소풍';
         const text=placeName()+'에 돗자리를 펴고 간식을 나눴어요.';
         window.KkulKeepsakes.add({kind:'moment',resident:party[0],participants:party,title:heading,text,from:'together',place,action,
           source:[world.dayKey,place,...[...party].sort(),'picnic'].join('/')});
         break;
       }
       case 'ensemble': if(world.quiet||!p){returnScene('actions');return;}
-        note=n+'가 나무 건반 한쪽을 살짝 두드려요. 다른 쪽은 내 몫이에요.';playSound('music');break;
+        note=nameWith(n,'이','가')+' 나무 건반 한쪽을 살짝 두드려요. 다른 쪽은 내 몫이에요.';playSound('music');break;
       case 'loaf': note=world.quiet?(p?'말없이 나란히 있어요. 불빛이 낮아요.':'불빛을 낮추고 가만히 있어요.'):p?pair(n)+' 각자 편한 곳을 잡았어요.':'등을 대고 한참 쉬었어요.'; break;
       case 'rain': {
         const water=place==='shore'||place==='lake',indoors=place==='home'||place.startsWith('house:')||place==='cafe';
@@ -1839,7 +2005,7 @@
         if(!thing){finishJoint();return;}
         saveRoom();joint.delivered=true;
         pop(recipient,{mark:'heart'});
-        const reply=T.reaction(recipient,item,'give'),title=bagNames[item]||T.label(item);
+        const reply=T.reaction(recipient,item,'give',thing),title=bagNames[item]||T.label(item);
         window.KkulKeepsakes.add({resident:recipient,title,text:reply.text,kind:'gift',from:'me',place,source:'gift/'+joint.itemId+'/'+recipient});
         window.KkulTurn?.note?.(recipient,'field','event',nameWith(title,'을','를')+' 선물로 줬잖아');
         giftType=item;note='“'+reply.text+'”';joint.after=note;break;
@@ -1865,9 +2031,11 @@
       }
       case 'photo': {
         photoInSession = souvenirPhoto();
-        const heading = party.length>1 ? party.map(id=>pronouns.get(id).name).join('와 ')+'와 소풍 사진' : pair(n) + ' 찍은 사진';
+        if(!world.quiet&&!reduced.matches)pop(p.id,{mark:'heart'});
+        const heading = party.length>1 ? party.map(id=>nameWith(pronouns.get(id).name,'과','와')).join(' ')+' 소풍 사진' : pair(n) + ' 찍은 사진';
         note = placeName() + '에서 나란히 고개를 기울였어요.';
         const stored = addMoment('photo',heading,note,photoInSession);
+        photoKey=stored?.id||'';
         mediaCaption = stored?.saved ? '사진을 추억 서랍에 넣었어요.' : stored ? '이번 방문 동안 추억 서랍에서 볼 수 있어요.' : '오늘 찍은 사진이에요.';
         break;
       }
@@ -1925,13 +2093,17 @@
     return placeName() + (names.length ? ', ' + names.join(', ') + '의 모습' : '의 풍경') + (actionNames[action] ? '. ' + actionNames[action] : '');
   }
   function invitations(wasOpen){
-    const box=el('details','vv-actions-more'),summary=el('summary','','우리 집에 초대하기');
+    const box=el('details','vv-actions-more'),summary=el('summary','','초대');
+    summary.setAttribute('aria-label','내 방에 초대하기');
     summary.dataset.v='home-invitations';box.open=wasOpen;box.dataset.visitors='';box.append(summary);
     const invited=KkulCollection.guests();
-    const row=el('div','vv-held-row');box.append(row);
+    const sheet=el('div','vv-guest-sheet');
+    const ask=KkulCollection.renderVisitRequest?.(world,()=>renderScene(true));
+    if(ask)sheet.append(ask);
+    const row=el('div','vv-held-row');sheet.append(row);box.append(sheet);
     for(const r of world.residents){
       const visiting=invited.includes(r.id),phase=KkulSocial.visitStatus(r.id);
-      const words=visiting?r.name+(phase==='inside'?' 배웅하기':' 초대 거두기'):r.name;
+      const words=visiting?r.name+(phase==='inside'?' 배웅하기':' 초대 취소'):r.name;
       const b=button((visiting?'send-home-':'invite-home-')+r.id,words,()=>{
         if(visiting){
           KkulCollection.endVisit(r.id);
@@ -1945,13 +2117,12 @@
       row.append(b);
     }
     const walking=invited.filter(id=>KkulSocial.visitStatus(id)!=='inside');
-    if(walking.length)box.append(el('p','vv-guide',walking.map(id=>pronouns.get(id)?.name).join(', ')+' · 집으로 오는 중'));
+    if(walking.length)sheet.append(el('p','vv-guide',walking.map(id=>pronouns.get(id)?.name).join(', ')+' · 집으로 오는 중'));
     return box;
   }
   function renderScene(retainView=false) {
     if (!active || page !== 'scene') return;
-    // Once Miyu has the frame piece back (the story is over) it leaves the pocket: she keeps it in or on the mirror.
-    if(window.KkulMirror?.state?.().step>=7&&room?.bag?.includes('frame-piece')){room.bag.splice(room.bag.indexOf('frame-piece'),1);saveRoom();}
+    overlay.toggleAttribute('data-interior',!KkulJourney.outdoor(place));
     const heading = title(placeName());
     const surroundings = el('div','vv-heading');
     const atmosphere = el('p','vv-atmosphere',atmosphereWords(world));
@@ -1980,13 +2151,28 @@
       words.append(el('strong','vv-resident',!greeter&&friend && action==='idle' ? nameWith(p.name,'과','와') + ' ' + friend.name : p.name));
     }
     if(!greeter)words.append(line(note || whoIsHere()));
+    presence=p&&!greeter&&!note&&action==='idle'?{id:p.id,name:p.name,label:words.firstElementChild,line:words.lastElementChild,next:0}:null;
     status.append(words); content.append(status);
 
-    if (photoInSession) {
-      const print=button('open-print',mediaCaption,()=>album('album'),'vv-photo-thumb');
+    if (photoInSession && !joint && !T.held(room)) {
+      const albumKey=photoKey;
+      const post=el('div','vv-print-strip');
+      const print=button('open-print','사진 보기',()=>{
+        if(albumKey){album('album',albumKey);return;}
+        const view=el('dialog','vv-session-print'),large=el('img','');
+        large.src=photoInSession;large.alt=mediaCaption;
+        view.append(large,button('close-print','닫기',()=>view.close()));
+        view.onclose=()=>view.remove();content.append(view);view.showModal();
+      },'vv-photo-thumb');
+      print.title=mediaCaption;
       const img = el('img','');
       img.alt = pair(p?.name || '주민') + ' 함께 찍은 기념사진'; img.src = photoInSession;
-      print.prepend(img);content.append(print);
+      print.prepend(img);post.append(print);
+      if(albumKey)post.append(button('frame-now','액자 만들기',()=>{
+        note=framePhoto(albumKey);photoInSession='';renderScene(true);
+      },'vv-soft'));
+      if(p)post.append(button('retake','다시 찍기',()=>actWithResident('photo'),'vv-soft'));
+      content.append(post);
     }
     const owner = place.startsWith('house:') && world.residents.find(r => r.id === place.slice(6));
     if (owner && owner.place !== place) content.append(button('visit-owner',owner.name+' 만나러 가기',()=>travel(owner.place,owner.id)));
@@ -1996,7 +2182,7 @@
     const carried=!joint&&!picking&&T.held(room);
     if(carried){
       const strip=el('div','vv-held'),icon=el('canvas','vv-held-icon');
-      icon.width=icon.height=16;icon.setAttribute('aria-hidden','true');T.drawItem(icon.getContext('2d'),carried.kind,4,4);
+      icon.width=icon.height=24;icon.setAttribute('aria-hidden','true');KkulPocketArt.draw(icon.getContext('2d'),carried.kind);
       const tag=el('p','vv-held-name','손에 든 '+T.label(carried.kind));tag.prepend(icon);
       const row=el('div','vv-held-row'),peer=p&&!greeter&&presentFigures().some(f=>f.id===p.id);
       if(peer)row.append(button('thing-show','보여 주기',()=>showHeld(p.id),'vv-soft'),button('thing-give',p.name+'에게 주기',()=>giveHeld(p.id),'vv-soft'));
@@ -2069,7 +2255,7 @@
     tools.append(button('express','몸짓으로 말하기',expressions));
     tools.append(button('calendar','마을 달력',calendar));
     if (place==='garden') tools.append(button('garden','꽃밭 돌보기',garden));
-    if (place==='home') tools.append(button('decor','집 꾸미기와 소리',decor));
+    if (place==='home') tools.append(button('decor','방 꾸미기와 소리',decor));
     tools.append(button('album','추억 서랍',()=>album('album')));
     if (p) tools.append(button('letter','편지와 선물',post));
     if (p&&cfg.openDM)tools.append(button('dm','DM',()=>cfg.openDM(p.id)));
@@ -2093,8 +2279,8 @@
     nearby.append(shortcuts);
     nearby.ontoggle=()=>{if(nearby.isConnected)showShortcuts=nearby.open;};
     content.append(nearby);
-    const bar=header(()=>cfg.close('villageOv'),'첫 화면으로',map,'마을 지도');
-    bar.insertBefore(button('rest','오늘은 이만',()=>rest(),'vv-rest-link'),bar.lastElementChild);
+    const bar=overlay.dataset.bedside?header(cfg.enterHome,'그만하기',rest,'오늘은 이만'):header(()=>cfg.close('villageOv'),'첫 화면으로',map,'마을 지도');
+    if(!overlay.dataset.bedside)bar.insertBefore(button('rest','오늘은 이만',()=>rest(),'vv-rest-link'),bar.lastElementChild);
     if(old && scene.parentElement===overlay){
       overlay.querySelector('.vv-bar').replaceWith(bar);
       overlay.querySelector('.vv-heading').replaceWith(surroundings);
@@ -2111,8 +2297,59 @@
     window.KkulVillageArt?.dress?.(overlay,world,place);
     const drawer=overlay.querySelector('.vv-drawer');
     const drawerItems=drawer?.querySelector('div');
-    if(drawerItems)drawerItems.prepend(more);
+    if(drawerItems){
+      drawerItems.prepend(more);
+      drawerItems.append(nearby);
+      const visits=content.querySelector('[data-visitors]');
+      if(visits){
+        // Inviting stays within one tap at home; guest choices unfold above the dock.
+        visits.classList.add('vv-invite');
+        tools.prepend(visits);
+      }
+    }
+    // Prioritise the current object and move secondary actions inside the drawer.
+    // Move the actual controls so only one can handle a tap or key.
+    const choices=content.querySelector('.vv-choices');
+    if(carried||content.querySelector('.vv-print-strip')){
+      content.dataset.focus=carried?'hand':'print';
+      for(const child of [...choices.children]){
+        if(['finish-action','end-walk'].includes(child.dataset.v))continue;
+        drawerItems?.append(child);
+      }
+      if(!choices.children.length)choices.remove();
+    }
+    if(drawerItems&&place==='home'&&!carried&&!joint&&action==='idle'&&!photoInSession){
+      const bedside=el('nav','vv-home-use');
+      bedside.setAttribute('aria-label','내 방에서');
+      for(const [key,label] of [['decor','방 꾸미기'],['bedtime','잠자리 준비']]){
+        const b=drawerItems.querySelector('[data-v="'+key+'"]');
+        if(b){b.textContent=label;bedside.append(b);}
+      }
+      tools.before(bedside);
+    }
+    if(drawerItems&&carried){
+      drawerItems.append(status);
+      if(note){
+        const receipt=content.querySelector('.vv-held-name');
+        receipt.title=note;
+        receipt.setAttribute('role','status');
+        receipt.setAttribute('aria-label',receipt.textContent+'. '+note);
+        if(note.startsWith('“'))receipt.append(el('span','vv-said',note));
+      }
+      const ownerLink=content.querySelector('[data-v="visit-owner"]');
+      if(ownerLink)drawerItems.append(ownerLink);
+    }
+    if(!joint&&!carried&&!photoInSession&&!note&&!greeter&&!p&&drawerItems){
+      drawerItems.append(status);
+    }
+    if(!drawerWasOpen&&!guestsOpen&&!showShortcuts)overlay.scrollTop=0;
     if(drawer&&drawerWasOpen)drawer.open=true;
+    for(const panel of [drawer,content.querySelector('.vv-invite')].filter(Boolean)){
+      panel.addEventListener('toggle',()=>{
+        if(!panel.open||!panel.isConnected)return;
+        for(const other of tools.querySelectorAll(':scope>details'))if(panel!==other)other.open=false;
+      });
+    }
     if(moreWasOpen)more.open=true;
     refreshHint();
   }
@@ -2133,7 +2370,7 @@
     const seasonal=world.life?.season?.[3],id=Object.hasOwn(bagNames,favourite)?favourite:Object.hasOwn(bagNames,seasonal)?seasonal:'cookie';
     if(!collectOnce('hello-'+friend.id,id)){renderScene();return;}
     action='gift';giftType=id;
-    note=friend.name+'가 '+bagNames[id]+' 하나를 내 손에 올려 줬어요.';
+    note=nameWith(friend.name,'이','가')+' '+bagNames[id]+' 하나를 내 손에 올려 줬어요.';
     window.KkulKeepsakes?.add({kind:'gift',resident:friend.id,title:bagNames[id],place,from:'friend',source:'hello/'+world.dayKey+'/'+friend.id});
     renderScene();startClock();
   }
@@ -2165,8 +2402,18 @@
     // Days agreed with residents in a group room. Only the date, the kind of outing and who comes are kept.
     for(const p of window.KkulTurn?.promises?.()||[]){
       const [y,m,d]=p.date.split('-').map(Number),when=new Date(y,m-1,d),who=p.members.map(id=>world.residents.find(r=>r.id===id)?.name).filter(Boolean).join(', ');
-      const today=p.date===[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-');
-      book.append(button('promise-'+p.date,m+'월 '+d+'일 '+'일월화수목금토'[when.getDay()]+'요일, '+who+'와 '+p.label+(today?' (오늘)':''),()=>{travel('garden');if(today&&!world.quiet)perform('picnic');},'vv-list-button'));
+      const today=p.date===world.dayKey, where=p.place||'garden';
+      book.append(button('promise-'+p.date,m+'월 '+d+'일 '+'일월화수목금토'[when.getDay()]+'요일 · '+placeName(where)+'\n'+
+        who+' · '+p.label+(today?' (오늘)':''),()=>{
+          travel(where,p.members[0]);
+          if(!today||world.quiet)return;
+          const present=new Set(presentFigures().map(f=>f.id));
+          if(!p.members.every(id=>present.has(id))){
+            note=world.hour>=9&&world.hour<18?'아직 다 모이지 않았어요. 먼저 둘러볼까요.':'낮에 이곳에서 만나요.';
+            renderScene(true);return;
+          }
+          residentId=p.members[0];party=p.members.slice();perform('picnic');
+        },'vv-list-button'));
     }
     const archive=el('details','vv-doors');archive.append(el('summary','','다른 계절의 자리'));
     for(const [season,entry] of Object.entries(KkulRhythm.seasons)){
@@ -2180,6 +2427,7 @@
     panel.append(book,archive,dates);
   }
   function developerClock(panel){
+    if(!window.KkulMode?.dev)return;
     const d=el('details','vv-doors');d.append(el('summary','','개발용 풍경 미리보기'));
     const time=el('input','vv-letter');time.type='datetime-local';time.style.minHeight='44px';
     const defaultDate=new Date(KkulRhythm.preview?.time||Date.now());
@@ -2318,11 +2566,15 @@
     return homeLook();
   }
   function travel(destination, preferred, via) {
+    if(overlay.dataset.bedside&&destination!=='home'){cfg.enterHome();return;}
+    if(destination==='home'&&!overlay.dataset.bedside&&cfg.enterHome){cfg.enterHome();return;}
     // The tea house is the 3D scene: stand at the shore sign first, then go in.
     if(destination==='brook'){travel('shore',preferred,via);standAtBrookSign();openBrook();return;}
     window.KkulSocial?.closeField(true);
     clearJoint();
     const from=place;
+    // A walk is not permission to enter the player's room.
+    if(destination==='home'&&trail&&!window.KkulCollection?.guests?.().includes(trail.id))releaseCompanion();
     parted=null;
     stopWalking();position={x:57,y:101};direction=1;facing='front';party=[];engaged='';touched='';showShortcuts=false;
     sceneEpoch=performance.now();elapsed=0;frame=0;
@@ -2387,9 +2639,6 @@
       }
       list.append(b);
     }
-    const homeLink=button('go-home','내 집',()=>travel('home'),'vv-link');
-    // Indoors the walker is not on the island picture: the house is marked, and its door on the picture.
-    if(place==='home'){homeLink.setAttribute('aria-current','location');homeLink.append(el('small','vv-here','지금 여기'));}
     const door=!KkulJourney.outdoor(place)&&KkulWorld.portal?.(place);
     const doorCell=door&&list.querySelector('[data-v="go-'+door.exterior+'"]');
     if(doorCell){
@@ -2397,7 +2646,7 @@
       pin.setAttribute('aria-label',placeName()+' 안, 현재 위치');doorCell.append(pin);
       doorCell.setAttribute('aria-current','location');doorCell.setAttribute('aria-label',placeName(door.exterior)+', 지금 '+placeName()+' 안에 있어요');
     }
-    panel.append(list,homeLink);
+    panel.append(list);
     const doors = el('details','vv-doors');
     doors.open = place.startsWith('house:');
     doors.append(el('summary','','주민들 집'));
@@ -2406,7 +2655,10 @@
       const id = 'house:'+r.id;
       const b = button('house-'+r.id,'',()=>travel(id,r.id),'vv-house-link');
       const info=el('span','vv-house-copy');
-      info.append(el('strong','',r.name+'네 집'),el('small','',place===id?'내가 지금 여기 있어요':r.place===id?'집에 있어요':placeName(r.place)+'에 있어요'));
+      const address=KkulIsland.district(r.id),street=placeName(address);
+      info.append(el('strong','',r.name+'네 집'),el('small','',street));
+      const where=place===id?'지금 여기':r.place===id?'집에 있어':r.place===address?'집 근처에 있어':'지금은 '+placeName(r.place);
+      info.append(el('small','vv-away',where));
       if(place===id)b.setAttribute('aria-current','location');
       b.append(face(r.id),info); houses.append(b);
     });
@@ -2458,7 +2710,10 @@
     const gifts=el('div','vv-gifts'), giftTitle=el('h3','vv-subhead','작은 선물');
     panel.append(giftTitle,gifts);
     const goods=[...new Set([T.held(room)?.kind,...room.bag].filter(Boolean))].map(id=>[id,bagNames[id]||T.label(id)]);
-    goods.forEach(([id,name])=>gifts.append(button('gift-'+id,name,()=>giveItem(id),'vv-chip')));
+    goods.forEach(([id,name])=>{
+      const choose=id==='print'&&room.things.filter(t=>t.kind===id&&['pocket','hand'].includes(t.at)).length>1;
+      gifts.append(button('gift-'+id,choose?'사진 액자 고르기':name,()=>choose?inventory(id):giveItem(id),'vv-chip'));
+    });
     const recollection=window.KkulKeepsakes.recall(person.id);
     if (recollection) panel.append(el('p','vv-memory-voice',recollection));
   }
@@ -2475,50 +2730,91 @@
     previewPlacement(canvas,area,index){previewArea(canvas,area,{craft:{...room.craft,placed:room.craft.placed.filter((_,i)=>i!==index)}});},
     finish(words){note=words;page='scene';action='idle';renderScene();startClock();}
   };
-  function inventory(){
-    const panel=subpage('bag','내 주머니','bag'),pile=el('div','vv-pocket');
+  // Look up today's actual patches, including the player's planted beds. Do not
+  // route a catalogue entry through furniture, a joint pose, or a harvested patch.
+  function foragePlaces(saved,w){
+    const found=new Map(),used=collectedToday(saved,w.dayKey);
+    if(joint||picking||!KkulJourney.outdoor(place))return found;
+    for(const area of new Set([place,'garden','forest','lake','shore','hill'])){
+      const candidates=[...T.objects(area,w,saved,used),...KkulVillageCraft.spots(area,w)];
+      for(const spot of candidates){
+        if(!(spot.id.startsWith('find-')||spot.action==='pluck')||used.has(spot.id)||found.has(spot.craft))continue;
+        found.set(spot.craft,{...spot,area,where:placeName(area)});
+      }
+    }
+    return found;
+  }
+  function seekItem(kind){
+    room=readRoom();world=getWorld();
+    const spot=foragePlaces(room,world).get(kind);
+    if(!spot){inventory();return;}
+    resetAction();returnScene('bag');
+    const goal=KkulWorld.walkPoint(spot.area,spot.x,spot.y+11);
+    walkTo(goal.x,goal.y,()=>{
+      if(!active||page!=='scene'||joint)return;
+      room=readRoom();world=getWorld();gathered=collectedToday(room,world.dayKey);
+      const here=place===spot.area&&site().objects.find(o=>o.id===spot.id&&o.craft===kind);
+      if(!here||Math.hypot(spot.x-position.x,spot.y-position.y)>25||gathered.has(spot.id)){
+        note='여기서는 손이 닿지 않아요.';renderScene();return;
+      }
+      beginPick(here);
+    },spot.area);
+  }
+  // The story can use a loose piece, or one already given to Miyu. A wrapped
+  // or displayed piece still belongs to its present owner and needs to be fetched.
+  function mirrorPiece(commit=false){
+    const saved=readRoom(),held=T.held(saved);
+    const piece=held?.kind==='frame-piece'?held:saved.things.find(r=>r.at==='pocket'&&r.kind==='frame-piece');
+    if(!piece){
+      const gift=saved.things.find(r=>r.at==='with'&&['frame-piece','parcel-frame-piece'].includes(r.kind));
+      if(gift)return gift.to==='miyu'?'received':'remembered';
+      return null;
+    }
+    if(commit){
+      if(piece.at==='pocket')saved.bag.splice(saved.bag.indexOf(piece.kind),1);
+      saved.things.splice(saved.things.indexOf(piece),1);
+      room=saved;saveRoom();
+    }
+    return 'piece';
+  }
+  function inventory(prefer=''){
+    const panel=subpage('bag','내 주머니','bag');
     room=readRoom();
-    const goods=[...new Set(room.bag)],inHand=T.held(room);
-    if(inHand){
-      const row=el('div','vv-pocket-row');row.append(el('span','','손에 든 '+T.label(inHand.kind)));
-      row.append(button('hand-stow','주머니에 넣기',()=>{room=readRoom();if(T.stow(room))saveRoom();inventory();}));
-      pile.append(row);
-    }
-    if(!goods.length&&!inHand)pile.append(el('p','vv-guide','아직 비어 있어요. 꽃밭에서 꽃 한 송이 따 와도 좋아요.'));
-    for(const id of goods){
-      const count=room.bag.filter(item=>item===id).length;
-      const row=el('div','vv-pocket-row');row.append(el('span','',bagNames[id]+(count>1?' '+count+'개':'')));
-      KkulVillageCraft.pocket(row,id,craftAPI);
-      row.append(button('hold-'+id,'손에 들기',()=>takeFromPocket(id)));
-      if(selected())row.append(button('offer-'+id,selected().name+'에게 주기',()=>giveItem(id)));
-      pile.append(row);
-    }
+    const friend=selected();
+    KkulPocket.open(panel,room,{
+      el,button,craftAPI,take:takeFromPocket,give:giveItem,prefer,
+      finds:foragePlaces(room,world),seek:seekItem,
+      friend:!joint&&friend&&presentFigures().some(f=>f.id===friend.id)?friend:null,
+      stow(id){
+        room=readRoom();
+        if(T.held(room)?.id===id&&T.stow(room))saveRoom();
+        inventory();
+      }
+    });
+    const pile=el('details','kp-extra');
+    pile.append(el('summary','','옷장 · 사진첩 · 물건을 둔 곳'));
     // Where the things that left the pocket are now: in my room, in the garden, or in a resident's house.
     const away=room.things.filter(r=>r.at==='with');
     for(const owner of [...new Set(away.map(r=>r.to))]){
       const names=[...new Set(away.filter(r=>r.to===owner).map(r=>T.label(r.kind)))].join(', ');
       if(pronouns.has(owner))pile.append(el('p','vv-guide',pronouns.get(owner).name+'네 집에 내가 준 '+nameWith(names,'이','가')+' 놓여 있어요.'));
     }
-    for(const [area,words] of [['home','내 집에 '],['garden','꽃밭에 ']]){
+    for(const [area,words] of [['home','내 방에 '],['garden','꽃밭에 ']]){
       const names=[...new Set(T.placedAt(room,area).map(r=>T.label(r.kind)))].join(', ');
       if(names)pile.append(el('p','vv-guide',words+nameWith(names,'을','를')+' 놓아 두었어요.'));
     }
     panel.append(pile);
     const list=el('nav','vv-activity-list');list.setAttribute('aria-label','주머니에서 열기');
     list.append(button('pocket-wardrobe','내 옷장',wardrobe,'vv-list-button'),
-      button('pocket-room','집에 가서 가구 옮기기',()=>{travel('home');decor();},'vv-list-button'),
+      button('pocket-room','내 방 가구 옮기기',()=>decor(),'vv-list-button'),
       button('pocket-album','사진과 주고받은 선물',()=>album('album'),'vv-list-button'));
-    KkulVillageCraft.bagFooter(list,craftAPI);panel.append(list);
+    KkulVillageCraft.bagFooter(list,craftAPI);pile.append(list);
   }
-  function giveItem(id){
+  function giveItem(id,thingId){
     const p=selected();if(!p||!presentFigures().some(f=>f.id===p.id))return;
-    room=readRoom();
-    // A gift goes from the hand: what is in the pocket is taken out first, and what was carried goes in.
-    if(T.held(room)?.kind!==id){
-      if(!room.bag.includes(id))return;
-      T.stow(room);
-      const out=T.take(room,id);saveRoom();
-      if(!out){inventory();return;}
+    const inHand=T.held(room=readRoom());
+    if(inHand?.kind!==id||(thingId&&thingId!==inHand.id)){
+      if(!equip(id,thingId)){if(page==='bag')inventory();return;}
     }
     startJoint('gift',false,id);
   }
@@ -2660,7 +2956,7 @@
   let chosenPiece='chair';
   function decor(focusId='',piece=chosenPiece) {
     if(Object.hasOwn(KkulWorld.pieceNames,piece))chosenPiece=piece;
-    const panel=subpage('decor','내 집 꾸미기','decor');
+    const panel=subpage('decor','방 꾸미기','decor');
     const thumbnail=canvasFor('vv-preview vv-floor','가구 배치. 가구를 끌거나 방향키로 옮겨요.');
     thumbnail.id='furnitureFloor';thumbnail.tabIndex=0;thumbnail.setAttribute('role','group');
     const guide=el('p','vv-guide','가구를 끌어 놓아요. 빈 바닥을 누르면 고른 가구가 거기로 가요.');
@@ -2748,7 +3044,7 @@
       const c=overlay.querySelector('#villageScene');
       const revision=window.KkulVillageArt?.revision||0;
       // Neighbours notice the player during a shared walk too; only a shared activity or a talk keeps them away.
-      const available=page==='scene'&&(action==='idle'||action==='walk'&&!!trail)&&!joint&&!engaged&&!touched&&!overlay.querySelector('details[open],.vs-field')&&!document.hidden;
+      const available=page==='scene'&&!window.KkulSocial?.shoreActive&&(action==='idle'||action==='walk'&&!!trail)&&!joint&&!engaged&&!touched&&!overlay.querySelector('details[open],.vs-field')&&!document.hidden;
       if(c&&page==='scene'&&(place==='home'||place==='garden'))admire();
       if(c&&page==='scene'&&!steering)refreshHint();
       // The hold of a shared activity is drawn by this clock, so its small exchanges are timed here too.
@@ -2787,6 +3083,7 @@
   }
   function rest() {
     if (!cfg) return;
+    if(overlay.dataset.bedside)cfg.close();
     KkulRhythm.setIntent('나 이제 쉴게');
     window.KkulSocial?.closeField();
     clearJoint();
@@ -2798,7 +3095,7 @@
     // By day a rest is a short break; say so, so nobody expects a silent village until the next morning.
     const brief=KkulRhythm.intent;
     const hint=brief&&brief.until-Date.now()<=91*60000?el('p','vv-rest-hint','낮에는 한 시간 반쯤 쉬어요. 그 뒤엔 마을이 다시 인사해요.'):null;
-    pane.append(el('span','vv-rest-window'),title('편안히 쉬어요.'),...(hint?[hint]:[]),button('resume','마을로 돌아가기',()=>show('home'),'vv-return'),
+    pane.append(el('span','vv-rest-window'),title('편안히 쉬어요.'),...(hint?[hint]:[]),button('resume','마을로 돌아가기',()=>show('square'),'vv-return'),
       button('rest-home','첫 화면으로',()=>cfg.close('villageOv'),'vv-return'),
       button('rest-close','앱 닫기',()=>{
         if(cfg.closeApp?.()||pane.querySelector('.vv-rest-note'))return;
@@ -2807,8 +3104,32 @@
     overlay.replaceChildren(pane);overlay.scrollTop=0; pane.querySelector('h2').focus({preventScroll:true});
     cfg.onRest?.();
   }
+  // The home key still identifies the player's inventory and the visitors'
+  // route. Its only UI is at the bedside, including these inline actions.
+  function bedside(task){
+    if(!cfg||!['decor','bedtime','play'].includes(task))return;
+    cfg.useBedside();
+    overlay.dataset.bedside=task;
+    active=true;room=readRoom();
+    travel('home',window.KkulCollection.arrivedGuests()[0]);
+    if(task==='decor')decor();
+    if(task==='bedtime')bedtime();
+  }
+  function advanceVisitors(){
+    if(!cfg||active||document.hidden)return;
+    // The drawer can be the very first screen used after starting the app.
+    // Provide the same scene to route planning and furniture lookup.
+    world=getWorld();
+    window.KkulSocial?.advanceVisits(world);
+  }
+  function heldAtBedside(){
+    const item=T.held(readRoom());
+    return item?T.label(item.kind):'';
+  }
   function show(destination='square',peer='',first='idle') {
     if (!cfg) return;
+    if(destination==='home'&&cfg.enterHome){cfg.enterHome();return;}
+    if(overlay.dataset.bedside)cfg.close();
     if (!active) cfg.open('villageOv');
     active=true; room=readRoom();
     // 'brook' is the 3D tea house: stand on the shore, then go in by the sign.
@@ -2820,6 +3141,7 @@
     else if (first==='sit') perform('sit');
   }
   function back() {
+    if(active&&overlay.dataset.bedside===page){cfg.enterHome();return true;}
     if (!active || page==='scene' || page==='rest') return false;
     if (page==='album' && albumView) {albumView.back();return true;}
     returnScene(returnControl);return true;
@@ -2847,6 +3169,7 @@
     window.KkuljamCompanions.wear?.(id=>{const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       return room?window.KkulThings?.worn?.(room,id,today)||'':'';});
     window.KkulSocial?.configure({onTalk:id=>logVisit(id),onVisitorsChanged(){
+      cfg.guestsChanged?.();
       if(!active||place!=='home'||page!=='scene'||joint)return;
       const residents=here();if(!residents.some(r=>r.id===residentId))residentId=residents[0]?.id||'';
       renderScene();
@@ -2858,10 +3181,11 @@
       }
       return [...layout.objects,...T.objects(area,world,room,gathered)];
     },doAction(id,kind,object,act){
-      if(!active||page!=='scene'||joint||!['sit','photo','hug','tea','walk','gift'].includes(kind))return;
+      if(!active||page!=='scene'||joint||!['sit','photo','hug','tea','walk','gift','water','invite','read','stars'].includes(kind))return;
       const peer=presentFigures().find(f=>f.id===id);
       if(!peer)return;
       residentId=id;
+      if(['water','invite','read','stars'].includes(kind)){takeFieldOffer(id,kind,object);return;}
       // A thing that was named in talk: the one in the hand, or one taken out of the pocket.
       if(kind==='gift'){if(T.held(readRoom())?.kind===object)giveHeld(id);else giveItem(object);return;}
       const target=object&&site().objects.find(o=>o.id===object);
@@ -2888,10 +3212,22 @@
     document.addEventListener('keydown',e=>sceneKey(e,'down'),true);
     document.addEventListener('keyup',e=>sceneKey(e,'up'));
     window.addEventListener('blur',()=>sceneKeys?.release());
-    new ResizeObserver(()=>{
+    const framing=new ResizeObserver(()=>{
       const canvas=active&&page==='scene'&&overlay.querySelector('#villageScene');
       if(canvas){KkulJourney.frame(canvas,place,position.x,position.y);paintWalk(false);}
-    }).observe(overlay);
+    });
+    framing.observe(overlay);
+    // The overlay may stay the same size while its dialogue area changes.
+    let watched=null;
+    const followScene=()=>{
+      const next=overlay.querySelector('.vv-figure:has(#villageScene)');
+      if(next===watched)return;
+      if(watched)framing.unobserve(watched);
+      if(next)framing.observe(next);
+      watched=next;
+    };
+    new MutationObserver(followScene).observe(overlay,{childList:true});
+    followScene();
     document.addEventListener('visibilitychange',()=>{
       if (document.hidden) {stopWalking();stopSound();stopClock();}
       else if (active) {refresh();startClock(); if (page==='decor') decor();}
@@ -2924,7 +3260,8 @@
     paint(0);
     return paint;
   }
-  window.KkulVillage={proposal,ask,things:thingsContext,returnFromBrook,arriveAt,setCompanion,collect,pocket,homeLook,setHome,atmosphere:()=>active&&world?atmosphereWords(world):'',mount,show,rest,back,leave,refresh,reset,preview,receiveCookie,joinWalk,joinActivity,companion,endWalk,visitContext,
+  window.KkulVillage={mirrorPiece,fieldOptions,sharedLine,proposal,ask,things:thingsContext,returnFromBrook,arriveAt,setCompanion,collect,pocket,homeLook,setHome,atmosphere:()=>active&&world?atmosphereWords(world):'',mount,show,rest,back,leave,refresh,reset,preview,receiveCookie,joinWalk,joinActivity,companion,endWalk,visitContext,
+    bedside,advanceVisitors,heldAtBedside,
     usingObject:area=>joint&&joint.place===area?(joint.usedThing?'thing-'+joint.usedThing:joint.objectId||touched)||'':'',
     joint:()=>joint?{id:joint.id,kind:joint.kind,place:joint.place,phase:joint.phase,committed:joint.committed,
       peer:joint.peer?{x:joint.peer.x,y:joint.peer.y,facing:joint.peer.facing}:null,

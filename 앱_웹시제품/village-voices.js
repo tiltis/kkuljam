@@ -12,8 +12,8 @@
     dot: {interest:'물방울에 뒤집힌 풍경', dislike:'병 표면의 손자국', hobby:'반사된 풍경 찍기', voice:'남들이 못 보고 지나친 한 부분을 툭 짚는다.', familiar:'카메라 속 엉뚱한 구석을 먼저 보여 준다.', buddy:'mugi', delight:'photo', tired:'hide', gift:'petal', objects:['flowers','greenhouse','willow'], speed:11, answer:'옆으로 반 발만 와 봐. 아까랑 달라.'},
     podo: {interest:'책 귀퉁이와 책갈피', dislike:'읽던 장을 잃어버리는 것', hobby:'문장과 비슷한 풍경 찾기', voice:'평소에는 과묵하고 책 얘기만 한 문장 더 보탠다.', familiar:'읽다 멈춘 데를 펼쳐 보여 준다.', buddy:'bami', delight:'reading', tired:'breathe', gift:'press', objects:['books','library','bench'], speed:10, answer:'기억해 둘 만한 장면이네.'},
     sori: {interest:'찻물의 온도와 낮은 그늘', dislike:'뜨거운 첫 모금', hobby:'식는 차 곁에서 하늘 보기', voice:'느긋하게 말하고 스스로 마무리한다.', familiar:'기다릴 필요 없다고 먼저 말해 준다.', buddy:'nunu', delight:'tea', tired:'nod', gift:'tea', objects:['teapot','table','willow'], speed:6, answer:'나 이제 보인다. 조금 늦게 봤네.'},
-    miyu: {interest:'리본, 꽃 향기, 달빛', dislike:'비뚤게 걸린 액자', hobby:'리본 골라 매기', voice:'좋고 싫은 걸 먼저 말하고, 이유 하나와 작은 친절을 끝에 붙인다.', familiar:'자기 리본 상자를 열어 하나 골라 준다.', buddy:'jadu', delight:'turn', tired:'breathe', gift:'petal', objects:['flowers','teapot','dock'], speed:12, answer:'이쪽 각도가 더 예뻐. 여기 서 봐.'},
-    jadu: {interest:'갓 핀 꽃과 남의 옷 색, 매듭', dislike:'묻지 않고 남의 것을 꾸미는 것', hobby:'꽃관 엮기', voice:'예쁜 데를 콕 집어 말하고, 끝에 살짝 권해 본다.', familiar:'어울리는 꽃을 골라 두었다가 먼저 묻고 건넨다.', buddy:'miyu', delight:'wave', tired:'breathe', gift:'daisy', objects:['flowers','bench','greenhouse'], speed:12, answer:'여기서 보니까 색이 더 곱다. 이쪽으로 와 볼래?'}
+    miyu: {intro:['나? 까다롭지. 아무한테나 내 리본을 빌려 주진 않거든.', '도도하단 말은 자주 들어. 틀린 말은 아니지.'], interest:'리본, 꽃 향기, 달빛', dislike:'비뚤게 걸린 액자', hobby:'리본 골라 매기', voice:'취향은 단호하게, 농담도 무표정하게 짧게. 챙겨 줄 땐 티를 안 낸다.', familiar:'자기 리본 상자를 열어 하나 골라 준다.', buddy:'jadu', delight:'turn', tired:'breathe', gift:'petal', objects:['flowers','teapot','dock'], speed:12, answer:'이쪽 각도가 더 예뻐. 여기 서 봐.'},
+    jadu: {intro:['내 친구가 혼자 속 끓이는 건 못 봐. 일단 옆에 딱 붙어 있지.', '친구 일엔 내가 더 발끈할 때도 있어.'], interest:'갓 핀 꽃과 남의 옷 색, 매듭', dislike:'묻지 않고 남의 것을 꾸미는 것', hobby:'꽃관 엮기', voice:'친구 편부터 든다. 속상한 일에는 당사자 뜻을 먼저 묻고 뒤를 든든히 받친다.', familiar:'옆자리를 미리 비워 두고 같이 맞설 일은 앞장선다.', buddy:'miyu', delight:'wave', tired:'breathe', gift:'daisy', objects:['flowers','bench','greenhouse'], speed:12, answer:'내 옆에 붙어. 이쪽은 내가 맡을게.'}
   };
   // How they relate to another person, independently of the objects that catch their eye.
   const manners={
@@ -27,8 +27,8 @@
     dot:['잠깐 스쳐 가는 차이를 잘 본다','시점을 바꾸면 달라지는 부분을 짚는다','재미있는 걸 발견하면 눈짓한다'],
     podo:['남의 말을 끝까지 듣고 자기 생각을 고른다','방금 나온 표현을 가끔 슬쩍 빌린다','조용히 자리를 내준다'],
     sori:['기다림이 편하고 상대의 속도를 따른다','급하게 굴었던 자기 얘기를 한다','나란히 있다가 말을 꺼낸다'],
-    miyu:['취향은 분명해도 남의 취향을 깎아내리지 않는다','한 박자 늦게 무표정으로 농담하고 바로 풀어 준다','먼저 다가가진 않지만 다가온 사람을 밀어내지 않는다'],
-    jadu:['다정하고 남의 취향을 먼저 묻는다','예쁜 걸 보면 숨기지 못하고 작게 웃는다','어울리는 꽃을 하나 들고 먼저 다가간다']
+    miyu:['까칠하고 도도하다. 내 취향은 확실하지만 남의 취향까지 정해 주진 않는다','한 박자 늦게 무표정으로 농담하고 바로 풀어 준다','먼저 다가가진 않지만 다가온 사람을 밀어내지 않는다'],
+    jadu:['친구가 부당한 일을 당하면 가만히 넘기지 않는 든든한 편이다','예쁜 걸 보면 숨기지 못하고 작게 웃는다','어울리는 꽃을 하나 들고 먼저 다가간다']
   };
   for(const [id,[temperament,humor,initiative]] of Object.entries(manners)){
     Object.assign(profiles[id],{temperament,humor,initiative});
@@ -43,8 +43,8 @@
     dot:['안쪽에 작은 빛 하나 있어.','갓 아래에서 보니까 색이 다르네.','이쪽 봐. 네 그림자도 들어왔다.'],
     podo:['귀퉁이에 끼우면 표가 나겠어.','이거 보니까 읽다 접은 데가 떠올랐어.','잠깐, 여기 줄 하나가 예뻐.'],
     sori:['햇볕 닿는 데와 손끝 느낌이 달라.','나는 이쪽 그늘이 좋네.','응. 그냥 좀 보고 있어.'],
-    miyu:['색이 곱네. 끝에 보라가 조금 섞였어.','조금 비뚤어. 반 뼘만 돌리면 딱이야.','여기 좋다. 저녁에 한 번 더 와서 볼래.'],
-    jadu:['이 꽃잎 끝이 살짝 말렸어. 그래서 더 예뻐.','연분홍 옆에 연두 잎 하나면 딱이겠다.','여기 앉아서 엮으면 꽃관 금방 되겠다.']
+    miyu:['색이 곱네. 끝에 보라가 조금 섞였어.','반 뼘만 돌려 봐. …이제 좀 볼 만하네.','여기 좋다. 저녁에 한 번 더 와서 볼래.'],
+    jadu:['이 꽃잎 끝이 살짝 말렸어. 그래서 더 예뻐.','연분홍 옆에 연두 잎 하나면 딱이겠다.','가시는 내가 다 뗄게. 넌 색깔만 골라 줘.']
   };
   const preferences={
     mugi:'새 잎 나는 거. 어제까지만 해도 아무것도 없던 자리에 뾰족, 하고 나와.',
@@ -73,7 +73,7 @@
     dori:{likes:[[/배|종이배|물|바다|손수건|만두/,'좋지! 물살 갈라지는 데 보는 거.','종이배. 접는 선 하나 바꾸면 다른 배가 돼.']],
       enjoy:[/종이배|배|접|손수건|띄우/,'완전! 제대로 뜨는 날엔 내가 선장이야.'],join:'오, 그럼 다음에 같이 띄우자. 너는 선원이야.',unsure:'음, 그건 잘 몰라! 나는 물 쪽이야.'},
     tori:{likes:[[/도토리|모자|돌|빵|둥근|동그란|과자|쿠키/,'좋아하지. 둥근 건 일단 한 번 더 봐.','꼭지가 살짝 기운 도토리. 모자처럼 보여서.']],
-      enjoy:[/도토리|꼭지|모자|돌|비교|모으/,'재밌지. 꼭지 각도가 다 달라.'],join:'좋아. 잘생긴 거 하나 골라 두지.',unsure:'그건 심사해 본 적이 없네.'},
+      enjoy:[/도토리|꼭지|모자|돌|비교|모으/,'재밌지. 꼭지 각도가 다 달라.'],join:'좋아. 잘생긴 거 하나 골라 두지.',unsure:'음, 그건 나도 좀 헷갈리네.'},
     nunu:{likes:[[/잠|낮잠|베개|구름|볕|이불|코코아|우유|방석/,'응. 볕 반쯤 드는 데면 더.','코코아. 식기 전에 반은 꼭 마셔.']],
       enjoy:[/구름|누워|낮잠|이름/,'응. 구름 이름 짓다 보면 잠이 와.'],join:'옆에 누워. 구름 하나 같이 보자아.',unsure:'으응… 그건 잘 몰라아.'},
     bibi:{likes:[[/돌|조약돌|물가|물|바다|부두|주먹밥|보리차/,'응.','밑이 납작한 거. 안 흔들려.']],
@@ -226,7 +226,42 @@
       ['오늘 길이 평소보다 짧게 느껴져.','같이 걸어서 그런가.','그럼 조금 돌아서 가자.','돌아가는 길이 늘 더 좋더라.']]
   };
   const gestureClass={watering:'watering',reading:'reading',tea:'tea',fishing:'fishing',cooking:'cooking',photo:'photo',
-    nod:'rest',breathe:'rest',yawn:'rest',sleep:'rest',huddle:'rest',stretching:'rest',stroll:'stroll',ponder:'stroll'};
+    nod:'rest',yawn:'rest',sleep:'rest',huddle:'rest',stretching:'rest',stroll:'stroll'};
+  // Each second exchange depends on something the first pair actually said, never on an
+  // assumed delivery, a promised future activity, a player message or a private keepsake.
+  // A new discovery belongs to its setting. Its little inside joke can travel with the pair.
+  const threads=[
+    {cast:['mugi','dot'],places:['garden'],beats:[
+      [['바질이 벌써 이만큼 컸나?','네 잎이야.','어쩐지… 고개 돌리면 따라오더라.','한 번 더 해 봐. 바질이 인사해.'],['ponder','look','laugh','wave']],
+      [['아까 그 바질, 손도 흔들 줄 알아?','이렇게?','응. 잎 두 장이 같이 흔들리네.','이제 진짜 바질한테도 가르쳐 줘야지.'],['ponder','wave','laugh','look']]]},
+    {cast:['bami','podo'],places:['square','cafe','cafe-room'],beats:[
+      [['책갈피는 왼쪽에 꽂을게.','그럼 나는 오른쪽. 같은 쪽을 읽으면?','…귀 두 개네.','아, 책을 덮으면 토끼겠다.'],['look','ponder','hide','laugh']],
+      [['토끼 책갈피 말인데, 한쪽만 접어도 돼?','왜?','그래야 네 귀랑 똑같잖아.','…그럼 오른쪽.'],['ponder','look','laugh','hide']]]},
+    {cast:['nabi','tori'],places:['square','cafe','house:nabi'],beats:[
+      [['다음 쿠키는 네 모자 모양으로 할까?','이쪽 보고 그려. 꼭지가 잘 보여.','근데 꼭지부터 먹어도 됨?','…그건 맨 마지막에.'],['ponder','turn','laugh','hide']],
+      [['모자 쿠키 꼭지, 내가 먹어도 돼?','맨 마지막에 먹는 거 아니었어?','응. 네가 밑에 다 먹을 때까지 기다릴게.','뭐야. 그럼 반씩 먹자.'],['ponder','look','turn','laugh']]]},
+    {cast:['dori','bibi'],places:['shore','lake'],beats:[
+      [['종이배 두 척이 나란히 댈 수 있을까?','조금 좁아.','아, 그럼 내 배는 뒤에 댈게!','옆에 대. 부두를 넓히면 돼.'],['wave','ponder','turn','look']],
+      [['부두, 돌 한 개쯤 더 넓히면 되겠어.','두 척 딱 맞게?','응.','그럼 옆 배에 간식도 건넬 수 있겠다!'],['look','wave','breathe','laugh']]]},
+    {cast:['nunu','sori'],places:['hill','meadow'],beats:[
+      [['구름에 이름 붙이는 거… 오늘은 네 차례.','음… 한숨.','나 한숨도 안 잤는데.','그러니까. 한숨 자라고.'],['yawn','ponder','look','laugh']],
+      [['아까 그 이름, 한숨 말고 두숨은 어때?','좀 더 자도 돼?','응. 천천히.','세숨도 예쁜데…'],['look','yawn','breathe','stretching']]]},
+    {cast:['jadu','miyu'],places:['garden','homes','house:jadu','house:miyu'],beats:[
+      [['네 리본 옆에 무슨 꽃이 좋을까?','흰 꽃. 보라색이 더 또렷해져.','난 연분홍 생각했는데.','그건 네 꽃관에 제일 잘 어울려.'],['ponder','turn','look','breathe']],
+      [['꽃 색 말인데, 연분홍도 하나 끼워 볼까.','네 리본에?','응. 너랑 하나쯤 겹쳐도 좋겠어.','그럼 내 꽃관에도 흰 꽃 하나.'],['turn','ponder','look','laugh']]]}
+  ];
+  const chapters=new Map();
+  function story(a,b,world,place,hint={}){
+    const arc=threads.find(s=>s.cast.includes(a)&&s.cast.includes(b));
+    if(!arc||world.quiet)return null;
+    const prev=chapters.get(arc),step=prev?.day===world.dayKey?prev.next:0;
+    if(step>=arc.beats.length)return null;
+    const reading=arc.cast.includes('podo')&&[hint.a,hint.b].includes('reading');
+    if(!step&&!reading&&!arc.places.includes(place))return null;
+    const [words,moves]=arc.beats[step];
+    const lines=words.map((text,i)=>({id:arc.cast[(i+step)%2],text}));
+    return {lines,moves,finish:()=>chapters.set(arc,{day:world.dayKey,next:step+1})};
+  }
   // A pair has several scripts so the same two do not repeat themselves. place is optional.
   const pairScripts={
     'dori/bibi':[
@@ -287,7 +322,7 @@
     'jadu/nabi':[
       {lines:['쿠키 비뚤어진 쪽에 꽃잎 하나 올려 봐도 돼?','올려. 모양은 원래 저래야 됨.','연분홍 하나 올리니까 일부러 비뚤게 구운 것 같다.','먹어 봤는데 꽃잎이 제일 맛있었음 ㅋㅋ']}],
     'dori/jadu':[
-      {place:'shore',lines:['봐! 돛대에 네 리본 깃발 달고 나가는 중이야.','민트색이 물 위에서 반짝하네. 매듭은 안 풀렸어?','안 풀렸어. 아, 그리고 이 배 이름은 자두호야.','자두호. 그럼 다음 깃발은 연분홍으로 묶어 줄까?']}],
+      {place:'shore',lines:['봐! 돛대에 네 리본 깃발 달고 나가는 중이야.','민트색이 물 위에서 반짝하네. 매듭은 안 풀렸어?','안 풀렸어. 아, 그리고 이 배 이름은 디엉호야.','디엉호. 그럼 다음 깃발은 연분홍으로 묶어 줄까?']}],
     'tori/jadu':[
       {lines:['네 꽃관이랑 내 모자, 각도는 내 쪽이 낫지.','응. 네 모자는 꼭지가 살짝 기운 게 멋있어.','그, 모자 위에 얹는 꽃관도 되나? 크게.','모자 둘레부터 재 봐도 돼? 꼭지는 안 누를게.']}],
     'jadu/nunu':[
@@ -322,7 +357,9 @@
     for(const [i,s] of (moreScenes[topic]||[]).entries())groups.place.push({id:'more/'+topic+'/'+i,lines:s,first:a});
     if(wet)for(const [i,s] of scenes[wet].entries())groups.place.push({id:'wet/'+wet+'/'+i,lines:[...s,after[wet][0]],first:a});
     const used=spent.get(key)||new Set();
-    let order=['act','pair','place','pair','place'];
+    // A confirmed activity is useful context. Breathing is the neutral pose, not
+    // evidence that two strangers are seated, sleepy or in need of a break.
+    const order=names?['pair','act','place','pair','place']:['act','place'];
     let n=turnOf.get(key)||0;
     for(let tries=0;tries<2;tries++){
       for(let k=0;k<order.length;k++){
@@ -339,5 +376,5 @@
     }
     return (scenes.inside[0]).map((text,i)=>({id:i%2?b:a,text}));
   }
-  window.KkulPublicVoices=Object.freeze({profiles,notice,exchange,objectKind,clear:()=>{seen.clear();spent.clear();turnOf.clear();lastSpoken.clear();}});
+  window.KkulPublicVoices=Object.freeze({profiles,notice,exchange,story,objectKind,clear:()=>{seen.clear();spent.clear();turnOf.clear();lastSpoken.clear();chapters.clear();}});
 })();

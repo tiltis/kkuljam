@@ -16,20 +16,23 @@
     {w:14,kind:'stone',pts:[[41,361],[49,369],[75,373],[112,374],[150,384],[192,394],[226,390],[250,386]]},
     {w:14,kind:'stone',pts:[[334,380],[384,374],[420,372],[450,370]]},
     {w:11,kind:'dirt',pts:[[322,358],[338,330],[340,296],[334,256],[330,232],[326,212]]},
-    {w:10,kind:'dirt',pts:[[326,212],[354,204],[384,198],[420,194],[468,196],[512,194],[542,190],[562,168],[556,142],[530,134],[480,138],[430,132],[404,118],[402,96],[420,72],[470,68],[524,66],[556,60]]},
-    {w:6,kind:'lane',pts:[[472,68],[474,100],[476,136]]},
-    {w:6,kind:'lane',pts:[[484,139],[484,192]]},
+    // A fork at the well: one branch winds up to a pair of houses, the other
+    // turns down between the neighbours' two gardens. Keep the hill crossing.
+    {w:10,kind:'dirt',pts:[[326,212],[354,204],[384,198],[407,200],[432,205],[452,203],[468,196],[478,177],[479,151],[465,130],[454,114],[456,97],[466,89]]},
+    {w:7,kind:'lane',pts:[[420,83],[445,87],[466,89],[485,84],[504,89],[527,98],[546,96]]},
+    {w:6,kind:'lane',pts:[[479,151],[497,157],[519,149],[533,134]]},
+    {w:5,kind:'lane',pts:[[472,191],[494,198],[502,217],[514,226],[540,226]]},
     {w:9,kind:'dirt',pts:[[468,196],[470,226],[468,256],[470,290],[462,330],[452,366]]},
-    {w:8,kind:'trail',pts:[[326,212],[298,200],[262,196],[236,180],[232,158],[252,142],[294,138],[326,128],[338,108],[326,90],[296,84],[286,82]]},
-    {w:7,kind:'leaf',pts:[[141,381],[155,358],[156,330],[144,300],[130,256],[118,230],[92,208],[72,180],[80,150],[112,126],[140,118],[166,108],[192,104],[212,118],[226,140],[232,158]]},
+    {w:8,kind:'trail',pts:[[326,212],[298,200],[262,196],[236,180],[232,158],[252,132],[296,124],[326,128],[338,108],[326,90],[296,84],[286,82]]},
+    {w:7,kind:'leaf',pts:[[141,381],[155,358],[157,347],[123,324],[118,299],[130,256],[118,230],[92,208],[72,180],[80,150],[112,126],[140,118],[166,108],[192,104],[212,118],[226,140],[232,158]]},
     {w:6,kind:'leaf',pts:[[140,118],[150,90],[146,64]]},
     {w:6,kind:'leaf',pts:[[72,180],[52,194],[42,204]]},
-    {w:9,kind:'dirt',pts:[[150,384],[156,420],[148,460],[130,492],[118,512],[116,542],[132,572],[152,596],[162,632],[158,660],[146,684],[120,704],[96,716]]},
+    {w:9,kind:'dirt',pts:[[150,384],[156,420],[148,460],[130,492],[118,512],[116,542],[132,572],[152,596],[159,631],[162,667],[161,700],[153,712],[118,717],[96,716]]},
     {w:9,kind:'plank',pts:[[100,717],[50,717]]},
     {w:8,kind:'lane',pts:[[54,716],[40,712],[24,700]]},
     {w:8,kind:'dirt',pts:[[152,596],[192,612],[226,606],[262,596],[286,590]]},
     {w:8,kind:'plank',pts:[[86,570],[86,612]]},
-    {w:10,kind:'dirt',pts:[[288,422],[282,462],[288,512],[298,548],[286,590],[296,636],[322,676],[352,700],[384,708],[400,710]]},
+    {w:10,kind:'dirt',pts:[[288,422],[282,462],[288,512],[298,548],[286,590],[296,636],[299,658],[298,677],[301,697],[313,711],[330,713],[352,707],[384,708],[400,710]]},
     {w:8,kind:'trail',pts:[[296,636],[336,640],[384,652],[420,640],[452,616],[476,584],[486,548],[484,512],[484,488],[474,450],[458,410],[452,374]]},
     {w:9,kind:'plank',pts:[[466,676],[496,704],[510,718]]},
     {w:6,kind:'lane',pts:[[450,370],[424,346],[418,324]]},
@@ -37,14 +40,15 @@
     {w:6,kind:'sand',pts:[[400,710],[416,703],[438,692],[456,681],[466,676],[474,654],[490,641]]},
     {w:4,kind:'lane',pts:[[346,386],[356,400],[361,426]]},
     {w:5,kind:'lane',pts:[[150,384],[136,400],[115,423],[93,429],[68,434],[56,452],[51,475],[37,494]]},
-    // From the square, the crook in the lane reveals the front door and the post box.
-    {w:8,kind:'lane',pts:[[266,362],[248,347],[237,328],[235,308]]},
+    // The square's post walk runs up to the letter box and curves towards the oak.
+    {w:8,kind:'lane',pts:[[266,362],[253,341],[251,325],[235,314]]},
+    {w:4,kind:'lane',pts:[[240,317],[251,317],[262,318]]},
     {w:8,kind:'lane',pts:[[110,375],[97,363],[91,344],[90,325]]},
     // Short lanes that lead a main road into a resting place.
     {w:4,kind:'lane',pts:[[284,468],[268,465],[254,463]]},
     {w:4,kind:'lane',pts:[[289,490],[310,494],[330,486],[336,480]]},
     {w:4,kind:'lane',pts:[[118,548],[106,552],[92,556]]},
-    {w:4,kind:'lane',pts:[[318,680],[304,694],[296,702]]},
+    {w:4,kind:'lane',pts:[[299,682],[287,694],[283,701]]},
     {w:4,kind:'lane',pts:[[236,602],[238,590],[240,582]]},
     {w:4,kind:'lane',pts:[[456,412],[444,414],[436,414]]},
     {w:4,kind:'lane',pts:[[476,452],[498,462],[518,468]]}
@@ -60,7 +64,7 @@
   const pads=[
     [242,470,38,22,'flag'],[328,464,32,16,'soil'],[36,468,34,16,'moss'],[274,74,38,18,'flag'],[212,188,13,7,'cloth'],
     [50,560,46,17,'flag'],[265,708,36,11,'cloth'],[418,424,42,24,'soil'],[524,470,34,13,'flag'],[502,226,36,19,'flag'],
-    [440,563,26,13,'cloth'],[361,96,24,13,'flag']
+    [440,563,26,13,'cloth'],[361,96,24,13,'flag'],[235,308,26,12,'flag']
   ];
   // A ring of darker stones inside the paved floor of the square, around the basin.
   const inlays=[[292,384,34,22]];
@@ -78,24 +82,35 @@
      A 'spot' has no picture; it names a place to do something. 'v' picks a look or a
      facing: benches and chairs turn toward what they watch, trees and houses differ.
      Things that belong together sit together on one patch of ground (see pads). */
-  const homeSizes={mugi:[0,6,46,45],dot:[43,19,40,39],bami:[98,7,44,43],podo:[146,10,46,45],nabi:[28,75,48,47],tori:[88,86,42,41],nunu:[146,71,46,44],sori:[0,142,44,43],dori:[52,151,44,43],bibi:[115,141,42,41],
-    // Miyu came last and took the quiet corner below the lane, where the path runs down to the flower beds.
-    miyu:[32,203,42,41],
-    // Jadu, the flower deer, came after her and took the big tree's corner by the well, facing Miyu across the lane.
-    jadu:[148,203,42,41]};
+  // Addresses use the local coordinates of a district, including the points
+  // from a doorstep to its path. Keep house:<id> stable for visits and gifts.
+  const addresses={
+    podo:['homes',14,10,46,45,[[43,69],[36,83]]],
+    dot:['homes',133,36,40,39,[[158,86],[162,96]]],
+    miyu:['homes',13,135,42,41,[[40,189],[48,205]]],
+    jadu:['homes',143,165,42,41,[[168,217],[156,226]]],
+    mugi:['garden',111,5,46,45,[[140,57],[118,57],[97,52],[86,47]]],
+    bami:['square',5,63,44,43,[[32,116],[25,123],[21,133]]],
+    nabi:['cafe',131,1,48,47,[[161,57],[146,68],[132,71],[123,68],[115,67]]],
+    dori:['shore',114,27,44,43,[[141,80],[120,84],[92,76]]],
+    tori:['forest',62,55,42,41,[[88,105],[101,113],[112,126]]],
+    nunu:['hill',64,142,46,44,[[93,194],[84,196]]],
+    bibi:['lake',111,153,42,41,[[137,201],[122,205],[100,205]]],
+    sori:['meadow',118,142,44,43,[[145,191],[138,197],[130,201]]]
+  };
+  function district(id){return Object.hasOwn(addresses,id)?addresses[id][0]:null;}
   const things={
     square:[
-      ['fir',2,8,25,35,{v:'b'}],['cottage',8,6,56,49,{id:'my-cottage',v:'mine'}],
-      ['stoop',37,48,13,8,{id:'home-step'}],['spot',43,42,0,0,{id:'cottage',label:'내 집 문',action:'travel',dest:'home'}],
-      ['herbPots',14,49,13,9],['yardGate',8,57,22,9],['yardGate',56,57,13,9],
-      ['mail',62,34,12,23,{id:'mailbox',label:'우체통',action:'mail'}],
+      ['fir',0,7,27,37,{v:'b'}],['bush',5,36,19,13],
+      ['postArbor',20,9,46,44,{id:'mailbox',label:'우체통',action:'mail'}],
+      ['planter',14,44,12,12],['bush',57,35,20,13],
       ['oak',66,40,70,58,{id:'village-oak'}],
       ['bench',54,88,37,22,{id:'reading-bench',label:'느티나무 아래 벤치',action:'read'}],
       // The middle of the square: a basin to circle, with seats turned toward it.
       ['fountain',85,108,30,26,{id:'fountain',label:'광장 분수',action:'loaf'}],
       ['bench',63,108,24,22,{id:'bench',label:'분수 곁 벤치',action:'sit',v:'right'}],
       ['bench',115,104,24,22,{id:'plaza-bench-e',label:'분수 건너 벤치',action:'sit',v:'left'}],
-      ['lamp',50,92,9,30],['lamp',154,86,9,30],['lamp',64,146,9,30],
+      ['lamp',50,93,9,30],['lamp',154,86,9,30],['lamp',64,146,9,30],
       ['fir',164,10,29,44,{v:'c'}],['bush',160,48,19,12],
       ['cart',144,134,43,41,{id:'cart',label:'수레의 찻잔',action:'tea'}],
       ['marketCrate',142,165,12,11,{id:'facility-market'}],
@@ -131,7 +146,7 @@
     garden:[
       ['fir',-8,14,28,39,{v:'b'}],['glasshouse',6,17,55,46,{id:'greenhouse',label:'온실',action:'garden'}],
       ['seedCart',6,57,16,14,{id:'facility-florist'}],
-      ['shed',150,26,29,23,{id:'tool-shed',label:'창고 처마 밑',action:'loaf'}],['fir',170,62,24,36,{v:'young'}],
+      ['shed',161,26,29,23,{id:'tool-shed',label:'창고 처마 밑',action:'loaf'}],['fir',170,62,24,36,{v:'young'}],
       ['pump',88,84,12,14,{id:'pump'}],
       ['spot',133,86,0,0,{id:'flowers',label:'꽃밭',action:'garden'}],
       // Below the beds: two work yards, one for the west bed and one for the rose frame.
@@ -141,21 +156,21 @@
       ['trellis',146,184,37,34,{id:'rose-frame',label:'덩굴 시렁',action:'loaf'}],
       ['bench',119,198,24,22,{id:'bower-bench',label:'꽃그늘 벤치',action:'sit',v:'right'}],
       ['planter',144,222,12,12],['planter',172,222,12,12],
-      ['oak',-4,199,47,47,{id:'quince',v:'flip'}],['stone',166,238,18,10],['bush',60,234,20,13],
-      // A line of washing under the homes, where the lane runs out into the beds.
-      ['laundry',98,8,40,26,{id:'laundry-line',label:'빨랫줄'}]],
+      ['oak',-4,199,47,47,{id:'quince',v:'flip'}],['stone',166,238,18,10],['bush',60,234,20,13]],
     homes:[
-      ...Object.entries(homeSizes).flatMap(([who,[x,y,w,h]])=>[['cottage',x,y,w,h,{id:'door-'+who,action:'travel',dest:'house:'+who,who}],
-          ['stoop',x+Math.round(w*.52),y+h-5,9,7],['yard',x+Math.round(w*.75),y+h-9,10,9,{id:'yard-'+who,who}]]),
-      // The well is where the lane widens: a bench each side, a barrow, a shade tree.
-      ['pump',112,208,12,14,{id:'well'}],['bench',92,226,37,22,{id:'lane-bench',label:'골목 벤치',action:'sit'}],
-      ['bench',123,224,24,22,{id:'well-bench',label:'우물가 벤치',action:'sit',v:'left'}],
-      ['fir',0,206,30,46,{v:'b'}],['bush',166,104,18,12],
-      ['lamp',80,214,9,30]],
+      // A sheltered reading corner and a clothesline between the two forks.
+      ['oak',73,3,49,47,{v:'flip'}],['fir',161,2,25,37,{v:'young'}],
+      ['bush',0,55,15,11],['bench',65,53,37,22,{id:'porch-books',label:'책 그늘 벤치',action:'read'}],
+      ['fenceRow',12,102,34,10],['herbBorder',10,110,45,20,{id:'violets'}],
+      ['fir',101,98,26,39,{v:'b'}],['laundry',136,107,40,26,{id:'laundry-line',label:'빨랫줄'}],
+      ['oak',56,138,31,35,{v:'flip'}],['bush',121,177,18,12],['planter',176,220,12,12],
+      ['pump',112,208,12,14,{id:'well'}],['bench',90,226,35,22,{id:'lane-bench',label:'골목 벤치',action:'sit'}],
+      ['bench',132,219,21,22,{id:'well-bench',label:'우물가 벤치',action:'sit',v:'left'}],
+      ['fir',0,206,30,46,{v:'b'}],['stone',49,223,14,9],['planter',4,166,11,12],['lamp',80,214,9,30]],
     forest:[
       ['fir',-6,4,40,56,{v:'a'}],['fir',26,0,32,48,{v:'young'}],['oak',52,6,50,44],['fir',96,2,34,50,{v:'b'}],['fir',160,0,36,54,{v:'c'}],
       ['spot',146,68,0,0,{id:'canopy',label:'솔잎 그늘',action:'rain'}],
-      ['fir',-8,70,38,56,{v:'c'}],['fir',30,80,34,52,{v:'a'}],['fir',104,60,30,46,{v:'young'}],['fir',168,56,28,44,{v:'b'}],
+      ['fir',-8,70,38,56,{v:'c'}],['fir',25,80,34,52,{v:'a'}],['fir',112,60,30,46,{v:'young'}],['fir',168,56,28,44,{v:'b'}],
       ['fir',8,126,34,50,{v:'b'}],['bush',30,150,27,18,{id:'fern-wood'}],
       ['workbench',96,131,24,16,{id:'facility-bench'}],['stump',52,132,20,14,{id:'stump',label:'나이테 그루터기',action:'sit'}],
       ['log',88,160,22,10],
@@ -201,11 +216,11 @@
       ['oak',16,128,52,55,{id:'meadow-oak'}],
       ['table',54,176,38,26,{id:'meadow-table',label:'풀밭 찻상',action:'tea'}],
       ['stool',44,194,10,10],['stool',94,192,10,10],
-      ['rockGroup',152,150,26,13,{id:'meadow-rock'}],
+      ['rockGroup',165,142,24,13,{id:'meadow-rock'}],
       ['bench',138,202,37,19,{id:'meadow-bench',label:'바다 보는 벤치',action:'sit'}],
       ['rockGroup',98,212,26,13]],
     shore:[
-      ['fir',2,6,26,38,{v:'b'}],['oak',140,4,53,46],['fir',170,22,24,36,{v:'young'}],
+      ['fir',2,6,26,38,{v:'b'}],['oak',157,1,36,36],['fir',170,22,24,36,{v:'young'}],
       ['bench',123,98,24,22,{id:'shore-bench',label:'모래길 벤치',action:'sit',v:'right'}],
       // A picnic lawn between the lane and the dunes: a blanket with a basket on it.
       ['basket',50,45,12,10,{id:'picnic-basket',label:'소풍 바구니',action:'loaf'}],
@@ -222,24 +237,27 @@
   const stationRows={
     square:[[100,152,'광장 볕 분수 느티나무'],['@reading-bench','벤치 책 시집 풀잎'],[70,62,'우체통 봉투 편지'],[164,181,'수레 찻잔 쿠키 반죽'],[20,119,'화분 그늘'],[130,150,'난간 손수건 천'],[140,228,'꽃 화단'],[46,232,'잔디'],[92,186,'길'],['@lawn-bench','잔디 벤치 쉬 그늘'],['@bench','분수 벤치 앉']],
     cafe:[[64,251,'텃밭 채소 허수아비','up'],[36,70,'찻잎 찻주전자 잔','up'],['@terrace-seat-w','찻상 차'],['@terrace-seat','의자 쉬 찻자리 앉'],['@terrace-seat-e','탁자 접시'],[112,122,'길'],[86,172,'향기 풀 허브'],['@orchard-bench','배나무 벤치 책'],[152,150,'길'],['@terrace-seat-n','바깥 탁자 쉬']],
-    garden:[[118,42,'빨래 바람 볕','up'],[99,100,'물 물뿌리개 바질 화분','right'],[60,112,'길 이끼 돌담'],[34,68,'온실 모종','up'],[40,186,'꽃잎 꽃자리'],[150,182,'향기 풀'],['@bower-bench','벤치 시렁 책'],[92,196,'길'],[84,40,'길']],
-    homes:[[84,198,'골목'],['@lane-bench','벤치'],[100,140,'골목'],[30,62,'문'],[130,64,'문'],[150,190,'길'],[60,134,'문'],[126,214,'우물 물']],
+    garden:[[158,55,'창고 바람 볕','up'],[99,100,'물 물뿌리개 바질 화분','right'],[60,112,'길 이끼 돌담'],[34,68,'온실 모종','up'],[40,186,'꽃잎 꽃자리'],[150,182,'향기 풀'],['@bower-bench','벤치 시렁 책'],[92,196,'길'],[84,40,'길']],
+    homes:[[84,198,'골목'],['@lane-bench','벤치'],[100,140,'골목'],[43,62,'문'],[158,82,'문'],[103,169,'길'],[40,184,'문'],[126,214,'우물 물'],[156,138,'빨래 바람 볕','up'],['@porch-books','책 읽기']],
     forest:[[84,146,'공터 솔잎 솔방울'],['@stump','그루터기'],[104,154,'통나무'],[146,72,'그늘 비'],[46,206,'돌 이끼'],[118,124,'숲길'],[92,206,'숲길'],[160,112,'숲길']],
     hill:[['@view-bench','벤치 마을 지붕 전망'],[84,92,'구름 하늘 수첩'],[72,80,'망원경 별'],['@bench','벤치'],[46,86,'바위 바람'],[100,140,'새순 양지'],[22,192,'그루터기 가방 구름'],[134,214,'길'],[70,198,'길']],
-    lake:[[162,150,'열매 과일 나무'],[86,74,'잔교 유리 물'],['@willow-seat','벤치 책'],[164,64,'버드나무 그늘'],[84,50,'책방 서가'],[160,124,'물가 부들'],[122,194,'길'],[40,204,'다리'],[26,196,'돌']],
+    lake:[[162,150,'열매 과일 나무'],[86,74,'잔교 유리 물'],['@willow-seat','벤치 책'],[164,64,'버드나무 그늘'],[84,50,'책방 서가'],[160,124,'물가 부들'],[118,210,'길'],[40,204,'다리'],[26,196,'돌']],
     meadow:[[96,82,'들길'],[48,72,'아치 나팔꽃'],[172,86,'민들레 꽃자리 들꽃'],[70,208,'찻상 풀밭'],['@meadow-bench','벤치 바다'],[110,130,'들길'],[30,100,'들길'],[126,214,'모래']],
     shore:[[56,60,'소풍 보자기 바구니 잔디 쉬'],[60,112,'길'],['@shore-bench','벤치 모래'],[44,196,'조약돌 돌 줄무늬'],['@sea-bench','부두 종이배 배'],[150,116,'부들 갈대 물길'],[102,40,'길'],[20,200,'모래 발'],[96,150,'물가']]
   };
   const stations={};
-  const arrivals={square:[100,148],cafe:[112,124],garden:[66,116],homes:[84,198],forest:[84,148],hill:[134,216],lake:[122,66],meadow:[96,84],shore:[60,116]};
+  const arrivals={square:[103,168],cafe:[100,148],garden:[66,116],homes:[93,157],forest:[84,148],hill:[134,216],lake:[122,66],meadow:[96,84],shore:[60,116]};
 
-  // Narrow doorstep lanes and individual front gardens follow the staggered houses.
-  const yards=things.homes.filter(row=>row[0]==='cottage').map(([,x,y,w,h])=>{
-    const door=[384+x+Math.round(w*.61),y+h+1],lane=door[1]<74?68:door[1]<140?136:194;
-    // A house below the lane opens to the south: its path turns east into the road down to the flower beds.
-    if(door[1]>lane+20)roads.push({w:3.5,kind:'lane',pts:[door,[door[0],door[1]+5],[469,door[1]+5]]});
-    else roads.push({w:3.5,kind:'lane',pts:[door,[door[0],(door[1]+lane)/2],[door[0]+3,lane]]});return [384+x+Math.round(w*.68),y+h,8,4];
-  });
+  // Add each cottage to the same feature list used for depth, doors and collision.
+  const yards=[];
+  for(const [who,[place,x,y,w,h,turns]] of Object.entries(addresses)){
+    const doorX=x+Math.round(w*.62),doorY=y+h+2;
+    things[place].push(['cottage',x,y,w,h,{id:'door-'+who,action:'travel',dest:'house:'+who,who}],
+      ['stoop',doorX-4,y+h-5,9,7],['yard',x+Math.round(w*.75),y+h-9,10,9,{id:'yard-'+who,who}]);
+    const at=origin[place];
+    roads.push({w:5.5,kind:'lane',pts:[[doorX,doorY],...turns].map(([a,b])=>[at.x+a,at.y+b])});
+    yards.push([at.x+doorX,at.y+doorY,13,5]);
+  }
 
   /* Geometry */
   const hash=(x,y)=>{let h=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return (h^(h>>>16))>>>0;};
@@ -322,7 +340,7 @@
        x+y>terrace[0]+terrace[1]+11&&x+y<terrace[2]+terrace[3]-12)return T.pave;
     if(path<1.2&&made!=='lane'&&made!=='sand')return T.edge;
     for(const e of pads)if(oval(e,x,y)+n*.04<1)return FLOOR[e[4]];
-    if(x>384&&y<256&&yards.some(e=>oval(e,x,y)<1))return T.soil;
+    if(yards.some(e=>Math.abs(y-e[1])<=e[3]&&oval(e,x,y)<1))return T.soil;
     if(x>=beds[0]&&x<beds[2]&&y>=beds[1]&&y<beds[3])return T.soil;
     const level=levelAt(x,y);
     if(level<3&&levelAt(x,y-4)>level)return T.riseRim;
@@ -493,7 +511,7 @@
      A look can have its own ground, written key:look. */
   const feet={oak:[.4,.61,.83,.98],fir:[.34,.64,.88,1],cottage:[.16,.82,.6,.88],teashop:[.13,.84,.44,.875],glasshouse:[.09,.87,.57,.91],
     shed:[.14,.86,.43,.91],cart:[.14,.88,.88,1],bench:[.11,.89,.73,.91],mail:[.17,.83,.7,.96],bush:[.3,.67,.72,.94],stone:[.1,.9,.5,.95],
-    marketCrate:[.1,.9,.65,1],terraceChair:[.2,.85,.79,.98],counter:[.1,.9,.65,1],thread:[.2,.85,.75,.95],yardGate:[0,1,.7,.9],
+    marketCrate:[.1,.9,.65,1],terraceChair:[.2,.85,.79,.98],counter:[.1,.9,.65,1],thread:[.2,.85,.75,.95],postArbor:[.11,.89,.81,.98],
     seedCart:[.1,.85,.78,1],workbench:[.12,.88,.75,1],bookRack:[.1,.9,.75,1],herbPots:[.1,.85,.72,.96],tiePost:[.24,.75,.75,1],
     table:[.16,.84,.8,.95],chair:[.17,.83,.8,.93],rockGroup:[.2,.8,.63,1],reeds:[.1,.84,.7,.93],trellis:[.08,.92,.76,.94],
     flowerBorder:[.07,.93,.41,.88],herbBorder:[.07,.93,.42,.89],stump:[.1,.9,.45,.95],log:[.08,.92,.4,.9],scope:[.3,.7,.8,1],pump:[.1,.9,.6,1],
@@ -560,10 +578,10 @@
   }
 
   /* Painting */
-  const still={pave:['#d6c7ab','#cfc0a4','#c9baa0'],joint:'#b8a98e',paveTop:'#ddceb2',soil:'#b59f80',soilRow:'#a38d70',water:'#89b7b2',deep:'#7fa7a8',far:'#779fa2',
+  const still={pave:['#ebcda6','#e8c9a0','#e8c59c'],joint:'#d9b18b',paveTop:'#f2d8b2',soil:'#c79b70',soilRow:'#b78a61',water:'#85c3b9',deep:'#71b3ad',far:'#67a6a5',
     glint:'#9dc6be',spark:'#d0dfcb',rim:'#c6c6aa',rimShade:'#97a594',foam:'#e6eee0',wet:'#cdbf9c',sand:'#e3d6b3',sandDot:'#d4c5a1',shell:'#f3ead3',sandEdge:'#c7c69d',
     plank:'#b8946c',plankGap:'#8f7158',plankSide:'#7b6350',duff:'#819478',duffDot:'#899d82',duffDark:'#748870',step:'#cdb890',
-    cobble:['#dcd2bc','#d3c8b1','#e1d8c4'],cobbleJoint:'#b7ab93',inlay:['#c3b394','#bcac8e'],inlayJoint:'#a39578',
+    cobble:['#f1d7b3','#efd2ad','#f6dcb8'],cobbleJoint:'#dfc098',inlay:['#d2ae84','#dcba8c'],inlayJoint:'#c49c79',
     flag:['#d5ccb6','#cbc1a9','#dcd3be'],leafA:'#b98a56',leafB:'#a5673f',leafC:'#c9a56a',leafBase:'#8c7d65',sandy:'#e8dcb9',sandyDot:'#d3c4a0',
     clothA:'#c98d82',clothB:'#efe3cc',clothEdge:'#a8736a',cliff:'#8a7b68',cliffHi:'#a89984',cliffDark:'#74675a'};
   const rgb=hex=>[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
@@ -589,11 +607,11 @@
   const bloomTones={봄:['#ecc9c5','#f1dfa3','#d9c6e3'],여름:['#f0cf8a','#ecc9c5','#e4e0cf'],가을:['#d9b27a','#c99a6c','#e5d2a0']};
   function mark(kind,h,left,gx,gy,season){
     switch(kind){
-      case 'litter':return h%29===0?'#7d7157':h%83===0?'#a17b50':null;
+      case 'litter':return h%179===0?'#b09a62':null;
       case 'chips':return h%47===0||left%47===0?'#b9b19b':h%67===0?'#b8ae7e':null;
-      case 'clover':return h%53===0?'#6e9868':h%151===0?'#ebe6d2':null;
+      case 'clover':return h%179===0?'#89ae76':h%223===0?'#ebe6d2':null;
       case 'bloom':{const set=bloomTones[season];return set&&h%37===0?set[(h>>8)%3]:null;}
-      case 'moss':return h%23===0?'#5f8a7a':h%89===0?'#92b3a3':null;
+      case 'moss':return h%107===0?'#8ab197':h%173===0?'#c8dbb1':null;
       case 'dandelion':{
         const clump=noise(gx/6,gy/6)>.7&&h%4===0;
         if(clump)return season==='겨울'?'#d9dcc8':season==='가을'?'#d9b45a':h%9===0?'#f2efdc':'#e8d36b';
@@ -615,7 +633,7 @@
     // The hill is dry ground in steps: warm earth under the grass, a stone face under each ledge.
     const warm=opts.snow?'#cfc9a8':'#c3b27c';
     const riseTone=[mix(grass,warm,.5),mix(light,warm,.6),mix(light,'#dccf9d',.6)];
-    const dirt=mix(earth,'#b49a74',.22),dirtDot=mix(earth,'#8f7a5c',.3),laneBase=mix(earth,grass,.5),laneGrass=mix(grass,shade,.25),
+    const dirt=mix(earth,'#e8b981',.26),dirtDot=mix(earth,'#ae8156',.21),laneBase=mix(earth,'#e6bb85',.24),laneGrass=mix(grass,shade,.25),
       trailBase=mix(earth,'#d6cdb2',.4),trailDot=mix(earth,'#a9a08a',.5),mossBase=mix(shade,'#5f7f66',.45),mossLight=mix(shade,'#8aa58a',.5);
     for(let y=0;y<D;y++)for(let x=0;x<W;x++){
       const k=map[y*W+x],gx=o.x+x,gy=o.y+y,h=hash(gx,gy),left=hash(gx-1,gy),i=(y*W+x)*4,at=(y*W+x)*3;
@@ -637,12 +655,12 @@
         case T.road:c=h%43===0||left%43===0?chalk:h%131===0?edge:h%37===0?dirtDot:dirt;break;
         case T.edge:c=edge;break;
         case T.step:c=still.step;break;
-        case T.cobble:{const row=Math.floor(gy/4),sx=(gx+(row%2)*3)%6;
-          c=gy%4===3||sx===0?still.cobbleJoint:still.cobble[hash(Math.floor((gx+(row%2)*3)/6),row)%3];break;}
+        case T.cobble:{const row=Math.floor(gy/5),width=8+row%3,u=gx+(row%2)*4;
+          c=gy%5===4||u%width===0?still.cobbleJoint:still.cobble[hash(Math.floor(u/width),row)%3];break;}
         case T.inlay:{const row=Math.floor(gy/4),sx=(gx+(row%2)*3)%6;
           c=gy%4===3||sx===0?still.inlayJoint:still.inlay[hash(Math.floor((gx+(row%2)*3)/6),row)%2];break;}
-        case T.lane:c=h%4===0?laneGrass:h%29===0?chalk:laneBase;break;
-        case T.leaf:c=h%9===0?still.leafA:h%23===0?still.leafB:h%15===0?still.leafC:still.leafBase;break;
+        case T.lane:c=h%43===0?chalk:laneBase;break;
+        case T.leaf:c=h%91===0?still.leafA:h%135===0?still.leafB:h%43===0?still.leafC:'#c29c71';break;
         case T.trail:c=h%11===0||left%11===0?trailDot:h%53===0?chalk:trailBase;break;
         case T.sandy:c=h%17===0?still.sandyDot:still.sandy;break;
         case T.flag:{const row=Math.floor(gy/6),sx=(gx+(row%2)*4)%8;
@@ -674,6 +692,28 @@
       put(i,c);
     }
     ctx.putImageData(image,0,0);
+    // Baked into each ground tile once. Keep the steps flush with the walkable
+    // lane and the planted border under the wall, away from the door hitbox.
+    for(const [id,[area,x,y,w,h,turns]] of Object.entries(addresses)){
+      if(area!==place)continue;
+      const base=y+h,entry=x+Math.round(w*.62),[tx,ty]=turns[0];
+      const petal=({miyu:'#b397c2',jadu:'#e2948a',mugi:'#95b174',dori:'#ffd37d',bibi:'#89bcb0'})[id]||'#f2d59f';
+      const tuft=opts.snow?'#c6d9d6':season==='가을'?'#bf8d56':'#8fa86d';
+      const pixel=(c,a,b,u=1,v=1)=>{ctx.fillStyle=c;ctx.fillRect(a,b,u,v);};
+      for(let i=0;i<3;i++){
+        const py=base+3+i*3;if(py>ty+1)break;
+        const px=Math.round(entry+(tx-entry)*(py-base-2)/(ty-base-2))+(i%2?1:0);
+        pixel('#ad936f',px-3,py,6,2);pixel(i%2?'#eed7b5':'#f3e3c4',px-3,py,6);
+        pixel('#e4ccaa',px-2,py-1,4);
+      }
+      for(const offset of [0,5,9,15]){
+        const px=x+offset,py=base+1+hash(x+offset,base)%2;
+        pixel('#5c654449',px-1,py+1,7,2);
+        pixel('#687f59',px,py,6,2);pixel(tuft,px+1,py-2,4,3);
+        pixel(opts.snow?'#f9faf0':'#bbcb88',px+1,py-2,3);
+        if(offset!==5)pixel(opts.snow?'#e6f1eb':petal,px+2,py-1,2,2);
+      }
+    }
   }
   // Small hand-made things that the sprite sheet does not hold.
   const SHADOW='#65756550';
@@ -701,9 +741,39 @@
     if(f.key==='stoop'){
       rect('#b6a18b',x,y+2,f.width,3);rect('#e5d4b7',x+1,y+2,f.width-2,1);
       rect('#948470',x,y+6,f.width,1);rect('#cfbba0',x+1,y+5,f.width-2,1);
-    }else if(f.key==='yardGate'){
-      rect('#967f65',x+1,y+4,f.width-2,2);
-      for(let a=1;a<f.width-1;a+=6){rect('#957c61',x+a,y+1,3,8);rect('#d4b88f',x+a,y+1,2,6);rect('#e3cfab',x+a+1,y,1,1);}
+    }else if(f.key==='postArbor'){
+      // A single red collection box under a vine trellis. Leave open sky
+      // between the uprights so this reads as a public stop, not a doorway.
+      const r=(c,u,v,w,h)=>rect(c,x+u,y+v,w,h);
+      const timber='#845d46',light='#e4b77e',ink='#84483e';
+      o(SHADOW,x+3,y+37,42,7);
+      for(const u of [5,37]){
+        r(timber,u,7,4,35);r(light,u+1,8,2,31);
+        r('#96664a',u-1,37,6,5);r('#cd9460',u-1,37,6,2);
+      }
+      for(const v of [4,10]){
+        r(timber,1,v,44,4);r(light,2,v,42,2);
+      }
+      for(let u=4;u<44;u+=8){
+        r(timber,u,2,4,13);r('#c4925d',u+1,3,2,11);
+      }
+      const autumn=world.season==='가을',winter=world.season==='겨울';
+      for(const [u,v,w] of [[1,7,8],[0,3,14],[6,0,12],[13,3,11],[31,5,11],[37,8,9],[39,13,6]]){
+        o(autumn?'#a56742':'#53785a',x+u,y+v,w,7);
+        o(autumn?'#db9a51':'#88a768',x+u,y+v,w-1,5);
+        o(winter?'#e6ecdc':autumn?'#ffd579':'#bfce7c',x+u+1,y+v,w-3,2);
+      }
+      if(!winter)for(const [u,v] of [[4,8],[11,4],[17,7],[35,8],[42,13]]){
+        r('#ed947d',u,v,3,3);r('#ffebbb',u+1,v,1,2);
+      }
+      r(timber,20,30,6,12);r(light,21,32,2,9);
+      r(timber,16,40,14,3);r('#bc8759',17,40,12,1);
+      r(ink,13,21,20,15);r('#bb5041',14,22,18,13);r('#e57052',14,22,15,12);
+      r(ink,12,20,22,3);r(ink,14,18,18,2);r(ink,17,17,12,1);
+      r('#ee8764',13,20,20,2);r('#faad7f',15,19,15,1);
+      r('#773e37',16,24,13,2);r('#ffc391',16,26,13,1);
+      r('#fff0cd',18,28,9,5);
+      line('#c58768',[x+18,y+28,x+22,y+31,x+26,y+28]);
     }else if(f.key==='stump'){
       o('#65756550',x-1,y+8,22,6);o('#846e54',x,y+1,20,13);o('#c7a77b',x,y,20,6);o('#a08a66',x+6,y+1,7,2);rect('#6f5c48',x+3,y+9,1,3);rect('#6f5c48',x+15,y+8,1,4);
     }else if(f.key==='log'){
@@ -740,9 +810,10 @@
       o('#c9bda5',x+9,y+2,12,5);o('#9fc8c0',x+11,y+3,8,2);rect('#e0d5bd',x+14,y,2,3);
       for(const [a,b] of [[11,7],[18,7],[9,9],[20,9],[13,10],[17,10]])rect('#d3e8e1',x+a,y+b);
     }else if(f.key==='lamp'){
-      o(SHADOW,x+1,y+27,8,3);rect('#6b645a',x+3,y+27,4,3);rect('#4f4a43',x+4,y+10,2,17);
-      rect('#3f3b36',x+3,y+1,4,2);rect('#3f3b36',x+1,y+3,8,2);rect('#3f3b36',x+1,y+10,8,1);
-      rect('#4f4a43',x+1,y+5,1,5);rect('#4f4a43',x+8,y+5,1,5);rect('#f2dfa4',x+2,y+5,6,5);rect('#fff0c4',x+3,y+6,2,3);
+      o(SHADOW,x+1,y+27,8,3);rect('#86715a',x+3,y+27,4,3);rect('#80634d',x+4,y+10,2,17);
+      rect('#b3895f',x+4,y+11,1,15);rect('#8d6952',x+4,y+1,2,2);
+      rect('#80644e',x+2,y+3,6,2);rect('#aa825b',x+1,y+4,8,1);
+      rect('#927353',x+1,y+5,8,6);rect('#b1c2a4',x+2,y+5,6,5);rect('#e9e3bd',x+3,y+6,2,3);
     }else if(f.key==='fenceRow'){
       const w=f.width;
       rect('#7d6851',x,y+3,w,1);rect('#7d6851',x,y+6,w,1);
@@ -838,6 +909,6 @@
     }
   }
 
-  window.KkulIsland=Object.freeze({rows,order,width:W,height:D,origin,terrain,kinds:T,dry,passable,clearWalk,stand,path,step,gates,features,stations:placeStations,
+  window.KkulIsland=Object.freeze({rows,order,width:W,height:D,origin,terrain,kinds:T,dry,passable,clearWalk,stand,path,step,gates,features,district,stations:placeStations,
     arrival:place=>arrivals[place]||[96,128],paint,draw,roads:lanes,coastAt,seats,roadKinds,zones,pads,roomChairs,roomy,stepRoomy});
 })();

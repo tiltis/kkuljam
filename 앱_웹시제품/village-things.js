@@ -33,7 +33,8 @@
   const actions = {book:['read','look'],flower:['smell','water','look'],food:['eat','look'],drink:['tea','look'],photo:['recall','look']};
   const uses = kind => (actions[group(kind)] || ['show','look']).slice();
   const known = kind => typeof kind === 'string' && (Object.hasOwn(kinds, kind) || !!W.KkulVillageCraft?.labels?.[kind]);
-  const pickWord = kind => group(kind) === 'flower' ? '꺾어' : '주워';
+  const pickWord = kind => ['moth','beetle'].includes(kind)?'잡아':['berry','mint','melon'].includes(kind)?'따':
+    group(kind) === 'flower' && kind!=='petal' ? '꺾어' : '주워';
 
   // ---- the records ----------------------------------------------------------------------------------------
   const spots = new Set(['hand', 'pocket', 'home', 'garden', 'with']);
@@ -56,7 +57,7 @@
     }
     // only one thing fits in the hand; a second one found in a damaged save goes to the pocket
     let inHand = false;
-    for (const r of out) if (r.at === 'hand') {if (inHand) r.at = 'pocket'; inHand = true;}
+    for (const r of out) if (r.at === 'hand') {if (inHand) {r.at = 'pocket'; r.recoveredHand = true;} inHand = true;}
     return out;
   }
   const list = room => Array.isArray(room.things) ? room.things : (room.things = []);
@@ -70,6 +71,8 @@
   // kind, the records say which ones.
   function reconcile(room) {
     const things = list(room), bag = Array.isArray(room.bag) ? room.bag : (room.bag = []);
+    // A second held record did not yet have a matching entry in the legacy flat bag.
+    for (const row of things) if (row.recoveredHand) { bag.push(row.kind); delete row.recoveredHand; }
     const kindsSeen = new Set([...bag, ...things.filter(r => r.at === 'pocket').map(r => r.kind)]);
     for (const kind of kindsSeen) {
       const want = bag.filter(k => k === kind).length, have = things.filter(r => r.at === 'pocket' && r.kind === kind);
@@ -91,10 +94,10 @@
     const r = held(room); if (!r) return null;
     r.at = 'pocket'; room.bag.push(r.kind); return r;
   }
-  function take(room, kind) {
+  function take(room, kind, thingId = null) {
     if (held(room)) return null;
     reconcile(room);
-    const i = room.bag.indexOf(kind), r = list(room).find(x => x.at === 'pocket' && x.kind === kind);
+    const i = room.bag.indexOf(kind), r = list(room).find(x => x.at === 'pocket' && x.kind === kind && (!thingId || x.id === thingId));
     if (i < 0 || !r) return null;
     room.bag.splice(i, 1); r.at = 'hand'; return r;
   }
@@ -183,7 +186,7 @@
   }
   const draws = (place, world, kind) => wild(place, world).some(s => s.kind === kind);
   // Things as the scene's objects: the extra blooms, the planted beds, what was put down here, what a resident keeps.
-  const shelf = {x:150, y:82};
+  const defaultShelf = {x:150, y:82};
   const framed=new Map();
   let photoRevision=0;
   function forgetFrame(id){
@@ -219,6 +222,7 @@
       out.push({id:'thing-' + r.id, label:label(r.kind), x:r.x, y:r.y - 5, approach:r.support==='home-tea'?{x:166,y:98}:place === 'home' ? {x:r.x, y:Math.min(106, r.y + 8)} : undefined,
         kind:'object', action:'thing', craft:r.kind, thing:r.id, uses:uses(r.kind)});
     if (place.startsWith('house:')) {
+      const shelf=window.KkulInteriors?.layout(place.slice(6))?.shelf||defaultShelf;
       const kept = keptBy(room, place.slice(6));
       if (kept.length) out.push({id:'kept', label:'선물 놓은 자리', x:shelf.x, y:shelf.y - 8, approach:{x:shelf.x, y:shelf.y + 10}, facing:'up',
         kind:'object', action:'thing', craft:kept.at(-1).kind, kept:kept.map(r => r.id)});
@@ -288,6 +292,7 @@
     if (place === 'home' || place === 'garden') for (const r of things.filter(t => t.at === place))
       rows.push({x:r.x - 7, y:r.y - 21, width:16, height:24, depth:r.y + 1, paint:ctx => display(ctx,r,r.x,r.y)});
     if (place.startsWith('house:')) {
+      const shelf=window.KkulInteriors?.layout(place.slice(6))?.shelf||defaultShelf;
       const kept = keptBy({things},place.slice(6)).slice(-3);
       if (kept.length) rows.push({x:shelf.x - 19, y:shelf.y - 25, width:38, height:33, depth:shelf.y + 2, paint:ctx => {
         rect(ctx, '#6c715c52', shelf.x - 16, shelf.y + 5, 32, 2);
@@ -328,7 +333,7 @@
     bami:['…예쁘다. 종이 사이에 끼우면 얇아질 텐데, 그대로가 더 좋겠다.', '…고마워. 선반에 올려 둘게. 볼 때마다 귀가 쫑긋할 것 같아.', '…꽃이 있네. 방이 조용히 환해졌어.', '네가 준 꽃. 편지 쓰다가 한 번씩 봐.'],
     nabi:['오, 꽃. 앞발로 건드리면 안 되겠지. 냄새만 맡을게.', '내 거야? 선반에 올려 둘게. 쿠키 냄새랑 섞이겠다.', '오, 꽃 꽂아 놨네. 향 좋다.', '네가 준 꽃, 아직 멀쩡해. 내가 안 건드렸거든. 대단하지.'],
     dori:['꽃이다! 종이배 돛대에 꽂으면 깃발 같겠다!', '와, 고마워! 선반 위에 올려 둘게. 제일 잘 보이는 데!', '꽃이다! 방에 깃발 단 것 같아!', '네가 준 꽃이야! 매일 방향을 조금씩 돌려 놔. 골고루 보라고.'],
-    tori:['꽃받침이 모자 같네. 얘는 모자를 거꾸로 썼어.', '접수. 선반 제일 좋은 자리에 놓겠어. 심사 결과는 합격.', '꽃 위치, 합격. 한 뼘만 왼쪽이면 만점.', '네가 준 꽃. 이 집에서 유일하게 모자를 안 쓴 것.'],
+    tori:['꽃받침이 모자 같네. 얘는 모자를 거꾸로 썼어.', '꽃 한 송이만 꽂아도 자리가 꽉 차네. 고마워.', '이쪽에서 보니까 꽃잎이 더 동그래.', '네가 준 꽃. 이 집에서 유일하게 모자를 안 쓴 것.'],
     nunu:['보고 있으니까 졸리다아. 하얀 게 구름 조각 같아.', '고마워어. 선반에 둘게. 누워서도 보이게.', '꽃 옆에 누우면 잠이 잘 오겠다아.', '네가 준 꽃이야아. 눈 뜨면 제일 먼저 보여.'],
     bibi:['물에 띄우면 뜨겠다. 예쁘네.', '고마워. 선반에 둘게.', '꽃 뒀구나. 좋네.', '네가 준 꽃. 선반에 잘 있어.'],
     dot:['꽃잎에 이슬이 한 방울 남았어. 병에 담으면 작은 창문 같겠다.', '고마워. 선반에서 빛 드는 쪽에 둘게.', '꽃병에 창문이 비쳐. 작은 방이 하나 더 있어.', '네가 준 꽃이야. 화분 그림자가 벽에 한 송이 더 그려 놨어.'],
@@ -355,7 +360,34 @@
     const r = keptBy(room, resident).filter(x => /^ribbon-(rose|sky|cream)$/.test(x.kind) && (!today || !x.day || x.day < today)).pop();
     return r ? r.kind.slice(7) : '';
   }
-  function reaction(resident, kind, how) {
+  const photoVoice={
+    mugi:'우리 사진이다! 내 잎까지 쏙 들어갔네. 화분 옆에 둘래.',
+    bami:'…이거, 우리 둘 나온 거지? 편지 쓸 때 보이는 데 둘게.',
+    nabi:'잠깐, 나 이때 웃었나? ㅋㅋ 이건 내 방에 걸어야 돼.',
+    dori:'우리 같이 찍은 거잖아! 나 이거 들고 한 바퀴 돌아도 돼?',
+    tori:'같이 찍은 사진이네. 이상하다, 자꾸 네 쪽부터 보게 돼.',
+    nunu:'우리 사진이다아. 졸릴 때도 잘 보이게 가까이 둘래.',
+    bibi:'우리네. …좋다. 액자까지 딱이야.',
+    dot:'어, 우리 둘 다 들어왔네! 다음엔 내가 찍어 줄래.',
+    podo:'우리 사진이네. 그날 얘기 한 장을 통째로 받은 것 같아.',
+    sori:'우리 같이 찍은 거구나. 차 식는 동안 가만히 들여다봐야지.',
+    miyu:'…우리 사진, 꽤 잘 나왔잖아. 나 이걸로 할래.',
+    jadu:'이거 우리 사진이지? 액자 귀퉁이에 꽃잎 하나 달까?'
+  };
+  function reaction(resident, kind, how, thing) {
+    if(kind==='print'){
+      const shot=W.KkulKeepsakes?.sharedMoment?.(thing?.photoId,resident);
+      if(shot?.kind==='photo'&&shot.image){
+        if(how==='give')return {text:photoVoice[resident]||'우리 사진이네! 잘 간직할게.',gesture:'happy'};
+        const place=W.KkulWorld?.places?.[shot.place];
+        if(how==='kept')return {text:(place?place+'에서 ':'')+'같이 찍은 사진, 여기 두니까 잘 보이지?',gesture:'happy'};
+        if(how==='show')return {text:'어, 우리 같이 찍은 사진이다!',gesture:'happy'};
+      }
+      if(how==='give')return {text:'액자 고마워. 선반 한쪽에 자리를 내야겠다.',gesture:'happy'};
+    }
+    if(how==='give'&&kind==='pebble')return {text:resident==='tori'?'만져 봐, 동글동글해. 모자 옆에 두면 한 쌍이겠다.':
+      resident==='bibi'?'물결이 그대로 남았네. 이거, 내가 아끼는 돌 옆에 둘게.':'돌에 물결이 있네. 손에 쥐니까 매끈해.',gesture:'happy'};
+    if(how==='give'&&kind==='acorn'&&resident==='tori')return {text:'이만한 건 처음이야. 내 모자 옆에 딱 맞겠어.',gesture:'happy'};
     const i = HOW[how] ?? 0, name = label(kind);
     if (group(kind) === 'ribbon' && ribbonLines[resident]) return {text:ribbonLines[resident][i], gesture:i === 1 ? 'happy' : 'ponder'};
     if (group(kind) === 'flower' && flowerLines[resident]) return {text:flowerLines[resident][i], gesture:i === 1 ? 'happy' : 'ponder'};
@@ -539,5 +571,5 @@
   }
   W.KkulMirror = Object.freeze({state:mirrorState, set:mirrorSet, reset() { mirrorMemo = null; try { localStorage.removeItem(mirrorKey); } catch (_) {} }});
   W.KkulThings = Object.freeze({worn, kinds, label, group, uses, known, josa, pickWord, restore, restoreExchanges, reconcile, held, placedAt, keptBy, byId, pick, stow, take, put, lift, give, adopt,
-    roundBeds, wild, draws, objects, stamp, props, glint, drawItem, drawHeld, pictured, reaction, likes, homeSeats, seating, seatNames, identify, matchesItem, parse, resolve, toneName, shelf, plotAt,forgetFrame});
+    roundBeds, wild, draws, objects, stamp, props, glint, drawItem, drawHeld, pictured, reaction, likes, homeSeats, seating, seatNames, identify, matchesItem, parse, resolve, toneName, shelf:defaultShelf, plotAt,forgetFrame});
 }());

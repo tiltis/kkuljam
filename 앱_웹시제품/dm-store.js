@@ -21,7 +21,7 @@
   function validContent(message) {
     if (!message || !validText(message.text, 1500)) return false;
     if (message.kind === 'text') return true;
-    if (message.kind === 'sticker') return message.from === 'me' || stickers.has(message.text);
+    if (message.kind === 'sticker') return message.from === 'me' || stickers.has(message.text) || message.text==='🥺';
     return message.from === 'pal' && (message.kind === 'photo' || message.kind === 'selfie') &&
       (message.shot === 0 || message.shot === 1);
   }
@@ -241,7 +241,8 @@
     // With the player's agreement, a hello waits near the usual bedtime and through the morning after a short night.
     const soft = window.KkulKeepsakes?.gentle?.() || {};
     if (soft.nearBed || soft.shortNight) return false;
-    const now = Date.now(), day = localDay(now), all = records();
+    const scene=window.JaduStory;
+    const now = scene?.greetingAt ?? Date.now(), day = localDay(now), all = records();
     const last = all.filter(item => item.key.startsWith('hello/')).at(-1);
     // Being away never stacks hellos: while one still waits unread, no second one is written.
     if (all.some(item => item.key.startsWith('hello/') && item.row.messages.length && !cache.has('read/' + item.row.messages[0].id))) {
@@ -252,7 +253,7 @@
       if (before !== isSessionOnly()) notify();
       return false;
     }
-    const {id, source} = pickSender(all, last);
+    const {id, source} = scene ? {id:'jadu',source:'welcome'} : pickSender(all, last);
     const own = all.filter(item => item.row.pal === id);
     const context = voiceContext(id, own);
     const key = 'hello/' + day;
@@ -262,10 +263,16 @@
     // what the resident would have been doing even if the player stayed away.
     const earlier=memory && !own.some(({row})=>row.memoryId===memory.id);
     const followup=earlier?book.callback(memory,id):'';
-    const opening=followup || (last && Math.floor(day/2)%3===1 && context.routine) || voice.attachment?.(id,context,'opening') || context.routine || voice.opening(id,context);
+    const opening=scene?.initial || followup || (last && Math.floor(day/2)%3===1 && context.routine) || voice.attachment?.(id,context,'opening') || context.routine || voice.opening(id,context);
     const message=incoming(key,now,opening);
     if (!message) return false;
     const row = {pal:id, at:now, day, turn:context.turn, source, messages:[message]};
+    if (scene) {
+      // Preserve the two times and independent message IDs in the demonstration thread.
+      const later=incoming(key+'/goodnight',scene.goodnightAt,scene.goodnight);
+      if(!later) return false;
+      row.messages.push(later);
+    }
     if(followup)row.memoryId=memory.id;
     if (source === 'familiar' && context.bond > 0) {
       const warm = /^(고마워|나도 좋아|좋아|반가워|잘 ?자|안녕|같이 놀자|오늘 뭐 했어)[\s~.!?♡♥]*$/u;
@@ -292,7 +299,8 @@
     const context = {...voiceContext(id, rows), kind:input.kind, text, quoted:quoted?.text || '',
       quotedKind:quoted?.kind, quotedShot:quoted?.shot, quotedId:quoted?.id, history};
     // The reply may already use the warmer voice of the stage reached this turn.
-    const now = Date.now(), day = localDay(now);
+    const scene=id==='jadu' && window.JaduStory;
+    const now = scene ? scene.textAt+Math.max(0,history.length-2)*1000 : Date.now(), day = localDay(now);
     const key = 'send/' + id + '/' + tab + '-' + (++sequence) + '-' + now;
     const row = {pal:id, at:now, day, turn:context.turn, messages:[]};
     context.bond = bond([...rows, {key,row}],id);
@@ -305,8 +313,9 @@
       quiet:!!window.KkulKeepsakes?.quiet?.(),channel:'dm',history});
     const strained=input.kind==='text' && !!dialogue?.strain?.(text,history);
     const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm',{modelCheck:!!riskCheck,history});
+    const scripted=!policyAnswer && scene && scene.reply(input,history);
     // Bedtime trouble comes before small talk: it is answered in the resident's voice with the way to the room's tool.
-    const cue = !policyAnswer && input.kind==='text' && !quoted && dialogue?.sleepCue?.(id,text,{channel:'dm',history});
+    const cue = scripted || !policyAnswer && input.kind==='text' && !quoted && dialogue?.sleepCue?.(id,text,{channel:'dm',history});
     const turns=window.KkulTurn;
     // Recall of the last turns and questions about what the resident is doing come before small talk.
     const contextual = !policyAnswer && !cue && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) ||
@@ -322,7 +331,7 @@
       pal = incoming(palId,now,answer);
     }
     if (!pal) return false;
-    if(input.kind==='text'&&!policyAnswer){
+    if(input.kind==='text'&&!policyAnswer&&!scripted){
       const check=dialogue?.foodReview?.(text,history,pal.text,window.KkulVillage?.visitContext?.(id),true);
       if(check){answer=check;pal=incoming(palId,now,answer);}
     }
@@ -354,12 +363,21 @@
     }
     if (quoted) me.replyTo = quoted.id;
     if (validText(answer.reaction, 16)) me.palReaction = answer.reaction;
-    row.messages = [me,pal];
+    // Extra bubbles belong to the same turn for privacy, deletion and ordering.
+    const after = scripted?.after || [];
+    const concern = id==='jadu' && answer.sleepCue==='cant' && !answer.policy &&
+      !history.slice(-12).some(m=>m.from==='pal' && m.text==='🥺');
+    function delivered(replies) {
+      const extra = concern ? ['🥺'] : after;
+      return replies.concat(extra.map((line,i)=>incoming(palId+'/extra/'+i,now,
+        {text:line,kind:line==='🥺'?'sticker':'text',tool:concern?answer.tool:undefined})));
+    }
+    row.messages = [me,...delivered([pal])];
     if(remembered || answer.memoryId)row.memoryId=remembered?.id || answer.memoryId;
     // A later opt-in cannot promote facts from a private earlier turn into a saved reply.
     const privateRows=Array.from(ephemeral.values());
     if(refs.length && privateRows.some(value=>value?.messages?.some(m=>refs.includes(m.id))))ephemeral.set(key,row);
-    const modelTurn=input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint && !answer.sleepCue &&
+    const modelTurn=!scripted && input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint && !answer.sleepCue &&
       dialogue?.eligible(text,answer,scope) && dialogue.canSend(scope);
     // With a model connected, every real message is asked about risk first, also when the rule engine answers it.
     const askRisk=input.kind==='text' && !safeAnswer && !!dialogue?.riskAsk?.(text,history) && !!dialogue.canSend?.(scope);
@@ -389,7 +407,7 @@
         // Forgetting one of those sources must also remove its derived answers.
         const dependencies=result?.lines ? dialogue.sources(scope) : [];
         if(dependencies.length)stored.references=Array.from(new Set([...refs,...dependencies]));
-        stored.messages=[me,...replies];
+        stored.messages=[me,...(result?.safety || result?.lines?.length ? replies : delivered(replies))];
         if(dependencies.some(ref=>Array.from(ephemeral.values()).some(r=>r?.messages?.some(m=>m.id===ref))))ephemeral.set(key,stored);
         dialogue.observe(scope,id,text,replies,me.id);
         save(key,stored);
@@ -398,7 +416,7 @@
       });
     }else if(input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.policy && dialogue){
       const allowed=dialogue.sources(scope);
-      if(!refs.length || refs.every(ref=>allowed.includes(ref)))dialogue.observe(scope,id,text,[pal],me.id);
+      if(!refs.length || refs.every(ref=>allowed.includes(ref)))dialogue.observe(scope,id,text,row.messages.slice(1).filter(m=>m.kind==='text'),me.id);
     }
     if(!generate)dialogue?.finishTurn?.(ticket,answer);
     trim(id);
@@ -483,5 +501,5 @@
     if(occupant && next!==occupant)window.KkulDialogue?.cancel('dm/'+occupant);
     occupant=next;
   }
-  window.KkulDMStore = {init, inbox, thread, archivedThreads, markRead, send, react, refresh, reset, forgetMemory, isSessionOnly,setOccupant};
+  window.KkulDMStore = {init, inbox, thread, bondFor:id=>bond(records(id),id), archivedThreads, markRead, send, react, refresh, reset, forgetMemory, isSessionOnly,setOccupant};
 })();

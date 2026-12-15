@@ -125,11 +125,11 @@ summary {border-bottom:0;color:var(--moss)}
 .dm-body .dm-thread-head .dm-avatar {width:48px;height:48px}
 
 /* ---------- marks drawn dot by dot in place of slanted lines ---------- */
-#oldRoom>summary::after, #homeSecondary>summary::after, #villageOv .vv-nearby>summary::after, .kc-explore>summary::after, .group-room-title::after {
+#homeSecondary>summary::after, #villageOv .vv-nearby>summary::after, .kc-explore>summary::after, .group-room-title::after {
   content:"";flex:none;width:14px;height:8px;margin:0 2px 0 8px;border:0;transform:none;
   background:var(--m-down) 0 0/14px 8px no-repeat;image-rendering:pixelated;
 }
-#oldRoom[open]>summary::after, #homeSecondary[open]>summary::after, #villageOv .vv-nearby[open]>summary::after, .kc-explore[open]>summary::after,
+#homeSecondary[open]>summary::after, #villageOv .vv-nearby[open]>summary::after, .kc-explore[open]>summary::after,
 .group-room-title[aria-expanded=true]::after {transform:none;margin-top:0;background-image:var(--m-up)}
 .group-room-title::after {display:inline-block;vertical-align:1px}
 .sleep-action-arrow, .dm-arrival-arrow, #villageOv .vv-map-row::after, #villageOv .vv-list-button::after, #homeRecords .link::after, #villageOv .vv-chevron::after {
@@ -178,7 +178,7 @@ summary {border-bottom:0;color:var(--moss)}
 #dmArrivalPortrait {width:48px;height:48px;background-color:#e9e6c9}
 .dm-arrival-copy strong {color:var(--moss);font:var(--font-detail)}
 #dmArrivalLine {font:var(--font-dialogue)}
-#oldRoom>summary, #homeSecondary>summary {min-height:40px;color:var(--muted);font:var(--font-action)}
+#homeSecondary>summary {min-height:40px;color:var(--muted);font:var(--font-action)}
 #oldRoom {margin-top:0}
 #support {padding:0 0 10px}
 .tag {border:solid transparent;border-width:calc(var(--px)*2) calc(var(--px)*4);border-image:var(--f-tab);background:none;box-shadow:none;padding:0;color:var(--ink);font:var(--font-caption);line-height:16px;image-rendering:pixelated}
@@ -483,4 +483,98 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv[data-dim=night] .vv-figure :is(.vs-bubble,.vs-field) {
   --ink:#44362e;--muted:#6e5f50;--moss:#3f6b52;--v-ink:#44362e;--v-muted:#6e5f50;--v-leaf:#3f6b52;
   --f-field:url("art/ui/field.png") 4 fill/calc(var(--px)*4) stretch;
+}
+
+/* The path and the panel share a single bottom edge. Conversation replaces
+   the entire action tray. A carried thing takes priority over generic actions. */
+#villageOv:has(>#villageScene,>.vv-heading){padding-bottom:0}
+#villageOv:has(.vs-field)>.vv-mat,
+#villageOv:has(.vs-field) .vv-figure :is(.vv-lens,.vv-lens-reset,.vs-join,[data-v=interact]){display:none}
+#villageOv>.vs-room-compose {
+  margin-top:auto;padding:4px 12px max(10px,env(safe-area-inset-bottom));
+  background:var(--v-paper);border-bottom:0
+}
+/* Let the paths carry on down to the conversation, without zooming the map. */
+@media (orientation:portrait) {
+  #villageOv:not([data-keyboard]):not([data-interior]):has(>.vs-room-compose)>.vv-figure:has(>#villageScene) {
+    flex:1 1 auto;min-height:0
+  }
+}
+#villageOv .vs-field-head .vv-face{width:36px;height:36px;image-rendering:pixelated}
+#villageOv .vs-field-head>button{margin-left:auto}
+#villageOv .vs-field-head{gap:6px;justify-content:flex-start}
+#villageOv .vs-field [data-v=field-action]{display:block;width:100%;margin-top:6px}
+#villageOv .vs-compose input{min-height:46px;font-size:max(16px,1rem)}
+#villageOv .vv-mat .vv-held{padding:0;border:0;margin-bottom:6px}
+#villageOv .vv-held-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#villageOv .vv-held-row>button{min-height:44px;white-space:normal;padding:0 2px}
+#villageOv .vv-held-name{margin-bottom:4px}
+#villageOv .vv-held-name .vv-said{font:var(--font-caption);color:var(--moss);flex:1;min-width:0}
+#villageOv .vv-held-icon{width:28px;height:28px}
+#villageOv .vv-print-strip{display:grid;align-items:stretch;grid-template-columns:1.4fr 1fr;gap:6px;margin:4px 0 8px}
+#villageOv .vv-print-strip .vv-photo-thumb{grid-row:span 2;display:flex;flex-direction:column;gap:2px;justify-self:center}
+#villageOv .vs-bubble[data-speaker=player] .vs-speaker{color:#994d3a}
+#villageOv .vv-print-strip button{padding-inline:2px;min-height:44px}
+#villageOv .vv-print-strip img{width:52px}
+#villageOv .vv-session-print{background:var(--paper);border:var(--px) solid var(--line);max-width:min(92vw,480px)}
+#villageOv .vv-session-print img{width:100%;image-rendering:pixelated}
+#villageOv .vv-session-print::backdrop{background:#231e1bb0}
+#villageOv .vv-tools[aria-label]{position:relative;padding:2px 6px;margin-bottom:0}
+#villageOv .vv-invite{margin:0;border:none}
+#villageOv .vv-invite>summary{display:flex;justify-content:center;align-items:center;text-align:center;min-height:44px;font:var(--font-action)}
+#villageOv .vv-invite>summary::-webkit-details-marker{display:none}
+#villageOv .vv-tools>:is(.vv-invite,.vv-drawer)[open]>div {
+  position:absolute;left:0;right:0;bottom:100%;z-index:6;padding:12px;
+  max-height:min(51vh,440px);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--v-paper);border-block:var(--px) solid var(--line)
+}
+#villageOv .vv-tools>details[open]>summary{background:var(--wood-light)}
+#villageOv .vv-tools .vv-drawer>div button{min-height:44px}
+#villageOv .vv-tools .vv-drawer .vv-presence>.vv-link{color:#fffbee}
+#villageOv .vv-pocket {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#villageOv .vv-pocket>:not(.vv-pocket-slot){grid-column:1/-1}
+#villageOv .vv-pocket .vv-pocket-slot{display:flex;flex-direction:column;align-items:stretch;
+  justify-content:start;text-align:center;gap:2px;border:var(--px) solid var(--rule);background:var(--v-paper);padding:6px}
+#villageOv .vv-pocket-slot>span{display:grid;justify-items:center;min-height:72px;margin-bottom:auto}
+#villageOv .vv-item-tile{width:48px;height:48px;image-rendering:pixelated}
+#villageOv .vv-pocket-slot button{min-height:44px;white-space:normal}
+#villageOv .vv-mat .vv-choices>button{padding-inline:2px;white-space:normal}
+#villageOv .vv-mat .vv-choices{gap:5px;margin:6px 0}
+#villageOv .vv-mat>.vv-presence{margin-top:17px;min-height:58px}
+#villageOv .vv-mat .vv-presence .vv-face{width:40px;height:40px}
+#villageOv .vv-mat .vv-presence .vv-note{max-height:3.12em;overflow-y:auto;scrollbar-width:thin}
+#villageOv .vv-home-use{display:flex;justify-content:space-evenly;gap:6px;border-top:var(--px) solid var(--rule)}
+#villageOv .vv-home-use button{min-height:44px;color:var(--moss);font:var(--font-action)}
+#villageOv .vv-tools .vv-invite .vv-guest-sheet{display:block;text-align:left}
+#villageOv .vv-tools .vv-guest-sheet>p{margin:.4em 0}
+#villageOv .vv-drawer .vv-actions-more>summary,#villageOv .vv-drawer .vv-nearby>summary{font:var(--font-action);color:var(--moss)}
+#villageOv .vv-mat[data-focus=print]>.vv-presence{display:none}
+#villageOv .vv-mat[data-focus=print] .vv-photo-thumb img{width:min(33vw,128px);max-height:74px}
+@media(max-height:740px){#villageOv .vv-mat[data-focus=print] .vv-photo-thumb img{max-height:54px}}
+#villageOv[data-keyboard]:has(.vs-field){
+  position:fixed;inset:var(--screen-top) 0 auto;margin:auto;height:var(--visible-village);max-height:var(--visible-village);overflow:hidden
+}
+#villageOv[data-keyboard]:has(.vs-field)>:is(.vv-bar,.vv-heading){display:none}
+#villageOv[data-keyboard]>.vs-field{flex:none;margin:0;max-height:48%;overflow:auto}
+#villageOv[data-keyboard] .vv-figure:has(#villageScene){flex:1 1 0;min-height:0}
+@media(orientation:portrait) {
+  #villageOv[data-interior]:has(>.vv-figure)>.vv-heading{margin-top:auto}
+  #villageOv[data-interior]>.vv-mat{flex-grow:0;margin-bottom:auto}
+  #villageOv[data-interior]>.vs-room-compose{margin:0 0 auto}
+}
+@media(max-height:790px) and (orientation:portrait) {
+  #villageOv:has(>.vv-heading) .vv-heading{min-height:30px;padding-block:0 4px}
+  #villageOv .vv-heading .vv-title{font-size:1.3rem}
+  #villageOv .vv-mat{padding-block:5px 0}
+  #villageOv .vv-mat .vv-presence .vv-note{font:var(--font-caption);line-height:1.26;max-height:2.55em}
+}
+@media(max-height:580px) and (max-width:599px) {
+  #villageOv:has(.vs-field)>:is(.vv-bar,.vv-heading){display:none}
+  #villageOv>.vs-room-compose{margin:0;padding:1px 8px 4px}
+  #villageOv .vs-field-head{min-height:36px}
+  #villageOv .vs-field-head button{min-height:38px}
+  #villageOv .vs-field [data-v=field-action]{margin-top:3px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:600px){
+  #villageOv>.vs-room-compose{grid-column:2;grid-row:2/4;margin:auto 0;max-height:100%;overflow:auto}
 }

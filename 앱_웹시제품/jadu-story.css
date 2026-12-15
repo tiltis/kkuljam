@@ -1,0 +1,28 @@
+.jadu-demo #ovDM .dm-story .dm-bubble:not(.dm-sticker,.dm-photo) {padding-block:0}
+/* This compact layout belongs exclusively to the optional evening scene. */
+.jadu-demo #ovDM #dmBody:has(.dm-story) .dm-head {min-height:52px;padding:4px 12px}
+.jadu-demo #ovDM .dm-story {padding:6px 12px 4px; scrollbar-width:none}
+.jadu-demo #ovDM .dm-story .dm-line {margin-bottom:3px}
+.jadu-demo #ovDM .dm-story .dm-date {margin:1px 0 3px;line-height:18px}
+.jadu-demo #ovDM .dm-story .dm-bubble {max-width:98%;line-height:18px}
+.jadu-demo #ovDM .dm-story .dm-sticker-art canvas {width:60px}
+.jadu-demo #ovDM .dm-story .dm-sticker {padding:0 10px}
+.jadu-demo #ovDM .dm-story .dm-out:has(.dm-sticker) + .dm-in:has(.dm-sticker) {margin-top:-68px}
+.jadu-demo #ovDM .dm-story .dm-meta {min-height:0}
+.jadu-demo #ovDM .dm-story .dm-out:has(.dm-sticker) {padding-right:15%}
+.jadu-demo #ovDM .dm-story .dm-in:has(.dm-sticker:not(.dm-concern)) {padding-left:15%}
+.jadu-demo #ovDM .dm-story .dm-bubble.dm-sticker {line-height:1}
+.jadu-demo #ovDM .dm-story .dm-run {display:block;margin:9px auto 5px;max-width:98%;height:auto;white-space:normal;}
+.jadu-demo #ovDM .dm-story .dm-bubble {word-break:keep-all;overflow-wrap:anywhere;}
+@media(max-width:340px){.jadu-demo #ovDM .dm-story .dm-out:has(.dm-sticker){padding-right:7%}.jadu-demo #ovDM .dm-story .dm-in:has(.dm-sticker){padding-left:7%}}
+
+.jadu-demo #ovDM .dm-story .dm-concern .dm-sticker-art canvas {width:56px}
+.jadu-demo #ovDM .dm-story .dm-concern .dm-sticker-word {color:#435877}
+.jadu-demo #ovDM #dmBody:has(.dm-story) .dm-title {font:400 20px/1.2 'NeoDunggeunmo Pro'}
+/* Play the two incoming messages in order, then offer the 3 a.m. response. */
+@media (prefers-reduced-motion:no-preference) {
+  .jadu-demo #dmHistory.dm-evening > .dm-date:nth-of-type(2),
+  .jadu-demo #dmHistory.dm-evening > .dm-date:nth-of-type(2) + .dm-line,
+  .jadu-demo #dmHistory.dm-evening > .dm-run {animation:evening-arrival 1.8s steps(1,end) both}
+  @keyframes evening-arrival {from {visibility:hidden;opacity:0} to {visibility:visible;opacity:1}}
+}

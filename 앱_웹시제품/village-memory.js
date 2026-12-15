@@ -6,7 +6,7 @@
   const prefix = 'kkuljam.village.scrapbook.v1/';
   const defaults = {keepsakes:true, personal:false, chat:false};
   const kinds = {photo:'사진', letter:'편지', gift:'선물', moment:'함께한 날', topic:'기억해 둔 이야기'};
-  const placeNames = {square:'마을 광장',garden:'정원',shore:'포구',hill:'언덕',home:'우리 집'};
+  const placeNames = {square:'마을 광장',garden:'정원',shore:'포구',hill:'언덕',home:'내 방'};
   const topicNames = {talk:'발표 이야기',paper:'논문 이야기',talkDone:'마친 발표',paperDone:'제출한 논문',
     tea:'차를 좋아함',sea:'바다를 좋아함',rain:'빗소리를 좋아함'};
   const topicLines = {
@@ -263,7 +263,7 @@
       }else if(screen==='chats'){
         const threads=window.KkulDMStore?.archivedThreads()||[];
         for(const thread of threads){
-          const group=node('details','km-thread');group.append(node('summary','',name(thread.id)+'와 나눈 DM'));
+          const group=node('details','km-thread');group.append(node('summary','',window.KkulThings.josa(name(thread.id),'과','와')+' 나눈 DM'));
           for(const m of thread.messages)group.append(node('p','', (m.from==='me'?'나':name(thread.id))+': '+m.text));
           group.append(button('이 대화 지우기',()=>{const ok=window.KkulDMStore.reset(thread.id);message=ok?'이 대화를 지웠어요.':'삭제 상태를 확인하지 못했어요.';render();}));
           wrap.append(group);

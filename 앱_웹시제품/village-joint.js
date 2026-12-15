@@ -53,6 +53,13 @@
     }
     return null;
   }
+  // Keep both silhouettes inside the *island*, not inside each local map cell.
+  function inFrame(place,p){
+    const world=window.KkulJourney;
+    if(!world?.outdoor?.(place)||!world.bounds)return true;
+    const g=world.global(place,p.x,p.y);
+    return g.x>=17&&g.x<=world.bounds.width-17&&g.y>=32&&g.y<=world.bounds.height-5;
+  }
   function handoffPlan(place,giver,peer,neighbours,placement) {
     // Neighbours sometimes stand shoulder to shoulder before the player arrives.
     // The receiver can step a little way out of that cluster before holding out a paw.
@@ -62,12 +69,12 @@
     }
     for(const [dx,dy] of offsets){
       const receive=dx||dy?{x:Math.round(peer.x+dx),y:Math.round(peer.y+dy)}:peer;
-      if(neighbours.some(n=>hypot(n,receive)<22))continue;
+      if(!inFrame(place,receive)||neighbours.some(n=>hypot(n,receive)<22))continue;
       const theirs=dx||dy?passingRoute(place,peer,[receive],[giver,...neighbours],placement,18):[];
       if(!theirs)continue;
       const side=giver.x<receive.x?-1:1;
       const spots=[[side*26,0],[side*24,8],[side*24,-8],[-side*26,0],[-side*24,8],[-side*24,-8],[0,27],[0,-27]];
-      const mine=passingRoute(place,giver,spots.map(([x,y])=>({x:receive.x+x,y:receive.y+y})),[receive,...neighbours],placement,18);
+      const mine=passingRoute(place,giver,spots.map(([x,y])=>({x:receive.x+x,y:receive.y+y})).filter(p=>inFrame(place,p)),[receive,...neighbours],placement,18);
       if(mine&&clearApproach([giver,peer],[mine,theirs],18))return {mine,theirs};
     }
     return null;
@@ -170,15 +177,36 @@
         for(const order of orders){
           const slots=order.map(i=>anchors[i]);
           const goals=slots.map(g=>KkulWorld.walkPoint(place,g.x,g.y));
-          if(goals.some((g,i)=>hypot(g,slots[i])>5||goals.slice(i+1).some(q=>hypot(g,q)<22)||
+          if(goals.some((g,i)=>!inFrame(place,g)||hypot(g,slots[i])>5||goals.slice(i+1).some(q=>hypot(g,q)<22)||
             bystanders.some(b=>hypot(b,g)<17)))continue;
           const cost=goals.reduce((sum,g,i)=>sum+hypot(people[i],g),0);
           candidates.push({goals,cost});
         }
       }
+      if(kind==='water'&&people.length===2){
+        // A flower has no fixed chairs. The side of a bed, the path behind
+        // it and its two corners can all be reached by the same short spout.
+        // Keep the plant and both faces visible when another neighbour stops.
+        const corners=[];
+        for(const sign of [-1,1])for(const [dx,dy] of [[15,6],[18,1],[16,12],[19,-4],[21,9],[13,16],[24,3],[12,-6],[23,14],[14,21],[15,24],[17,-11],[10,21],[26,18]]){
+          const target={x:focus.x+sign*dx,y:focus.y+dy};
+          const p=KkulWorld.walkPoint(place,target.x,target.y);
+          if(hypot(p,target)>4||!inFrame(place,p)||bystanders.some(b=>hypot(b,p)<18))continue;
+          corners.push(p);
+        }
+        for(const a of corners)for(const b of corners){
+          if((a.x-focus.x)*(b.x-focus.x)>=0||Math.abs(a.x-b.x)<23)continue;
+          candidates.push({goals:[a,b],cost:hypot(a,lead)+hypot(b,peer)+.25*(hypot(a,focus)+hypot(b,focus))});
+        }
+      }
       reachable=false;
+      const routes=people.map(()=>new Map());
       for(const {goals} of candidates.sort((a,b)=>a.cost-b.cost)){
-        const paths=goals.map((g,i)=>route(people[i],g));
+        const paths=goals.map((g,i)=>{
+          const k=g.x+','+g.y;
+          if(!routes[i].has(k))routes[i].set(k,route(people[i],g));
+          return routes[i].get(k);
+        });
         if(paths.some((path,i)=>hypot(path.at(-1)||people[i],goals[i])>1.5))continue;
         if(!clearApproach(people,paths,15))continue;
         people.forEach((p,i)=>p.steps=paths[i]);reachable=true;break;
@@ -195,6 +223,13 @@
       for(const side of [near,-near])for(const [dx,dy] of nearby){
         const centre=spot?{x:spot.x+side*gap/2+dx,y:spot.y+dy}:anchor?{x:lead.x+side*gap/2+dx,y:lead.y+dy}:{x:meet.x-side*gap/2+dx,y:meet.y+dy};
         const goals=people.map((_,i)=>KkulWorld.walkPoint(place,centre.x+side*gap*(i-.5),centre.y+(i>1?3:0)));
+        if((kind==='photo'||kind==='picnic')&&goals.some(g=>!inFrame(place,g)))continue;
+        // A group approaches in the same left-to-right order it started in.
+        if(people.length>2){
+          const order=people.map((p,i)=>i).sort((i,j)=>people[i].x-people[j].x);
+          const sorted=goals.slice().sort((a,b)=>a.x-b.x);
+          order.forEach((slot,i)=>goals[slot]=sorted[i]);
+        }
         const room=Math.min(1,...goals.flatMap(goal=>bystanders.map(other=>apart(goal,other))));
         if(goals.some((goal,i)=>goals.slice(i+1).some(b=>hypot(b,goal)<gap-3)))continue;
         options.push({goals,score:room-Math.hypot(dx,dy)/70-(side===near?0:.1)});

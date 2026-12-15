@@ -1,0 +1,27 @@
+#morningOv {background:var(--paper);color:var(--ink);overflow:auto;justify-content:safe center;align-items:center}
+#morningOv .morning-panel{flex:none;width:320px;margin:16px 0}
+#morningOv .morning-head,#morningOv .morning-nav,#morningOv .morning-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}
+#morningOv h2{font:var(--font-title);margin:0}
+#morningOv .morning-nav button{min-width:92px}
+#morningOv .morning-actions button{padding:1px 5px}
+#morningOv button:disabled{opacity:.6}
+#morningOv .vv-figure{position:relative;overflow:hidden;width:320px;height:142px;margin:0;background:#c2cdab}
+#morningOv .morning-scene{position:absolute;left:-32px;top:-58px;width:384px;height:224px;image-rendering:pixelated}
+#morningOv .vs-bubble{max-height:none;white-space:nowrap;line-height:19px;max-width:none}
+#morningOv .vs-bubble .vs-speaker{line-height:18px;border:0;padding:0 0 3px}
+#morningOv .vs-bubble .vs-line{line-height:19px;overflow:visible}
+#morningOv .vs-bubble[data-speaker=player] .vs-speaker{color:#994d3a}
+#morningOv .vs-bubble[data-speaker=sori] .vs-speaker{color:#865368}
+
+#morningOv .morning-nav {padding-top:6px}
+#morningOv .morning-actions {border-top:2px solid var(--rule);margin-top:18px;padding-top:16px}
+#morningOv .morning-actions .primary{flex:1;margin:0}
+#morningOv .morning-nav .primary{margin:0;width:102px}
+#morningOv .morning-panel {font:var(--font-body)}
+#morningOv .morning-head span{color:var(--moss)}
+#morningOv .morning-nav .morning-page{white-space:nowrap}
+
+@media(prefers-reduced-motion:no-preference){
+  #morningOv .vs-bubble+.vs-bubble{animation:second-word .42s steps(1,end) both}
+  @keyframes second-word{0%{visibility:hidden}100%{visibility:visible}}
+}

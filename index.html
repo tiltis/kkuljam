@@ -1,10 +1,72 @@
 <!doctype html>
 <html lang="ko">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>꿀잠</title>
-<meta http-equiv="refresh" content="0; url=앱_웹시제품/index.html">
-<style>body{font:16px/1.6 sans-serif;margin:24px;background:#f4efe2;color:#3b4338}a{color:#4f7a5a}</style>
-<p>꿀잠 마을로 가는 중이에요. 넘어가지 않으면 <a href="앱_웹시제품/index.html">여기를 눌러 주세요</a>.</p>
-<script>location.replace('앱_웹시제품/index.html'+location.search+location.hash);</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>꿀잠 작은 마을</title>
+<script>
+// Previously shared deep links go straight to their destination.
+if(['mode','o','story','t','rec'].some(k=>new URLSearchParams(location.search).has(k))||location.hash)
+  location.replace('앱_웹시제품/index.html'+location.search+location.hash);
+</script>
+<link rel="stylesheet" href="앱_웹시제품/fonts/type.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9e3c7;color:#49382d;font:400 17px/1.4 "NeoDunggeunmo Pro",sans-serif;display:grid;justify-items:center;min-height:100vh;min-height:100svh;align-items:center;word-break:keep-all}
+main{width:min(100%,480px);background:#fff4d8;text-align:center;box-shadow:0 0 0 3px #6e523b,0 7px 0 3px #936443}
+header{background:#9fc4ca;padding-top:calc(env(safe-area-inset-top) + clamp(30px,7svh,72px));position:relative}
+h1{position:relative;z-index:1;margin:0 auto -.04em;color:#fff3bc;font-size:clamp(30px,9.7vw,47px);font-weight:400;line-height:1.12;text-shadow:2px 0 #623d2d,-2px 0 #623d2d,0 -2px #623d2d,0 2px #623d2d,2px 2px #623d2d,-2px 2px #623d2d,0 4px #885638,0 6px #6f4831}
+img,canvas{image-rendering:pixelated}
+header img{display:block;width:100%;border-bottom:3px solid #815535;aspect-ratio:192/112}
+nav{padding:clamp(22px,4svh,38px) 7% calc(env(safe-area-inset-bottom) + 24px);background:#fff4d8;box-shadow:inset 0 4px #e4c18c}
+a{color:inherit;text-decoration:none;touch-action:manipulation;display:flex;align-items:center;justify-content:center;min-height:46px}
+a:focus-visible{outline:3px solid #446677;outline-offset:5px}
+a:active{transform:translateY(2px)}
+#play{background:#527e5d;color:#fff9e3;padding:12px 14px;gap:10px;font-size:1.42rem;box-shadow:0 0 0 3px #44372b,0 4px 0 3px #73533b,inset 0 4px #82a679,inset 0 -4px #3d614b;border-radius:6px;text-shadow:0 2px #334f3b}
+#play:after{content:"";width:10px;height:14px;background:#ffea97;clip-path:polygon(0 0,33% 0,33% 17%,66% 17%,66% 34%,100% 34%,100% 66%,66% 66%,66% 83%,33% 83%,33% 100%,0 100%)}
+p{font-size:.94rem;color:#755847;margin:15px 0 0}
+#guest{margin:5px auto 0;gap:6px;color:#71412d;width:fit-content;text-decoration:underline;text-underline-offset:4px}
+#guest canvas{width:30px}
+h2{display:flex;align-items:center;gap:12px;font-size:1.03rem;font-weight:400;margin:clamp(14px,3svh,32px) 0 12px;color:#886445}
+h2:before,h2:after{content:'';border-top:2px dashed #d4b280;flex:1}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+aside a{background:#ffebbb;border:2px solid #986c46;box-shadow:inset 0 3px #fff8dd,0 3px #bc8b56;border-radius:6px;padding:8px 2px 9px;flex-direction:column;gap:3px}
+aside canvas{height:48px;width:48px}
+aside a:last-child{background:#e4dff2;border-color:#756080;box-shadow:inset 0 3px #f9f4ff,0 3px #a08baa;color:#534361}
+@media(max-width:480px){body{background:#fff4d8;align-items:start}main{box-shadow:none}}
+@media(max-height:740px){header{padding-top:calc(env(safe-area-inset-top) + 16px)}nav{padding-top:18px}aside canvas{width:36px;height:36px}h2{margin-top:10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>꿀잠 작은 마을</h1>
+<img id="scene" alt="광장에서 기다리는 도리와 비비, 디엉" src="앱_웹시제품/arrival.png" width="192" height="112" style="height:auto">
+</header>
+<nav aria-label="마을 들어가기">
+<a id="play" href="앱_웹시제품/index.html?o=movein">내 마을에서 놀기</a>
+<p>내 캐릭터와 물건은 이 브라우저에 남아요.</p>
+<a id="guest" href="앱_웹시제품/index.html?mode=guest&amp;o=village"><canvas width="24" height="24" aria-hidden="true"></canvas>저장 없이 놀러 가기</a>
+<h2>포스터 속 이야기</h2>
+<aside>
+<a id="dawn" href="앱_웹시제품/index.html?mode=demo&amp;story=village&amp;t=morning&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>광장의 아침 인사</a>
+<a id="night" href="앱_웹시제품/index.html?mode=demo&amp;story=jadu&amp;t=evening&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>디엉의 밤 문자</a>
+</aside>
+<p>이야기 속에서는 성현이로 잠깐 놀아요.</p>
+</nav>
+</main>
+<script src="앱_웹시제품/companions.js"></script>
+<script src="앱_웹시제품/pocket-art.js"></script>
+<script>
+const ctx=id=>document.querySelector('#'+id+' canvas').getContext('2d');
+KkulPocketArt.draw(ctx('guest'),'acorn');
+KkuljamCompanions.draw(ctx('dawn'),'bibi',0,0,'happy');
+KkuljamCompanions.draw(ctx('night'),'jadu',0,0,'sleep');
+const play=document.getElementById('play');
+try {
+  if(localStorage.getItem('kkuljam.village.avatar.v1'))play.textContent='내 마을 이어하기';
+} catch {play.nextElementSibling.textContent='이 브라우저에선 저장이 어려워요.'}
+</script>
+</body>
 </html>

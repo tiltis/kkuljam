@@ -10,9 +10,9 @@
     tori:'반말. 슬쩍 진지한 척 장난을 받는다.', nunu:'느긋한 반말. 한마디씩 천천히.',
     bibi:'말수가 적고 무심한 듯한 반말.', dot:'주변에서 발견한 작은 차이를 짚는 반말.',
     podo:'잠깐 생각하고 답하는 반말. 아는 척은 서툴다.', sori:'느긋한 반말. 가벼운 농담에는 태연하게 답한다.',
-    miyu:'담담한 반말. 판단을 먼저 말하고 다정한 말은 끝에 둔다.'
+    miyu:'도도하고 조금 까칠한 반말. 한마디 툭 던지고 슬쩍 챙긴다.'
   ,
-    jadu:'다정한 반말. 예쁜 데를 콕 집어 말하고, 끝에 살짝 권해 본다.'};
+    jadu:'씩씩한 반말. 친구가 부당한 일을 겪으면 먼저 그 친구 편에 선다.'};
   // Who each resident is (CHARACTER_BIBLE.md), sent to the gateway as data and turned into the prompt there.
   const persona={
     mugi:'무. 남의 화분까지 들여다보는 호기심쟁이. 떠오르면 먼저 말하고 자기 실수에 웃는다. 잎 뒷면과 흙의 물기를 먼저 본다.',
@@ -25,8 +25,8 @@
     dot:'버섯. 유리병에 비친 것을 오래 본다. 엉뚱한 발견 하나를 툭 알려 준다.',
     podo:'펭귄. 과묵하지만 책 얘기는 길어진다. 진지하게 말한 뒤 뒤늦게 웃는다.',
     sori:'달팽이. 대답 사이에 여백이 있다. 서두르지 않고, 상대가 먼저 가도 서운해하지 않는다. 차를 좋아한다.',
-    miyu:'고양이. 좋고 싫은 게 분명하지만 남의 취향은 깎아내리지 않고 더 나은 걸 골라 준다. 먼저 다가가진 않아도 오는 이는 밀어내지 않는다. 리본, 향 좋은 꽃과 차, 달빛을 좋아한다.',
-    jadu:'꽃사슴. 다정하고 꾸미기를 좋아한다. 무엇이 예쁜지 색이나 매듭처럼 콕 집어 말한다. 남의 것을 꾸미기 전에는 꼭 먼저 묻고 남의 취향을 존중한다. 친구가 힘들어하면 꾸미기를 권하지 않고 조용히 곁에 있다. 갓 핀 꽃, 꽃관, 리본, 소풍을 좋아한다.'};
+    miyu:'고양이. 도도하고 까다롭다. 좋고 싫은 게 분명하지만 남의 취향은 깎아내리지 않고 더 나은 걸 골라 준다. 먼저 다가가진 않아도 오는 이는 밀어내지 않는다. 리본, 향 좋은 꽃과 차, 달빛을 좋아한다.',
+    jadu:'꽃사슴. 불의를 못 참고 친구를 든든히 지킨다. 꾸미기도 좋아한다. 무엇이 예쁜지 색이나 매듭처럼 콕 집어 말한다. 남의 것을 꾸미기 전에는 꼭 먼저 묻고 남의 취향을 존중한다. 친구가 힘들어하면 꾸미기를 권하지 않고 조용히 곁에 있다. 갓 핀 꽃, 꽃관, 리본, 소풍을 좋아한다.'};
   // How each resident reacts, not only what they like: how long, how often they ask back, whether they tease, how much they leave unsaid.
   const manner={
     // Worded as limits. "한 문장으로 답한다" was measured to make the 9B model write one long ornate sentence
@@ -42,7 +42,7 @@
     podo:'차분하게 한마디로 답한다. 책 얘기에만 말이 길어진다.',
     sori:'짧게 한마디로 답하고 꾸미지 않는다. 거의 묻지 않는다.',
     miyu:'판단을 먼저 한마디 하고 다정한 말은 끝에 둔다. 아니라고 할 땐 더 나은 걸 함께 말한다. 친구가 힘든 얘기를 하면 판단도 장난도 접는다.',
-    jadu:'짧고 다정하게 답하고, 가끔 끝에 살짝 권해 본다. 느낌표는 많아야 한 번. 친구가 힘든 얘기를 하면 꾸미기 얘기는 접고 곁에 있는다.'};
+    jadu:'짧고 시원하게 말한다. 속상한 일엔 먼저 편들고 들어 준다. 캐묻거나 보복을 부추기지 않는다.'};
   // How long a quiet resident's single sentence may run before it is sent back to be shortened.
   const briefLimit={bami:34,nunu:36,sori:36,bibi:24};
   // Residents who rarely ask back: one question, then none for a while.
@@ -106,6 +106,7 @@
     if(/내일|모레|다음주|이번주|주말/.test(s)&&/(?:나|난)(?:갈게|간다|가볼게|가볼래|나갈게|나가)/.test(s)&&!/(?:이만|이제|먼저|잘자|굿나잇|바이|쉴게|잘게)/.test(s))return false;
     if(/^(?:나|난)?(?:이제|오늘은|먼저)?(?:좀|잠깐|조금)?(?:쉴게|쉴래|쉬러갈게|쉬고올게|누워볼게|누워볼래|누울게|눕겠습니다|눕겠어|쉬겠습니다|자겠습니다|자러갈게요?)(?:요)?[.!~…ㅎㅋ]*$/.test(s))return true;
     if(/못(?:가|자)|안(?:가|갈|잘)|가기싫|갈(?:까|지말지)|가면|가는게|라면|한다면|잔다고했|게임.*종료버튼/.test(s))return false;
+    if(/(?:이제|그만|고만|이만|오늘은|먼저|슬슬)(?:고만|그만|먼저|이제)?(?:들어갈게|쉴게|갈게|가볼게)[,.!~…ㅎㅋ]*(?:너도|다들)?(?:편히|푹|잘|좀)?(?:쉬어|쉬어라|자|자라)[.!~…ㅎㅋ]*$/.test(s)&&!/카페|광장|물가|호수|언덕|숲|정원|꽃밭/.test(s))return true;
     if(/(?:쉬어야겠|쉬어야지|쉬어야겠다|들어가\s*볼게|들어가볼게|들어갈게|들어간다|가\s*볼게|가볼게|갈게|간다|가야겠|가야지|가봐야겠|씻으러\s*(?:갈게|간다|가야)|쉬러\s*(?:갈게|간다|가야)|자러\s*(?:갈게|간다|가야)|씻고\s*(?:잘게|올게)|씻을게|누울래|누워야겠)(?:다|어)?[!~.…ㅎㅋ]*$/.test(s)&&/^(?:이제|그럼|나|난|좀|오늘은|슬슬|그만|암튼|아무튼|응|ㅇㅇ|알았어|고마워|그래|이만|먼저|일단|자|이)|(?:이제|슬슬|이만|그럼)/.test(s)&&!/내일|모레|주말|다음\s*주|이따|나중|같이|함께|너랑|너도|카페|광장|물가|호수|언덕|숲|정원|꽃밭/.test(s.replace(/(?:집에|방에|들어)/g,'')))return true;
     if(/(?:이따|나중에|담에|내일|다음에)(?:또)?(?:봐|보자)(?:안녕|바이)?[!~.…ㅎㅋ]*$/.test(s)&&!/[“”"「」]|봐야|(?:영화|사진|책|영상)(?:은|을|는|를)?이따/.test(s))return true;
     return /잘자|잘게|자러(?:갈|가볼|감)|(?:이제|그만|슬슬)자야(?:겠|지)|이만(?:가|갈|쉴|잘|자|끊|쓸|접|줄일|끝낼|마칠|나갈|들어갈|빠질|물러|사라질)|다음에(?:얘기|보자|봐|또)|나중에(?:보자|봐|올게)|담에(?:봐|보자)|먼저(?:갈|가볼|쉴|잘)|이제(?:갈게|가볼|갈래|나가|나갈|나감|쉴|잘래|잘게|끈|끌|종료)|(?:앱|폰|휴대폰|화면|채팅|창)(?:을|이제|좀|은)?(?:끄|끈|끌|내려|덮|닫|종료)|(?:나|난)(?:이제)?(?:갈게|간다|가볼게|가볼래|나갈게)|^(?:가볼게|갈게|바이|빠이|ㅂㅂ|굿밤|굿나잇|안녕히|잘있어|로그아웃)|^(?:간다|갈래|가야지|가야겠다|나감|갑니다|들어간다)[.!~…ㅋㅎ]*$/.test(s);
@@ -127,7 +128,7 @@
   function polite(id,text,history){
     // A good night wish is answered in kind, not with a plain "잘 가".
     if(closing(text)){
-      const wish=afterFarewell(id,history)||/잘\s*자|굿밤|굿나잇|자러/.test(text);
+      const wish=afterFarewell(id,history)||/잘\s*자|굿밤|굿나잇|자러|잘게|잘래|잠들래|눈\s*감(?:을게|을래)/.test(text);
       const pair=wish?[farewellAlt[id]||'응, 잘 자.',farewells[id]||'응, 잘 가.']:[farewells[id]||'응, 잘 가.',farewellAlt[id]||'응, 잘 자.'];
       const said=(Array.isArray(history)?history:[]).slice(-6).filter(r=>r&&r.from!=='me'&&r.speaker!=='나').map(r=>r.text);
       return {text:pair.find(line=>!said.includes(line))||pair[0],closing:true};
@@ -1127,13 +1128,13 @@
     if(/[가-힣]셨(?:어|구나|네|지|나|다|군|던)|[가-힣](?:으시|하시)(?:는|네|지|고|면)/.test(spoken)&&!/셨|시[는고지네면]|님|할머니|할아버지|엄마|아빠|어머니|아버지|선생/.test(heard))return 'polite';
     if(name){
       const esc=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-      if(new RegExp('^\\s*'+esc+'\\s*[,~!]').test(line)||new RegExp((/^(?:소리|포도|자두)$/.test(name)?'^\\s*':'(?<![가-힣])')+esc+'(?:야|아)(?=[\\s,.!?~]|$)').test(line))return 'vocative-self';
+      if(new RegExp('^\\s*'+esc+'\\s*[,~!]').test(line)||new RegExp((/^(?:소리|포도)$/.test(name)?'^\\s*':'(?<![가-힣])')+esc+'(?:야|아)(?=[\\s,.!?~]|$)').test(line))return 'vocative-self';
       if(new RegExp('(?<![가-힣])'+esc+'네(?:가|는|도|를|의)?(?![가-힣])').test(line)&&!heard.includes(squash(name)+'네'))return 'name-ne';
       // The resident's own species word that the player never used ("나 같은 오리도", "수달이 된 내가") is a self-description, not a reply.
       const kind={bami:'토끼',nabi:'고양이',dori:'오리',bibi:'수달',dot:'버섯',podo:'펭귄',sori:'달팽이',miyu:'고양이',jadu:'사슴'}[id];
       if(kind&&line.includes(kind)&&!heard.includes(kind))return 'own-species';
       // Talking about oneself by name ("도리는", "토리도"). Names that are also ordinary words are spared.
-      if(!/^(?:소리|포도|자두)$/.test(name)&&new RegExp('(?<![가-힣])'+esc+'(?:는|은|가|도|의|를|을|한테)(?![가-힣])').test(line)&&!heard.includes(squash(name)))return 'self-name';
+      if(!/^(?:소리|포도)$/.test(name)&&new RegExp('(?<![가-힣])'+esc+'(?:는|은|가|도|의|를|을|한테)(?![가-힣])').test(line)&&!heard.includes(squash(name)))return 'self-name';
     }
     for(const [pattern,owners] of bodyBan){
       const hit=line.match(pattern);
@@ -1224,7 +1225,7 @@
     sori:{phone:'응… 손이 화면보다 빠르지. 나는 느려서 그게 부러울 때도 있어.',stay:'자기 싫으면… 조금 더 있어도 돼. 밤은 안 도망가.',woke:'깼구나… 나는 아직 찻잔 옆이야. 천천히 와.',cant:'잠이 안 오는구나… 서두르지 않아도 돼. 나 여기 있어.',bed:'밤 열 시쯤 마을 불이 낮아지면… 그때부터 누우러 가. 도착은 좀 걸려.',rise:'여섯 시쯤 밝아지면… 일어나기 시작해. 다 일어나면 좀 지나 있어.'},
     miyu:{phone:'화면이 자꾸 손을 부르지. 나도 거울 앞에서 리본만 고치다 밤 된 적 있어.',stay:'자기 싫은 밤도 있지. 나도 달 좋은 밤엔 커튼을 못 닫아.',woke:'깼구나. 나 여기 있어. 리본은 풀었어도 귀는 열어 뒀어.',cant:'잠이 안 오는구나. 괜찮아, 나 옆에 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 리본 풀어서 상자에 넣고 누워.',rise:'여섯 시쯤 밝아지면 일어나. 리본 묶는 데 시간이 좀 걸려서.'}
   ,
-    jadu:{phone:'손이 자꾸 화면으로 가지. 나도 리본 고르다 보면 밤이 돼 있어.',stay:'자기 싫은 밤도 있지. 나도 꽃관 하나만 더 엮고 싶을 때 있어.',woke:'그 시간에 깼구나. 나 옆에 있을게. 천천히 숨 쉬어 봐.',cant:'아직 잠이 안 오는구나. 괜찮아, 옆에서 같이 조용히 있을게.',bed:'밤 열 시쯤 마을 불이 낮아지면 꽃관을 물컵에 꽂아 두고 누워.',rise:'여섯 시쯤 밝아지면 일어나. 아침 꽃밭이 제일 반짝하거든.'}};
+    jadu:{phone:'손이 자꾸 화면으로 가지. 나도 리본 고르다 보면 밤이 돼 있어.',stay:'자기 싫은 밤도 있지. 나도 꽃관 하나만 더 엮고 싶을 때 있어.',woke:'그 시간에 깼구나. 나 옆에 있을게. 천천히 숨 쉬어 봐.',cant:'아… 답답하겠다 ㅠㅠ',bed:'밤 열 시쯤 마을 불이 낮아지면 꽃관을 물컵에 꽂아 두고 누워.',rise:'여섯 시쯤 밝아지면 일어나. 아침 꽃밭이 제일 반짝하거든.'}};
   // What follows the resident's own line: in a message, the way to the tool; face to face, a word about it.
   const sleepOffer={
     phone:{tool:'phone',dm:'언제 제일 오래 보는지 같이 볼래?',field:'밤에 또 그러면 방에 있는 휴대폰 기록 같이 보자.'},
@@ -1235,22 +1236,37 @@
   function sleepCue(id,words,ctx={}){
     const voice=sleepVoice[id];if(!voice)return null;
     const s=String(words||'').toLowerCase().replace(/[\s~!.,…]+/g,''),asking=/[?？]/.test(String(words||''));
-    const mine=/내가|나는|난|나도|우리|했지|더라|라고/.test(s);
+    const mine=/내가|나는|난|나도|우리|했지|더라|라고|했어|랬|친구|언니|동생|엄마|아빠|자야|일어나야|좋을|정하|알람|기억|자기로|잘까|일어날까/.test(s.replace(/일어나는/g,'기상'))||
+      /(?:^|\s)(?:나|내|저는|전|제가)\s/.test(words);
+    // A direct question often has no punctuation in chat. Never read a player's recalled time,
+    // a reported question or advice on when *they* should sleep as the resident's routine.
+    const clock=!mine&&s.match(/(?:몇시|언제)(?:쯤|경)?(?:에|이나|은|는)?(?:보통|주로|평소에|대개)?(자(?:니|냐|는데|요|는편이야|는거야|러가|려고|려고해)?|잘거야|잠들(?:어|지|어요|곤해|어보통)?|잠에들어|눕니|누워|눈을?(?:감아|감니|떠|뜨니)|일어나(?:니|냐|요|는데)?|깨(?:니|냐|는데)?|기상(?:해)?)[?？]*$/);
     let kind='';
-    if(!asking){
+    if(!mine&&/(?:잠자리|이불속|침대)(?:에|로)?(?:보통|대개|주로)?(?:몇시|언제)(?:쯤|경)?(?:에)?(?:들어|들어가|드니|누워|가)[?？]*$|(?:몇시|언제)(?:쯤|경)?(?:에)?(?:잠자리|이불속|침대)(?:에|로)?(?:들어|들어가|드니|누워|가)[?？]*$/.test(s))kind='bed';
+    else if(clock)kind=/일어나|깨|기상|떠|뜨니/.test(clock[1])?'rise':'bed';
+    else if(!mine){
+      // A habitual time can itself be the subject (취침 시각, 눈 뜨는 때).
+      // Do not answer questions about a duration or sleep latency with clock hours.
+      const routine=s.match(/(잠(?:이|에)?드는|잠자리에드는|자는|눕는|일어나는|눈을?뜨는|깨는|기상|취침)(?:시간대?|시각|때)(?:은|는|이|가|도)?(?:보통|대개|주로)?(?:어떻게(?:돼|되니|되나요)|언제(?:야|니|쯤이야)?|몇시(?:쯤|야|니|래|예요)?|궁금해)[?？]*$/);
+      if(routine)kind=/기상|일어나는|뜨는|깨는/.test(routine[1])?'rise':'bed';
+    }
+    if(!kind&&!asking){
       if(/휴대폰|핸드폰|스마트폰|폰|유튜브|쇼츠|릴스|인스타|틱톡|sns|넷플릭스/.test(s)&&/계속|자꾸|못놓|안놓|손에서|밤새|누워서|자기전|보게돼|보게되|하게돼|하게되|못끊|안끊|끊을수|끊기가/.test(s))kind='phone';
       else if(/(?:자기|잠자기|잠들기|눕기|자러가기)(?:가|는|도)?(?:싫|아까)|안자고싶|자고싶지않|안잘래|자면아깝/.test(s)&&!/자기자신|자기가자기/.test(s))kind='stay';
       else if(/깼(?:어|다|네|음|는데|지)|깨버렸|잠이깼|눈이떠졌|눈을?떴/.test(s)&&/새벽|한밤|밤중|밤에|자다|잠|[0-9한두세네]시/.test(s))kind='woke';
       else if(/잠(?:이|을|도)?(?:안와|안오|안옴|못자|못잤|못들)|잠들기(?:가)?(?:어렵|어려|힘들)|밤새뒤척|못자겠/.test(s))kind='cant';
-    }else if(!mine&&/(?:몇시(?:에|쯤)?|언제)쯤?(?:자|잠들|눕|누워)/.test(s))kind='bed';
-    else if(!mine&&/(?:몇시(?:에|쯤)?|언제)쯤?(?:일어나|깨|기상)/.test(s))kind='rise';
+    }
     if(!kind)return null;
     const offer=sleepOffer[kind];
     if(!offer)return {text:voice[kind],grounded:true,sleepCue:kind};
     const face=ctx.channel==='field';
+    const g=window.KkulKeepsakes?.gentle?.()||{};
+    if(id==='jadu' && kind==='cant' && ctx.channel==='dm'){
+      const said=ctx.history?.slice(-12).some(m=>m.from==='pal' && m.text===voice.cant);
+      return {text:said?'말 안 해도 돼. 나 여기 있어.':voice.cant,grounded:true,sleepCue:kind,...(g.nearBed||g.shortNight?{}:{tool:offer.tool})};
+    }
     // When the player agreed to let sleep records soften things (near the usual bedtime, or after a short night)
     // the suggestion is only a quiet offer with no button. The records are never mentioned.
-    const g=window.KkulKeepsakes?.gentle?.()||{};
     if(g.nearBed||g.shortNight)return {text:voice[kind]+' 필요하면 말해 줘.',grounded:true,sleepCue:kind};
     return {text:voice[kind]+' '+(face?offer.field:offer.dm),grounded:true,sleepCue:kind,...(face?{}:{tool:offer.tool})};
   }
@@ -1324,7 +1340,7 @@
     return {text:parts.join(' '),policy:true};
   }
   // Place names for the shared ids the 2D island and the 3D village both use.
-  const sharedPlace={brook:'물가 찻집 앞','cafe-room':'물가 찻집 안',square:'느티나무 광장',home:'내 집',shore:'물가 찻집 앞'};
+  const sharedPlace={brook:'물가 찻집 앞','cafe-room':'물가 찻집 안',square:'느티나무 광장',home:'내 방',shore:'물가 찻집 앞'};
   const slotWord={morning:'아침',afternoon:'오후',evening:'저녁',night:'밤'};
   // "카페 앞 허브 화분을 살펴봐요" -> "카페 앞 허브 화분을 살펴봐": the schedule's polite caption in the resident's own speech level.
   const plainActivity=a=>trim(a,80).replace(/[.!]+$/,'').replace(/(해|봐|가|와|어|아|려|줘|워|져|켜|춰|써)요$/,'$1').replace(/([가-힣])요$/,'$1');
@@ -1792,7 +1808,7 @@
   // The player asked to be heard, not advised. The wish holds for the next few turns, not only the line that said it.
   const noAdviceWish=/조언(?:은|는|도|이)?\s*(?:말고|됐고|됐어|필요\s*없|하지\s*마|하지\s*말|안\s*해도|사양|빼고)|(?:그냥|좀)\s*(?:좀\s*)?(?:들어\s*(?:줘|줄래|만)|투덜|푸념|하소연)|들어만\s*줘|하소연\s*(?:좀|할게|이야)|푸념(?:할게|이야)|해결책(?:은|는)?\s*(?:말고|됐고|필요\s*없)/;
   function wantsNoAdvice(text,previous){
-    const vent=line=>noAdviceWish.test(line)||/(?:투덜|하소연|푸념)[가-힣 ]{0,12}(?:만\s*(?:할|하|했|좀)|하고\s*싶|하려|할게|해도|거야|거였)|해결\s*방법.{0,4}말고/.test(line);
+    const vent=line=>noAdviceWish.test(line)||/(?:그냥|걍)\s*들어\s*(?:만\s*)?주라|(?:투덜|하소연|푸념)[가-힣 ]{0,12}(?:만\s*(?:할|하|했|좀)|하고\s*싶|하려|할게|해도|거야|거였)|해결\s*방법.{0,4}말고/.test(line);
     return vent(String(text))||(previous||[]).filter(row=>row&&(row.name==='나'||row.speaker==='나'||row.from==='me')).slice(-3).some(row=>vent(String(row.text)));
   }
   function roomHistory(scope){return (streams.get(scope)||[]).map(row=>({speaker:row.name,text:row.text}));}

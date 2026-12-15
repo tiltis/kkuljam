@@ -55,7 +55,7 @@ function initReport(){
   const device=location.origin==='https://appassets.androidplatform.net';
   const connection=document.getElementById('connection'),report=document.getElementById('report');
   const tools=document.getElementById('tools'),select=document.getElementById('day');
-  let example=!device && location.hash==='#example';
+  let example=!device && (location.hash==='#example'||!!window.KkulMode?.demo);
   let data=example?sample(Date.now()):null;
   const time=ms=>{const d=new Date(ms),h=d.getHours();return (h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+' '+(h<12?'AM':'PM')};
   const date=ms=>new Date(ms).toLocaleDateString('ko-KR',{month:'long',day:'numeric'});

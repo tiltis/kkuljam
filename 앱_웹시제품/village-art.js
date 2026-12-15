@@ -133,6 +133,7 @@
       sprite(ctx,key,x+Math.round(w*.34),y,Math.round(w*.66),Math.round(h*.96),variant,'b');
       return true;
     }
+    if(window.KkulGrove?.draw(ctx,key,x,y,w,h,variant,look,houseLooks[look]))return true;
     ctx.save();
     ctx.imageSmoothingEnabled=a<0;
     if(key==='glasshouse')ctx.drawImage(greenhouse(),x,y,w,h);
@@ -147,7 +148,7 @@
     return true;
   }
   function seasonal(key,w){
-    return ['oak','fir','bush','cottage'].includes(key)&&['겨울','가을'].includes(w.season)?w.season:'';
+    return ['oak','fir','bush','cottage'].includes(key)?w.season:'';
   }
   /* How far the day has gone toward evening and toward night, as two numbers between 0 and 1.
      The change takes an hour around 18:00, 22:00 and 06:00 instead of switching at once. */
@@ -191,7 +192,7 @@
   }
   // Back-to-front set dressing that stays behind every walking surface.
   const backs={
-    square:[['fir',7,16,25,35],['shed',42,32,26,23],['cottage',61,11,56,49],['oak',-13,2,70,59],['fir',167,14,29,44],['bush',119,46,19,12]],
+    square:[['fir',7,16,25,35],['shed',42,32,26,23],['mail',74,29,22,27],['oak',-13,2,70,59],['fir',167,14,29,44],['bush',119,46,19,12]],
     cafe:[['oak',-18,9,56,48],['teashop',12,3,90,64],['bush',0,51,19,13],['fir',110,22,23,37],['oak',139,10,57,51],['bush',94,51,17,13],['fern',151,56,25,23]],
     garden:[['fir',-8,19,28,39],['glasshouse',6,17,55,46],['shed',76,32,29,23],['oak',132,7,57,53],['bush',61,50,19,12]],
     forest:[['fir',-5,10,41,55],['fir',19,12,31,47],['oak',33,16,49,42],['fir',133,15,34,49],['fir',153,1,43,65],['stone',6,65,20,11]],
@@ -253,10 +254,10 @@
     return layers;
   }
   const meadowTones={
-    봄:['#98af80','#b0bf89','#869d76','#f0d6a2','#c5ad87','#e5ca98'],
-    여름:['#a1b477','#b9c58a','#829c6e','#f2dcab','#cab38b','#e5cd9e'],
-    가을:['#adb879','#c3c48b','#979f69','#f0d6a7','#c3a982','#dec292'],
-    겨울:['#a5b8a5','#bdc8b5','#8ca59b','#e9d9bd','#b9aa96','#d8c8ae']
+    봄:['#b6cd8b','#d2df99','#a1bf81','#f9dba2','#dabc8b','#f7dba4'],
+    여름:['#a9c781','#c4d88c','#93b47a','#f7d6a0','#d9ba85','#fadfaa'],
+    가을:['#d0bf7e','#dfcf89','#bfb078','#f6d29a','#dbb283','#f5ce98'],
+    겨울:['#b1c9ac','#cadab2','#9dbba6','#f8ddaf','#dbbc93','#f5dbad']
   };
   function paintIsland(ctx,place,world){
     // Land, water and roads come from the island plan, so every area joins its neighbours.
@@ -266,8 +267,8 @@
     const look=houseLooks[f.variant]?f.variant:'';
     sprite(ctx,'cottage',f.x,f.y,f.width,f.height,seasonal('cottage',world),look);
     const spec=houseLooks[look];
-    if(spec)dressHouse(ctx,f,spec,world);
-    if(f.id.startsWith('door-')){
+    if(spec&&!window.KkulGrove)dressHouse(ctx,f,spec,world);
+    if(!window.KkulGrove&&f.id.startsWith('door-')){
       const hue=['#8caa90','#9c8999','#b58465','#839a9a','#a48965','#a59b7d','#85a9a4','#ae857a','#8a89a3','#b89e8c','#9a86b4','#e8a3a8'];
       const i=doors.indexOf(f);
       const {rect}=KkuljamCompanions.pixelBrush(ctx);
@@ -368,6 +369,7 @@
   }
   function teaFront(ctx,f){
     sprite(ctx,'teashop',f.x,f.y,f.width,f.height);
+    if(window.KkulGrove)return;
     const p=KkuljamCompanions.pixelBrush(ctx),x=f.x+69,y=f.y+32;
     // The master illustration has a serving hatch across the front. The door
     // is cut into the side gable, leaving the original awning and hatch visible.
@@ -455,6 +457,10 @@
       cupMark(p,93,17,'#f5e4b9');
       // The inner end of the service counter stays open for the resident.
       sprite(ctx,'rug',121,74,66,16,'clay');threshold(ctx,true);
+      return;
+    }
+    if(!home&&window.KkulInteriors?.paint(ctx,id,world,houseLooks[id],baking)){
+      threshold(ctx,false);
       return;
     }
     if(home)roomShell(ctx,false,world);

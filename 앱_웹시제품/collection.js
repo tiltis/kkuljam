@@ -53,8 +53,10 @@
   let tab = 'friends', view = 'river', stopIndex = 0, windowExpanded = false, pendingPlace = null;
   let memoryOnly = false;
 
+  // Keep the old 'active' value as the preferred night correspondent. Only
+  // visit records grant access to the house, including on an upgraded save.
   function emptyRoom() {
-    return {pals:[first], items:[], active:first, decor:null, visits:[], farewells:{}};
+    return {pals:[first], items:[], active:first, decor:null, visits:[], farewells:{}, doNotKnockUntil:0};
   }
   function expireVisit(room,visit,now){
     if(visit.until>now)return false;
@@ -75,6 +77,8 @@
     if (clean.items.includes(raw.decor)) clean.decor = raw.decor;
     const saved = Array.isArray(raw.visits) ? raw.visits : [raw.visit];
     const now = Date.now();
+    if(Number.isFinite(raw.doNotKnockUntil)&&raw.doNotKnockUntil>now&&raw.doNotKnockUntil-now<48*3600000)
+      clean.doNotKnockUntil=raw.doNotKnockUntil;
     for(const [id,until] of Object.entries(raw.farewells||{})){
       if(friendById.has(id)&&Number.isFinite(until)&&until>now&&until-now<=4*3600000)clean.farewells[id]=until;
     }
@@ -108,6 +112,55 @@
   function guests() {
     const now = Date.now();
     return room.visits.filter(v=>v.until>now).map(v=>v.id);
+  }
+  function arrivedGuests(){
+    // The village writes a foot position on crossing the threshold. A pending
+    // invitation or preferred correspondent must not appear on the spare mat.
+    return room.visits.filter(v=>v.until>Date.now()&&v.foot).map(v=>v.id);
+  }
+  function nextMorning(){
+    const date=new Date();
+    date.setHours(6,0,0,0);
+    if(date.getTime()<=Date.now())date.setDate(date.getDate()+1);
+    return date.getTime();
+  }
+  function requestVisit(world){
+    if(!options?.getBond||guests().length||room.doNotKnockUntil>Date.now()||window.KkulRhythm?.intent?.mode==='quiet')return null;
+    world=world||options.world?.();
+    if(!world||world.quiet||world.gentle?.nearBed||world.gentle?.shortNight||world.hour<10||world.hour>=19)return null;
+    // Pick once per day from familiar neighbours. Someone serving a customer,
+    // sleeping or busy with a friend won't ask to come in.
+    const close=world.residents.filter(r=>friendById.has(r.id)&&options.getBond(r.id)>0);
+    if(!close.length)return null;
+    const pal=close[Math.abs(world.day||0)%close.length];
+    if(!pal||pal.partner||pal.work||pal.resting||pal.homeward||pal.place==='home'||
+      room.farewells[pal.id]>Date.now()||window.KkulSocial?.visitStatus?.(pal.id))return null;
+    return pal.id;
+  }
+  function answerVisit(id,reply){
+    if(!['yes','later','alone'].includes(reply)||requestVisit()!==id)return false;
+    if(reply==='yes')return inviteGuest(id);
+    if(reply==='alone')window.KkulRhythm?.setIntent?.('혼자 쉴게');
+    // "Later" leaves manual invitations open. Neither choice prompts again tonight.
+    change(s=>{s.doNotKnockUntil=nextMorning();});
+    return true;
+  }
+  function renderVisitRequest(world,onReply){
+    const id=requestVisit(world);
+    if(!id)return null;
+    const panel=group('방문 허락','kc-knock');
+    panel.dataset.knock=id;
+    const line=node('p','',nameOf(id)+' · 오늘 네 방에 잠깐 놀러 가도 돼?');
+    line.prepend(preview(id));
+    panel.append(line);
+    for(const [choice,label] of [['yes','놀러 와!'],['later','나중에 보자'],['alone','혼자 쉴래']]){
+      panel.append(button(label,'knock-'+choice,()=>{
+        const ok=answerVisit(id,choice);
+        panel.remove();
+        onReply?.(ok?choice:null,id);
+      },'kc-secondary'));
+    }
+    return panel;
   }
   function watchDeparture() {
     clearTimeout(departureTimer);
@@ -252,7 +305,7 @@
     change(s => {
       if (!s.pals.includes(id)) s.pals.push(id);
       s.active=id;
-    },nameOf(id)+particleWith(id)+' 같은 방에서 지내요.',status);
+    },nameOf(id)+'에게 먼저 밤 문자를 보내요.',status);
   }
   function particleWith(id) {
     const n=nameOf(id), code=n.charCodeAt(n.length-1)-44032;
@@ -279,6 +332,7 @@
       const now = new Date(), quiet = options?.quiet?.(now) ?? window.KkulWorld?.quietAt?.(now) ?? false;
       const minutes = (quiet ? 4 : 8) + [...friendById.keys()].indexOf(id) % 5;
       s.visits.push({id,until:now.getTime()+minutes*60000});
+      s.doNotKnockUntil=nextMorning();
       delete s.farewells[id];
       if (!s.pals.includes(id)) s.pals.push(id);
       admitted=true;
@@ -291,6 +345,7 @@
       if (next.length===s.visits.length) return false;
       for(const v of s.visits)if(!next.includes(v))s.farewells[v.id]=Date.now()+farewellDuration;
       s.visits=next;
+      s.doNotKnockUntil=nextMorning();
     });
   }
   // Crossing the threshold is world progress. Saving it must not reopen the room UI.
@@ -300,6 +355,14 @@
     if(!visit||!foot||!Number.isFinite(foot.x)||!Number.isFinite(foot.y))return;
     visit.foot={x:Math.round(foot.x),y:Math.round(foot.y)};room=fresh;
     try{localStorage.setItem(storageKey,JSON.stringify(room));memoryOnly=false;}catch(_){memoryOnly=true;}
+    if(tab==='guests'&&drawer?.isConnected&&drawer.querySelector('#kcGuestStatus')){
+      drawer.querySelector('#kcGuestStatus').textContent=guestLine();
+      const who=drawer.querySelector('[data-dismiss="'+id+'"]');
+      if(who){
+        who.querySelector('small').textContent='배웅하기';
+        who.setAttribute('aria-label',friendById.get(id).name+' 배웅하기');
+      }
+    }
   }
   function visit(id) {
     pendingPlace={...places[id],id};
@@ -309,7 +372,7 @@
     tab=section==='guests'?'guests':section==='items'?'items':'friends';
     chosenPal=room.active; chosenItem=room.decor || room.items[0] || 'basil';
     const overlay=drawer.closest('.ov'), close=overlay.querySelector('[data-close]');
-    overlay.setAttribute('aria-label',tab==='guests'?'주민 초대':'친구와 방 꾸미기');
+    overlay.setAttribute('aria-label',tab==='guests'?'주민 초대':'밤 문자와 방 소품');
     if (tab==='guests') close.id='kcGuestDone'; else close.removeAttribute('id');
     drawerStatus.textContent=''; renderDrawer(); options.openCollection();
   }
@@ -318,32 +381,47 @@
     if (!owned) {
       return button(scenes[place.view].name+(isPal?'에서 만나기':'에서 가져오기'),'featured-action',()=>visit(id),'kc-action');
     }
-    if (isPal && room.active===id) return node('span','kc-current','지금 함께 지내요');
+    if (isPal && room.active===id) return node('span','kc-current','밤 문자 상대');
     if (!isPal && room.decor===id) {
       return button('선반에서 내리기','featured-action',()=>change(s=>{s.decor=null;},'소품을 보관했어요.',status),'kc-secondary');
     }
-    return button(isPal?'이 친구와 지내기':'선반에 놓기','featured-action',()=>{
+    return button(isPal?'밤 문자 상대로 선택':'선반에 놓기','featured-action',()=>{
       if (isPal) choosePal(id,status); else chooseItem(id,status);
     },'kc-action');
+  }
+  function guestLine(){
+    const all=guests(),here=arrivedGuests(),left=all.length-here.length;
+    if(!all.length)return '';
+    if(!here.length)return all.length+'명 초대! 기다리는 중';
+    if(left)return here.length+'명 도착! '+left+'명 오는 중';
+    if(here.length===1)return friendById.get(here[0]).name+' 왔다!';
+    return here.length+'명 다 모였다!';
   }
   function renderGuests() {
     const present=guests(), full=present.length===guestLimit;
     const out=document.createDocumentFragment();
     out.append(node('h2','kc-title','누구를 초대할까?'));
-    const status=node('p','kc-invitation-count','손님 '+present.length+' / '+guestLimit+'명');
+    const status=node('p','kc-invitation-count',guestLine()||'세 명까지 같이 놀 수 있어.');
     status.id='kcGuestStatus';
-    status.append(node('span','',full?'한 친구를 배웅하면 자리가 나요.':nameOf(room.active)+particleWith(room.active)+' 지내는 방이에요.'));
+    status.setAttribute('role','status');
     const response=node('p','kc-arrival');
     response.id='kcGuestReply';response.setAttribute('role','status');
     out.append(status,response);
+    const request=renderVisitRequest(null,choice=>{
+      if(choice==='yes')options.enterHome?.();
+      else announce(drawer.querySelector('#kcGuestReply'),choice?'오늘은 더 묻지 않아요.':'친구가 다른 일을 하러 갔어요.');
+    });
+    if(request)out.append(request);
+    if(present.length)out.append(button('내 방에서 보기','enter-home',options.enterHome,'kc-action'));
     const list=group('마을 주민','kc-invite-list');
     for (const pal of friends.list) {
       const here=present.includes(pal.id);
-      if (pal.id===room.active&&!here) continue;
-      const label=here?'배웅하기':full?'빈자리 없음':'초대하기';
+      const label=here?(arrivedGuests().includes(pal.id)?'배웅하기':'초대 취소'):full?'다음에':'초대하기';
       const b=button('','guest-'+pal.id,()=>{
-        if (here) endVisit(pal.id); else inviteGuest(pal.id);
-        const notice=here?pal.name+'에게 손을 흔들었어요.':guests().includes(pal.id)?pal.name+': “'+arriving[pal.id]+'”':'방에 빈자리가 없어요.';
+        const arrived=arrivedGuests().includes(pal.id);
+        if (here) endVisit(pal.id);
+        else inviteGuest(pal.id);
+        const notice=here?(arrived?pal.name+', 잘 가!':'다음에 보자!'):guests().includes(pal.id)?pal.name+' “'+arriving[pal.id]+'”':'지금은 자리가 다 찼어.';
         announce(drawer.querySelector('#kcGuestReply'),notice);
       },'kc-invite-person');
       b.dataset[here?'dismiss':'invite']=pal.id;
@@ -360,9 +438,9 @@
     if (tab==='guests') {renderGuests();return;}
     const isPal=tab==='friends', id=isPal?chosenPal:chosenItem;
     const out=document.createDocumentFragment();
-    out.append(node('h2','kc-title','내 방 꾸미기'));
+    out.append(node('h2','kc-title','밤 문자와 방 소품'));
     const tabs=group('꾸미기 종류','kc-tabs');
-    [['friends','친구'],['items','소품']].forEach(([key,label])=>{
+    [['friends','밤 문자 상대'],['items','선반 소품']].forEach(([key,label])=>{
       const b=button(label,'tab-'+key,()=>{
         tab=key; drawerStatus.textContent=''; renderDrawer();
       });
@@ -381,7 +459,7 @@
     if (isPal && room.active===id) {
       description.setAttribute('aria-live','polite');
       const actions=node('div','kc-friend-actions');
-      const greet=button('살짝 톡','pet-roommate',()=>{
+      const greet=button('살짝 톡','pet-friend',()=>{
         paintProfile(portrait,id,'happy');
         description.textContent=friendById.get(id).reaction;
       },'kc-secondary');
@@ -405,7 +483,7 @@
       return b;
     }
     [
-      [true,isPal?'우리 방에 온 친구':'가져온 소품'],
+      [true,isPal?'만난 친구':'가져온 소품'],
       [false,isPal?'산책에서 만날 친구':'산책에서 찾을 소품']
     ].forEach(([owned, label])=>{
       const members=ids.filter(key=>collected.includes(key)===owned);
@@ -445,8 +523,8 @@
         if(room.active===id) open('friends'); else choosePal(id,windowStatus);
       },'kc-visitor');
       const active=room.active===id;
-      b.setAttribute('aria-label',active?name+particleWith(id)+' 지내는 방 꾸미기':name+' 룸메이트로 맞이하기');
-      b.append(preview(id),node('span','',name),node('small','',active?'내 룸메이트':'룸메이트로 맞이하기'));
+      b.setAttribute('aria-label',active?name+particleWith(id)+' 밤 문자 설정':name+' 밤 문자 상대로 선택');
+      b.append(preview(id),node('span','',name),node('small','',active?'밤 문자 상대':'밤 문자 상대로 선택'));
       pals.append(b);
     });
     details.append(pals);
@@ -480,6 +558,7 @@
     watchDeparture();
   }
   window.KkulCollection={mount,open,openGuests:()=>open('guests'),windowView,activeCompanion:()=>room.active,decor:()=>room.decor,
-    drawKeepsake,claimGift,inviteGuest,guests,guest:()=>guests()[0]||null,
+    drawKeepsake,claimGift,inviteGuest,guests,arrivedGuests,guestLine,requestVisit,answerVisit,renderVisitRequest,guest:()=>guests()[0]||null,
+    chooseNightFriend:id=>{if(friendById.has(id)&&room.active!==id)choosePal(id,drawerStatus);},
     visits:()=>room.visits,away:id=>room.farewells[id]>Date.now(),saveGuestFoot,endVisit,reset};
 }());

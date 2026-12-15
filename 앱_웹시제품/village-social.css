@@ -35,10 +35,14 @@
 .vs-field-send,.vs-field [data-v=field-action] {min-height:44px;padding:0 .4rem;border:0;border-bottom:2px solid #8aa58c;background:transparent;}
 .vs-field [data-v=field-action] {margin-top:.35rem}
 .vs-room-compose {box-sizing:border-box;padding:.2rem 1rem .7rem;text-align:left;background:var(--v-paper);border-bottom:2px solid var(--v-line);color:var(--v-ink)}
-.vs-room-compose .vs-last-words {margin:.05rem 0 .5rem;text-align:end;font:var(--font-caption);overflow-wrap:anywhere;max-height:3.6em;overflow:auto}
 #villageOv:has(>.vs-room-compose) .vv-mat>:is(.vv-presence,.vv-choices){display:none}
 @media(orientation:landscape) and (max-height:530px){.vs-room-compose{grid-column:1/-1}}
 
 /* P7: the village menu stays on screen while the page scrolls at large text sizes. */
 #villageOv{scroll-padding-top:calc(var(--vv-bar,0px) + .5rem)}
 #villageOv .vv-bar{position:sticky;top:0;z-index:7;background:var(--v-paper,var(--paper,#fcf9f0))}
+.vv-figure .vs-shore-answers {
+  display:flex;position:absolute;bottom:.65rem;right:.65rem;z-index:4;
+  max-width:calc(100% - 1.3rem);gap:.45rem;align-items:flex-end
+}
+#villageOv .vs-shore-answers .vs-control {min-width:4.5rem;overflow-wrap:anywhere;touch-action:manipulation}

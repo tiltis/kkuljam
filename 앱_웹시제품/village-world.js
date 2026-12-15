@@ -1,7 +1,7 @@
 /* A village day follows the local calendar, even between visits. */
 (function () {
   'use strict';
-  const places = {square:'느티나무 광장', garden:'꽃밭', shore:'조약돌 물가', hill:'별언덕', cafe:'찻잔 카페', forest:'솔방울 숲', lake:'버드나무 호수', homes:'주민 골목',meadow:'민들레 들길',home:'내 집',brook:'물가 찻집'};
+  const places = {square:'느티나무 광장', garden:'꽃밭', shore:'조약돌 물가', hill:'별언덕', cafe:'찻잔 카페', forest:'솔방울 숲', lake:'버드나무 호수', homes:'주민 골목',meadow:'민들레 들길',home:'내 방',brook:'물가 찻집'};
   // Home, favourite thing, hobby, mood, places for each part of the day, and what they're doing.
   const profiles = {
     mugi:['잎새 온실','젖은 흙냄새','바질 돌보기','싱그러운',[
@@ -24,12 +24,12 @@
       ['square','책 수레에 얇은 시집을 얹어요','종이 틈에 납작한 풀잎이 한 장 남아 있었어.'],['home','책장 밑에서 풀린 실을 감아요','한 코 풀린 자리라 그런지 손이 더 자주 가.'],['hill','언덕 난간에 목도리를 걸쳐요','불빛이 켜지기 전에 여기 색깔이 참 좋아.']]],
     sori:['조개껍질 찻집','분홍 조개껍데기','길 가장자리 걷기','나긋한',[
       ['garden','돌담의 이끼 사이를 지나가요','아침엔 여기 이끼가 가장 부드러워.'],['cafe','찻잎을 골라 조개껍질 잔에 담아요','귀에 대 보니까 파도보다 찻잎 소리가 크네.'],['square','느티나무 아래에서 찻물을 식혀요','내 걸음으로 한 바퀴 돌면 차가 딱 식거든.']]],
-    miyu:['달빛 거울방','향이 좋은 꽃','리본 고르기','새침한',[
-      ['garden','향이 좋은 꽃을 하나씩 맡아 보며 골라요','이건 예쁘기만 하고 향이 없어. 저쪽 하얀 게 나아. 맡아 볼래?'],['cafe','창가에 앉아 찻잔 손잡이를 반듯하게 돌려 놔요','손잡이가 비뚤면 차 맛이 덜해. 기분 탓이라도 그래.'],['lake','잔교 쪽 물가에 서서 물에 뜬 달을 봐요','오늘은 물에 비친 달이 더 둥글어. 옆에 와도 돼.']]],
-    jadu:['꽃관 공방','갓 핀 꽃','꽃관 엮기','다정한',[
-      ['garden','꽃관에 꽂을 꽃을 하나씩 골라요','있잖아, 노란 거랑 연분홍 거 중에 뭐가 나을까? 둘 다 꽂아 볼까?'],['square','벤치에 앉아 꽃관을 엮어요','이거 누구 줄 거냐면, 아직 비밀. 머리에 한번 대 봐도 돼?'],['homes','골목 화분에 리본을 하나씩 묶어 줘요','화분도 리본 하나 매면 표정이 달라 보이지 않아?']]]
+    miyu:['달빛 거울방','향이 좋은 꽃','리본 고르기','도도한',[
+      ['garden','향이 좋은 꽃을 하나씩 맡아 보며 골라요','이건 예쁘기만 하고 향이 없어. 저쪽 하얀 게 나아. 맡아 볼래?'],['cafe','창가에 앉아 찻잔 손잡이를 반듯하게 돌려 놔요','손잡이가 비뚤면 차 맛이 덜해. 기분 탓이라도 그래.'],['lake','잔교 쪽 물가에 서서 물에 뜬 달을 봐요','여기가 제일 잘 보여. …뭐 해? 한 자리 비워 뒀잖아.']]],
+    jadu:['꽃관 공방','갓 핀 꽃','꽃관 엮기','든든한',[
+      ['garden','꽃관에 꽂을 꽃을 하나씩 골라요','잠깐, 이쪽에 가시 있어. 내가 줄기 잡아 줄게.'],['square','벤치에 앉아 꽃관을 엮어요','이거 네 편이라는 표시야. 나랑 같은 색으로 하나 더 엮고 있어.'],['homes','골목 화분에 리본을 하나씩 묶어 줘요','화분도 리본 하나 매면 표정이 달라 보이지 않아?']]]
   };
-  const names = {mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유',jadu:'자두'};
+  const names = {mugi:'무기',bami:'밤이',nabi:'나비',dori:'도리',tori:'토리',nunu:'누누',bibi:'비비',dot:'도트',podo:'포도',sori:'소리',miyu:'미유',jadu:'디엉'};
   const ids = Object.keys(profiles);
   const seasonalOutings = [
     [['podo','square','책 수레 손잡이에 털실을 감아요','찬 손잡이에 목도리 한 조각 떠 줬어.'],['dori','shore','갈대밭 사이로 녹은 물길을 찾아요','제일 먼저 녹은 물이 여기서 노래해.']],
@@ -44,18 +44,6 @@
     ['nabi','tori','square','모자 모양 반죽을 빚어요','서로의 모자를 쿠키에 새겨요','둘이 만든 모자 과자를 반씩 나눠요','앞발 빵집 단짝'],
     ['nunu','sori','hill','같은 구름을 올려다봐요','구름 이름을 번갈아 붙여요','둘이 지은 이름을 구름 수첩에 옮겨요','구름 산책 짝꿍']
   ];
-  const visits = {
-    mugi:['바질 화분을 창가에 두고 볕을 쬐어요','여기 창에 햇빛이 길게 들더라. 화분하고 나란히 쬐는 중이야.'],
-    bami:['창가에 앉아 편지지 모서리를 접어요','이 창문에 기대면 종이가 바람에 잘 안 날아가.'],
-    nabi:['쿠키를 한 접시 두고 앞발을 털어요','지나오는데 쿠키가 아직 따끈하길래. 제일 삐뚤어진 것도 있어.'],
-    dori:['작은 탁자에 손수건을 반듯하게 펴요','여기다 펴 놓으니까 손수건이 딱 탁자보 크기야.'],
-    tori:['도토리 하나를 창가에 올려 봐요','햇빛에 비춰 보면 모자챙에 도는 물결무늬가 보여.'],
-    nunu:['방석에 이마를 기대고 낮잠을 자요','음… 여기 방석이 딱 내 베개 뒷면만큼 시원해.'],
-    bibi:['조약돌을 찻잔 옆에 놓고 바라봐요','오는 길에 찻잔 받침처럼 납작한 돌을 주웠어.'],
-    dot:['유리병을 탁자에 놓고 빛이 드는 쪽으로 돌려요','여기서 병을 돌리면 방바닥에 동그란 빛이 생겨.'],
-    podo:['책을 펴 놓고 한쪽 날개로 책장을 눌러요','창문 너머 나뭇잎 소리가 책 읽기에 딱 좋아.'],
-    sori:['식힌 차를 들고 창밖을 보고 있어요','오는 길에 따뜻한 차가 미지근해졌어. 마시기 딱이야.']
-  };
   // Who sits out front of the tea house, what they do there and what they say about it.
   const terraceFolk = [
     ['podo','바깥 탁자에서 헌책을 펼쳐요','바깥 탁자라 책장이 잘 넘어가. 볕도 딱 한 장만큼 와.'],
@@ -185,6 +173,30 @@
     const personal = Number.isFinite(bedtime) && bedtime >= 0 && bedtime < 1440 && mod(minutes - bedtime + 60,1440) < 180;
     return hour >= nightFrom || hour < nightTo || personal;
   }
+  // A morning outing, deliberately outside work shifts, visits and the quiet window.
+  // Only the dedicated browser showcase chooses this outing regardless of the rota.
+  const shoreShowcase=!!window.KkulMode?.demo&&new URLSearchParams(window.location.search).get('story')==='village';
+  function morningShore(world){
+    if(world.quiet||!shoreShowcase&&(world.slot!=='morning'||world.hour<8||world.weather==='비'))return;
+    const group=world.residents.filter(p=>['dori','bibi','sori'].includes(p.id));
+    if(group.length!==3)return;
+    if(!shoreShowcase&&group.some(p=>p.resting||p.work||p.homeward||p.joint||p.partner&&
+      !['dori/bibi','bibi/dori'].includes(p.id+'/'+p.partner)))return;
+    const stops={
+      dori:[41,84,'모래길에서 바다 쪽을 봐요','여기서도 물결이 반짝이는 게 보여.'],
+      bibi:[80,84,'모래길에서 발자국을 살펴봐요','내 발자국, 생각보다 작네.'],
+      sori:[168,132,'모래길을 천천히 거닐어요','이쪽 모래는 사각사각해.']
+    };
+    for(const p of world.residents){
+      if(group.some(a=>a.id===p.partner)&&!group.includes(p)){
+        Object.assign(p,{partner:null,relation:null,joint:undefined,activity:'잠시 쉬어요',line:'잠깐 바람 쐬고 있어.'});
+      }
+    }
+    for(const p of group){
+      const [x,y,activity,line]=stops[p.id];
+      Object.assign(p,{place:'shore',shoreSpot:{x,y},activity,line,partner:null,relation:null,joint:undefined,resting:false,work:undefined});
+    }
+  }
   function snapshot(date = new Date(), options = {}) {
     date=window.KkulRhythm?.dateFor(date,options.historical||options.previous)||date;
     const month = date.getMonth(), hour = date.getHours(), minutes = hour*60 + date.getMinutes();
@@ -252,19 +264,8 @@
         ][pairs.indexOf(pair)][one===a ? 0 : 1];
       }
     }
-    let visitor=null;
-    if(!quiet && shift<2 && mod(day,3)!==1 && shift===mod(day,2)){
-      // Miyu does not drop in uninvited; leaving her out also keeps everyone else's visiting days as they were.
-      const free=ids.filter(id=>id!=='miyu'&&id!=='jadu'&&!byId[id].partner);
-      const chosen=free[mod(Math.imul(day,1597334677)>>>12,free.length)];
-      if(chosen&&!window.KkulCollection?.away?.(chosen))visitor=chosen;
-    }
-    if(visitor){
-      const resident=byId[visitor];
-      resident.place='home';
-      [resident.activity,resident.line]=visits[visitor];
-      resident.resting=visitor==='nunu';
-    }
+    // Home is private. Only the invitation/arrival system can move a neighbour inside.
+    const visitor=null;
     // By day the front of the tea house is not empty: someone sits out with what they like.
     // One person in the late morning, two in the afternoon. Anyone already paired, away
     // as a visitor or at work keeps their place; rain sends everyone indoors.
@@ -320,6 +321,7 @@
         }
       }
     }
+    morningShore(settled);
     return arrangeGarden(window.KkulRhythm?.enrich(settled,date,age)||settled);
   }
 
@@ -750,8 +752,9 @@
     }
     if(doorways[place])return doorways[place];
     if(!place?.startsWith('house:'))return null;
-    const door=KkulIsland.features('homes').find(f=>f.dest===place);
-    return door?{exterior:'homes',outside:KkulIsland.stand('homes',door.x+Math.round(door.width*.62),door.y+door.height+2),inside:{x:96,y:99}}:null;
+    const exterior=KkulIsland.district(place.slice(6));
+    const door=exterior&&KkulIsland.features(exterior).find(f=>f.dest===place);
+    return door?{exterior,outside:KkulIsland.stand(exterior,door.x+Math.round(door.width*.62),door.y+door.height+2),inside:{x:96,y:99}}:null;
   }
   const indoorVenue=place=>place==='cafe-room'||place==='home'||place.startsWith('house:');
   function fixture(id,label,action,x,y,ax,ay,facing,box){
@@ -805,11 +808,12 @@
     }
     return world;
   }
-  const laneLabel={lake:'호수',forest:'숲길',cafe:'찻잔 카페',square:'광장',garden:'꽃밭',shore:'물가',hill:'언덕',homes:'주민 골목',meadow:'민들레 들길',home:'내 집'};
+  const laneLabel={lake:'호수',forest:'숲길',cafe:'찻잔 카페',square:'광장',garden:'꽃밭',shore:'물가',hill:'언덕',homes:'주민 골목',meadow:'민들레 들길',home:'내 방'};
   function layout(world,place,furniture='left',placement,extended=true) {
     const indoor=indoorVenue(place);
     const builtIn=!!fixedFurniture[place]||(extended&&!indoor);
-    const objectRows=builtIn?[]:spots[place]||[['cup','주인의 찻잔',32,58,'tea'],['window','창가',46,32,'rain'],['books','책꽂이',105,23,'read']];
+    const room=place.startsWith('house:')&&window.KkulInteriors?.layout(place.slice(6));
+    const objectRows=builtIn?[]:spots[place]||[['cup','주인의 찻잔',room?.cup??32,58,'tea'],['window','창가',46,32,'rain'],['books','책꽂이',105,23,'read']];
     const objects=(fixedFurniture[place]||[]).map(f=>({...f}));
     if(place==='cafe-room')Object.assign(objects.find(f=>f.id==='cafe-chair'),{companionSeat:{x:chairSeats[1].x,y:chairSeats[1].y},seat:chairSeats[0],seats:chairSeats});
     objects.push(...objectRows.map(([id,label,x,y,action])=>({id,label,x,y,action,kind:'object'})));
@@ -831,13 +835,14 @@
       const shelf=objects.findIndex(spot=>spot.id==='books');if(shelf>=0)objects.splice(shelf,1);
       objects.push({id:'mirror',label:'금 간 거울',x:97,y:56,action:'mirror',kind:'object'});
     }
-    if(!indoor&&!extended&&place==='square')objects.push({id:'cottage',label:'내 집 문',x:89,y:51,action:'travel',dest:'home',kind:'object'});
+
     if(indoor)objects.push({id:'path',label:'문밖으로',x:96,y:104,approach:{x:96,y:104},facing:'down',action:'travel',dest:portal(place)?.exterior||'homes',kind:'object'});
     if(indoor&&place!=='cafe-room'){
       if(place==='home')for(const [id,f] of Object.entries(furniturePlan(placement,furniture)))objects.push({id,label:pieceNames[id],x:f.x,y:f.y-(id==='light'?22:id==='chair'?13:0),approach:walkPoint(place,f.x,f.y+5),action:id==='light'?'light':'decor',kind:'object'});
       else {
-        const seat={id:'chair',kind:'chair',x:163,y:76,facing:'down',approach:{x:163,y:83},pair:[{x:163,y:76}]};
-        objects.push({id:'chair',label:'읽는 의자',x:163,y:62,approach:seat.approach,seat,seats:[seat],action:'sit',kind:'object'});
+        const x=room?.chair??163;
+        const seat={id:'chair',kind:'chair',x,y:76,facing:'down',approach:{x,y:83},pair:[{x,y:76}]};
+        objects.push({id:'chair',label:'읽는 의자',x,y:62,approach:seat.approach,seat,seats:[seat],action:'sit',kind:'object'});
       }
     }
     const tiles=place==='shore'?[[117,88],[145,79],[166,96],[88,100],[140,103]]:
@@ -847,6 +852,7 @@
     const neighbours=world.residents.filter(r=>r.place===place);
     const stations=extended&&!indoor?KkulIsland.stations(place):[],occupied=new Set();
     const npcs=neighbours.map((r,i)=>{
+      if(place==='shore'&&extended&&r.shoreSpot)return {id:r.id,label:r.name,kind:'npc',...KkulIsland.stand(place,r.shoreSpot.x,r.shoreSpot.y)};
       if(place==='garden'&&extended){
         const station=gardenStations[r.gardenStation??(i%gardenStations.length)];
         return {id:r.id,label:r.name,kind:'npc',...station};
@@ -1081,6 +1087,13 @@
   const pairedActions=new Set(['sit','hug','wave','gift','tea','photo','walk','read','rain','loaf','stars','fish','cook','listen','ensemble']);
   function staging(world,place,options={}){
     const {action='idle',resident,party=[],position={x:57,y:101}}=options;
+    if(window.MorningWalk && options.greetingActors){
+      const figures=options.greetingActors.map(f=>{
+        const resident=world.residents.find(r=>r.id===f.id);
+        return {...f,person:{...resident,work:null,resting:false,life:{emotion:f.emotion||'calm',gesture:f.poseGesture||'still'}}};
+      });
+      return {at:position,figures,group:false,shared:[]};
+    }
     const site=layout(world,place,options.furniture,options.placement,!!options.live||options.tileHeight===outdoorHeight);
     const companion=world.residents.find(r=>r.id===resident);
     const group=(action==='picnic'||action==='photo')&&party.length>=2;
@@ -1217,7 +1230,13 @@
     }
     const {at,figures,group,shared}=staging(world,place,options);
     if(group&&action==='picnic'){
-      ctx.save();if(joint)ctx.translate(at.x-72,at.y-92);
+      ctx.save();
+      if(joint){
+        const xs=joint.people.map(g=>g.x),cx=(Math.min(...xs)+Math.max(...xs))/2;
+        ctx.translate(cx,joint.people.reduce((sum,g)=>sum+g.y,0)/xs.length);
+        ctx.scale(Math.max(.72,(Math.max(...xs)-Math.min(...xs)+36)/94),1);
+        ctx.translate(-98,-92);
+      }
       p.poly('#b48376',[51,88,118,77,146,92,76,105]);
       p.poly('#e6c0a0',[54,88,118,79,142,92,77,102]);
       for(let i=0;i<8;i++)p.line('#cfac91',61+i*7,89-i,78+i*7,99-i);
@@ -1236,6 +1255,9 @@
       const pose=blink||!f.travelling&&(world.quiet||person.resting)?'sleep':alongside||f.travelling?(alongside&&joint?.beats&&!(mine&&['point','sip'].includes(beat.name))?'awake':'happy'):(expressive?.pose(life?.emotion,person.id)||'awake');
       const px=Math.round(x),py=Math.round(y),movingTogether=alongside&&action==='walk'&&(!options.live||options.destination);
       ctx.save();ctx.translate(Math.round((x-px)*2)/2,Math.round((y-py)*2)/2);
+      if(window.MorningWalk && options.greetingActors && f.distanceScale<1){
+        ctx.translate(px,py);ctx.scale(f.distanceScale,f.distanceScale);ctx.translate(-px,-py);
+      }
       p.oval(inside?'#846a5c55':'#65756550',px-12,py-3,25,5);
       let bob=!world.quiet&&!person.resting&&frame>0&&phase>23&&phase<33?1:0;
       if(alongside && ['sit','hug','picnic','loaf'].includes(action))bob=2;
@@ -1256,11 +1278,13 @@
         action:seated==='wave'?'idle':seated,frame,breath:bob,quiet:world.quiet,seatWeight:joint&&alongside?joint.weight:undefined,
         seat:!!f.seat||alongside&&action==='sit'&&!!joint?.seat&&joint.weight>.12,
         fidget:!alongside&&!world.quiet&&Number.isFinite(options.wanderSeconds)&&tick>0&&(tick+ids.indexOf(person.id)*13)%103===8};
-      window.KkuljamCompanions.drawActor(ctx,person.id,x-16+lean,y-30,pose,motion);
+      const faceDrop=window.KkuljamCompanions.drawActor(ctx,person.id,x-16+lean,y-30,pose,motion);
       // Her eyes and pearls are laid back over the night after the light pass (KkuljamCompanions.drawGlow).
       if(person.id==='miyu')glowQueue.push([ctx,person.id,x-16+lean,y-30,pose,motion]);
-      if(!alongside&&!f.travelling&&life)expressive?.paint(ctx,{id:person.id,x:px+lean,y:py,emotion:life.emotion,
+      if(!alongside&&!f.travelling&&life)expressive?.paint(ctx,{id:person.id,x:px+lean,y:py,faceDrop,emotion:life.emotion,
         gesture,frame:tick+ids.indexOf(person.id)*3,quiet:world.quiet||options.wanderSeconds===null,facing:heading,world});
+      if(alongside&&action==='water')expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:'watering',
+        frame:tick+5,quiet:world.quiet||options.wanderSeconds===null,facing:x<joint.focus.x?'right':'left',world});
       if(alongside&&action==='eat'){
         const hand=x+(heading==='left'?-11:7),height=y-12-((frame+ids.indexOf(person.id))%5===3?4:0);
         window.KkulThings?.drawItem(ctx,options.giftType,hand,height-4);
@@ -1278,9 +1302,9 @@
         p.r('#a6d2cf',canX+17,canY+2+lift,1,2);p.r('#dbebe0',canX+18,canY+6+lift,1,2);
       }
       if(alongside&&action==='ensemble')expressive?.paint(ctx,{id:person.id,x:px,y:py,emotion:'amused',gesture:'sing',frame:tick,quiet:options.wanderSeconds===null,world});
-      if(mine&&['peek','point','breathe'].includes(beat.name))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:{peek:'ponder',point:'nod',breathe:'breathe'}[beat.name],
+      if(mine&&['peek','point','breathe'].includes(beat.name))expressive?.paint(ctx,{id:person.id,x:px,y:py,faceDrop,gesture:{peek:'ponder',point:'nod',breathe:'breathe'}[beat.name],
         frame:tick,facing:heading,quiet:world.quiet||options.wanderSeconds===null,world});
-      if(alongside&&['tea','wave'].includes(action)&&(!joint||action==='wave'||mine&&beat.name==='sip'))expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:action,
+      if(alongside&&['tea','wave'].includes(action)&&(!joint||action==='wave'||mine&&beat.name==='sip'))expressive?.paint(ctx,{id:person.id,x:px,y:py,faceDrop,gesture:action,
         frame:tick+5,facing:heading,quiet:world.quiet||options.wanderSeconds===null,world});
       if(person.work==='cookie'&&!alongside&&!f.travelling&&gesture!=='cooking'){
         const hand=y-10+(frame%8<4?0:1);
@@ -1311,6 +1335,8 @@
       window.KkulAvatar?.draw(ctx,x-16,y-30+(lifting?Math.round((1-lift)*2):0),playerPose,{frame:stepping?joint.player.stride:frame,direction:options.direction,facing:playerFacing,outfit:options.pajamas?'pajamas':undefined});
       if(handGesture&&(!joint||action==='wave'||myBeat==='sip'))window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,gesture:action,facing:playerFacing,
         frame:options.environmentFrame??frame,quiet:world.quiet||options.wanderSeconds===null,world});
+      if(action==='water'&&joint?.focus)window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,gesture:'watering',
+        frame:options.environmentFrame??frame,quiet:world.quiet||options.wanderSeconds===null,facing:x<joint.focus.x?'right':'left',world});
       if(lifting&&!reaching){
         const hand=x+(options.direction<0?-9:6),height=y-5-Math.round(lift*12);
         (window.KkulThings||window.KkulVillageCraft)?.drawItem(ctx,options.giftType,hand-2,height-4);
@@ -1355,6 +1381,17 @@
       const book=action==='read'&&joint?.focus;
       const x=book?Math.round(book.x)-5:action==='read'&&joint?.peer?Math.round((at.x+joint.peer.x)/2)-3:action==='picnic'?(joint?at.x+17:98):at.x+(options.direction===-1?-14:12);
       const propY=book?Math.round(book.y)+4:at.y-3;
+      if(action==='water'&&joint?.focus){
+        // A staggered fall of droplets from both spouts to the actual plant.
+        const t=world.quiet||options.wanderSeconds===null?0:options.environmentFrame||0;
+        for(const [i,who] of joint.people.entries()){
+          const aim=joint.focus,sign=who.x<aim.x?1:-1;
+          for(let drop=0;drop<2;drop++){
+            const u=((t+drop*4+i*3)%9)/9,sx=who.x+sign*14;
+            p.r(drop?'#b3dfe0':'#f1ffff',Math.round(sx+(aim.x-sx)*u),Math.round((who.y-8)*(1-u)+aim.y*u-5*Math.sin(u*Math.PI)),1,2);
+          }
+        }
+      }
       if(joint?.kind!=='gift')actionProps(p,action,x,propY,frame,options.giftType);
       if(action==='read'&&beat?.name==='turn'){
         // one page lifts from the right, stands for a moment and comes down on the left
@@ -1410,11 +1447,12 @@
     try{
       const key='kkuljam.village.home.v1',raw=localStorage.getItem(key);
       if(!raw)return 0;
-      const data=JSON.parse(raw),placed=data?.craft?.placed;
-      if(!Array.isArray(placed))return 0;
+      const data=JSON.parse(raw);
+      const garden=(items,key)=>Array.isArray(items)?items.filter(item=>item?.[key]==='garden'):[];
+      const placed=[...garden(data?.craft?.placed,'area'),...garden(data?.things,'at')];
       let moved=0;
       for(const item of placed){
-        if(!item||item.area!=='garden'||!Number.isFinite(item.x)||!Number.isFinite(item.y))continue;
+        if(!Number.isFinite(item.x)||!Number.isFinite(item.y))continue;
         if(KkulIsland.passable('garden',item.x,item.y))continue;
         const spot=KkulIsland.stand('garden',item.x,item.y);
         if(spot){item.x=spot.x;item.y=spot.y;moved++;}

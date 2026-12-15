@@ -215,7 +215,7 @@
     if(!/[“”「」"]|라고\s*(?:했|말)/.test(text)&&/(?:약속|일정|모임)(?:은|는|을|도)?\s*(?:지금은?\s*|아직\s*|새로\s*)?(?:잡지|정하지|만들지)\s*(?:마(?:요)?|말자)|(?:초대|제안|권유)(?:는|를|도)?\s*(?:그만|하지\s*마)/.test(text)){
       return {text:id==='bibi'?'응.':id==='sori'?'으응. 그냥 얘기하자.':'알았어. 지금은 얘기만 하자.',grounded:true};
     }
-    if(!/[“”「」"]|라고\s*(?:했|말)/.test(text)&&/(?:그냥|잠깐|조용히)\s*(?:내\s*말\s*)?들어\s*(?:만\s*)?줘|(?:해결책|조언).{0,16}(?:안\s*해도\s*돼|필요\s*없어|됐어|말고)/.test(text)){
+    if(!/[“”「」"]|라고\s*(?:했|말)/.test(text)&&(/투덜|하소연|푸념|들어\s*만|(?:조언|해결책|해결\s*방법).{0,18}들어/.test(text)&&window.KkulDialogue?.wantsNoAdvice?.(text,[])||/(?:그냥|걍|잠깐|조용히)\s*(?:내\s*말\s*)?들어\s*(?:만\s*)?(?:줘|주라|주면)|(?:해결책|조언).{0,16}(?:안\s*해도\s*돼|필요\s*없어|됐어|말고)/.test(text))){
       const voices={mugi:'어어. 듣고 있어.',bami:'응. 듣고 있어.',nabi:'엉, 그랬구나.',dori:'응응.',tori:'아, 그랬구나.',nunu:'으응.',bibi:'응.',dot:'그랬구나.',podo:'응, 듣고 있어.',sori:'으응. 듣고 있어.',miyu:'응. 듣기만 할게.',jadu:'응, 들을게. 하고 싶은 만큼만 말해.'};
       return {text:voices[id]||'응.',grounded:true};
     }
@@ -270,7 +270,7 @@
     const activity=visit?.residentActivity||world?.activity;
     // The scene's own status sentences ("도리와 이야기를 나눠요") are descriptions, not speech: said in the first person they become talk.
     const spoken=line=>{
-      const mate=line.match(/^(.+?)[와과] 이야기를 나눠$/);if(mate)return mate[1]+'랑 얘기하고 있었어';
+      const mate=line.match(/^(.+?)[와과] 이야기를 나눠$/);if(mate)return window.KkulThings.josa(mate[1],'이랑','랑')+' 얘기하고 있었어';
       const toward=line.match(/^(.+?)에게 다가가$/);if(toward)return toward[1]+'한테 가는 길이었어';
       if(/^인사하러 몇 걸음 다가와$/.test(line))return '너한테 인사하러 오는 길이었어';
       if(/쪽을 바라봐$/.test(line))return '네가 오는 걸 보고 있었어';
@@ -316,7 +316,7 @@
     }
     const questioning=has(/(?:돼|되나|될까|괜찮|될지|있어도|도되|해도)/);
     if(has(/구경|보기만|보고만|봐도|보아도|옆에서(?:좀|잠깐)?(?:봐|보)|쳐다(?:봐|보)|지켜(?:봐|보)/) &&
-        (questioning||has(/(?:할게|볼게|있을게|이야|거야|려고|싶어|하는중|하러)/))){
+        (questioning||has(/(?:할게|할래|볼래|볼게|있을게|이야|거야|려고|싶어|하는중|하러|쪽이좋|하는게좋)/))){
       if(!field&&questioning)return grounded('응. 나중에 여기 오면 옆에서 봐도 돼.');
       if(questioning)return grounded(id==='sori'?'으응. 잘 보이는 데서 봐.':id==='bibi'?'응. 여기서 보여.':'응, 옆에서 봐도 돼.');
       return grounded(id==='bibi'?'그래.':id==='sori'?'으응. 편하게 봐.':'응, 편하게 봐.');
@@ -331,7 +331,7 @@
     if(has(/(?:그냥|가만히|조용히|지금은|지금|혼자).{0,9}(?:여기|이자리|가만히|곁에|옆에).{0,7}(?:있고싶|있을래|머물|있을게)/))
       return grounded(id==='nabi'?'엉. 편하게 있어.':'응. 여기 있자.');
     // "도리랑 무슨 얘기했어?": what was said between neighbours a moment ago is open talk and can be told as it was.
-    if(has(/(?:무슨|뭔|어떤)(?:얘기|이야기|말|수다)|뭐라(?:고)?(?:했|그랬|하던|하든)|뭔얘기|무슨소리/)&&has(/했|나눴|하던|하고있|하든|그랬|한거|들었/)&&!has(/내가|나랑|우리(?:가|는|끼리)?(?:무슨|뭔)/)){
+    if(has(/(?:무슨|뭔|어떤)(?:얘기|이야기|말|수다)|뭐라(?:고)?(?:했|그랬|하던|하든)|뭔얘기|무슨소리/)&&has(/했|나눴|하던|하고있|하든|그랬|한거|들었/)&&!has(/내가|나랑|우리(?:가|는|끼리)?(?:무슨|뭔)|디엠|문자|비밀|쪽지|편지|단톡|dm/i)){
       const heard=window.KkulSocial?.heard?.(id);
       if(heard?.lines?.length){
         const cast=window.KkuljamCompanions?.list||[],mate=cast.find(r=>r.id===heard.with);
@@ -341,7 +341,7 @@
           const theirs=heard.lines.filter(l=>l.id===heard.with).at(-1),mine=heard.lines.filter(l=>l.id===id).at(-1);
           if(theirs&&mate)return grounded(subject(mate.name,'이가 ','가 ')+quote(theirs)+'라고 했어.'+(mine?' 나는 '+quote(mine)+'라고 했고.':''));
           if(mine&&mate)return grounded(mate.name+'한테 '+quote(mine)+'라고 했어.');
-        }else if(mate)return grounded(named.name+'랑은 얘기 안 했어. '+mate.name+'랑 했지.');
+        }else if(mate)return grounded(window.KkulThings.josa(named.name,'이랑','랑')+'은 얘기 안 했어. '+window.KkulThings.josa(mate.name,'이랑','랑')+' 했지.');
       }
     }
     const completionQuery=asking.test(text)||has(/(?:됐어|했어|끝났어|끝난거야|마쳤어|하고있어|하는중이야)$/);
@@ -370,7 +370,7 @@
   // Nothing is inferred from the bag or from the player's own steps.
   const mentionKey='kkuljam.dialogue.mentioned.v1',mentionedNow={};
   // Shared place ids (2D island and 3D village): brook, cafe-room, square, home.
-  const placeLabel=place=>({brook:'물가 찻집','cafe-room':'찻집 안',square:'느티나무 광장',home:'내 집'})[place]||window.KkulWorld?.places?.[place]||'';
+  const placeLabel=place=>({brook:'물가 찻집','cafe-room':'찻집 안',square:'느티나무 광장',home:'내 방'})[place]||window.KkulWorld?.places?.[place]||'';
   function mentionedMap(){try{return {...JSON.parse(localStorage.getItem(mentionKey))||{},...mentionedNow};}catch(_){return {...mentionedNow};}}
   function markMentioned(itemId){
     mentionedNow[itemId]=Date.now();
@@ -831,6 +831,49 @@
     if(a.small)return {text:J(a.label,'은','는')+' 한 명 자리야. '+(alt?alt.label+'에 같이 앉을까?':'너 앉아. 나는 옆에 서 있을게.'),...offer,grounded:true};
     return {text:a.label+'에는 지금 '+(a.by?.length?(a.by.join()==='내'?'내가':J(a.by.join(', '),'이','가'))+' 앉아 있어. ':'자리가 없어. ')+(alt?J(alt.label,'은','는')+' 비었어. 거기로 할까?':'조금 있다가 앉자.'),...offer,grounded:true};
   }
+  // A proposed joint use must resolve to an affordance on this field. The button only carries the id,
+  // never advances time or mutates an object. The view checks that the same object still exists on tap.
+  const jointUses={
+    water:{verb:/물(?:을|은|도|좀|한번|같이|조금)*(?:주|줄|줘|뿌|뿌려)|물뿌리개/,label:'같이 물 주기',
+      line:{mugi:'좋아! 흙 쪽에 살살 주자.',dori:'좋아! 나도 조금씩 줄게.',bibi:'그래. 천천히.',jadu:'같이 주자. 꽃잎은 살짝 피해서.'},yes:'응, 같이 물 주자.',missing:'여기선 같이 물 줄 화단이 안 보이네.'},
+    read:{verb:/책.{0,6}(?:읽|펴|펼|보자|볼래|볼까)|(?:같이|함께|옆에서|나도).{0,4}읽/,label:'같이 책 읽기',
+      line:{bami:'응, 한 쪽씩 같이 넘기자.',podo:'좋지. 같은 쪽부터 읽자.',bibi:'응. 나란히.'},yes:'좋아. 책 같이 보자.',missing:'여기엔 같이 펼쳐 볼 책이 없네.'},
+    stars:{verb:/별(?:빛|자리|들)?(?:을|도|이나|좀|같이|한번|구경)?(?:보|볼|봐|구경|하)/,label:'같이 별 보기',
+      line:{miyu:'응. 하늘이 잘 보이는 쪽으로.',dot:'좋아. 눈에 담아 두자.'},yes:'응, 같이 올려다보자.',missing:'여기선 별을 같이 보기 어렵겠어.'},
+    invite:{verb:/(?:우리|내)(?:집|방)(?:으로|에|까지)?(?:같이|함께|한번|지금|잠깐|놀러)*(?:오|와|올|초대|가자|갈래)/,label:'내 방에 초대하기',
+      line:{nabi:'좋지. 놀러 감!',bami:'응, 잠깐 들러도 좋겠다.',dori:'나? 갈래!'},yes:'좋아, 놀러 갈게.',missing:'지금은 잠깐 자리를 비우기 어렵겠어.'}
+  };
+  function fieldUse(id,text,history){
+    const V=window.KkulVillage;
+    if(!V?.fieldOptions||carePath(text)||hazardPlace.test(text))return null;
+    const s=text.replace(/[\s.,!?~…ㅋㅎㅠㅜ？！]/g,'');
+    if(/지말자|지마$|말고구경|그냥구경만|는게아니|자는게아니|자고한게아니/.test(s)&&
+      Object.values(jointUses).some(a=>a.verb.test(s)))return {text:'응, 그럼 그냥 두자.',grounded:true,route:'field-decline'};
+    if(!/(?:자|까|래|래요|볼게|돼|돼요|되나|될지|괜찮아|괜찮지|도좋아|고싶어|고싶다|어때|놀러와|초대할게|초대하고싶어)$/.test(s)||
+       /거절|싫|혼자|어제|아까|전에|안돼|안되|말까|말자|말고|지마|하지마|안할|못해|안줄|말았|자고|냐고|했|왔어|하던|해봤|마실물|목말|왜|얼마나|어떻게|새벽|숙제|학교|약속|언제|엄마|아빠|선생|친구가|동생|언니|누나|걔가|는거(?:보러|구경)|보는거|보여|구경만/.test(s))return null;
+    // Ellipsis is allowed only immediately after the resident described the act, not just because
+    // a book or flower happens to be somewhere in the view.
+    const last=history.at(-1),detect=t=>Object.keys(jointUses).find(k=>jointUses[k].verb.test(t));
+    let key=detect(s);
+    if(!key&&last?.from==='pal'&&(!last.id||last.id===id)&&/^(?:그럼|그거|이거|나도|나랑|같이|함께|내가|좀)*(?:해도|해봐도|해볼까|하자|할래|해볼래|도와줘도|도와줄까)/.test(s)){
+      key=detect(String(last.text||'').replace(/\s/g,''));
+      if(!key&&/도와/.test(s)&&/꽃|화단|잎\s*끝/.test(last.text)&&/물뿌리개|물(?:을)?\s*주/.test(window.KkulWorldSocial?.context?.(id)?.activity||''))key='water';
+      if(key==='invite'||!V.fieldOptions(id,s)?.[key])return null;
+    }
+    if(!key||key==='water'&&!/같이|함께|나도|우리|화단|꽃|식물|화분|물뿌리개|물주자|물줄까|물줘도|도와/.test(s))return null;
+    if(/나중|이따|내일|모레|주말|다음|언젠가|조만간/.test(s))
+      return {text:'그때 마음이 맞으면 같이 하자.',grounded:true,route:'field-later'};
+    const spec=jointUses[key],target=V.fieldOptions(id,s)?.[key];
+    if(!target?.id){
+      return {text:spec.missing,grounded:true,route:'field-unavailable'};
+    }
+    if(key==='water'){
+      const named=Object.values(window.KkulThings?.kinds||{}).find(o=>o.group==='flower'&&s.includes(o.label));
+      if(named&&target.plant!==named.label)return {text:'같이 물 줄 수 있는 건 '+(target.plant||'이쪽 화단')+' 쪽이야.',grounded:true,route:'field-unavailable'};
+    }
+    return {text:spec.line[id]||spec.yes,grounded:true,gesture:'wave',route:'field-offer',
+      action:{id:key,object:target.id,label:spec.label}};
+  }
   async function fieldAnswer(id,input,ctx={}){
     const text=spaces(input).slice(0,240),history=Array.isArray(ctx.history)?ctx.history:[],d=window.KkulDialogue;
     if(!text)return null;
@@ -866,6 +909,8 @@
         ['tea',/차(?:나|라도|도)?\s*(?:한\s*잔|한잔).{0,6}(?:할래|할까|하자|마실래|마실까|마시자)|차.{0,8}(?:마시자|마실래|마실까)|차\s*마시러\s*(?:갈래|갈까|가자)/]];
       const putOff=/싫|혼자|말자|말고|나중|다음|담에|언젠가|조만간|안\s*(?:할|앉|걸|걷|갈|마실)|못\s*(?:앉|걸|걷|갈|마실)|내일|모레|이따/;
       const retoldInvite=/(?:자|까|래)고\s*(?:했|해서|하길래|하더라|그랬|그러더라|하는데|함)|하러\s*(?:오래|오랬|오라고|오라는)|(?:오래|오랬어|하재|하쟤|자더라|자길래|자던데)(?=[\s.!~ㅋㅎ]|$)/;
+      const offer=!retoldInvite.test(text)&&fieldUse(id,text,history);
+      if(offer)return offer;
       // A seat or a thing that was named ("저 초록 의자에 앉아 봐", "이 꽃 너 줄게") is answered from what is really there.
       if(!referenceOnly&&!retoldInvite.test(text)&&!/했어|했는데|했더니|하다가|갔다|왔어|어제|아까|주말|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
         const named=thingReply(id,text,ctx);if(named)return named;
@@ -935,7 +980,7 @@
       }
     }
     const turns=window.KkulTurn;
-    const told=!distress.test(text)&&turns?.answer(id,text,history,{channel:'field',visit:ctx.visit,object:ctx.object});
+    const told=!distress.test(text)&&turns?.answer(id,text,history,{channel:'field',place:ctx.place,visit:ctx.visit,object:ctx.object});
     const known=told||contextual(id,text,history)||situated(id,text,history,ctx)||tastes(id,text,history);
     // Confirmed facts and game operations are authoritative. General reactions to the
     // conversation are offline candidates; the active model sees the player's own last line.
@@ -981,13 +1026,22 @@
       return {text:'봤구나. 여기 올 때 저녁 배에서 부딪혔어. 테두리 넝쿨무늬도 한 조각 떨어져 나갔고. 그 무늬, 어디서 본 것 같은데. 오래된 건 포도가 잘 알아.',grounded:true,emotion:'sad'};}
     if(id==='podo'&&s.step===2&&/거울|무늬|테두리|넝쿨|미유/.test(t)){M.set({step:3});
       return {text:'넝쿨무늬 테두리라면 물가 그림책 맨 뒷장에 있어. 버드나무 책방에서 한번 펼쳐 봐.',grounded:true};}
-    if(id==='miyu'&&s.step===5&&/조각|테두리|거울|무늬/.test(t)){M.set({step:6});
+    const missing=()=>({text:'지금 그 조각 좀 볼 수 있어? 무늬가 보여야 맞춰 볼 텐데.',grounded:true});
+    if(id==='miyu'&&s.step===5&&/조각|테두리|거울|무늬/.test(t)){
+      const piece=window.KkulVillage?.mirrorPiece?.();
+      if(!piece)return missing();
+      M.set({step:6});
+      if(piece==='remembered')return {text:'조각은 이미 다른 집에 갔지? 무늬는 기억나. 똑같이 깎아 볼까, 그대로 둘까?',grounded:true};
       return {text:'…이거, 맞아. 그 조각이야. 금 간 데를 이걸로 메울까, 아니면 그대로 둘까? 네가 골라 줘.',grounded:true,emotion:'surprised'};}
     if(id==='miyu'&&s.step===6){
-      if(/그대로|두자|놔둬|놔두|냅둬|안\s*메/.test(t)){M.set({step:7,choice:'keep'});
-        return {text:'그래, 그대로 둘게. 금도 이 거울이 여기까지 온 길이니까. 조각은 리본 상자에 넣어 둘게.',grounded:true,emotion:'shy'};}
-      if(/메우|메워|메꾸|메꿔|붙이|붙여|고치|고쳐|끼우|끼워|맞춰|맞추/.test(t)){M.set({step:7,choice:'mend'});
-        return {text:'알았어. 맞춰 보니까 꼭 들어가네. 이제 거울 볼 때마다 오늘이 생각나겠다.',grounded:true,emotion:'happy'};}
+      const keep=/그대로|두자|놔둬|놔두|냅둬|안\s*메/.test(t);
+      if(keep||/메우|메워|메꾸|메꿔|붙이|붙여|고치|고쳐|끼우|끼워|맞춰|맞추|깎아/.test(t)){
+        const piece=window.KkulVillage?.mirrorPiece?.(true);
+        if(!piece)return missing();
+        M.set({step:7,choice:keep?'keep':'mend'});
+        if(piece!=='piece')return {text:keep?'그래, 금도 이 거울이 여기까지 온 길이니까.': '그 무늬대로 새로 깎아 볼게. 이참에 잎도 한 장 더 새겨야지.',grounded:true,emotion:keep?'shy':'happy'};
+        return {text:keep?'그래, 그대로 둘게. 금도 이 거울이 여기까지 온 길이니까. 조각은 리본 상자에 넣어 둘게.':'알았어. 맞춰 보니까 꼭 들어가네. 이제 거울 볼 때마다 오늘이 생각나겠다.',grounded:true,emotion:keep?'shy':'happy'};
+      }
       // anything else is answered as usual; only a word about the mirror brings the question back
       if(/거울|조각|테두리/.test(t))return {text:'메울까, 그대로 둘까. 하나만 골라 줘. 어느 쪽이어도 괜찮아.',grounded:true};
     }

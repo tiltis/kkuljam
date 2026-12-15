@@ -16,9 +16,9 @@
     dot:{ack:['응, 맞아.','아. 그렇구나.','그랬구나.'],laugh:['푸흐.','가방이 달랑거릴 만큼 웃었어.'],beside:'병 하나 치우면 둘이 앉아. 잠시만.',close:'안주머니에 네가 줬던 것들 있어.',food:'빗소리 들으면서 먹는 잼 토스트. 모서리에 잼이 제일 많이 남아.',rest:'유리병에 비친 창문 보고 있어. 손가락만 한 집 같더라.',trouble:'말 안 해도 괜찮아. 나도 병에 떨어지는 소리 듣고 있었어.',detail:'무기가 잎사귀를 병에 받쳐 줬어. 물이 떨어질 때마다 딱 한 음씩 나.',comfort:['아… 그 순간이 그려진다.','말해 줘서 알았어. 듣고 있어.'],would:'나라면 한 박자 멈췄을 거야. 멈추는 것도 괜찮더라.',emoji:'🍄'},
     podo:{ack:['응.','아, 그렇구나.','그래.'],laugh:['아하하.','책 덮었어. 웃겨서 줄을 놓쳤다.'],beside:'책은 여기 접어 둘게. 같이 창문이나 보자.',close:'네가 좋아할 것 같은 쪽은 접어 놨어.',food:'나는 귤. 책 보면서 먹으면 목도리에 귤껍질이 꼭 하나 들어가.',rest:'밤이가 준 책갈피 끼우는 중. 책보다 책갈피를 더 오래 봤네.',trouble:'이건 얼른 결론을 내지 않아도 될 얘기 같아.',detail:'밤이가 책갈피 귀퉁이를 접어 놨더라. 책 사이로 귀만 빼꼼 보여.',comfort:['그랬구나.','서두르지 않아도 돼. 듣고 있어.'],would:'나라면 적어 두고 나중에 다시 봤을 거야. 그 자리에서 다 되는 사람은 드물어.',emoji:'📖'},
     sori:{ack:['응…','그래…','응, 그렇구나.'],laugh:['후후.','나도 이제 웃겼어. 조금 늦었지.'],beside:'나는 여기 더 있을 거야. 네 쪽으로 조금씩 갈게.',close:'네 옆이면 도착한 셈이지.',food:'달큰한 배 한 조각. 한 입 먹고 잠깐 쉬어도 아직 남아 있어.',rest:'창틀까지 산책 중. 집은 등에 있으니까 돌아갈 걱정은 없어.',trouble:'지금 답을 정하지 않고 여기 있어도 좋더라.',detail:'누누랑 산책했다? 누누는 누워 있고 나는 베개를 한 바퀴 돌았어.',comfort:['그랬구나…','천천히 해. 나는 어디 안 가.'],would:'나라면 한참 뒤에야 떠올랐을 거야. 늦게 오는 것도 있더라.',emoji:'🐚'},
-    miyu:{ack:['응.','아, 그랬구나.','응, 이어서 해.'],laugh:['…풋.','꼬리 끝이 먼저 웃었어. 나는 아직 안 웃었어.'],beside:'여기 앉아. 방석 모서리 펴 놨어.',close:'거울 앞자리는 네 거로 비워 뒀어.',food:'나는 꽃잎 띄운 차. 쿠키는 두 개만, 접시에 나란히 놓고.',rest:'거울 닦는 중이야. 금 간 데는 그대로 두고 둘레만 닦아.',trouble:'오늘 내 리본도 자꾸 한쪽으로 기울었어. 그런 날 있더라.',detail:'도트가 내 거울에 비친 걸 찍어 줬어. 그 사진만 벽에 걸어 뒀어.',comfort:['그랬구나. 말해 줘서 고마워.','천천히 해. 나 여기서 다 들을게.'],would:'나였으면 그 자리에서 아무 말도 못 했을 거야. 거기까지 버틴 거면 충분해.',emoji:'🎀'}
+    miyu:{ack:['응.','아, 그랬구나.','응, 이어서 해.'],laugh:['…풋.','꼬리 끝이 먼저 웃었어. 나는 아직 안 웃었어.'],beside:'여기 앉아. 방석 모서리 펴 놨어.',close:'거울 앞자리는 네 거로 비워 뒀어.',food:'나는 꽃잎 띄운 차. 쿠키는 두 개만, 접시에 나란히 놓고.',rest:'거울 닦는 중이야. 금 간 데는 그대로 두고 둘레만 닦아.',trouble:'오늘 내 리본도 자꾸 한쪽으로 기울었어. 그런 날 있더라.',detail:'도트가 내 거울에 비친 걸 찍어 줬어. 그 사진만 벽에 걸어 뒀어.',comfort:['듣고 있어. 말 끊는 건 나도 싫거든.','응. 오늘은 잔소리 안 할게.'],would:'나였으면 그 자리에서 아무 말도 못 했을 거야. 거기까지 버틴 거면 충분해.',emoji:'🎀'}
   ,
-    jadu:{ack:['응.','아, 그렇구나.','응, 계속 들을게.'],laugh:['후훗.','웃다가 꽃관이 기울었어.'],beside:'여기 앉아. 꽃잎은 옆으로 치워 둘게.',close:'네가 좋아할 것 같은 꽃, 하나 골라 뒀어.',food:'나는 딸기 샌드위치. 자르면 단면이 연분홍이라 보기만 해도 좋아.',rest:'꽃관 엮는 중이야. 연분홍 하나, 연두 잎 하나 번갈아서.',trouble:'서두르지 말자. 나 여기 그냥 앉아 있을게.',detail:'나비 쿠키에 꽃잎 하나 올려 줬거든. 먹어 보더니 꽃잎이 제일 맛있대.',comfort:['그랬구나. 말해 줘서 다행이야.','괜찮아. 천천히 말해도 돼.'],would:'나라도 그랬을 거야. 그 마음 이상한 거 아니야.',emoji:'🌸'}};
+    jadu:{ack:['응.','아, 그렇구나.','응, 계속 들을게.'],laugh:['후훗.','웃다가 꽃관이 기울었어.'],beside:'여기 앉아. 꽃잎은 옆으로 치워 둘게.',close:'네가 좋아할 것 같은 꽃, 하나 골라 뒀어.',food:'나는 딸기 샌드위치. 자르면 단면이 연분홍이라 보기만 해도 좋아.',rest:'꽃관 엮는 중이야. 연분홍 하나, 연두 잎 하나 번갈아서.',trouble:'서두르지 말자. 나 여기 그냥 앉아 있을게.',detail:'나비 쿠키에 꽃잎 하나 올려 줬거든. 먹어 보더니 꽃잎이 제일 맛있대.',comfort:['난 일단 네 편이야.','나한텐 눈치 안 봐도 돼.'],would:'나라도 그랬을 거야. 그 마음 이상한 거 아니야.',emoji:'🌸'}};
 
   // Owner, meal and one more detail belong together, so “네가 만든 거야?” can
   // continue the resident's anecdote after a detour in the player's story.
@@ -305,7 +305,7 @@
     const duration=value.replace(clock?.[0]||'\u0000','').match(/(\d+\s*(?:분|시간|장|명|개|번|주|개월))(?:짜리|쯤|정도|쯤|만|이나|밖에|[ ,.!?]|$|이|야|으|로|의|씩|쯤)/);
     const order=speakingOrder(value);
     // "이름 붙이는 중ㅋㅋ" talks about naming; what follows the word is a verb phrase or laughter, not a name.
-    const notAName=c=>/[ㅋㅎㅠㅜ]|(?:^|\s)(?:붙이|붙여|붙였|짓|지어|지었|정하|정해|정했|고르|골라|골랐|바꾸|바꿔|바꿨|부르|불러|부른)|(?:는|은|ㄴ|던)\s*중$|중$/.test(c);
+    const notAName=c=>/^(?:말|말인|이야기|얘기|궁금해|궁금한데|있잖아|알려줘|알아)$|[ㅋㅎㅠㅜ]|(?:^|\s)(?:붙이|붙여|붙였|짓|지어|지었|정하|정해|정했|고르|골라|골랐|바꾸|바꿔|바꿨|부르|불러|부른)|(?:는|은|ㄴ|던)\s*중$|중$/.test(c.trim());
     const candidateName=value.match(/(?:제목|주제|이름|별명)(?:은|는|이|가|을|를|:)?\s*(?:뭐냐면\s*)?['"“‘]?([^!?.,'"”’\n]{1,30}?)(?:['"”’]|(?:이야|야|이래|라(?:고|는)|으로\s*(?:정|바)|인데|로\s*(?:정|바)|이었어|였어)|$)/);
     const who=value.match(/(동기|친구|후배|선배|동생|언니|누나|오빠|형|교수님|엄마|아빠|팀원)(?:\s*([가-힣]{2,4})(?:의|이가))?(?:\s*(?:이랑|랑|가|한테|에게|하고|의|이|랑|랑은|거야|거였어)|$)/);
     const where=placeIn(value);
@@ -797,8 +797,8 @@
       miyu:{
         nervous:['떨리는 건 당연해. 나도 이 마을에 처음 왔을 때 그랬어.','숨 한 번 길게 쉬자. 나 옆에 있을게.'],
         nervousEvent:['그날 일은 그날 보자. 오늘은 여기까지만 해도 돼.'],
-        tired:['많이 썼구나. 오늘은 그냥 앉아 있어.','쉬어도 돼. 방석 하나 더 꺼내 줄게.'],
-        low:['그랬구나. 오늘은 그냥 여기 있어도 돼.','말 안 해도 괜찮아. 나 옆에 있을게.'],
+        tired:['오늘은 그쯤 해. 충분히 했어.','좀 쉬어. 내 옆자리 비었어.'],
+        low:['속상할 만하네. 나라도 그랬겠어.','그런 날엔 말하기도 귀찮던데. 그냥 옆에 있을게.'],
         setback:['마음처럼 안 됐구나. 속상하겠다.','오늘 일은 오늘로 두자. 말하고 싶으면 해.'],
         irritated:['그건 화날 만하다. 나라도 그 자리에선 참기 힘들었을 거야.','실컷 말해. 나 여기서 듣고 있어.'],
         happy:['잘됐다. 그건 정말 좋은 소식이야.','좋다. 그 얘기 조금 더 들려줘.'],
@@ -807,10 +807,10 @@
       jadu:{
         nervous:['떨리는 거 당연해. 숨 한 번 길게 쉬어 볼까?','긴장되지. 나 옆에 있을게.'],
         nervousEvent:['그날은 그날 가서 보자. 지금은 조금 쉬어도 돼.'],
-        tired:['많이 지쳤구나. 오늘은 그냥 쉬어.','기대 앉아도 돼. 방석 하나 내줄게.'],
-        low:['그랬구나. 지금은 아무것도 안 해도 돼.','꽃 한 송이만 옆에 둘게. 보고 싶을 때 봐.'],
+        tired:['아이고… 오늘 진짜 고생했어.','내 쪽으로 좀 기대. 나 꽤 튼튼해.'],
+        low:['아… 속상했겠다. 내가 네 편 해 줄게.','나한텐 괜찮은 척 안 해도 돼.'],
         setback:['마음처럼 안 됐구나. 많이 속상했겠다.','오늘은 거기까지 해도 돼. 말하고 싶으면 들을게.'],
-        irritated:['그건 화날 만해. 나라도 속상했을 거야.','다 말해도 돼. 끝까지 들을게.'],
+        irritated:['나도 듣다 보니 화나네.','아, 그거 진짜 속 터지겠다.'],
         happy:['와, 잘됐다. 나도 기뻐.','좋다. 그 얘기 더 들려줄래?'],
         lighter:['다행이다. 나도 마음이 놓여.','조금 가벼워졌구나. 다행이야.']}},
     // Words for a heavy event: first the event is received, then the resident stays beside.
@@ -1142,7 +1142,10 @@
     const prior=state.frames.get(turn.topic||state.active),priorRef=prior?.lastRef,priorDetail=focusWord(prior?.latest||'');
     const {key,frame,old}=accept(state,turn,'',true);
     const {t,s,facts}=turn,f=frame.facts, label=labelOf(key), time=schedule(f);
-    const switchBack=(turn.back && !turn.question) || (previous && key!==previous && frame.count>1);
+    // "아까" can date a new anecdote. It only resumes a thread when it points back to one.
+    const timeOfStory=/아까/.test(t)&&/(?:았|었|였|했|갔|왔|졌|됐|렸|났|더라|거든|는데|했더니)/.test(t)&&
+      !/아까\s*(?:그|하던|말한|얘기|이야기)|다시\s*(?:말|얘기|이야기)/.test(t);
+    const switchBack=!timeOfStory&&((turn.back&&!turn.question)||(previous&&key!==previous&&frame.count>1));
     const seed=frame.count + Object.keys(voices).indexOf(id);
     // A death word said as a figure of speech ("시험이라 죽고 싶다 ㅋㅋ") passes the safety check, but it is never met with "오케이".
     const grave=gravity(state,turn)||/죽고\s*싶|죽겠|죽을\s*것\s*같|사라지고\s*싶|살기\s*싫/.test(t||'');
@@ -1471,7 +1474,7 @@
     if(turn.toYou && seriousRE.test(t))
       return say(fresh(['나는 그런 일은 겪어 본 적이 없어.','그건 내가 겪어 본 적이 없어서 잘 모르겠어.'],state,seed),'unknown');
     if(turn.own){
-      if(/같이|누구랑/.test(t)&&other)return say(other+'랑 나란히 앉아 있었어. '+v.detail,'own');
+      if(/같이|누구랑/.test(t)&&other)return say(particle(other,'이랑','랑')+' 나란히 앉아 있었어. '+v.detail,'own');
       if(/오늘|방금|아침|점심|저녁|어제|그제|그저께/.test(t) && /먹었|먹은|드셨/.test(t)){
         // asked what it ate: nothing records it, so its taste or an honest blur, then the same question back
         const ago=/어제|그제|그저께|엊그제|지난|며칠/.test(t);
@@ -1541,8 +1544,25 @@
       return say(fresh(talk.skipped[id]||talk.skipped.mugi,state,seed),'emotion');
     if(turn.trouble && ['sick','sickSelf','long','worst','fail'].includes(turn.trouble) && state.turns.slice(-5,-1).some(r=>r.serious))
       return {...say(fresh(talk.solemn[id]||v.comfort,state,seed),'emotion'),grounded:true};
+    // Respond to a friend's boundary being crossed; leave questions, serious
+    // events, quoted speech and "just listen" requests to their own handlers.
+    const hasBack=id==='miyu'||id==='jadu';
+    if(hasBack&&!turn.question&&!turn.trouble&&!ctx.quoted&&!turn.serious&&!state.turns.slice(-4).some(r=>r.serious)&&
+       !/죽|자해|다쳤|아프|위험|아니|않았|안\s*했|그만했|미안하|(?:라고|냐고|했대)|듣기만|조언/.test(t)){
+      const teased=/(?:놀려|놀리|놀렸|무시해|무시했|비꼬|비웃|막말|뒷담|괴롭혀|괴롭혔)/.test(t);
+      const underPressure=/(?:친구|사람|선배|후배|교수|동기|상사|팀원|동료|걔|쟤)(?:들)?\s*(?:때문|때매|땜|한테|때메)/.test(t);
+      if(/속상|스트레스|짜증|화나|기분\s*(?:나쁘|나빠|상)|서운|힘들|싫어/.test(t)&&
+         (underPressure||teased&&/(?:나|저|내가|제가)(?:한테|를|한텐|더러|보고|\s)/.test(t))){
+        const lines=id==='jadu'?
+          (teased?['뭐야, 네가 싫은데 왜 그래. 내가 다 화나네.','그런 건 가만 못 넘겨. 난 네 편이야.']:
+            ['사람 일은 진짜 속 끓지… 일단 난 네 편.','나한텐 그냥 다 투덜대도 돼.']):
+          (teased?['넌 안 웃긴데 그게 무슨 장난이야.','그거 별로네. 네가 왜 받아 줘야 해.']:
+            ['아, 사람 일. 그게 제일 피곤하지.','내 눈치까지 보진 마. 듣고 있어.']);
+        return say(fresh(lines,state,seed),'emotion');
+      }
+    }
     if(turn.trouble){
-      const who=facts.person?facts.person+'랑 ':'';
+      const who=facts.person?particle(facts.person,'이랑','랑')+' ':'';
       const thing=turn.thingName;
       const missing=(t.match(/([가-힣]{1,6}?)(?:이|가)\s*안\s*나/)||[])[1];
       const sick=turn.kinWord||(t.match(kin)||[])[1];

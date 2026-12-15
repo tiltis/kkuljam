@@ -17,7 +17,7 @@
     'jadu/miyu':['오늘 우리 둘 다 같은 연보라 골랐더라.','그러게. 반나절 말 안 한 게 무색하네.'],
     'jadu/mugi':['네 화분에 핀 꽃 하나 꺾어도 될까?','응. 왼쪽 거. 그게 제일 오래가.'],
     'bami/jadu':['봉투에 붙일 꽃잎 눌러 놨어. 연분홍으로.','…고마워. 접은 종이에 적어서 줄게.'],
-    'dori/jadu':['새 배 이름 자두호로 했어!','고마워. 돛에 묶을 리본 깃발 하나 더 만들어 줄까?'],
+    'dori/jadu':['새 배 이름 디엉호로 했어!','고마워. 돛에 묶을 리본 깃발 하나 더 만들어 줄까?'],
     'jadu/nunu':['네가 준 꽃관 쓰고 잤어. 아직 안 시들었어.','다행이다. 귀 옆에 눌린 자국은 괜찮아?'],
     'jadu/sori':['껍데기 위 꽃, 아직 있어?','응… 오후 내내 같이 다녔어. 아직 하얘.']
   };
@@ -98,7 +98,7 @@
     if(history(room).length||KkulKeepsakes.quiet())return;
     const a=members[0],b=members[1],p=roomId([a,b]),lines=pairLines[p];
     // A room whose first two have no written greeting still opens with what they are doing.
-    const promised=window.KkulTurn?.promises?.().some(r=>members.some(id=>r.members.includes(id))&&r.date===new Date().toISOString().slice(0,10));
+    const promised=window.KkulTurn?.todayPlan?.(members);
     if(!lines||promised){const rows=window.KkulTurn?.groupOpening?.(members)||[];if(rows.length)add(rows);return;}
     const first=leads[p],second=first===a?b:a;
     add([{from:first,text:lines[0]},{from:second,text:lines[1]}]);
@@ -134,7 +134,7 @@
     jadu:['작은 꽃다발','꽃다발 하나 묶어 갈게. 돗자리 가운데 두면 소풍 같잖아.','그 작은 꽃다발. 리본은 민트색으로 묶었어.']
   };
   function outingReply(first,second,old,text,addressed,quiet){
-    if(quiet || /걱정|싫|안\s*갈|힘들|부담|무섭|자해|죽고|취소/.test(text))return null;
+    if(quiet || /걱정|싫|안\s*갈|못\s*갈|말자|안\s*가|안\s*돼|하지\s*마|가자고|하자고|갈까\s*말까|거절|어제|갔다|다녀왔|힘들|부담|무섭|자해|죽고|취소/.test(text))return null;
     // "나는 뭐 가져가면 돼?": asked about the player's own share, not about what each resident packs.
     if(/(?:나는|난|내가|나도)\s*(?:뭘|뭐)\s*(?:가져|챙기|챙겨|들고|준비|싸)/.test(text)){
       const rows=[{from:first,text:{dori:'너는 몸만 와도 돼! 먹을 건 우리가 챙길게.',bibi:'몸만 와. 나머진 우리가.',nabi:'넌 몸만 와. 쿠키는 내 담당.',nunu:'너는 그냥 와아. 방석은 내가 챙길게.',miyu:'너는 몸만 와. 컵은 내가 챙길게.',jadu:'너는 몸만 와. 돗자리 자리는 내가 맡아 둘게.'}[first]||'너는 몸만 와도 돼. 먹을 건 우리가 챙길게.'}];

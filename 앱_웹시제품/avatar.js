@@ -60,27 +60,30 @@
     const deep=pose==='seat', half=pose==='crouch';
     const buzz=walking&&(step===1||step===3)?1:0;
     const away=view==='up',side=view==='side';
-    c.translate(0,sleeping?2:deep?3:half?2:seated?1:-buzz);
+    const drop=sleeping?2:deep?3:half?2:seated?1:0;
+    c.translate(0,drop-buzz);
     // The tail and ear contour remain visible even with the same coat and face markings.
     if(p.species==='fox'){
       poly(shade,[19,23,24,23,28,19,30,15,31,20,30,24,27,27,21,28]);
       poly(cream,[27,20,30,15,31,20,30,22]);
     }else if(p.species==='cat'){
-      line(shade,[18,27,23,28,27,26,28,21,26,19]);rect(cream,25,19,3,2);
+      line(shade,[18,27,23,deep?27:28,27,26,28,21,26,19]);rect(cream,25,19,3,2);
     }else{
       oval(shade,22,23,6,5);oval(p.species==='rabbit'?cream:fur,22,22,5,5);
     }
     // Feet, then clothing, so a walking step survives beneath even a long raincoat.
-    const footY=seated||sleeping?27:28;
+    // The shared one-pixel contour needs one free row at the edge of the
+    // stamp, even when both knees bend or a stride lifts the ear tips.
+    const footY=28-drop;
     oval(shade,8-(seated?2:0)-(deep?3:0),footY-(walking&&step===1?2:0),6,3);
     oval(shade,18+(seated?2:0)+(deep?3:0),footY-(walking&&step===3?2:0),6,3);
-    oval(fur,8,17,16,11);
+    oval(fur,8,17,16,deep?10:11);
     if(p.outfit==='dress'||p.outfit==='raincoat'){
       poly(cloth,[10,19,22,19,26,27,24,28,7,28,6,27]);
       if(p.outfit==='dress'){rect(trim,12,23,2);rect(trim,19,26,2);rect('#f5d08a',13,22);}
       else{line(trim,[16,20,16,27]);rect('#e5d397',17,23,1,2);rect(trim,8,26,5);}
     }else{
-      oval(cloth,8,18,16,11);
+      oval(cloth,8,18,16,deep?10:11);
       if(p.outfit==='overalls'){
         rect('#e9d6b5',10,19,11,3);rect(cloth,11,19,2,4);rect(cloth,19,19,2,4);
         rect(trim,13,23,6,3);rect(cloth,14,23,4,2);rect('#e4c590',11,22);rect('#e4c590',19,22);
@@ -93,20 +96,24 @@
     if(deep||half){
       // Thighs run toward the viewer, so the lap reads wider than a standing body.
       const lap=p.outfit==='dress'||p.outfit==='raincoat'?cloth:p.outfit==='overalls'?trim:cloth;
-      oval(shade,5,half?24:25,22,6);oval(lap,5,half?23:24,22,6);
-      if(deep){oval(shade,5,28,7,3);oval(shade,20,28,7,3);}
+      oval(lap,6,footY-2,20,5);
+      for(const x of deep?[4,21]:[6,19]){
+        oval(shade,x,footY-2,7,5);
+        oval(fur,x+1,footY-2,5,4);
+        rect(cream,x+2,footY,3);
+      }
     }
     // Species controls the base silhouette. Ear choices modify those same ears.
     const small=p.ears==='small', fold=p.ears==='fold';
     if(p.species==='rabbit'){
-      oval(shade,7,small?5:1,6,small?7:12);oval(fur,8,small?5:1,4,small?6:11);rect(pink,9,small?7:3,2,small?2:6);
+      oval(shade,7,small?5:2,6,small?7:11);oval(fur,8,small?5:2,4,small?6:10);rect(pink,9,small?7:4,2,small?2:5);
       if(fold){oval(shade,19,7,9,6);oval(fur,19,6,8,5);rect(pink,23,9,3);}
-      else{oval(shade,18,small?5:0,6,small?7:13);oval(fur,19,small?5:0,4,small?6:12);rect(pink,20,small?7:2,2,small?2:7);}
+      else{oval(shade,18,small?5:1+buzz,6,small?7:12-buzz);oval(fur,19,small?5:1+buzz,4,small?6:11-buzz);rect(pink,20,small?7:3+buzz,2,small?2:6-buzz);}
     }else if(p.species==='bear'){
       oval(shade,small?7:5,small?8:6,small?6:8,7);oval(fur,small?8:6,small?8:6,5,5);rect(pink,small?9:7,9,2,2);
       oval(shade,19,fold?9:small?8:6,small?6:8,6);oval(fur,20,fold?9:small?8:6,5,5);rect(pink,21,fold?11:9,2,2);
     }else{
-      const y=small?7:p.species==='fox'?1:3;
+      const y=small?7:p.species==='fox'?1+buzz:3;
       poly(shade,[5,15,5,y+2,7,y,14,10]);poly(fur,[7,13,6,y+2,8,y+2,12,10]);poly(pink,[7,11,7,y+4,11,10]);
       if(fold){poly(shade,[17,10,24,5,28,11,25,14]);poly(fur,[18,10,24,7,27,11]);}
       else{poly(shade,[17,10,24,y,26,y+1,26,15]);poly(fur,[19,10,24,y+2,24,13]);poly(pink,[21,10,23,y+4,24,11]);}
@@ -158,7 +165,10 @@
     for(const [x,y] of [left,right]){oval(shade,x,y+1,5,4);oval(fur,x,y,5,4);}
     if(p.accessory==='ribbon'){poly('#a86368',[18,8,19,5,23,7,26,4,28,8,24,10,24,12,21,10]);rect('#e7a59a',22,7,3,3);}
     if(p.accessory==='sprig'){line('#577961',[20,11,22,8,25,6]);oval('#819e69',23,4,6,3);oval('#a2bd77',19,5,4,4);}
-    if(p.accessory==='acorn'){line('#927359',[10,19,19,26]);oval('#9d765a',17,23,8,6);rect('#6f5c49',16,23,9,2);rect('#d7aa77',20,26,2,2);}
+    if(p.accessory==='acorn'){
+      const y=deep?22:23;
+      line('#927359',[10,19,19,y+3]);oval('#9d765a',17,y,8,6);rect('#6f5c49',16,y,9,2);rect('#d7aa77',20,y+3,2,2);
+    }
     if(pose==='gift'){rect('#ac7a61',22,20,7,5);rect('#edce93',22,19,7,2);rect('#f1d9a6',25,20,1,5);}
     if(pose==='wash'){rect('#eff4e4',6,14,3,2);rect('#acd7d6',22,16,3,2);rect('#eff4e4',24,13,2,2);}
     if(pose==='tea'){rect('#bf8973',22,19,5,4);rect('#f5dfae',23,19,3);}

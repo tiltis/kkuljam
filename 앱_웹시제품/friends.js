@@ -7,7 +7,7 @@
   const residents=new Map(art.list.map(pal=>[pal.id,pal]));
   const types={letter:'편지',parcel:'택배',text:'문자',visit:'문자'};
   const posts={
-    welcome:{from:'mugi',type:'letter',subject:'네 창문이 보이는 자리',lines:['옆집에 이사 온 무기야. 아침에 잎사귀를 털다가 네 창문을 처음 봤어.','여기서 손을 흔들면 보이려나? 혹시 초록 잎 두 장이 까딱거리면 그게 나야.']},
+    welcome:{from:'mugi',type:'letter',subject:'온실 옆 작은 집',lines:['안녕, 꽃밭에 사는 무기야. 온실 옆에 새싹이 삐죽 나온 지붕 보이지? 거기가 우리 집이야.','창문에 초록 잎 두 장이 까딱거리면 그건 나야. 너한테 손 흔드는 중!']},
     handkerchief:{from:'dori',type:'text',subject:'손수건 베개 완성!',lines:['파란 손수건을 두 번 접으니 내 머리에 꼭 맞는 베개가 됐어. 괜찮으면 이거 들고 네 방에서 좀 쉬어도 돼?']},
     firstBoat:{from:'bibi',type:'parcel',gift:'boat',giftName:'빨간 종이배',subject:'물에 띄우기 아까운 배',lines:['포구에서 접었어. 창문을 세 개나 그렸더니 물에 띄우기가 아깝더라. 네 선반에 정박해도 돼?']},
     foldingEar:{from:'bami',type:'visit',subject:'베개 하나 들고 갈까?',lines:['내 베개에 귀 놓을 자리를 딱 만들어 놨어. 오늘 네 방 한쪽에서 같이 쉬어도 될까?']},
@@ -208,7 +208,7 @@
       }));
     }
     if(post.type==='visit'||r.id==='handkerchief'){
-      actions.append(button(pal.name+' 방에 초대하기','vm-primary','villageInvite',()=>{
+      actions.append(button(pal.name+' 내 방에 초대하기','vm-primary','villageInvite',()=>{
         if(options.invite(pal.id))return;
         body.querySelector('#villageStatus').textContent='세 자리가 다 찼어요. 한 친구를 배웅하면 초대할 수 있어요.';
         let seats=body.querySelector('#villageSeats');
