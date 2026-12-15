@@ -20,12 +20,9 @@
 #villageOv .kc-notice:not([hidden]){
   position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-100%);
   width:34px; height:34px; box-sizing:border-box; text-align:center;
-  color:#c44734; background:#fff4d6; font:bold 29px/33px Arial,sans-serif;
-  box-shadow:0 -3px #613f39,0 3px #613f39,-3px 0 #613f39,3px 0 #613f39;
-}
-#villageOv .kc-notice:after{
-  content:""; position:absolute; bottom:-4px; left:12px; width:10px; height:5px;
-  background:#fff4d6; box-shadow:-3px 2px #613f39,3px 2px #613f39,0 5px #613f39;
+  color:#d43e29; font:900 36px/34px "Arial Black",Arial,sans-serif;
+  text-shadow:0 -2px white,1.5px -1.5px white,2px 0 white,1.5px 1.5px white,
+              0 2px white,-1.5px 1.5px white,-2px 0 white,-1.5px -1.5px white;
 }
 #villageOv:has(.kc-notice:not([hidden])) .vv-figure :is(.vv-ring,.vv-mark,.vv-reach){display:none}
 #villageOv .kc-close {font:var(--font-action); color:var(--muted); cursor:pointer; border:0; background:none; padding:0; min-height:44px; margin-left:auto}
