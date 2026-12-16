@@ -1426,15 +1426,46 @@
       bibi:'오후엔 커피 안 마셔. 그게 제일 커.', dot:'나는 자기 전에 화면을 가방에 넣어 둬. 눈이 쉬어야 잠이 와.', podo:'나는 걱정을 종이에 적고 덮어. 내일의 내가 읽으라고.',
       sori:'응… 나는 자기 전에 숨을 천천히 쉬어. 서두르지 않으면 잠이 와.', miyu:'나는 자기 전 순서가 늘 같아. 세수, 리본 풀기, 불 끄기. 몸이 그걸 외워.', jadu:'나는 따뜻한 박하차 한 잔 마시고 누워. 그럼 몸이 먼저 풀려.'}
   };
+  // Where temperament shows most: a hello, a compliment, a tease and making up. Shy Bami, deadpan Nabi, excitable Dori,
+  // boastful Tori, sleepy Nunu, short-fused Bibi, sensitive Dot, earnest Podo, gentle Sori, prim Miyu, warm Jadu, curious Mugi.
+  const banter = {
+    hello:{mugi:'어, 안녕! 마침 잘 왔다. 나 방금 신기한 거 봤거든.', bami:'…아, 안녕. 와 줘서… 좋아.', nabi:'왔음? 출석 도장 찍어 줄까. 앞발로.',
+      dori:'안녕 안녕! 왔구나! 나 지금 할 말이 세 개나 있어!', tori:'어, 안녕. 오늘 내 모자 각도 봤어? 그냥 물어본 거야.', nunu:'안녀엉. 하암… 방금 깼어. 네 발소리에 깬 거야.',
+      bibi:'어. 왔어? 잠깐, 거기 밟지 마. 방금 닦았다고.', dot:'안녕. …발소리가 평소보다 조금 빠르네. 무슨 일 있었어?', podo:'안녕. 마침 한 장을 다 읽은 참이야. 딱 맞게 왔네.',
+      sori:'응… 안녕. 천천히 와도 됐는데. 와 줘서 고마워.', miyu:'안녕. 생각보다 일찍 왔네. 리본 다 묶고 나서라 다행이야.', jadu:'안녕! 기다렸어. 오늘 얼굴 좋아 보인다.'},
+    praise:{mugi:'어, 나? 헤헤. 잎이 좀 반듯하게 난 날이긴 해.', bami:'…어. 그, 그런 말은… 귀가 뜨거워져.', nabi:'알고 있음. 근데 한 번 더 말해도 됨.',
+      dori:'진짜? 진짜지? 한 번만 더 말해 줘!', tori:'흠, 뭐. 모자 덕이지. …반은 나고.', nunu:'으응? 헤헤… 나 지금 볼 따뜻해졌어.',
+      bibi:'…뭐래, 갑자기. 돌이나 봐.', dot:'…갑자기 그러면 어디를 봐야 할지 모르겠어. 고마워.', podo:'음. 그런 말에 답하는 법은 책에 없더라. …고마워.',
+      sori:'응… 고마워. 천천히 오래 기억할게.', miyu:'알아. 그래도 네가 말하니까 조금 다르게 들리네.', jadu:'어머, 고마워. 너도 오늘 예뻐. 진짜야.'},
+    tease:{mugi:'엥, 왜 그래. 나 방금 뭐 잘못했어? 말해 줘, 궁금해.', bami:'…어. …내가 뭐 잘못했어?', nabi:'타격 없음. 근데 네 쿠키는 한 개 줄임.',
+      dori:'뭐라고! …장난이지? 장난이라고 해 줘!', tori:'뭐, 뭐? 그건 각도 탓이야. 다시 봐.', nunu:'으응… 그런 말 하면 나 등 돌리고 누울 거야.',
+      bibi:'뭐? 다시 말해 봐. 지금 나 돌 닦던 손 멈췄어.', dot:'…그 말, 조금 따끔했어. 장난이면 장난이라고 말해 줘.', podo:'근거가 부족한데. 그래도 기분은 좀 상했어.',
+      sori:'응… 그 말은 천천히 흘려보낼게. 괜찮아.', miyu:'그래? 그 말은 못 들은 걸로 할게. 한 번은.', jadu:'에이, 그런 말은 싫어. 무슨 일 있었어? 말해 봐.'},
+    madeUp:{mugi:'아하, 장난이었구나. 깜짝이야.', bami:'…응. 괜찮아.', nabi:'접수. 쿠키 원상 복구.', dori:'그럴 줄 알았어! 휴!', tori:'음, 알고 있었어. 진짜야.',
+      nunu:'으응, 그럼 다시 이쪽 보고 누울게.', bibi:'…됐어. 다음엔 안 봐줘.', dot:'응. 말해 줘서 이제 괜찮아.', podo:'알겠어. 기록에서는 지울게.',
+      sori:'응… 벌써 다 흘려보냈어.', miyu:'알아. 그래도 사과는 받아 둘게.', jadu:'괜찮아. 대신 이따 꽃 하나 골라 줘.'}
+  };
+  function banterLine(id, t, history, channel) {
+    const say = table => tone(id, voiceLine(table, id));
+    if (/^(?:안녕|안뇽|하이|ㅎㅇ|헬로|hi|hello|안녕하세요|좋은아침|굿모닝|나왔어|나야)$/i.test(t)) return channel === 'dm' ? '' : say(banter.hello);   // a message thread keeps its own opening
+    const lastPal = (history || []).filter(m => m && m.from === 'pal').at(-1)?.text || '';
+    if (/^(?:미안|장난|농담|뻥이)/.test(t) && Object.values(banter.tease).some(l => lastPal.startsWith(l.slice(0, 8)))) return say(banter.madeUp);
+    if (t.length <= 14 && !/안귀|안예|안멋|못생|아니/.test(t) &&
+      (/^(?:너|넌|니|너는)?(?:진짜|너무|완전|되게|참|정말)?(?:귀엽|귀여워|귀여운|예쁘|예뻐|이쁘|이뻐|멋있|멋져|멋지|사랑스러|착하|착해|최고)/.test(t) || /^(?:너|널|네가|니가)(?:좋아|좋아해|좋다)$/.test(t))) return say(banter.praise);
+    if (t.length <= 12 && (/^(?:야)?(?:너|넌|니|너는)?(?:진짜|완전)?(?:바보|멍청이|멍청해|못생겼|못났|노잼|재미없)/.test(t) || /^(?:너|널|네가|니가)(?:싫어|싫다|미워)$/.test(t))) return say(banter.tease);
+    return '';
+  }
   const lateRe = /(?:늦게|밤늦게|새벽(?:에|까지)?|밤새|(?:\d{1,2}|한|두|세|네|다섯|여섯)\s*시(?:\s*반)?(?:에|쯤|까지|쯤에)?)[^.?!]{0,12}(?:잤|잠들었|자\s*버렸|잠들어\s*버렸)|밤\s*을?\s*샜|밤샜|밤새웠/;
   const screenRe = [[/롤토|롤체|게임|롤|한\s*판|플스|스팀/, '게임'], [/유튜브|유툽|영상|넷플|드라마|쇼츠|릴스|틱톡|애니/, '영상'], [/폰|휴대폰|핸드폰|인스타|sns|웹툰|트위터|커뮤/i, '폰']];
   const workRe = /야근|일하|일\s*때문|업무|과제|공부|시험|논문|마감|보고서|레포트|리포트/;
-  function visitorLine(id, raw, history) {
+  function visitorLine(id, raw, history, channel) {
     const plain = bare(raw), t = flat(raw);
     if (!plain || plain.length > 44 || touchy.test(raw) || W.KkulConversation?.serious?.(raw) || W.KkulDialogue?.riskLevel?.(raw, history)) return '';
     const say = table => voiceLine(table, id), asks = isQuestion(raw);
     if (/어떻게하면(?:잘|잠|빨리|일찍|푹)[가-힣]{0,6}(?:자|잘|잠|와)|잘자는(?:법|방법)|잠(?:잘)?오는(?:법|방법)|(?:일찍|빨리|푹)자(?:는법|는방법|려면)|꿀잠(?:비결|비법|자는)/.test(t)) return say(visitor.sleep);
     if (W.KkulDialogue?.strain?.(raw, history || [])) return '';
+    const quip = banterLine(id, t, history, channel);
+    if (quip) return quip;
     // only about the resident: "그 꽃 이름이 뭐야?" and "그거 뭐라고 불러?" ask about a thing in view
     if (/^(?:근데|그럼|참)?(?:너|넌|니|네|너는|너의)?(?:이름|성함)[이은]?(?:뭐|뭔|무엇|어떻게)|^(?:근데|그럼)?(?:너|넌|니|너는)?누구(?:야|니|세요|냐|임)?$|^(?:너|널|넌|너는|너를)뭐라고(?:불러|부르면)/.test(t)) return say(visitor.name);
     if (/(?:누가|누구누구|몇명|어떤(?:애|친구|주민)들?)[가-힣]{0,6}(?:살아|살고|사니|있어|사는)|주민[이은]?(?:누구|몇|어떤)|이웃[이은]?(?:누구|몇|어떤)/.test(t)) {
@@ -1701,7 +1732,7 @@
       // A visitor's plain question about the village, the neighbours or sleeping well is answered as asked, also over
       // a line that only says where the resident is standing. Policy, safety, tools, actions and goodbyes stay as they are.
       if (reply && raw && !ctx.night && !reply.policy && !reply.safety && !reply.memoryId && !reply.closing && !reply.tool && !reply.action && !reply.ending && !heavy.test(raw)) {
-        const first = visitorLine(id, raw, history);
+        const first = visitorLine(id, raw, history, ctx.channel);
         if (first) return {text:first, beat:{topic:reply.beat?.topic || 'chat', act:/[?？]\s*$/.test(first) ? 'ask' : 'reflect', asked:''}};
       }
       if (!reply || !raw || reply.policy || reply.safety || reply.grounded || reply.worldHint || reply.memoryId || reply.closing || reply.tool || reply.action || reply.ending) return reply;
