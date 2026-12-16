@@ -99,7 +99,7 @@
     const figure=canvas.parentElement,available=figure.clientWidth;
     if(!available||!canvas.previousElementSibling)return;
     const screenH=figure.closest('#villageOv').clientHeight;
-    const targetHeight=window.innerWidth>window.innerHeight&&screenH<530?available*H/W:screenH*.585;
+    const targetHeight=window.innerWidth>window.innerHeight&&screenH<530?available*H/W:screenH*(screenH<800?.575:.6);
     const isOut=outdoor(id),next=isOut?clamp(Math.round(available*H/targetHeight),84,W):W;
     const shortLandscape=window.innerWidth>window.innerHeight&&screenH<530;
     const spread=isOut&&!shortLandscape?Math.max(1,next/phoneFrame):1;

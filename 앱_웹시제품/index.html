@@ -150,14 +150,20 @@ details .ev{margin-top:10px}
       <canvas id="porchScene" width="192" height="112" aria-hidden="true"></canvas>
       <span class="porch-sign">마을 둘러보기</span>
     </button>
-    <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
-    <div id="homeToday"></div>
+    <div class="porch-caption"><p id="villageLife"></p><div id="homeToday"></div><div class="porch-links"><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
     <nav id="frontDoors" aria-label="친구와 휴식">
       <button id="porchSit" type="button">옆에 앉기</button>
       <button id="porchRest" type="button" aria-label="오늘은 이만 쉴게">이만 쉴게</button>
     </nav>
     <div id="frontVisit"></div>
   </main>
+  <div id="dmArrival" hidden>
+    <button id="dmArrivalOpen" type="button">
+      <span id="dmArrivalPortrait" aria-hidden="true"></span>
+      <span class="dm-arrival-copy"><strong id="dmArrivalName"></strong><span id="dmArrivalLine"></span></span>
+      <span class="dm-arrival-arrow" aria-hidden="true"></span>
+    </button>
+  </div>
   <div id="nightShortcut">
     <button type="button" id="sleepEntry" class="sleep-action">
       <canvas id="textPortrait" width="32" height="32" aria-hidden="true"></canvas>
@@ -165,18 +171,11 @@ details .ev{margin-top:10px}
       <span class="sleep-action-arrow" aria-hidden="true"></span>
     </button>
     <nav id="sleepLinks" aria-label="수면 기록과 도구">
-      <button type="button" id="sleepWeek">내 수면 흐름</button>
-      <a href="phone.html" id="sleepPhone">어젯밤 돌아보기</a>
-      <button type="button" id="sleepBooks">잠이 안 올 때</button>
-      <button type="button" id="sleepMemo">이번 주 잠 노트</button>
+      <button type="button" id="sleepWeek" aria-label="내 수면 흐름">수면 흐름</button>
+      <a href="phone.html" id="sleepPhone" aria-label="어젯밤 돌아보기">어젯밤</a>
+      <button type="button" id="sleepBooks" aria-label="잠이 안 올 때">잠 안<br>올 때</button>
+      <button type="button" id="sleepMemo" aria-label="이번 주 잠 노트">잠 노트</button>
     </nav>
-  </div>
-  <div id="dmArrival" hidden>
-    <button id="dmArrivalOpen" type="button">
-      <span id="dmArrivalPortrait" aria-hidden="true"></span>
-      <span class="dm-arrival-copy"><strong id="dmArrivalName"></strong><span id="dmArrivalLine"></span></span>
-      <span class="dm-arrival-arrow" aria-hidden="true"></span>
-    </button>
   </div>
   <section id="oldRoom" aria-labelledby="roomName">
   <div class="visit-note" id="guestStatus" tabindex="-1">

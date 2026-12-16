@@ -17,6 +17,7 @@
     memory = state;
     if (!window.KkulMode?.guest) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
     document.querySelectorAll('[data-today]').forEach(paint);
+    document.querySelectorAll('[data-today-chip]').forEach(paintChip);
   }
   function mark(kind) {
     const state = read();
@@ -45,9 +46,27 @@
     }
     box.append(list);
   }
+  // The same three as marks only, for a place with no room for a list.
+  function paintChip(box) {
+    const state = read();
+    box.replaceChildren();
+    const word = document.createElement('span'); word.textContent = '오늘'; box.append(word);
+    for (const [kind] of goals) { const mark = document.createElement('i'); mark.dataset.done = String(state.done.includes(kind)); box.append(mark); }
+    box.setAttribute('aria-label', '오늘 해 볼 일 ' + goals.length + '개 가운데 ' + state.done.length + '개 함');
+  }
+  function chip(onTap) {
+    const box = document.createElement('button');
+    box.type = 'button'; box.className = 'kt-chip'; box.dataset.todayChip = ''; box.dataset.v = 'today'; paintChip(box);
+    if (onTap) box.addEventListener('click', onTap);
+    return box;
+  }
+  function words() {
+    const state = read();
+    return goals.map(([kind, label]) => label + (state.done.includes(kind) ? '(했음)' : '')).join(', ');
+  }
   function strip() {
     const box = document.createElement('div');
     box.className = 'kt-today'; box.dataset.today = ''; paint(box); return box;
   }
-  window.KkulToday = Object.freeze({mark, claim, strip, state:read});
+  window.KkulToday = Object.freeze({mark, claim, strip, chip, words, state:read});
 })();

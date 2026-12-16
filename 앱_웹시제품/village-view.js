@@ -528,7 +528,7 @@
     if(firstFind){
       const count=(room.found||[]).length,total=Object.keys(KkulPocketGuide.entries).length;
       prize=' 도감에 새로 적었어요. ('+count+' / '+total+')';
-      if([5,10,20,30,40,total].includes(count)){room.bag.push('paper');prize+=' '+count+'종을 채워서 포장지 한 장을 받았어요.';}
+      if([5,10,20,30,40,total].includes(count)){room.bag.push('paper');prize=' 도감 '+count+'종째라 포장지 한 장을 받았어요.';}
     }
     saveRoom();keepPick({...spot,id:source,label:name});
     pickedAt=performance.now();
@@ -968,10 +968,13 @@
     const busy=!c||!active||page!=='scene'||choice||joint||overlay.querySelector('.vs-field,.vv-drawer[open],.vv-invite[open]')||destination&&!steering;
     const spot=busy?null:reachTarget(hint?.spot.id);
     if(!spot){dropHint();return;}
+    if(spot.kind==='npc'&&spot.id!==residentId&&KkulRhythm.notice?.place!==place&&!T.held(room)&&world.residents.some(r=>r.id===spot.id)){
+      residentId=spot.id;note='';renderScene(true);return;
+    }
     const words=hintWords(spot),npc=spot.kind==='npc',key=spot.id+'/'+words;
     if(hint?.key!==key||!hint.box.isConnected){
       dropHint();
-      const box=el('div','vv-soft vv-reach');box.dataset.v='reach';box.dataset.target=spot.id;box.setAttribute('aria-hidden','true');
+      const box=el('div','vv-soft vv-reach');box.dataset.v='reach';box.dataset.target=spot.id;if(npc)box.dataset.npc='';box.setAttribute('aria-hidden','true');
       const who=npc?pronouns.get(spot.id)?.name:spot.action==='travel'?'':spot.label;
       box.append(el('kbd','','Enter'));
       if(who)box.append(el('b','',who));
@@ -2156,6 +2159,7 @@
     const surroundings = el('div','vv-heading');
     const atmosphere = el('p','vv-atmosphere',atmosphereWords(world));
     surroundings.append(heading, atmosphere);
+    if(window.KkulToday&&!world.quiet)surroundings.append(KkulToday.chip(()=>{note='오늘 해 볼 일: '+KkulToday.words();renderScene(true);}));
     const old=overlay.querySelector('#villageScene'),drawerWasOpen=!!overlay.querySelector('.vv-drawer[open]');
     const guestsOpen=!!overlay.querySelector('[data-visitors][open]');
     const moreWasOpen=!!overlay.querySelector('.vv-actions-more[open]:not([data-visitors])');
@@ -2211,7 +2215,6 @@
     const owner = place.startsWith('house:') && world.residents.find(r => r.id === place.slice(6));
     if (owner && owner.place !== place) content.append(button('visit-owner',owner.name+' 만나러 가기',()=>travel(owner.place,owner.id)));
     content.append(actionButtons());
-    if(window.KkulToday&&!joint&&!picking&&!world.quiet)content.append(KkulToday.strip());
     if(place==='home'&&!joint&&!picking)content.append(invitations(guestsOpen));
     // What the hand holds, and the few things that can be done with it here.
     const carried=!joint&&!picking&&T.held(room);
@@ -2226,7 +2229,7 @@
       strip.append(tag,row);content.append(strip);
     }
     if(p&&(!joint||['sit','read','tea','eat','listen','loaf'].includes(joint.kind)&&joint.phase==='hold'&&joint.people.some(actor=>actor.id===p.id))){
-      const talk=button('field-talk',p.name+' 말 걸기',()=>{
+      const talk=button('field-talk','말 걸기',()=>{
         const peer=presentFigures().find(f=>f.id===p.id);
         if(!peer)return;
         if(joint?.phase==='hold'||Math.hypot(position.x-peer.x,position.y-peer.y)<=38){
