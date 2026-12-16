@@ -622,3 +622,9 @@ summary {border-bottom:0;color:var(--moss)}
 #dmArrival {margin:4px auto 0}
 #sleepLinks {grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px}
 #sleepLinks button, #sleepLinks a {min-height:48px;padding:0;white-space:normal;word-break:keep-all;line-height:1.15;font:var(--font-detail)}
+/* the heading stays one line in every place: the weather words give way first, the marks never wrap */
+#villageOv .vv-heading {flex-wrap:nowrap}
+#villageOv .vv-heading>:first-child {flex:none}
+#villageOv .vv-heading .vv-atmosphere {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#villageOv .vv-heading .kt-chip {flex:none}
+#villageOv .vv-heading .kt-chip span {display:none}
