@@ -55,7 +55,7 @@
   let position={x:57,y:101}, destination=null, direction=1, moveFrame=0, party=[], trail=null;
   let facing='front',elapsed=0,sceneEpoch=0,lastArtRevision=-1,engaged='';
   let steering=null;
-  let joint=null, jointFrame=0, cameraFrame=0;
+  let joint=null, jointFrame=0, cameraFrame=0, afterJoint='';
   const jointKinds=new Set(['water','walk','sit','hug','tea','photo','loaf','read','wave','listen','rain','stars','fish','ensemble','picnic','cook','gift','sleep']);
   const jointActivities={water:'화단에 같이 물을 주고 있어요',sit:'나란히 앉아 있어요',hug:'가만히 안아 주고 있어요',tea:'찻잔을 함께 들고 있어요',
     photo:'나란히 사진을 찍고 있어요',loaf:'옆자리에서 쉬고 있어요',read:'책장을 넘기고 있어요',wave:'손 인사를 나눠요',
@@ -519,15 +519,24 @@
     room=readRoom();gathered=collectedToday(room,world.dayKey);
     if(spot.plot!==undefined?room.garden[spot.plot]!==spot.craft:gathered.has(source)){action=trail?'walk':'idle';note='';renderScene();return;}
     // Only one thing fits in the hand: what was carried goes into the pocket first.
+    const firstFind=!(room.found||[]).includes(spot.craft);
     const carried=T.stow(room),thing=T.pick(room,{kind:spot.craft,place},world.dayKey);
     if(!thing){action=trail?'walk':'idle';note='';renderScene();return;}
     if(spot.plot!==undefined)room.garden[spot.plot]=null;
     else{gathered.add(source);room.harvest={day:world.dayKey,sources:[...gathered]};}
+    let prize='';
+    if(firstFind){
+      const count=(room.found||[]).length,total=Object.keys(KkulPocketGuide.entries).length;
+      prize=' 도감에 새로 적었어요. ('+count+' / '+total+')';
+      if([5,10,20,30,40,total].includes(count)){room.bag.push('paper');prize+=' '+count+'종을 채워서 포장지 한 장을 받았어요.';}
+    }
     saveRoom();keepPick({...spot,id:source,label:name});
     pickedAt=performance.now();
-    note=nameWith(name,'을','를')+' '+T.pickWord(spot.craft)+' 손에 들었어요.'+(carried?' 들고 있던 '+nameWith(T.label(carried.kind),'은','는')+' 주머니에 넣었어요.':'');
+    note=nameWith(name,'을','를')+' '+T.pickWord(spot.craft)+' 손에 들었어요.'+(carried?' 들고 있던 '+nameWith(T.label(carried.kind),'은','는')+' 주머니에 넣었어요.':'')+prize;
+    window.KkulToday?.mark('find');
     renderScene();startClock();
-    pop('player',{item:spot.craft,label:name});
+    pop('player',{item:spot.craft,label:firstFind?'새로 찾음! '+name:name});
+    window.KkulSfx?.play(firstFind?'found':'pick');
     token.timer=setTimeout(()=>{
       if(active&&page==='scene'&&action==='gather'&&!picking){action=trail?'walk':'idle';renderScene();}
     },reduced.matches?0:950);
@@ -1510,6 +1519,10 @@
     if(!joint)return;
     const completed=joint;
     joint=null;cancelAnimationFrame(jointFrame);jointFrame=0;clearTimeout(completed.linger);
+    if(afterJoint){
+      const next=afterJoint;afterJoint='';
+      setTimeout(()=>{if(active&&page==='scene'&&!joint&&selected())actWithResident(next);},120);
+    }
     for(const guest of completed.people.slice(1)){
       if(guest.id===companion()&&place===completed.place){
         trail=KkulJourney.makeTrail(guest.id,place,guest,position,room.placement);
@@ -1588,6 +1601,11 @@
             }
           }
           perform(session.kind,true,true);
+          if(joint===session&&session.phase==='hold'&&!session.cheered&&session.people.length>1){
+            session.cheered=true;window.KkulToday?.mark('together');window.KkulSfx?.play('done');
+            if(!world.quiet&&!reduced.matches&&['sit','tea','read','picnic','stars','listen','loaf','eat'].includes(session.kind))
+              for(const guest of session.people.slice(1))pop(guest.id,{mark:'heart'});
+          }
           if(joint===session&&session.phase==='hold'&&['read','tea','sit','walk','water','stars'].includes(session.kind)){
             const item=site().objects.find(o=>o.id===session.objectId);
             for(const guest of session.people.slice(1))KkulSocial.recordActivity(guest.id,session.place,session.kind,
@@ -1946,6 +1964,7 @@
     if(joint&&!staged){finishJoint();return;}
     const p = selected(), n = p?.name, spot=p&&presentFigures().find(r=>r.id===p.id);
     if(next==='walk'&&p&&spot&&companion()!==p.id){
+      window.KkulToday?.mark('together');window.KkulSfx?.play('done');
       releaseCompanion();
       parted=null;
       window.KkulSocial?.hold(p.id,place,spot);
@@ -2069,7 +2088,10 @@
       const label=joint.phase==='leave'||joint.phase==='separate'?'마무리하는 중':joint.phase==='hold'&&['sit','sleep'].includes(joint.kind)?'자리에서 일어나기':'여기서 마치기';
       const end=button('finish-action',label,finishJoint,'vv-soft');
       end.disabled=joint.phase==='leave'||joint.phase==='separate';
-      row.append(end);return row;
+      row.append(end);
+      if(joint.kind==='sit'&&joint.phase==='hold'&&joint.people.length>1&&!world.quiet)
+        row.append(button('photo-seated','일어나서 함께 사진',()=>{afterJoint='photo';finishJoint();},'vv-soft'));
+      return row;
     }
     if(companion()){
       const end=button('end-walk','동행 마치기',endWalk,'vv-link');
@@ -2148,6 +2170,11 @@
     const residents = here(), greeter=!joint&&(action==='idle'||action==='walk'&&trail)&&greeting?.place===place?world.residents.find(r=>r.id===greeting.id):null;
     const p = greeter||selected();
     const content = el('div','vv-mat');
+    if(window.KkulToday?.claim()){
+      room=readRoom();room.bag.push('paper');saveRoom();
+      note=(note?note+' ':'')+'오늘 해 볼 일을 다 했어요. 포장지 한 장을 받았어요.';
+      setTimeout(()=>{if(active&&page==='scene')pop('player',{item:'paper',label:'오늘 해 볼 일 끝! 포장지 한 장'});},700);
+    }
     const status = el('div','vv-presence');
     if (p) status.append(face(p.id, p));
     const words = el('div','vv-presence-copy');
@@ -2184,6 +2211,7 @@
     const owner = place.startsWith('house:') && world.residents.find(r => r.id === place.slice(6));
     if (owner && owner.place !== place) content.append(button('visit-owner',owner.name+' 만나러 가기',()=>travel(owner.place,owner.id)));
     content.append(actionButtons());
+    if(window.KkulToday&&!joint&&!picking&&!world.quiet)content.append(KkulToday.strip());
     if(place==='home'&&!joint&&!picking)content.append(invitations(guestsOpen));
     // What the hand holds, and the few things that can be done with it here.
     const carried=!joint&&!picking&&T.held(room);
@@ -2265,9 +2293,10 @@
     if (place==='home') tools.append(button('decor','방 꾸미기와 소리',decor));
     tools.append(button('album','추억 서랍',()=>album('album')));
     if (p) tools.append(button('letter','편지와 선물',post));
-    if (p&&cfg.openDM)tools.append(button('dm','DM',()=>cfg.openDM(p.id)));
+    if (p&&cfg.openDM)tools.append(button('dm','문자',()=>cfg.openDM(p.id)));
     if (place==='home')tools.append(button('bedtime','잠자리 준비',bedtime));
     tools.append(button('bag','내 주머니',inventory));
+    if(window.KkulSfx)tools.append(button('sfx',KkulSfx.on()?'효과음 끄기':'효과음 켜기',()=>{KkulSfx.set(!KkulSfx.on());renderScene();}));
     content.append(tools);
     const more=el('details','vv-actions-more');
     const summary=el('summary','','다른 몸짓과 놀이');summary.dataset.v='actions';
@@ -2640,7 +2669,16 @@
     const panel = subpage('map','마을 지도','top');
     const list=el('div','vv-island-map');list.setAttribute('aria-label','마을의 남북과 동서, 위가 북쪽');
     for(const id of KkulJourney.order){
-      const b=button('go-'+id,'',()=>travel(id),'vv-island-cell'),thumb=el('canvas','');
+      const b=button('go-'+id,'',()=>{
+        if(id===place){page='scene';renderScene();startClock();return;}
+        if(!KkulJourney.outdoor(place)||!KkulJourney.outdoor(id)||joint||reduced.matches){travel(id);return;}
+        window.KkulSocial?.closeField(true);
+        page='scene';action=trail?'walk':'idle';note=placeName(id)+' 쪽으로 걸어가요.';renderScene();startClock();
+        const from={x:worldFeet(),y:worldY()};
+        walkTo(57,101,null,id);
+        // no way on foot from here (shut in, or already there): go as before
+        setTimeout(()=>{if(active&&page==='scene'&&place!==id&&Math.hypot(worldFeet()-from.x,worldY()-from.y)<1)travel(id);},700);
+      },'vv-island-cell'),thumb=el('canvas','');
       b.setAttribute('aria-label',placeName(id)+(place===id?', 현재 위치':''));
       const ground=canvasFor('');ground.width=192;ground.height=256;thumb.width=192;thumb.height=256;
       KkulWorld.draw(thumb,{world,place:id,ground,tileHeight:256,player:false,action:'idle',garden:room.garden,craft:room.craft});

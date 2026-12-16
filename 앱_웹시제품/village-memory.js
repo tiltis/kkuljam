@@ -233,7 +233,7 @@
       if(screen==='settings'){
         const choices=[
           ['keepsakes','함께한 날을 추억에 보관','함께한 활동과 사진, 주고받은 편지와 선물을 이 기기에 간직해요.'],
-          ['personal','부탁한 이야기를 주민이 기억','DM에서 내가 보낸 말을 눌러 맡길 수 있어요. 발표나 논문 준비, 취향처럼 내가 고른 주제만 기억해요.'],
+          ['personal','부탁한 이야기를 주민이 기억','문자에서 내가 보낸 말을 눌러 맡길 수 있어요. 발표나 논문 준비, 취향처럼 내가 고른 주제만 기억해요.'],
           ['chat','일대일과 단체 대화 보관','켜 둔 동안 친구와 주고받은 메시지와 반응을 이 기기에 남겨요. 밤 문자는 창을 닫으면 사라져요.']
         ];
         const settings=policy();
@@ -251,7 +251,7 @@
         if(openRecords)wrap.append(button('이전에 남긴 기분과 걱정 보기',openRecords,'km-rowlink'));
         const topics=items().filter(i=>i.kind==='topic');
         const section=node('div','km-topics');section.append(node('h3','','주민에게 맡긴 이야기'));
-        if(topics.length)section.append(node('p','km-muted','잊어주기를 누르면 그 이야기를 맡긴 DM과 주민의 관련 안부도 함께 지워요.'));
+        if(topics.length)section.append(node('p','km-muted','잊어주기를 누르면 그 이야기를 맡긴 문자와 주민의 관련 안부도 함께 지워요.'));
         if(!topics.length)section.append(node('p','km-muted','아직 맡긴 이야기가 없어요.'));
         for(const topic of topics){
           const row=node('div','km-topic');row.append(node('span','',name(topic.resident)+', '+topic.title.replace(' · ',': ')),
@@ -263,7 +263,7 @@
       }else if(screen==='chats'){
         const threads=window.KkulDMStore?.archivedThreads()||[];
         for(const thread of threads){
-          const group=node('details','km-thread');group.append(node('summary','',window.KkulThings.josa(name(thread.id),'과','와')+' 나눈 DM'));
+          const group=node('details','km-thread');group.append(node('summary','',window.KkulThings.josa(name(thread.id),'과','와')+' 나눈 문자'));
           for(const m of thread.messages)group.append(node('p','', (m.from==='me'?'나':name(thread.id))+': '+m.text));
           group.append(button('이 대화 지우기',()=>{const ok=window.KkulDMStore.reset(thread.id);message=ok?'이 대화를 지웠어요.':'삭제 상태를 확인하지 못했어요.';render();}));
           wrap.append(group);

@@ -1202,6 +1202,7 @@
     const live=(v.figures||[]).find(f=>f.id===id);
     if(live&&Number.isFinite(live.x)&&!a.held){a.x=live.x;a.y=live.y;}
     if(distance(a,v.position)>76)return false;
+    window.KkulToday?.mark('talk');
     window.KkulRhythm?.dismiss();
     closeField(true);const oldMate=a.partner,meet=oldMate&&meetings.get(a.place);
     const joined=fromMeeting&&meet?.since?meet:null;

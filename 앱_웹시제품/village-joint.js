@@ -138,7 +138,7 @@
       if(mate&&people.length>1)spots=[onSeat(seat),onSeat(mate)];
       else if((seat.variant==='left'||seat.variant==='right')&&seat.pair?.length>1){
         // A bench seen from the side holds two figures one behind the other; spread them so both show.
-        spots=[{...onSeat(seat),x:seat.pair[0].x-6},{...onSeat(seat),x:seat.pair[0].x+6,y:seat.pair[0].y-1}];
+        spots=[{...onSeat(seat),x:seat.pair[0].x-9},{...onSeat(seat),x:seat.pair[0].x+9,y:seat.pair[0].y-1}];
       }else spots=(seat.pair||[seat]).map((_,i)=>onSeat(seat,i));
       if(spots.length<people.length)return false;
       const sorted=people.length>1
@@ -220,6 +220,7 @@
       // Stand on the side the player came from unless a neighbour already
       // stands there; then try the other side or a step nearer the viewer.
       const options=[];
+      const tall=(KkulWorld.terrainFeatures?.(place)||[]).filter(f=>f.height>=20&&Number.isFinite(f.depth));
       for(const side of [near,-near])for(const [dx,dy] of nearby){
         const centre=spot?{x:spot.x+side*gap/2+dx,y:spot.y+dy}:anchor?{x:lead.x+side*gap/2+dx,y:lead.y+dy}:{x:meet.x-side*gap/2+dx,y:meet.y+dy};
         const goals=people.map((_,i)=>KkulWorld.walkPoint(place,centre.x+side*gap*(i-.5),centre.y+(i>1?3:0)));
@@ -232,7 +233,9 @@
         }
         const room=Math.min(1,...goals.flatMap(goal=>bystanders.map(other=>apart(goal,other))));
         if(goals.some((goal,i)=>goals.slice(i+1).some(b=>hypot(b,goal)<gap-3)))continue;
-        options.push({goals,score:room-Math.hypot(dx,dy)/70-(side===near?0:.1)});
+        // Ground behind a greenhouse or a tree is the last choice: nobody should settle where they cannot be seen.
+        const unseen=goals.some(g=>tall.some(f=>f.depth>g.y+1&&g.x>f.x-3&&g.x<f.x+f.width+3&&g.y-8>f.y&&g.y-8<f.y+f.height));
+        options.push({goals,score:room-Math.hypot(dx,dy)/70-(side===near?0:.1)-(unseen?2:0)});
       }
       options.sort((a,b)=>b.score-a.score);
       reachable=false;

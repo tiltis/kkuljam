@@ -2501,7 +2501,7 @@
       const token=++seq;target.textContent='연결할 수 있는 모델을 확인하는 중…';const choices=await capabilities();
       if(!box.isConnected||!box.open||token!==seq)return;
       target.replaceChildren();const note=document.createElement('p');note.className='km-muted';
-      note.textContent=phone&&choices.includes('device')?'휴대폰에서 생성하면 개인 DM과 단체 대화가 기기 안에서 이어져요.':choices.length?'선택한 뒤 보내는 말과 최근 대화, 주민의 마을 상황을 해당 모델에 전달해요. 밤 문자와 워치 기록은 기기에 남아요.':'이 환경에서는 기기 안의 기본 답장을 써요.';
+      note.textContent=phone&&choices.includes('device')?'휴대폰에서 생성하면 개인 문자와 단체 대화가 기기 안에서 이어져요.':choices.length?'선택한 뒤 보내는 말과 최근 대화, 주민의 마을 상황을 해당 모델에 전달해요. 밤 문자와 워치 기록은 기기에 남아요.':'이 환경에서는 기기 안의 기본 답장을 써요.';
       target.append(note);const labels={device:'휴대폰에서 생성',offline:'기본 답장',local:'이 컴퓨터의 모델에 보내기',cloud:'연결된 서버에 보내기'};
       const group='model-choice-'+seq;
       for(const m of ['offline',...choices]){

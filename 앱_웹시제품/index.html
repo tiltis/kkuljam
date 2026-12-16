@@ -140,7 +140,7 @@ details .ev{margin-top:10px}
     <h1>꿀잠마을</h1>
     <div class="room-header-tools">
       <button id="myResident" type="button"><canvas width="32" height="32" aria-hidden="true"></canvas><span></span></button>
-      <button id="dmEntry" class="home-dm" type="button" aria-label="마을 DM 열기"><span aria-hidden="true" class="home-dm-icon"></span>DM<span id="dmDot" hidden></span></button>
+      <button id="dmEntry" class="home-dm" type="button" aria-label="마을 문자 열기"><span aria-hidden="true" class="home-dm-icon"></span>문자<span id="dmDot" hidden></span></button>
     </div>
   </header>
   <main id="villagePorch" aria-labelledby="villageHeading">
@@ -151,6 +151,7 @@ details .ev{margin-top:10px}
       <span class="porch-sign">마을 둘러보기</span>
     </button>
     <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
+    <div id="homeToday"></div>
     <nav id="frontDoors" aria-label="친구와 휴식">
       <button id="porchSit" type="button">옆에 앉기</button>
       <button id="porchRest" type="button" aria-label="오늘은 이만 쉴게">이만 쉴게</button>
@@ -160,7 +161,7 @@ details .ev{margin-top:10px}
   <div id="nightShortcut">
     <button type="button" id="sleepEntry" class="sleep-action">
       <canvas id="textPortrait" width="32" height="32" aria-hidden="true"></canvas>
-      <span class="sleep-action-text"><strong>밤 이야기하기</strong><small class="sleep-action-hint" id="textRecipient">무기에게 문자 보내기</small></span>
+      <span class="sleep-action-text"><strong>문자 보내기</strong><small class="sleep-action-hint" id="textRecipient">무기에게 밤 이야기하기</small></span>
       <span class="sleep-action-arrow" aria-hidden="true"></span>
     </button>
     <nav id="sleepLinks" aria-label="수면 기록과 도구">
@@ -372,6 +373,8 @@ window.KkulText=(function(){
 <script src="pocket-guide.js"></script>
 <script src="pocket-art.js"></script>
 <script src="pocket.js"></script>
+<script src="sfx.js"></script>
+<script src="today.js"></script>
 <script src="village-view.js"></script>
 <link rel="stylesheet" href="three-village/scene.css">
 <script src="three-village/client.js"></script>
@@ -446,6 +449,8 @@ function demoNights(){
   return out;
 }
 var deviceNights=[],onAndroid=!previewMode&&location.origin==='https://appassets.androidplatform.net',watchPending=onAndroid;
+// away from the phone app there is no usage record to read, so the page opens on its example
+if(!onAndroid)document.getElementById('sleepPhone').href=phoneUrl+'#example';
 /* A time of day the last two weeks agree on: at least 3 nights, two thirds of them within 90 minutes of the middle. */
 function steadyTime(pick){
   var cutoff=ymd(addDays(today0(),-13));
@@ -1241,7 +1246,8 @@ document.getElementById('windowMotion').addEventListener('click',function(){wind
 // An example belongs only to its chart, never to the player's village or sleep data.
 var showingExample=false;
 function openWeek(example){
-  showingExample=example===true;
+  var mine=nights().map(function(n){return n.date}).filter(function(k){return k<=todayKey()}).length>0;
+  showingExample=example===true||!mine;
   var source=showingExample?'demo':undefined;
   var dates=nights(source).map(function(n){return n.date}).filter(function(k){return k<=todayKey()}).sort();
   var onDevice=onAndroid;
@@ -1279,8 +1285,10 @@ function openWeek(example){
   document.getElementById('weekDays').innerHTML=cal.map(function(d){return '<span>'+WD[new Date(d.key+'T00:00:00').getDay()]+'<br>'+Number(d.key.slice(-2))+'일</span>'}).join('');
   var weekSource=showingExample?'demo':daySource(cal.map(function(d){return d.n}));
   intro.innerHTML='<p class="head">'+(showingExample?'예시 수면 흐름':'내 수면 흐름')+'</p><p class="quiet">'+sourceLabel(weekSource)+' · '+md(cal[0].key)+' ~ '+md(cal[6].key)+'</p>'+
-    '<button type="button" class="link" id="weekDemo">'+(showingExample?'내 기록으로 돌아가기':'예시 기록으로 보기')+'</button>';
-  document.getElementById('weekDemo').onclick=function(){openWeek(!showingExample)};
+    (mine?'<button type="button" class="link" id="weekDemo">'+(showingExample?'내 기록으로 돌아가기':'예시 기록으로 보기')+'</button>'
+      :'<p class="quiet">아직 내 기록이 없어서 예시를 먼저 보여드려요.</p><button type="button" class="link" id="weekConnect">내 기록 가져오기</button>');
+  if(mine)document.getElementById('weekDemo').onclick=function(){openWeek(!showingExample)};
+  else document.getElementById('weekConnect').onclick=openData;
   var s='';
   var kept=cal.filter(function(d){return d.n&&Number.isFinite(d.n.onset)&&Number.isFinite(d.n.wake)}).map(function(d){return d.n});
   if(kept.length)s+='<dl class="timing"><div><dt>보통 시작한 시각</dt><dd>'+clock24(meanClock(kept.map(function(n){return n.onset})))+'</dd></div><div><dt>보통 끝난 시각</dt><dd>'+clock24(meanClock(kept.map(function(n){return n.wake})))+'</dd></div></dl>';
@@ -1393,7 +1401,7 @@ function updateVillageHome(){
     }
   };
   paintFace();
-  document.getElementById('textRecipient').textContent=friend.name+'에게 문자 보내기';
+  document.getElementById('textRecipient').textContent=friend.name+'에게 밤 이야기하기';
   var invited=KkulCollection.guests(),visitors=KkulCollection.arrivedGuests();
   var roomTitle=KkulAvatar.isNew()?'내 방':KkulAvatar.get().name+'의 방';
   document.getElementById('roomName').textContent=roomTitle;
@@ -1491,6 +1499,8 @@ window.addEventListener('kkul-art-ready',function(){if(porchPaint && !document.h
 motionPreference?.addEventListener('change',schedulePorchMotion);
 function refreshPorch(){
   clearTimeout(porchTimer);
+  var todayBox=document.getElementById('homeToday');
+  if(todayBox&&window.KkulToday&&!todayBox.firstChild)todayBox.append(KkulToday.strip());
   var now=new Date(),world=KkulWorld.snapshot(now,worldOptions());
   var next=autoTod();
   if(next!==tod){tod=next;applyTheme();refreshScene(true);requestSceneFrame()}
@@ -1789,16 +1799,16 @@ function updateVillageDM(){
   // One waiting hello at most is shown, even if an older save kept more.
   var total=Math.min(1,rows.reduce(function(sum,row){return sum+Number(row.unread)},0));
   var entry=document.getElementById('dmEntry');
-  entry.setAttribute('aria-label',total?'마을 DM 열기, 새 메시지 '+total+'개':'마을 DM 열기');
+  entry.setAttribute('aria-label',total?'마을 문자 열기, 새 문자 '+total+'개':'마을 문자 열기');
   var quiet=KkulWorld.snapshot(new Date(),worldOptions()).quiet||worldOptions().pending;
-  if(quiet)entry.setAttribute('aria-label','마을 DM 열기');
+  if(quiet)entry.setAttribute('aria-label','마을 문자 열기');
   document.getElementById('dmDot').hidden=quiet||!total;
   var arrival=document.getElementById('dmArrival');
   arrival.hidden=quiet||!incoming;
   if(incoming){
     var pal=KkuljamCompanions.list.find(function(friend){return friend.id===incoming.id});
     document.getElementById('dmArrivalOpen').dataset.peer=pal.id;
-    document.getElementById('dmArrivalName').textContent=pal.name+'에게서 온 DM';
+    document.getElementById('dmArrivalName').textContent=pal.name+'에게서 온 문자';
     document.getElementById('dmArrivalLine').textContent=incoming.preview;
     document.getElementById('dmArrivalPortrait').replaceChildren(KkulFriends.portrait(pal.id,false));
   }
