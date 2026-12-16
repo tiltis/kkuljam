@@ -2159,7 +2159,7 @@
     const surroundings = el('div','vv-heading');
     const atmosphere = el('p','vv-atmosphere',atmosphereWords(world));
     surroundings.append(heading, atmosphere);
-    if(window.KkulToday&&!world.quiet)surroundings.append(KkulToday.chip(()=>{note='오늘 해 볼 일: '+KkulToday.words();renderScene(true);}));
+    if(window.KkulToday?.chip&&!world.quiet)surroundings.append(KkulToday.chip(()=>{note='오늘 해 볼 일: '+KkulToday.words();renderScene(true);}));
     const old=overlay.querySelector('#villageScene'),drawerWasOpen=!!overlay.querySelector('.vv-drawer[open]');
     const guestsOpen=!!overlay.querySelector('[data-visitors][open]');
     const moreWasOpen=!!overlay.querySelector('.vv-actions-more[open]:not([data-visitors])');
