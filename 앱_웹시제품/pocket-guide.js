@@ -96,8 +96,25 @@
   item('beetle',
     '반짝이는 초록 보석을 주웠다. 어어, 보석이 걸어간다!', '꽃밭에서 채집');
 
+  // What the book says about a kind that has not been found yet: where to look, never what it is.
+  const hints = {
+    daisy:'온실 꽃가게에 가면 있을지도?', violet:'꽃밭 화단에 뭔가 심어 보면 필지도?', poppy:'꽃밭 화단에서 키우면 필지도?',
+    snowflower:'겨울 꽃밭에 가면 있을지도?', petal:'봄 꽃밭에 가면 날리고 있을지도?', press:'솔숲 작업대에서 꽃 한 송이를 눌러 보면?',
+    pebble:'조약돌 물가에 가면 있을지도?', weight:'솔숲 작업대에 돌을 가져가 보면?', shell:'조약돌 물가 모래 틈에 있으려나?',
+    acorn:'솔방울 숲 바닥에 떨어져 있을지도?', cone:'솔방울 숲에 가면 있을지도?', chime:'솔숲 작업대에서 주운 것들을 엮어 보면?',
+    melon:'여름 꽃밭에 가면 열려 있을지도?', berry:'여름이나 가을 솔방울 숲에 있으려나?', cookie:'친구랑 같이 요리하면 생길지도?',
+    'paw-cookie':'나비가 구운 게 있으려나?', biscuit:'찻집 조리대에서 숲에서 주운 걸 구워 보면?', mint:'꽃밭 한쪽에 자라고 있을지도?',
+    tea:'찻집 조리대에서 잎을 우려 보면?', juice:'찻집 조리대에서 과일을 갈아 보면?', cocoa:'겨울 교환 수레에 있으려나?',
+    cacao:'찻집 조리대에서 뭔가 녹여 보면?', paper:'느티나무 교환 수레에 가면 있을지도?', 'ribbon-rose':'찻집 옆 옷수선집에 가면 있을지도?',
+    'ribbon-sky':'찻집 옆 옷수선집에서 접을 수 있으려나?', 'ribbon-cream':'옷수선집에서 포장지를 써 보면?', 'frame-piece':'별지기 오두막 처마 밑에 있으려나?',
+    book:'버드나무 호수에 가면 있을지도?', print:'같이 찍은 사진이 있으면 만들 수 있을지도?', moth:'별언덕에 가면 날아다닐지도?', beetle:'꽃밭 잎사귀 사이에 있으려나?'
+  };
+  function hint(id) {
+    if (id.startsWith('parcel-')) return '다 쓴 포장지로 뭔가를 싸 보면?';
+    return hints[id] || '마을 어딘가에 있을지도?';
+  }
   window.KkulPocketGuide = Object.freeze({
-    entries: Object.freeze(entries),
+    entries: Object.freeze(entries), hint,
     describe(id) { return entries[id] || null; }
   });
 })();

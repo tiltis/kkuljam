@@ -97,6 +97,8 @@
       r.thingSerial=Number.isSafeInteger(saved.thingSerial)&&saved.thingSerial>=0?saved.thingSerial:0;
       // Each thing has one record and one place; the pocket list above stays as it was for older code.
       r.things=T.restore(saved.things);r.exchanges=T.restoreExchanges(saved.exchanges,r.things);T.adopt(r);T.reconcile(r);
+      // Kinds found so far. An older save has no such list: whatever it still holds (also gifts kept by neighbours) counts.
+      r.found=[...new Set([...(Array.isArray(saved.found)?saved.found:[]),...(r.found||[]),...r.things.map(t=>t.kind),...r.bag])].filter(k=>T.known(k));
       if (Object.hasOwn(chairNames, saved.furniture)) r.furniture = saved.furniture;
       r.placement=KkulWorld.furniturePlan(saved.placement,r.furniture);
       if(typeof saved.cookieDay==='string')r.cookieDay=saved.cookieDay;
@@ -2196,7 +2198,7 @@
       strip.append(tag,row);content.append(strip);
     }
     if(p&&(!joint||['sit','read','tea','eat','listen','loaf'].includes(joint.kind)&&joint.phase==='hold'&&joint.people.some(actor=>actor.id===p.id))){
-      const talk=button('field-talk','말 걸기',()=>{
+      const talk=button('field-talk',p.name+' 말 걸기',()=>{
         const peer=presentFigures().find(f=>f.id===p.id);
         if(!peer)return;
         if(joint?.phase==='hold'||Math.hypot(position.x-peer.x,position.y-peer.y)<=38){

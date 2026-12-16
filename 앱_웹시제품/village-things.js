@@ -64,6 +64,9 @@
   function fresh(room, kind, at, extra = {}) {
     room.thingSerial=list(room).reduce((n,r)=>Math.max(n,Number(r.id.slice(1))||0),room.thingSerial||0)+1;
     const id='t'+room.thingSerial;
+    // The book only opens a page for a kind that has been in the player's hands at least once.
+    if (!Array.isArray(room.found)) room.found = [];
+    if (!room.found.includes(kind)) room.found.push(kind);
     const row = {id, kind, at, owner:'player', ...extra}; list(room).push(row); return row;
   }
   // The pocket is also the old flat list of kinds (`room.bag`), which older code and the 3D village still push to and

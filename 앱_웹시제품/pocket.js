@@ -1,4 +1,4 @@
-/* A view of the room's actual objects. No separate inventory or discovery save. */
+/* A view of the room's actual objects. No separate inventory; the room keeps the list of kinds found so far. */
 (() => {
   'use strict';
   const guide=window.KkulPocketGuide;
@@ -30,7 +30,8 @@
       piles.get(key).count++;
     }
     const objects=[...piles.values()].sort((a,b)=>Number(b.row===hand)-Number(a.row===hand));
-    const catalogue=keys.map(kind=>({kind,count:owned.filter(r=>r.kind===kind).length}));
+    const found=new Set([...(room.found||[]),...owned.map(r=>r.kind)]);
+    const catalogue=keys.map(kind=>({kind,count:owned.filter(r=>r.kind===kind).length,unknown:!found.has(kind)}));
     const root=el('section','kp'),heading=panel.previousElementSibling;
     const toggle=button('book-toggle','물건 도감',()=>{
       book=!book;filter=0;render();toggle.focus({preventScroll:true});
@@ -54,6 +55,13 @@
       const {kind,row,count}=slot,copy=guide.describe(kind),name=T.label(kind);
       const label=el('div','kp-caption');
       const number=keys.indexOf(kind)+1;
+      if(book&&slot.unknown){
+        // Not found yet: no name, no story, no way there. Only the outline and where it might be.
+        label.append(el('small','','No. '+String(number).padStart(2,'0')+'  ·  '+cats[category(kind)]),el('h3','','???'),el('span','','아직 못 찾음'));
+        const shade=el('div','kp-face kp-shade');shade.append(sprite(kind,96),label);
+        const clue=el('p','kp-hint',guide.hint(kind));clue.dataset.pocketHint='';
+        target.replaceChildren(shade,clue);return;
+      }
       label.append(el('small','','No. '+String(number).padStart(2,'0')+'  ·  '+cats[category(kind)]),
         el('h3','',name),el('span','',row&&row===hand?'손에 듦':count?count+'개':'미소지'));
       const face=el('div','kp-face');face.append(picture(row,96)||sprite(kind,96),label);
@@ -119,14 +127,16 @@
         const b=button('slot-'+(row?.id||kind),'',()=>choose(b,item),'kp-slot');
         b.dataset.pocketKind=kind;if(row)b.dataset.thing=row.id;
         b.setAttribute('aria-pressed','false');
-        b.title=T.label(kind);b.setAttribute('aria-label',b.title+(carried?' 손에 듦':count?' '+count+'개':' 미소지'));
+        const hidden=book&&item.unknown;
+        if(hidden)b.classList.add('kp-unknown');
+        b.title=hidden?'아직 못 찾은 물건':T.label(kind);b.setAttribute('aria-label',b.title+(hidden?'':carried?' 손에 듦':count?' '+count+'개':' 미소지'));
         b.append(picture(row,48)||sprite(kind,48));
         if(carried)b.append(el('span','kp-carry','손'));
         else if(count>1||book&&count)b.append(el('span','kp-count','×'+count));
         grid.append(b);
       }
       for(let i=visible.length;i<5;i++)grid.append(el('span','kp-hole'));
-      const bar=el('div','kp-bar');bar.append(tabs,el('span','kp-total',book?visible.length+'종':visible.reduce((n,i)=>n+i.count,0)+'개'));
+      const bar=el('div','kp-bar');bar.append(tabs,el('span','kp-total',book?'찾은 것 '+visible.filter(i=>!i.unknown).length+' / '+visible.length:visible.reduce((n,i)=>n+i.count,0)+'개'));
       root.append(bar,grid,info);
       const index=Math.max(0,visible.findIndex(s=>s.kind===api.prefer));
       api.prefer=null;
