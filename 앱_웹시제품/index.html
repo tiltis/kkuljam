@@ -4,8 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23d8e8d6%27/%3E%3Cpath d=%27M21 6a11 11 0 1 0 5 17A9 9 0 0 1 21 6z%27 fill=%27%2353644d%27/%3E%3C/svg%3E">
-<title>꿀잠 작은 마을</title>
-<link rel="stylesheet" href="fonts/type.css?v=1216a">
+<title>꿀잠 마을</title>
+<script>
+/* A phone browser that has not been updated for a while lacks a few small list helpers the village uses. */
+(function(){
+  function at(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return this[i]}
+  function give(proto,name,value){if(!proto[name])Object.defineProperty(proto,name,{value:value,writable:true,configurable:true})}
+  give(Array.prototype,'at',at);give(String.prototype,'at',at);
+  give(Array.prototype,'findLastIndex',function(test,self){for(var i=this.length-1;i>=0;i--)if(test.call(self,this[i],i,this))return i;return -1});
+  give(Array.prototype,'findLast',function(test,self){var i=this.findLastIndex(test,self);return i<0?undefined:this[i]});
+  if(!Object.hasOwn)Object.hasOwn=function(thing,key){return Object.prototype.hasOwnProperty.call(thing,key)};
+  /* If the page still cannot start it loads itself once more without anything kept from an earlier visit,
+     and if that does not help it says so instead of staying blank. */
+  var began=Date.now(),told=false;
+  // An error that leaves the screen as it should be is none of this net's business: only an empty page counts.
+  function empty(){
+    var app=document.getElementById('app'),village=document.getElementById('villageOv');
+    if(!app||app.offsetHeight<200||!window.KkulVillage||!window.KkulDMStore)return true;   // or a part of the game never arrived
+    return !!(village&&village.offsetHeight>0&&!village.querySelector('canvas,button'));
+  }
+  function trouble(message){
+    if(told||Date.now()-began>12000)return;
+    if(!trouble.waited){trouble.waited=true;setTimeout(function(){if(empty())act(message);else trouble.waited=false},1500);}
+  }
+  function act(message){
+    told=true;
+    if(!/[?&]fresh=/.test(location.search)){
+      location.replace(location.pathname+location.search+(location.search?'&':'?')+'fresh='+Date.now()+location.hash);return;
+    }
+    var show=function(){
+      var box=document.createElement('div');box.id='startTrouble';box.setAttribute('role','alert');
+      box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;padding:12px 14px;background:#fff4d8;color:#49382d;border:3px solid #6e523b;font:16px/1.5 sans-serif';
+      box.textContent='화면을 여는 중에 문제가 생겼어요. 브라우저를 최신으로 올리거나 다른 브라우저로 열어 보세요. ('+String(message).slice(0,140)+')';
+      document.body.appendChild(box);
+    };
+    if(document.body)show();else addEventListener('DOMContentLoaded',show);
+  }
+  addEventListener('error',function(event){
+    if(event.message){if(!/ResizeObserver/.test(event.message))trouble(event.message+(event.filename?' @'+String(event.filename).split('/').pop().split('?')[0]+':'+event.lineno:''));}
+    else if(event.target&&event.target.tagName==='SCRIPT')trouble('파일을 받지 못함: '+String(event.target.src).split('/').pop());
+  },true);
+})();
+</script>
+<link rel="stylesheet" href="fonts/type.css?v=1216b">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -115,29 +156,29 @@ details .ev{margin-top:10px}
 .filelabel{display:block;margin-top:14px;cursor:pointer;text-align:center}
 .filelabel input{position:absolute;opacity:0;width:1px;height:1px}
 </style>
-<link rel="stylesheet" href="collection.css?v=1216a">
-<link rel="stylesheet" href="friends.css?v=1216a">
-<link rel="stylesheet" href="home.css?v=1216a">
-<link rel="stylesheet" href="sleep.css?v=1216a">
-<link rel="stylesheet" href="motion.css?v=1216a">
-<link rel="stylesheet" href="gathering.css?v=1216a">
-<link rel="stylesheet" href="dm.css?v=1216a">
-<link rel="stylesheet" href="village.css?v=1216a">
-<link rel="stylesheet" href="avatar.css?v=1216a">
-<link rel="stylesheet" href="group-chat.css?v=1216a">
-<link rel="stylesheet" href="village-memory.css?v=1216a">
-<link rel="stylesheet" href="village-board.css?v=1216a">
-<link rel="stylesheet" href="village-social.css?v=1216a">
-<link rel="stylesheet" href="pixel.css?v=1216a">
-<link rel="stylesheet" href="jadu-story.css?v=1216a">
-<link rel="stylesheet" href="resident-care.css?v=1216a">
-<link rel="stylesheet" href="morning.css?v=1216a">
-<link rel="stylesheet" href="pocket.css?v=1216a">
+<link rel="stylesheet" href="collection.css?v=1216b">
+<link rel="stylesheet" href="friends.css?v=1216b">
+<link rel="stylesheet" href="home.css?v=1216b">
+<link rel="stylesheet" href="sleep.css?v=1216b">
+<link rel="stylesheet" href="motion.css?v=1216b">
+<link rel="stylesheet" href="gathering.css?v=1216b">
+<link rel="stylesheet" href="dm.css?v=1216b">
+<link rel="stylesheet" href="village.css?v=1216b">
+<link rel="stylesheet" href="avatar.css?v=1216b">
+<link rel="stylesheet" href="group-chat.css?v=1216b">
+<link rel="stylesheet" href="village-memory.css?v=1216b">
+<link rel="stylesheet" href="village-board.css?v=1216b">
+<link rel="stylesheet" href="village-social.css?v=1216b">
+<link rel="stylesheet" href="pixel.css?v=1216b">
+<link rel="stylesheet" href="jadu-story.css?v=1216b">
+<link rel="stylesheet" href="resident-care.css?v=1216b">
+<link rel="stylesheet" href="morning.css?v=1216b">
+<link rel="stylesheet" href="pocket.css?v=1216b">
 </head>
 <body>
 <div class="app" id="app">
   <header id="homeHeader">
-    <h1>꿀잠마을</h1>
+    <h1>꿀잠 마을</h1>
   </header>
   <main id="villagePorch" aria-labelledby="villageHeading">
     <button type="button" id="worldEntry" aria-label="마을 둘러보기">
@@ -316,6 +357,8 @@ details .ev{margin-top:10px}
       </div>
       <p>삼성 헬스에서 내보낸 수면 세션 CSV를 불러올 수 있어요.</p>
       <p class="quiet" id="dataState"></p>
+      <p class="quiet" id="healthConsent"></p>
+      <button class="link" id="healthAgain" type="button">건강 앱 연결 다시 고르기</button>
       <label class="filelabel primary" tabindex="0">삼성 헬스 파일 불러오기<input type="file" id="csvIn" accept=".csv,text/csv"></label>
       
       <label class="data-choice"><input type="checkbox" id="rhythmLight"> 워치 기록에 맞춰 마을을 조금 일찍 어둡게 하기</label>
@@ -328,8 +371,13 @@ details .ev{margin-top:10px}
   </section>
 </div>
 
-<script src="play-mode.js?v=1216a"></script>
-<script src="jadu-story.js?v=1216a"></script>
+<dialog id="healthAsk" aria-labelledby="healthAskTitle">
+  <h2 id="healthAskTitle">수면 기록 연결</h2>
+  <p id="healthAskText"></p>
+  <div id="healthAskChoices"></div>
+</dialog>
+<script src="play-mode.js?v=1216b"></script>
+<script src="jadu-story.js?v=1216b"></script>
 <script>
 /* One place for the app's small wording: clock times read "11:47 PM", and sky lines read as plain words. */
 window.KkulText=(function(){
@@ -345,51 +393,51 @@ window.KkulText=(function(){
   };
 })();
 </script>
-<script src="companions.js?v=1216a"></script>
-<script src="avatar.js?v=1216a"></script>
-<script src="motion.js?v=1216a"></script>
-<script src="sleep.js?v=1216a"></script>
-<script src="collection.js?v=1216a"></script>
-<script src="village-rhythm.js?v=1216a"></script>
-<script src="village-expression.js?v=1216a"></script>
-<script src="village-craft.js?v=1216a"></script>
-<script src="village-things.js?v=1216a"></script>
-<script src="village-island.js?v=1216a"></script>
-<script src="village-grove.js?v=1216a"></script>
-<script src="village-interiors.js?v=1216a"></script>
-<script src="village-art.js?v=1216a"></script>
-<script src="village-light.js?v=1216a"></script>
-<script src="village-world.js?v=1216a"></script>
-<script src="village-journey.js?v=1216a"></script>
-<script src="village-memory.js?v=1216a"></script>
-<script src="village-life.js?v=1216a"></script>
-<script src="village-joint.js?v=1216a"></script>
-<script src="village-voices.js?v=1216a"></script>
-<script src="resident-day.js?v=1216a"></script>
-<script src="village-social.js?v=1216a"></script>
-<script src="neighbor-talk.js?v=1216a"></script>
-<script src="pocket-guide.js?v=1216a"></script>
-<script src="pocket-art.js?v=1216a"></script>
-<script src="pocket.js?v=1216a"></script>
-<script src="sfx.js?v=1216a"></script>
-<script src="today.js?v=1216a"></script>
-<script src="village-view.js?v=1216a"></script>
-<link rel="stylesheet" href="three-village/scene.css?v=1216a">
-<script src="three-village/client.js?v=1216a"></script>
-<script src="friends.js?v=1216a"></script>
-<script src="dm-voice.js?v=1216a"></script>
-<script src="conversation.js?v=1216a"></script>
-<script src="talk-turn.js?v=1216a"></script>
-<script src="village-dialogue.js?v=1216a"></script>
-<script src="group-chat.js?v=1216a"></script>
-<script src="dm-store.js?v=1216a"></script>
-<script src="dm-camera.js?v=1216a"></script>
-<script src="dm-view.js?v=1216a"></script>
-<script src="village-board.js?v=1216a"></script>
-<script src="gathering.js?v=1216a"></script>
-<script src="morning.js?v=1216a"></script>
-<script src="night-data.js?v=1216a"></script>
-<script src="resident-care.js?v=1216a"></script>
+<script src="companions.js?v=1216b"></script>
+<script src="avatar.js?v=1216b"></script>
+<script src="motion.js?v=1216b"></script>
+<script src="sleep.js?v=1216b"></script>
+<script src="collection.js?v=1216b"></script>
+<script src="village-rhythm.js?v=1216b"></script>
+<script src="village-expression.js?v=1216b"></script>
+<script src="village-craft.js?v=1216b"></script>
+<script src="village-things.js?v=1216b"></script>
+<script src="village-island.js?v=1216b"></script>
+<script src="village-grove.js?v=1216b"></script>
+<script src="village-interiors.js?v=1216b"></script>
+<script src="village-art.js?v=1216b"></script>
+<script src="village-light.js?v=1216b"></script>
+<script src="village-world.js?v=1216b"></script>
+<script src="village-journey.js?v=1216b"></script>
+<script src="village-memory.js?v=1216b"></script>
+<script src="village-life.js?v=1216b"></script>
+<script src="village-joint.js?v=1216b"></script>
+<script src="village-voices.js?v=1216b"></script>
+<script src="resident-day.js?v=1216b"></script>
+<script src="village-social.js?v=1216b"></script>
+<script src="neighbor-talk.js?v=1216b"></script>
+<script src="pocket-guide.js?v=1216b"></script>
+<script src="pocket-art.js?v=1216b"></script>
+<script src="pocket.js?v=1216b"></script>
+<script src="sfx.js?v=1216b"></script>
+<script src="today.js?v=1216b"></script>
+<script src="village-view.js?v=1216b"></script>
+<link rel="stylesheet" href="three-village/scene.css?v=1216b">
+<script src="three-village/client.js?v=1216b"></script>
+<script src="friends.js?v=1216b"></script>
+<script src="dm-voice.js?v=1216b"></script>
+<script src="conversation.js?v=1216b"></script>
+<script src="talk-turn.js?v=1216b"></script>
+<script src="village-dialogue.js?v=1216b"></script>
+<script src="group-chat.js?v=1216b"></script>
+<script src="dm-store.js?v=1216b"></script>
+<script src="dm-camera.js?v=1216b"></script>
+<script src="dm-view.js?v=1216b"></script>
+<script src="village-board.js?v=1216b"></script>
+<script src="gathering.js?v=1216b"></script>
+<script src="morning.js?v=1216b"></script>
+<script src="night-data.js?v=1216b"></script>
+<script src="resident-care.js?v=1216b"></script>
 <script>
 (function(){
 'use strict';
@@ -1654,6 +1702,7 @@ document.getElementById('wipe').addEventListener('click',function(){
   var lifeCleared=KkulWorldSocial.reset(),dialogueCleared=KkulDialogue.reset();
   if(window.KkulTurn)KkulTurn.reset();
   if(window.KkulDay)KkulDay.forget();
+  if(window.KkulHealthAsk)KkulHealthAsk.reset();
   drawMyResident();
   var saved=save()&&playerCleared&&groupCleared&&boardCleared&&lifeCleared!==false&&dialogueCleared!==false&&worldCleared&&calendarCleared&&memoryCleared&&roomCleared&&mailCleared&&gatheringCleared&&dmCleared;
   refreshPorch();updateVillageDM();refreshScene(false);render();openData();
@@ -1864,6 +1913,59 @@ if(oq==='movein'){
 }
 if(oq==='village')KkulVillage.show(window.KkulMode?.demo&&qs.get('story')==='village'?'shore':undefined);else if(oq==='album')showShelf('album');else if(oq==='week')openWeek();else if(oq==='memo')openMemo();else if(oq==='books')openOv('ovBooks');else if(oq==='book0'){openOv('ovBooks');openPage(0)}else if(oq==='sos')openSos();else if(oq==='data')openData();else if(oq==='help')openOv('ovHelp');
 requestSceneFrame();
+/* On the web the first visit asks once whether the sleep record kept by Samsung Health or Apple Health may be shown here.
+   A browser cannot read either app by itself, so after the answer the window says plainly what can be done instead. */
+(function(){
+  var KEY='kkuljam.health.consent.v1',box=document.getElementById('healthAsk'),kept=null;
+  var names={samsung:'삼성 헬스',apple:'애플 건강'};
+  function read(){
+    if(KkulMode.guest)return kept;
+    try{return JSON.parse(localStorage.getItem(KEY))||kept}catch(e){return kept}
+  }
+  function write(value){
+    kept=value;
+    if(!KkulMode.guest)try{if(value)localStorage.setItem(KEY,JSON.stringify(value));else localStorage.removeItem(KEY)}catch(e){}
+    paint();
+  }
+  function paint(){
+    var line=document.getElementById('healthConsent'),state=read();
+    if(line)line.textContent=state&&state.answer==='allowed'?names[state.source]+' 기록을 보여 줘도 된다고 허락했어요.':'건강 앱 기록 연결은 아직 허락하지 않았어요.';
+  }
+  function fill(text,choices){
+    document.getElementById('healthAskText').textContent=text;
+    var row=document.getElementById('healthAskChoices');row.replaceChildren();
+    choices.forEach(function(c){
+      var b=document.createElement('button');b.type='button';b.className=c[1];b.textContent=c[0];b.dataset.health=c[3];b.onclick=c[2];row.appendChild(b);
+    });
+    if(!box.open)box.showModal();
+  }
+  function done(){if(box.open)box.close()}
+  function stamp(source,answer){var d=new Date();write({source:source,answer:answer,day:d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()})}
+  function ask(){
+    fill('삼성 헬스나 애플 건강에 있는 수면 기록을 꿀잠 마을에서 봐도 될까요? 허락하면 수면 흐름을 보여 주고, 주민이 어젯밤 안부를 물어요. 기록은 이 기기에만 남고 밖으로 보내지 않아요.',[
+      ['삼성 헬스 연결','primary',function(){allow('samsung')},'samsung'],
+      ['애플 건강 연결','primary',function(){allow('apple')},'apple'],
+      ['나중에 할게요','link',function(){stamp('','later');done()},'later']]);
+  }
+  function allow(source){
+    stamp(source,'allowed');
+    var example=['예시 기록으로 보기','link',function(){done();openWeek(true)},'example'],close=['닫기','link',done,'close'];
+    if(source==='samsung')fill('삼성 헬스 연결을 허락했어요. 웹 브라우저는 삼성 헬스를 직접 읽지 못해서, 삼성 헬스에서 내보낸 수면 파일을 불러오면 바로 보여 드려요. 안드로이드 앱에서는 자동으로 이어져요.',[
+      ['수면 파일 불러오기','primary',function(){done();openData()},'file'],example,close]);
+    else fill('애플 건강 연결을 허락했어요. 웹 브라우저는 애플 건강을 직접 읽지 못하고, 건강 앱 기록 불러오기는 아직 준비 중이에요. 그동안은 예시 기록으로 볼 수 있어요.',[example,close]);
+  }
+  box.addEventListener('cancel',function(){if(!read())stamp('','later')});
+  document.getElementById('healthAgain').onclick=function(){closeOv();ask()};
+  window.KkulHealthAsk={open:ask,state:read,reset:function(){write(null)}};
+  paint();
+  if(!onAndroid&&!KkulMode.demo&&!KkulMode.dev&&!read()){
+    // the move-in screen comes first; the question waits until that is put away
+    var wait=setInterval(function(){
+      if(document.getElementById('avatarOv').classList.contains('on'))return;
+      clearInterval(wait);if(!read())ask();
+    },500);
+  }
+})();
 })();
 </script>
 </body>

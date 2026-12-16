@@ -683,3 +683,13 @@ summary {border-bottom:0;color:var(--moss)}
   #nightShortcut #homeMenu #homeGo {min-height:44px}
   #nightShortcut #homeMenu {margin:4px 0 6px}
 }
+
+/* ---------- the one question asked on the web: may the sleep record of a health app be shown here ---------- */
+#healthAsk {width:min(calc(100% - 28px),380px);margin:auto;padding:6px 12px 10px;color:var(--ink);background:none;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated}
+#healthAsk::backdrop {background:rgba(54,44,34,.45)}
+#healthAsk h2 {margin:2px 0 6px;font:var(--font-heading);color:var(--ink)}
+#healthAsk p {margin:0 0 10px;font:var(--font-dialogue);word-break:keep-all}
+#healthAskChoices {display:grid;gap:6px}
+#healthAskChoices .primary {width:100%}
+#healthAskChoices .link {justify-content:center;min-height:40px}

@@ -45,9 +45,9 @@
       link.search = '?mode=' + mode + (once?'&visit=once':'') + (story==='care'?'&story=care&t=morning':'');
     }
     if(guest){document.title='잠깐 놀러 온 마을 · 꿀잠';return;}
-    if(story==='care'){document.title='어젯밤 돌아보기 | 꿀잠마을';return;}
-    if(story==='jadu'){document.title='디엉과 문자 | 꿀잠마을';return;}
-    if(story==='village'){document.title='아침 인사 | 꿀잠마을';return;}
+    if(story==='care'){document.title='어젯밤 돌아보기 | 꿀잠 마을';return;}
+    if(story==='jadu'){document.title='디엉과 문자 | 꿀잠 마을';return;}
+    if(story==='village'){document.title='아침 인사 | 꿀잠 마을';return;}
     document.title = (demo ? '시연 · ' : '개발 · ') + document.title;
   });
 })();
