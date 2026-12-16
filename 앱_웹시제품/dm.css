@@ -98,6 +98,8 @@
 }
 .dm-photo-frame {position:relative;display:block}
 #ovDM canvas.dm-print {display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated}
+#ovDM img.dm-print {display:block;width:100%;height:auto;image-rendering:pixelated}
+#ovDM span.dm-print {display:block;padding:18px 8px;color:#8a8473;text-align:center;font:400 var(--type-detail,.8rem)/1.4 var(--brand-font)}
 .dm-photo-frame .dm-print {}
 .dm-photo-stamp {
   position:absolute;right:9px;bottom:6px;padding:0;

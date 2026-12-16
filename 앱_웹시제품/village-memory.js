@@ -314,5 +314,6 @@
     else if(e.key?.startsWith(prefix)){const key=e.key.slice(prefix.length);fallback.delete(key);if(key.startsWith('item/'))window.KkulThings?.forgetFrame?.(key.slice(5));}});
   window.KkulKeepsakes={add,append:add,items,policy,setPolicy,remember,rememberValue,theme,previousItem,callback,recall,sharedMoment,give,sendLetter,forget,quiet,gentle,world,open,reset,
     photo:id=>{const m=read('item/'+id);return m?.kind==='photo'&&m.from==='together'?m:null;},
+    placeName:item=>placeNames[item?.place] || (item?.place?.startsWith('house:')?'집':'마을'),
     setWorldOptions:fn=>{getOptions=fn;},setOpenRecords:fn=>{openRecords=fn;}};
 }());

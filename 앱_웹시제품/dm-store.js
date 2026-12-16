@@ -23,7 +23,7 @@
     if (message.kind === 'text') return true;
     if (message.kind === 'sticker') return message.from === 'me' || stickers.has(message.text) || message.text==='🥺';
     return message.from === 'pal' && (message.kind === 'photo' || message.kind === 'selfie') &&
-      (message.shot === 0 || message.shot === 1);
+      (message.shot === 0 || message.shot === 1 || message.kind === 'photo' && validText(message.keep, 80));
   }
   function incoming(id, at, answer) {
     if (!answer) return null;
@@ -34,7 +34,8 @@
     else if (answer.policy) message.source = 'settings';
     if (answer.worldHint) message.worldHint = answer.worldHint;
     if (answer.tool) message.tool = answer.tool;
-    if (kind === 'photo' || kind === 'selfie') message.shot = answer.shot;
+    if (kind === 'photo' && answer.keep) message.keep = answer.keep;
+    else if (kind === 'photo' || kind === 'selfie') message.shot = answer.shot;
     if (kind === 'selfie') message.artVersion = 2;
     return validContent(message) ? message : null;
   }
@@ -204,15 +205,16 @@
     const history = messages(rows).filter(m => m.from === 'pal');
     const last = history.at(-1);
     const subject = last?.reactionReply ? history.find(m => m.id === last.replyTo) : last;
-    const photo = subject && (subject.kind === 'photo' || subject.kind === 'selfie') ? subject : null;
+    // A picture brought back out of the scrapbook is not one of the resident's own album shots.
+    const photo = subject && !subject.keep && (subject.kind === 'photo' || subject.kind === 'selfie') ? subject : null;
     const sentMediaCount = {photo:0, selfie:0, sticker:0};
-    for (const m of history) if (Object.hasOwn(sentMediaCount, m.kind)) sentMediaCount[m.kind]++;
+    for (const m of history) if (!m.keep && Object.hasOwn(sentMediaCount, m.kind)) sentMediaCount[m.kind]++;
     return {
       bond: bond(rows,id), turn: rows.reduce((n, {row}) => Math.max(n, row.turn), 0) + 1,
       memory: settings.getMemory?.(id) || '',
       shared:window.KkulKeepsakes?.policy().keepsakes?window.KkulKeepsakes.items(id).filter(i=>i.kind!=='topic'):[],
       routine:window.KkulKeepsakes?.world().state?.residents?.find(p=>p.id===id)?.line || '',
-      previous:last?.text || '', lastIncomingKind:last?.kind, lastIncomingShot:last?.shot,
+      previous:last?.text || '', lastIncomingKind:last?.keep ? 'text' : last?.kind, lastIncomingShot:last?.shot,
       lastPhotoKind:photo?.kind, lastPhotoShot:photo?.shot, sentMediaCount
     };
   }
@@ -297,7 +299,7 @@
     const quoted = history.find(m => m.id === input.replyTo), text = input.text.trim();
     const ticket=input.kind==='text'&&dialogue?.startTurn?.(scope,id,text);
     const context = {...voiceContext(id, rows), kind:input.kind, text, quoted:quoted?.text || '',
-      quotedKind:quoted?.kind, quotedShot:quoted?.shot, quotedId:quoted?.id, history};
+      quotedKind:quoted?.keep ? 'text' : quoted?.kind, quotedShot:quoted?.shot, quotedId:quoted?.id, history};
     // The reply may already use the warmer voice of the stage reached this turn.
     const scene=id==='jadu' && window.JaduStory;
     const now = scene ? scene.textAt+Math.max(0,history.length-2)*1000 : Date.now(), day = localDay(now);
@@ -317,12 +319,18 @@
     // Bedtime trouble comes before small talk: it is answered in the resident's voice with the way to the room's tool.
     const cue = scripted || !policyAnswer && input.kind==='text' && !quoted && dialogue?.sleepCue?.(id,text,{channel:'dm',history});
     const turns=window.KkulTurn;
+    // "보여줘" after a line about a photo in the scrapbook brings out that very photo, not a nod.
+    const about=quoted ? rows.find(item=>item.row.messages.some(m=>m.id===quoted.id))?.row : rows.findLast(item=>item.row.messages.length)?.row;
+    const said=quoted || about?.messages.at(-1);
+    const shown=!policyAnswer && !cue && input.kind==='text' && about?.memoryId && said?.from==='pal' && !said.keep &&
+      /보여|보고\s*싶|볼래|보자|봐도\s*돼|나도\s*(?:볼|봐)|꺼내\s*(?:줘|봐\s*줘)|(?:어떤|무슨|어느)\s*사진/.test(text) &&
+      !/안\s*(?:봐|볼|보고)|보여\s*주지\s*마|됐어|싫|괜찮아/.test(text) && voice.keptPhoto?.(id,about.memoryId) || null;
     // Recall of the last turns and questions about what the resident is doing come before small talk.
-    const contextual = !policyAnswer && !cue && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) ||
+    const contextual = !policyAnswer && !cue && !shown && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) ||
       window.KkulNeighborTalk?.itemReply?.(id,text) || turns?.answer(id,text,history,{channel:'dm'}) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me',true));
     const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
     const remembered=wantsMemory && book.remember(id,text,key+'/me');
-    let answer = policyAnswer || cue || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :
+    let answer = policyAnswer || cue || shown || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :
       wantsMemory ? {text:'이 이야기를 남기고 싶으면 대화 정보에서 기억 설정을 열 수 있어. 지금은 그냥 여기서 들을게.'} :
       (input.kind==='text' && dialogue?.grounding(id,text,history.findLast(message=>message.from==='me'),history)) || voice.attachment?.(id,context,'reply'));
     let pal = incoming(palId,now,answer);
@@ -331,7 +339,7 @@
       pal = incoming(palId,now,answer);
     }
     if (!pal) return false;
-    if(input.kind==='text'&&!policyAnswer&&!scripted){
+    if(input.kind==='text'&&!policyAnswer&&!scripted&&!answer.keep){
       const check=dialogue?.foodReview?.(text,history,pal.text,window.KkulVillage?.visitContext?.(id),true);
       if(check){answer=check;pal=incoming(palId,now,answer);}
     }

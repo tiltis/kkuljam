@@ -272,7 +272,29 @@
     if (m.kind === 'sticker') return (stickers.find(s=>s.icon===m.text)?.name || m.text)+' 이모티콘';
     return m.text;
   }
+  function keptItem(m) {
+    return m.keep && window.KkulKeepsakes?.policy().keepsakes ? window.KkulKeepsakes.items(peer).find(i=>i.id===m.keep) : null;
+  }
+  function printLabel(m) {
+    if (!m.keep) return window.KkulDMCamera.describe(peer,m.kind,m.shot);
+    const item = keptItem(m);
+    return item?.image ? item.title || '같이 찍은 사진' : item?.media ? window.KkulDMCamera.describe(peer,item.media,item.shot) : '추억에서 지운 사진';
+  }
   function cameraPrint(m) {
+    if (m.keep) {
+      const item = keptItem(m);
+      if (item?.image) {
+        const img = node('img','dm-print dm-kept');
+        img.src = item.image; img.alt = printLabel(m);
+        return img;
+      }
+      if (!item?.media) return node('span','dm-print dm-gone','추억에서 지운 사진이에요');
+      const print = node('canvas','dm-print');
+      window.KkulDMCamera.draw(print,peer,item.media,item.shot,item.artVersion||1);
+      print.setAttribute('role','img');
+      print.setAttribute('aria-label',printLabel(m));
+      return print;
+    }
     const canvas = node('canvas','dm-print');
     window.KkulDMCamera.draw(canvas,peer,m.kind,m.shot,m.artVersion||1);
     canvas.setAttribute('role','img');
@@ -299,7 +321,7 @@
     const figure = node('figure','dm-large-print');
     figure.append(cameraPrint(m),node('figcaption','',m.text));
     dialog.append(header,figure,reactionOptions(m,()=>closePhoto(false)));
-    if(window.KkulKeepsakes?.policy().keepsakes){
+    if(!m.keep && window.KkulKeepsakes?.policy().keepsakes){
       const saved=window.KkulKeepsakes.items(peer).some(i=>i.source===m.id);
       const keep=action(saved?'추억에 담긴 사진':'추억에 담기','dm-text-link',()=>{
         const item=window.KkulKeepsakes.add({resident:peer,kind:'photo',from:'friend',title:who+'의 '+mediaName(m),
@@ -459,7 +481,7 @@
       bubble.removeAttribute('aria-expanded');
       bubble.removeAttribute('aria-controls');
       bubble.setAttribute('aria-haspopup','dialog');
-      bubble.setAttribute('aria-label',label+' 크게 보기. '+window.KkulDMCamera.describe(peer,m.kind,m.shot)+' '+m.text);
+      bubble.setAttribute('aria-label',label+' 크게 보기. '+printLabel(m)+' '+m.text);
       const frame = node('span','dm-photo-frame'), stamp = node('span','dm-photo-stamp',mediaName(m));
       stamp.setAttribute('aria-hidden','true');
       frame.append(cameraPrint(m),stamp);

@@ -410,6 +410,21 @@
     none:{mugi:'그때 같이 찍은 사진은 아직 없어.',bami:'같이 찍은 사진은 아직 없어.',nabi:'같이 찍은 사진은 아직 없음.',dori:'같이 찍은 사진은 아직 없어!',tori:'같이 찍은 사진은 아직 없어.',nunu:'같이 찍은 사진은 아직 없어어.',bibi:'같이 찍은 사진 없어.',dot:'같이 찍은 사진은 아직 없어.',podo:'같이 찍은 사진은 아직 없어.',sori:'으응. 같이 찍은 사진은 아직 없어.',miyu:'같이 찍은 건 아직 없어.',jadu:'같이 찍은 사진은 아직 없어. 다음에 하나 찍어 볼까?'},
     off:{mugi:'지난 사진은 내가 따로 간직해 두지 않아서 못 보내.',bami:'지난 사진은 내가 간직 안 해서 못 보내.',nabi:'지난 사진은 내가 안 갖고 있어서 못 보냄.',dori:'지난 사진은 내가 안 갖고 있어서 못 보내!',tori:'지난 사진은 안 갖고 있어서 못 보내.',nunu:'지난 사진은 안 갖고 있어서 못 보내어.',bibi:'지난 사진은 없어.',dot:'지난 사진은 안 갖고 있어서 못 보내.',podo:'지난 사진은 안 갖고 있어서 못 보내.',sori:'지난 사진은 내가 안 갖고 있어.',miyu:'지난 사진은 내가 따로 두지 않아서 못 보내.',jadu:'지난 사진은 내가 안 남겨 둬서 못 보내.'}
   };
+  // A photo that is already in the scrapbook is shown again as itself: the message carries only
+  // the scrapbook entry's id, so forgetting the entry also takes the picture out of the thread.
+  const keptVoice = {
+    mugi:'이거야. {w}.', bami:'이거. {w}야.', nabi:'이거임. {w}.', dori:'이거야! {w}!', tori:'이거야. {w}.', nunu:'이거야아. {w}.',
+    bibi:'이거. {w}.', dot:'이거야. {w}.', podo:'이거야. {w}.', sori:'으응. 이거야. {w}.',
+    miyu:'이거야. {w}. 반듯하게 넣어 뒀어.', jadu:'이거야. {w}. 다시 봐도 좋다.'
+  };
+  function keptPhoto(id, wanted) {
+    const book = window.KkulKeepsakes;
+    if (!book?.policy?.().keepsakes) return null;
+    const item = typeof wanted === 'string' ? (book.items?.(id) || []).find(i => i.id === wanted) : wanted;
+    if (!item || item.kind !== 'photo' || !(item.image || item.media)) return null;
+    const what = item.from === 'friend' ? '지난번에 내가 보낸 거' : (book.placeName?.(item) || '마을') + '에서 같이 찍은 거';
+    return {kind:'photo', keep:item.id, memoryId:item.id, grounded:true, text:(keptVoice[id] || keptVoice.mugi).replace('{w}', what)};
+  }
   function photoHonesty(id, text) {
     const social = window.KkulWorldSocial, world = social?.context?.(id);
     const past = /(?:아까|어제|그때|저번|지난번|같이|함께|방금|[가-힣]에서)[^?]{0,16}(?:찍은|찍었던|찍힌|찍어\s*준|찍었)/.test(text);
@@ -419,6 +434,8 @@
       const places = window.KkulWorld?.places || {};
       const named = Object.entries(places).find(([key, label]) => typeof label === 'string' && label.split(/\s+/).some(w => w.length > 1 && text.includes(w)))?.[0];
       const shots = (book.items?.(id) || []).filter(i => i.kind === 'photo' && i.from === 'together' && (!named || i.place === named));
+      const kept = keptPhoto(id, shots.find(i => i.image));
+      if (kept) return kept;
       return {text:(shots.length ? pastPhotoVoice.has : pastPhotoVoice.none)[id] || pastPhotoVoice.none.mugi, grounded:true};
     }
     if (!world) return null;
@@ -628,6 +645,6 @@
     return say(window.KkulConversation?.line(id, 'listen', turn + 2, previous) || choose('그랬구나.', '응, 듣고 있어.'));
   }
 
-  window.KkulDMVoice = {opening, reply, nightHello, suggestions, attachment, onReaction};
+  window.KkulDMVoice = {opening, reply, nightHello, suggestions, attachment, onReaction, keptPhoto};
 })();
 
