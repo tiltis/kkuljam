@@ -1433,6 +1433,10 @@
       dori:'안녕 안녕! 왔구나! 나 지금 할 말이 세 개나 있어!', tori:'어, 안녕. 오늘 내 모자 각도 봤어? 그냥 물어본 거야.', nunu:'안녀엉. 하암… 방금 깼어. 네 발소리에 깬 거야.',
       bibi:'어. 왔어? 잠깐, 거기 밟지 마. 방금 닦았다고.', dot:'안녕. …발소리가 평소보다 조금 빠르네. 무슨 일 있었어?', podo:'안녕. 마침 한 장을 다 읽은 참이야. 딱 맞게 왔네.',
       sori:'응… 안녕. 천천히 와도 됐는데. 와 줘서 고마워.', miyu:'안녕. 생각보다 일찍 왔네. 리본 다 묶고 나서라 다행이야.', jadu:'안녕! 기다렸어. 오늘 얼굴 좋아 보인다.'},
+    helloText:{mugi:'어, 안녕! 마침 궁금한 게 있었는데. 오늘 뭐 봤어?', bami:'…안녕. 문자 와서… 좋아. 오늘은 어땠어?', nabi:'왔음? 답장 속도 1등 드림. 오늘 뭐 하고 놀았어?',
+      dori:'안녕 안녕! 문자다! 나 할 말 세 개 있는데 너부터 말해!', tori:'어, 안녕. 나 지금 모자 고르던 중이었어. 넌 뭐 해?', nunu:'으응, 안녕… 이불 속에서 읽고 있어. 오늘 뭐 했어?',
+      bibi:'어. 왔어? 돌 닦다가 손 멈췄잖아. 무슨 일이야?', dot:'안녕. …오늘은 글자가 조금 빠르네. 무슨 일 있었어?', podo:'안녕. 수신 확인했어. 오늘 하루를 한 줄로 알려 줄래?',
+      sori:'응… 안녕. 천천히 써도 돼. 오늘은 어땠어?', miyu:'안녕. 마침 리본 다 묶은 참이야. 오늘 뭐 했는지 말해 봐.', jadu:'어머, 안녕! 문자 반가워. 오늘 밥은 잘 챙겨 먹었어?'},
     praise:{mugi:'어, 나? 헤헤. 잎이 좀 반듯하게 난 날이긴 해.', bami:'…어. 그, 그런 말은… 귀가 뜨거워져.', nabi:'알고 있음. 근데 한 번 더 말해도 됨.',
       dori:'진짜? 진짜지? 한 번만 더 말해 줘!', tori:'흠, 뭐. 모자 덕이지. …반은 나고.', nunu:'으응? 헤헤… 나 지금 볼 따뜻해졌어.',
       bibi:'…뭐래, 갑자기. 돌이나 봐.', dot:'…갑자기 그러면 어디를 봐야 할지 모르겠어. 고마워.', podo:'음. 그런 말에 답하는 법은 책에 없더라. …고마워.',
@@ -1460,7 +1464,9 @@
   };
   function banterLine(id, t, history, channel) {
     const say = table => tone(id, voiceLine(table, id));
-    if (/^(?:안녕|안뇽|하이|ㅎㅇ|헬로|hi|hello|안녕하세요|좋은아침|굿모닝|나왔어|나야)$/i.test(t)) return channel === 'dm' ? '' : say(banter.hello);   // a message thread keeps its own opening
+    // In a message thread nobody has walked up to anybody: the hello is its own short line with one thing asked back.
+    if (channel === 'dm') { if (/^(?:안녕|안뇽|하이|ㅎㅇ|헬로|hi|hello|안녕하세요|좋은아침|굿모닝)$/i.test(t)) return say(banter.helloText); }
+    else if (/^(?:안녕|안뇽|하이|ㅎㅇ|헬로|hi|hello|안녕하세요|좋은아침|굿모닝|나왔어|나야)$/i.test(t)) return say(banter.hello);
     const lastPal = (history || []).filter(m => m && m.from === 'pal').at(-1)?.text || '';
     if (/^(?:미안|장난|농담|뻥이)/.test(t) && Object.values(banter.tease).some(l => lastPal.startsWith(l.slice(0, 8)))) return say(banter.madeUp);
     if (t.length <= 14 && !/안귀|안예|안멋|못생|아니/.test(t) &&
