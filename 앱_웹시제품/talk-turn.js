@@ -1396,6 +1396,65 @@
     if (busy && howAskRe.test(plain)) return voiceLine(howLine, id);
     return '';
   }
+  // What a first-time visitor says most: who are you, what is this place, who lives here, I'm bored, I slept late,
+  // how do I sleep well. Each is answered as what it is, in the resident's own voice, instead of a nod.
+  const visitor = {
+    name:{mugi:'무기야. 화분 돌보는 게 내 일이야.', bami:'…밤이야. 편지지 접는 걸 좋아해.', nabi:'나비임. 쿠키 굽는 고양이.', dori:'나 도리야! 손수건으로 뭐든 접어!',
+      tori:'토리야. 모자 삐뚤게 쓴 애로 기억하면 돼.', nunu:'누누야아. 베개를 제일 좋아해.', bibi:'비비. 포구에서 종이배 띄워.', dot:'도트야. 작은 가방 메고 다녀.',
+      podo:'포도야. 책이랑 목도리가 늘 같이 다녀.', sori:'응… 소리야. 천천히 다니는 달팽이.', miyu:'미유야. 리본은 매일 내가 직접 묶어.', jadu:'디엉이야. 꽃관 엮는 걸 좋아해.'},
+    late:{mugi:'아이고, 늦게 잤구나. 뭐 하다가 늦었어?', bami:'…늦게 잤구나. 뭐 하다 그랬어?', nabi:'늦게 잤음? 뭐 하다가?', dori:'어, 늦게 잤어? 뭐 하다가 그랬어?',
+      tori:'음, 늦게 잤구나. 뭐에 붙잡혀 있었어?', nunu:'으응, 늦게 잤구나아. 뭐 하다가 그랬어?', bibi:'늦게 잤네. 뭐 하다가?', dot:'늦게 잤구나. 뭐 하다가 시간이 갔어?',
+      podo:'늦게 잤구나. 뭘 하다가 그랬어?', sori:'응… 늦게 잤구나. 뭐 하다가 그랬어?', miyu:'늦게 잤구나. 뭐 하다가 그랬는데?', jadu:'늦게 잤구나. 뭐 하다가 그랬어? 얘기해 줘.'},
+    screen:{mugi:'{w}이었구나. 재밌으면 시간이 훅 가지. 오늘은 몇 시에 끝낼지 먼저 정해 둘까?', bami:'…{w}이었구나. 그럴 수 있어. 오늘은 좀 일찍 눕자.',
+      nabi:'{w}이었음? 인정, 조금만 더가 제일 안 됨. 오늘은 끝낼 시간부터 정하기.', dori:'{w}이었구나! 재밌었으면 됐어! 대신 오늘은 일찍 끝내기, 약속!',
+      tori:'음, {w}이었구나. 조금만 더가 제일 길지. 오늘은 끝낼 시간에 알람을 맞춰 볼래?', nunu:'으응, {w}이었구나아. 오늘은 졸리겠다아. 밤에 일찍 눕자아.',
+      bibi:'{w}이었구나. 오늘은 끝낼 시간 정하고 해.', dot:'{w}이었구나. 화면이 밝으면 잠이 뒤로 밀리더라. 오늘은 조금만 일찍 내려놓자.',
+      podo:'{w}이었구나. 재밌는 건 끊기가 어렵지. 오늘은 어디까지 할지 먼저 정해 두면 어때?', sori:'응… {w}이었구나. 오늘 밤은 조금 일찍 내려놓자.',
+      miyu:'{w}이었구나. 나도 리본 고르다 그런 적 있어. 오늘은 끝낼 시간부터 정해.', jadu:'{w}이었구나. 재밌었겠다. 그래도 오늘은 좀 일찍 눕자.'},
+    curious:{mugi:'궁금하지! 얘기해 줘.', bami:'…궁금해. 말해 줘.', nabi:'궁금함. 말해 봐.', dori:'궁금해! 얼른 말해 줘!', tori:'음, 궁금해. 들려줘.', nunu:'으응, 궁금해애. 얘기해 줘어.',
+      bibi:'궁금해. 말해.', dot:'궁금해. 얘기해 줘.', podo:'궁금해. 천천히 얘기해 줘.', sori:'응… 궁금해. 말해 줘.', miyu:'안 궁금한 척했는데 궁금해. 말해 봐.', jadu:'궁금하지. 얘기해 줘, 다 들을게.'},
+    bored:{mugi:'심심하면 같이 꽃밭 갈래? 물 주다 보면 금방 시간 가.', bami:'…심심하면 같이 걷자. 조용한 길 알아.', nabi:'심심함? 같이 걷든가, 물가에서 돌 줍든가.',
+      dori:'심심해? 그럼 같이 걷자! 물가까지 가 보자!', tori:'음, 심심하면 솔숲에 도토리 주우러 갈래?', nunu:'으응, 심심하면 같이 앉아 있자아. 그것도 좋아아.',
+      bibi:'심심하면 물가에서 돌 주워. 무늬 있는 게 있어.', dot:'심심하면 같이 걸을래? 걷다 보면 뭐가 꼭 눈에 띄어.', podo:'심심하면 호수 쪽으로 걸어 볼래? 가는 길이 좋아.',
+      sori:'응… 심심하면 같이 천천히 걷자.', miyu:'심심하면 사진 한 장 찍을래? 나 지금 리본 괜찮거든.', jadu:'심심하면 꽃밭에 같이 가자. 예쁜 꽃 자리 알려 줄게.'},
+    place:{mugi:'꿀잠마을이야. 낮엔 걷고 줍고 얘기하고, 밤엔 같이 잘 준비를 해.', bami:'…꿀잠마을. 낮엔 놀고, 밤엔 푹 자는 데야.', nabi:'꿀잠마을임. 낮엔 돌아다니고 밤엔 잘 자는 게 일.',
+      dori:'꿀잠마을이야! 걷고, 줍고, 얘기하고, 밤엔 푹 자는 거야!', tori:'음, 꿀잠마을이야. 낮엔 마을을 돌고 밤엔 잘 자는 게 전부야.', nunu:'꿀잠마을이야아. 잘 자려고 낮을 느긋하게 보내는 데야.',
+      bibi:'꿀잠마을. 걷고, 줍고, 밤엔 자.', dot:'꿀잠마을이야. 걷다가 주운 걸 주머니에 모으고, 밤엔 같이 잘 준비를 해.', podo:'꿀잠마을이야. 낮의 일은 낮에 두고, 밤엔 편히 자는 곳이야.',
+      sori:'응… 꿀잠마을이야. 천천히 지내다가 밤엔 푹 자.', miyu:'꿀잠마을이야. 낮엔 마음대로 다니고, 밤엔 제시간에 자는 데.', jadu:'꿀잠마을이야. 같이 걷고 얘기하다가, 밤엔 잘 자라고 인사해 주는 곳이야.'},
+    sleep:{mugi:'나는 아침에 해부터 쬐어. 그러면 밤에 졸음이 제때 와.', bami:'…나는 자기 전에 불을 낮춰. 어두우면 몸이 먼저 알아.', nabi:'나는 매일 같은 시간에 일어남. 자는 시간은 그다음에 따라옴.',
+      dori:'나는 낮에 실컷 걸어! 그러면 밤에 바로 곯아떨어져!', tori:'음, 나는 누워서 딴짓을 안 해. 침대는 자는 데로만 써.', nunu:'나는 졸릴 때만 누워. 안 졸리면 잠깐 나와 있다가 다시 가.',
+      bibi:'오후엔 커피 안 마셔. 그게 제일 커.', dot:'나는 자기 전에 화면을 가방에 넣어 둬. 눈이 쉬어야 잠이 와.', podo:'나는 걱정을 종이에 적고 덮어. 내일의 내가 읽으라고.',
+      sori:'응… 나는 자기 전에 숨을 천천히 쉬어. 서두르지 않으면 잠이 와.', miyu:'나는 자기 전 순서가 늘 같아. 세수, 리본 풀기, 불 끄기. 몸이 그걸 외워.', jadu:'나는 따뜻한 박하차 한 잔 마시고 누워. 그럼 몸이 먼저 풀려.'}
+  };
+  const lateRe = /(?:늦게|밤늦게|새벽(?:에|까지)?|밤새|(?:\d{1,2}|한|두|세|네|다섯|여섯)\s*시(?:\s*반)?(?:에|쯤|까지|쯤에)?)[^.?!]{0,12}(?:잤|잠들었|자\s*버렸|잠들어\s*버렸)|밤\s*을?\s*샜|밤샜|밤새웠/;
+  const screenRe = [[/롤토|롤체|게임|롤|한\s*판|플스|스팀/, '게임'], [/유튜브|유툽|영상|넷플|드라마|쇼츠|릴스|틱톡|애니/, '영상'], [/폰|휴대폰|핸드폰|인스타|sns|웹툰|트위터|커뮤/i, '폰']];
+  const workRe = /야근|일하|일\s*때문|업무|과제|공부|시험|논문|마감|보고서|레포트|리포트/;
+  function visitorLine(id, raw, history) {
+    const plain = bare(raw), t = flat(raw);
+    if (!plain || plain.length > 44 || touchy.test(raw) || W.KkulConversation?.serious?.(raw) || W.KkulDialogue?.riskLevel?.(raw, history)) return '';
+    const say = table => voiceLine(table, id), asks = isQuestion(raw);
+    if (/어떻게하면(?:잘|잠|빨리|일찍|푹)[가-힣]{0,6}(?:자|잘|잠|와)|잘자는(?:법|방법)|잠(?:잘)?오는(?:법|방법)|(?:일찍|빨리|푹)자(?:는법|는방법|려면)|꿀잠(?:비결|비법|자는)/.test(t)) return say(visitor.sleep);
+    if (W.KkulDialogue?.strain?.(raw, history || [])) return '';
+    // only about the resident: "그 꽃 이름이 뭐야?" and "그거 뭐라고 불러?" ask about a thing in view
+    if (/^(?:근데|그럼|참)?(?:너|넌|니|네|너는|너의)?(?:이름|성함)[이은]?(?:뭐|뭔|무엇|어떻게)|^(?:근데|그럼)?(?:너|넌|니|너는)?누구(?:야|니|세요|냐|임)?$|^(?:너|널|넌|너는|너를)뭐라고(?:불러|부르면)/.test(t)) return say(visitor.name);
+    if (/(?:누가|누구누구|몇명|어떤(?:애|친구|주민)들?)[가-힣]{0,6}(?:살아|살고|사니|있어|사는)|주민[이은]?(?:누구|몇|어떤)|이웃[이은]?(?:누구|몇|어떤)/.test(t)) {
+      const all = W.KkuljamCompanions?.list || [], others = all.filter(p => p.id !== id).map(p => p.name);
+      if (others.length > 3) return tone(id, others.slice(0, 4).join(', ') + '… 나까지 ' + all.length + '명이 살아. 다니다 보면 다 만나게 돼.');
+    }
+    if (/여기(?:는|가|서|선)?(?:어디|뭐하는|뭐야|뭘해|뭐해|뭐하면|뭘하면)|이(?:마을|게임|앱|곳)[은이]?(?:뭐|어떤|뭘)|뭐하는(?:데|곳|게임|앱|마을)|(?:뭐|뭘)하면(?:돼|되)|어떻게(?:놀아|노는|하는게임)/.test(t)) return say(visitor.place);
+    if (/안물어|왜안궁금|안궁금해|궁금하지않|물어봐줘|물어봐주/.test(t)) return say(visitor.curious);
+    if (/심심|지루해|지루하|할(?:게|거)없|뭐하고놀|뭐하지/.test(t) && !/안심심|심심하지않/.test(t)) return say(visitor.bored);
+    // a late night told as a plain statement: with the reason it is said back with one small plan, without it the reason is asked
+    const lately = (history || []).slice(-3).some(m => m && m.from === 'pal' && Object.values(visitor.late).includes(m.text));
+    const others = /잤대|잤다더|잤다고|잤나\s*봐|잤을/.test(plain) || /(?:친구|동생|엄마|아빠|언니|누나|오빠|형|애인|남친|여친|걔|쟤)(?:가|는|은|이|도|들)/.test(plain);
+    if (!asks && !others && (lateRe.test(plain) || lately && plain.length <= 30)) {
+      const screen = screenRe.find(([re]) => re.test(plain));
+      if (screen) return say(visitor.screen).replace('{w}', screen[1]);
+      if (workRe.test(plain)) return tone(id, (reactions.hear[id] || reactions.hear.mugi) + ' 늦게까지 하느라 고생했어. 오늘은 쉬엄쉬엄 해.');
+      if (lateRe.test(plain)) return say(visitor.late);
+    }
+    return '';
+  }
   function askLine(id, raw, history) {
     const t = flat(raw), plain = bare(raw);
     if (!t || t.length > 30 || byeRe.test(t) || byeSleepRe.test(t)) return '';
@@ -1638,6 +1697,12 @@
         // fire, gas, emergencies, medicine, secrets and mixed news replace whatever generic answer the rules gave
         const held = guard(id, raw, history);
         if (held) return {text:held, beat:{topic:reply.beat?.topic || 'chat', act:'reflect', asked:''}};
+      }
+      // A visitor's plain question about the village, the neighbours or sleeping well is answered as asked, also over
+      // a line that only says where the resident is standing. Policy, safety, tools, actions and goodbyes stay as they are.
+      if (reply && raw && !ctx.night && !reply.policy && !reply.safety && !reply.memoryId && !reply.closing && !reply.tool && !reply.action && !reply.ending && !heavy.test(raw)) {
+        const first = visitorLine(id, raw, history);
+        if (first) return {text:first, beat:{topic:reply.beat?.topic || 'chat', act:/[?？]\s*$/.test(first) ? 'ask' : 'reflect', asked:''}};
       }
       if (!reply || !raw || reply.policy || reply.safety || reply.grounded || reply.worldHint || reply.memoryId || reply.closing || reply.tool || reply.action || reply.ending) return reply;
       // a breakup is the one heavy kind this layer answers, with a care line only
@@ -1964,5 +2029,6 @@
   }
   function reset() {forget(); try {localStorage.removeItem(promiseKey); return true;} catch (_) {return false;}}
 
-  W.KkulTurn = Object.freeze({note, forget, notes, doing, now, answer, about, recall, enrich, hollow, night, groupOpening, groupPlan, promises, todayPlan, dayIn, askedKind, reset, careful, observed: observedReply});
+  W.KkulTurn = Object.freeze({note, forget, notes, doing, now, answer, about, recall, enrich, hollow, night, groupOpening, groupPlan, promises, todayPlan, dayIn, askedKind, reset, careful, observed: observedReply,
+    visitor:(id, raw, history) => heavy.test(String(raw || '')) ? '' : visitorLine(id, raw, history)});
 }());

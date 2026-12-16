@@ -895,6 +895,8 @@
     if(!distress.test(text))tellMoment(id,text,ctx);
     const safe=d?.policyReply(id,text,'field',{history});if(safe)return safe;
     const cue=d?.sleepCue?.(id,text,{channel:'field',history});if(cue)return cue;
+    // A visitor's plain question (who are you, what is this place, who lives here) is not a question about the scene.
+    const visit=window.KkulTurn?.visitor?.(id,text,history);if(visit)return {text:visit,grounded:true,route:'visitor'};
     const referenceOnly=!!window.KkulThings?.parse?.(text)?.referenceOnly;
     if(!distress.test(text)){
       // A place or outing this village does not have is answered as it is, before any acceptance.
