@@ -2054,6 +2054,19 @@ requestSceneFrame();
   box.addEventListener('cancel',function(){clearTimeout(waiting);if(!read())stamp('','later')});
   document.addEventListener('visibilitychange',function(){if(document.hidden)clearTimeout(waiting)});
   document.getElementById('healthAgain').onclick=function(){closeOv();ask()};
+  /* The app's answer opens in a new tab. The tab left behind takes the same nights at once,
+     so that its next save does not write the village back without them. */
+  window.addEventListener('storage',function(e){
+    if(e.key!==KEY||!e.newValue||KkulMode.guest)return;
+    try{
+      if(!JSON.parse(e.newValue).linked)return;
+      var other=JSON.parse(localStorage.getItem('sumyeon.proto.v4')||'{}');
+      if(other.source!=='file'||!Array.isArray(other.nights)||!other.nights.length)return;
+      store.nights=other.nights;store.source='file';
+      done();paint();render();
+      if(opened&&opened.id==='ovData')openData();
+    }catch(x){}
+  });
   window.KkulHealthAsk={open:ask,state:read,reset:function(){write(null)}};
   paint();
   // inside the Android app the records come straight from Health Connect
