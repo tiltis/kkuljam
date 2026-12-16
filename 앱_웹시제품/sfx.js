@@ -37,7 +37,7 @@
   }
   // Every button in the village and the message room answers a press with the same soft tap.
   document.addEventListener('click', event => {
-    if (event.target?.closest?.('#villageOv button, #ovDM button, #villagePorch button')) play('tap');
+    if (event.target?.closest?.('#villageOv button, #ovDM button, #villagePorch button, #homeMenu button, #homeMenu a')) play('tap');
   }, true);
   // A neighbour's new line in a speech bubble.
   let spoken = '';

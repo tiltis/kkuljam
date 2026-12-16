@@ -628,3 +628,58 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-heading .vv-atmosphere {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #villageOv .vv-heading .kt-chip {flex:none}
 #villageOv .vv-heading .kt-chip span {display:none}
+
+/* ---------- first screen as a title screen: the village fills the top with the name on it,
+   one window says what is going on, one window lists what can be done ---------- */
+#app {position:relative}
+#homeHeader {position:absolute;top:0;left:0;z-index:2;display:block;width:auto;min-height:0;margin:0;padding:10px 14px;pointer-events:none}
+#homeHeader h1 {color:#2f4636;text-shadow:2px 0 #f6f1e2,-2px 0 #f6f1e2,0 2px #f6f1e2,0 -2px #f6f1e2,2px 2px #f6f1e2,-2px 2px #f6f1e2,2px -2px #f6f1e2,-2px -2px #f6f1e2,0 4px #d9c9a0}
+#worldEntry {border-top:0}
+#worldEntry #porchPhoto, #worldEntry #porchScene {aspect-ratio:13/9;height:auto;object-fit:cover;object-position:50% 60%}
+#worldEntry .porch-sign {display:none}
+#villagePorch .porch-heading {margin:6px 16px 0}
+#villagePorch .porch-caption {margin-top:6px}
+#villagePorch .porch-links {width:100%;justify-content:flex-start}
+#villagePorch .porch-links:not(:has(button:not([hidden]))) {display:none}
+#nightShortcut {margin-top:6px}
+#nightShortcut #homeMenu {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px;margin:8px 0 10px;padding:2px 6px;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated;
+}
+#nightShortcut #homeMenu #sleepLinks {display:contents}
+#nightShortcut #homeMenu #sleepLinks::before {content:none}
+#nightShortcut #homeMenu :is(button,a) {
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;width:auto;min-width:0;min-height:44px;margin:0;padding:0 2px;box-sizing:border-box;
+  border:0;border-image:none;background:none;box-shadow:none;color:var(--ink);font:var(--font-action);text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer;opacity:1;
+}
+#nightShortcut #homeMenu :is(button,a)[hidden] {display:none}
+/* the cursor: it rests on the first command and goes to whatever is pointed at */
+#nightShortcut #homeMenu :is(button,a)::before {
+  content:"";display:block;flex:none;width:8px;height:14px;background:var(--m-go) 0 0/8px 14px no-repeat;image-rendering:pixelated;visibility:hidden;
+}
+#nightShortcut #homeMenu :is(button,a):is(:focus-visible,:active)::before, #nightShortcut #homeMenu #homeGo::before {visibility:visible}
+@media (hover:hover){#nightShortcut #homeMenu :is(button,a):hover::before {visibility:visible}
+  #nightShortcut #homeMenu:has(:is(button,a):hover) #homeGo:not(:hover)::before {visibility:hidden}}
+#nightShortcut #homeMenu:has(:focus-visible) #homeGo:not(:focus-visible)::before {visibility:hidden}
+#nightShortcut #homeMenu :is(button,a):active {color:var(--moss)}
+#nightShortcut #homeMenu :is(button,a):focus-visible {outline:0;color:var(--moss)}
+#nightShortcut #homeMenu #homeGo {grid-column:1/-1;min-height:50px;font:var(--font-heading);border-bottom:var(--px) dotted #cdbd93}
+@media (prefers-reduced-motion:no-preference){
+  #nightShortcut #homeMenu #homeGo::before {animation:menu-cursor 1s steps(1) infinite}
+  @keyframes menu-cursor {50% {transform:translateX(2px)}}
+}
+#nightShortcut #homeMenu #myResident canvas {width:24px;height:24px;margin:0 -2px 0 -4px}
+#nightShortcut #homeMenu #dmDot:not([hidden]) {display:inline-block;position:static;flex:none;width:8px;height:8px;background:#c4573f}
+#villagePorch .porch-heading {flex-wrap:nowrap;align-items:center;gap:8px}
+#villagePorch .porch-heading h2 {flex:none}
+#villagePorch .porch-calendar {min-width:0;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+#nightShortcut #homeMenu #myResident canvas {order:2;margin:0}
+#villagePorch .porch-calendar {justify-content:flex-end}
+@media (max-width:420px){#villagePorch #villageWeather {display:none}}
+/* a short phone still shows the whole menu on the first screen */
+@media (max-height:780px){
+  #worldEntry #porchPhoto, #worldEntry #porchScene {aspect-ratio:5/3}
+  #nightShortcut #homeMenu :is(button,a) {min-height:40px}
+  #nightShortcut #homeMenu #homeGo {min-height:44px}
+  #nightShortcut #homeMenu {margin:4px 0 6px}
+}

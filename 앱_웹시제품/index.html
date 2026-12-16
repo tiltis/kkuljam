@@ -138,23 +138,15 @@ details .ev{margin-top:10px}
 <div class="app" id="app">
   <header id="homeHeader">
     <h1>꿀잠마을</h1>
-    <div class="room-header-tools">
-      <button id="myResident" type="button"><canvas width="32" height="32" aria-hidden="true"></canvas><span></span></button>
-      <button id="dmEntry" class="home-dm" type="button" aria-label="마을 문자 열기"><span aria-hidden="true" class="home-dm-icon"></span>문자<span id="dmDot" hidden></span></button>
-    </div>
   </header>
   <main id="villagePorch" aria-labelledby="villageHeading">
-    <div class="porch-heading"><h2 id="villageHeading">마을 어귀</h2><div class="porch-calendar"><time class="room-time" id="roomDate"></time><span id="villageWeather"></span></div></div>
     <button type="button" id="worldEntry" aria-label="마을 둘러보기">
       <img id="porchPhoto" alt="" hidden decoding="async">
       <canvas id="porchScene" width="192" height="112" aria-hidden="true"></canvas>
       <span class="porch-sign">마을 둘러보기</span>
     </button>
-    <div class="porch-caption"><p id="villageLife"></p><div id="homeToday"></div><div class="porch-links"><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
-    <nav id="frontDoors" aria-label="친구와 휴식">
-      <button id="porchSit" type="button">옆에 앉기</button>
-      <button id="porchRest" type="button" aria-label="오늘은 이만 쉴게">이만 쉴게</button>
-    </nav>
+    <div class="porch-heading"><h2 id="villageHeading">마을 어귀</h2><div class="porch-calendar"><time class="room-time" id="roomDate"></time><span id="villageWeather"></span></div></div>
+    <div class="porch-caption"><p id="villageLife"></p><div id="homeToday"></div><div class="porch-links"><button id="porchSit" type="button">옆에 앉기</button><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
     <div id="frontVisit"></div>
   </main>
   <div id="dmArrival" hidden>
@@ -170,11 +162,18 @@ details .ev{margin-top:10px}
       <span class="sleep-action-text"><strong>문자 보내기</strong><small class="sleep-action-hint" id="textRecipient">무기에게 밤 이야기하기</small></span>
       <span class="sleep-action-arrow" aria-hidden="true"></span>
     </button>
-    <nav id="sleepLinks" aria-label="수면 기록과 도구">
-      <button type="button" id="sleepWeek" aria-label="내 수면 흐름">수면 흐름</button>
-      <a href="phone.html" id="sleepPhone" aria-label="어젯밤 돌아보기">어젯밤</a>
-      <button type="button" id="sleepBooks" aria-label="잠이 안 올 때">잠 안<br>올 때</button>
-      <button type="button" id="sleepMemo" aria-label="이번 주 잠 노트">잠 노트</button>
+    <nav id="homeMenu" aria-label="할 일 고르기">
+      <button type="button" id="homeGo">마을로 나가기</button>
+      <button id="dmEntry" class="home-dm" type="button" aria-label="마을 문자 열기">문자<span id="dmDot" hidden></span></button>
+      <button type="button" id="homeRoom">내 방</button>
+      <div id="sleepLinks" role="group" aria-label="수면 기록과 도구">
+        <button type="button" id="sleepWeek" aria-label="내 수면 흐름">수면 흐름</button>
+        <a href="phone.html" id="sleepPhone" aria-label="어젯밤 돌아보기">어젯밤</a>
+        <button type="button" id="sleepBooks" aria-label="잠이 안 올 때">잠 안 올 때</button>
+        <button type="button" id="sleepMemo" aria-label="이번 주 잠 노트">잠 노트</button>
+      </div>
+      <button id="myResident" type="button"><canvas width="32" height="32" aria-hidden="true"></canvas><span></span></button>
+      <button id="porchRest" type="button" aria-label="오늘은 이만 쉴게">이만 쉴게</button>
     </nav>
   </div>
   <section id="oldRoom" aria-labelledby="roomName">
@@ -1559,6 +1558,22 @@ function openVillage3d(at){
 }
 document.getElementById('worldEntry').onclick=function(){if(!openVillage3d(porchPlace==='home'?'home':'last'))KkulVillage.show(porchPlace,porchPal)};
 document.getElementById('porchRest').onclick=function(){KkulVillage.rest()};
+document.getElementById('homeGo').onclick=function(){document.getElementById('worldEntry').click()};
+document.getElementById('homeRoom').onclick=function(){
+  var room=document.getElementById('oldRoom');
+  room.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  document.getElementById('guestStatus').focus({preventScroll:true});
+};
+document.getElementById('homeMenu').addEventListener('keydown',function(event){
+  var step={ArrowRight:1,ArrowLeft:-1,ArrowDown:2,ArrowUp:-2}[event.key];
+  if(!step)return;
+  var items=[].slice.call(this.querySelectorAll('button,a')).filter(function(b){return !b.hidden&&b.offsetParent});
+  var at=items.indexOf(document.activeElement);
+  if(at<0)return;
+  // the first command is a row of its own; under it the commands stand two to a row
+  var next=at===0?(step>0?1:0):at+step<1?0:Math.min(items.length-1,at+step);
+  event.preventDefault();items[next].focus();
+});
 document.getElementById('porchSit').onclick=function(){KkulVillage.show(porchPlace,porchPal,'sit')};
 document.getElementById('openAlbum').onclick=function(){showShelf('album')};
 document.getElementById('openBoard').onclick=function(){KkulBoard.open()};
