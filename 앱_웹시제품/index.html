@@ -46,7 +46,7 @@
   },true);
 })();
 </script>
-<link rel="stylesheet" href="fonts/type.css?v=1216b">
+<link rel="stylesheet" href="fonts/type.css?v=1216c">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -156,24 +156,24 @@ details .ev{margin-top:10px}
 .filelabel{display:block;margin-top:14px;cursor:pointer;text-align:center}
 .filelabel input{position:absolute;opacity:0;width:1px;height:1px}
 </style>
-<link rel="stylesheet" href="collection.css?v=1216b">
-<link rel="stylesheet" href="friends.css?v=1216b">
-<link rel="stylesheet" href="home.css?v=1216b">
-<link rel="stylesheet" href="sleep.css?v=1216b">
-<link rel="stylesheet" href="motion.css?v=1216b">
-<link rel="stylesheet" href="gathering.css?v=1216b">
-<link rel="stylesheet" href="dm.css?v=1216b">
-<link rel="stylesheet" href="village.css?v=1216b">
-<link rel="stylesheet" href="avatar.css?v=1216b">
-<link rel="stylesheet" href="group-chat.css?v=1216b">
-<link rel="stylesheet" href="village-memory.css?v=1216b">
-<link rel="stylesheet" href="village-board.css?v=1216b">
-<link rel="stylesheet" href="village-social.css?v=1216b">
-<link rel="stylesheet" href="pixel.css?v=1216b">
-<link rel="stylesheet" href="jadu-story.css?v=1216b">
-<link rel="stylesheet" href="resident-care.css?v=1216b">
-<link rel="stylesheet" href="morning.css?v=1216b">
-<link rel="stylesheet" href="pocket.css?v=1216b">
+<link rel="stylesheet" href="collection.css?v=1216c">
+<link rel="stylesheet" href="friends.css?v=1216c">
+<link rel="stylesheet" href="home.css?v=1216c">
+<link rel="stylesheet" href="sleep.css?v=1216c">
+<link rel="stylesheet" href="motion.css?v=1216c">
+<link rel="stylesheet" href="gathering.css?v=1216c">
+<link rel="stylesheet" href="dm.css?v=1216c">
+<link rel="stylesheet" href="village.css?v=1216c">
+<link rel="stylesheet" href="avatar.css?v=1216c">
+<link rel="stylesheet" href="group-chat.css?v=1216c">
+<link rel="stylesheet" href="village-memory.css?v=1216c">
+<link rel="stylesheet" href="village-board.css?v=1216c">
+<link rel="stylesheet" href="village-social.css?v=1216c">
+<link rel="stylesheet" href="pixel.css?v=1216c">
+<link rel="stylesheet" href="jadu-story.css?v=1216c">
+<link rel="stylesheet" href="resident-care.css?v=1216c">
+<link rel="stylesheet" href="morning.css?v=1216c">
+<link rel="stylesheet" href="pocket.css?v=1216c">
 </head>
 <body>
 <div class="app" id="app">
@@ -355,11 +355,12 @@ details .ev{margin-top:10px}
         <label class="data-choice"><input type="checkbox" id="careOptIn"> <span id="careLabel">주민이 어젯밤 안부를 물어도 좋아요</span></label>
         <p class="quiet" id="careNote">허용한 수면·화면 시간·걸음 수·수면 중 심박 기록을 이 기기에서만 살펴봐요. 수치나 앱 이름은 주민 대화에 넣지 않아요. 언제든 끌 수 있어요.</p>
       </div>
-      <p>삼성 헬스에서 내보낸 수면 세션 CSV를 불러올 수 있어요.</p>
+      <p>삼성 헬스에서 내보낸 수면 CSV나 애플 건강 앱이 내보낸 파일을 불러올 수 있어요.</p>
       <p class="quiet" id="dataState"></p>
       <p class="quiet" id="healthConsent"></p>
       <button class="link" id="healthAgain" type="button">건강 앱 연결 다시 고르기</button>
       <label class="filelabel primary" tabindex="0">삼성 헬스 파일 불러오기<input type="file" id="csvIn" accept=".csv,text/csv"></label>
+      <label class="filelabel primary" tabindex="0">애플 건강 파일 불러오기<input type="file" id="appleIn" accept=".zip,.xml,application/zip,text/xml"></label>
       
       <label class="data-choice"><input type="checkbox" id="rhythmLight"> 워치 기록에 맞춰 마을을 조금 일찍 어둡게 하기</label>
       <p class="quiet" id="rhythmNote"></p>
@@ -375,9 +376,10 @@ details .ev{margin-top:10px}
   <h2 id="healthAskTitle">수면 기록 연결</h2>
   <p id="healthAskText"></p>
   <div id="healthAskChoices"></div>
+  <input type="file" id="appleAskIn" accept=".zip,.xml,application/zip,text/xml" tabindex="-1" aria-hidden="true">
 </dialog>
-<script src="play-mode.js?v=1216b"></script>
-<script src="jadu-story.js?v=1216b"></script>
+<script src="play-mode.js?v=1216c"></script>
+<script src="jadu-story.js?v=1216c"></script>
 <script>
 /* One place for the app's small wording: clock times read "11:47 PM", and sky lines read as plain words. */
 window.KkulText=(function(){
@@ -393,51 +395,52 @@ window.KkulText=(function(){
   };
 })();
 </script>
-<script src="companions.js?v=1216b"></script>
-<script src="avatar.js?v=1216b"></script>
-<script src="motion.js?v=1216b"></script>
-<script src="sleep.js?v=1216b"></script>
-<script src="collection.js?v=1216b"></script>
-<script src="village-rhythm.js?v=1216b"></script>
-<script src="village-expression.js?v=1216b"></script>
-<script src="village-craft.js?v=1216b"></script>
-<script src="village-things.js?v=1216b"></script>
-<script src="village-island.js?v=1216b"></script>
-<script src="village-grove.js?v=1216b"></script>
-<script src="village-interiors.js?v=1216b"></script>
-<script src="village-art.js?v=1216b"></script>
-<script src="village-light.js?v=1216b"></script>
-<script src="village-world.js?v=1216b"></script>
-<script src="village-journey.js?v=1216b"></script>
-<script src="village-memory.js?v=1216b"></script>
-<script src="village-life.js?v=1216b"></script>
-<script src="village-joint.js?v=1216b"></script>
-<script src="village-voices.js?v=1216b"></script>
-<script src="resident-day.js?v=1216b"></script>
-<script src="village-social.js?v=1216b"></script>
-<script src="neighbor-talk.js?v=1216b"></script>
-<script src="pocket-guide.js?v=1216b"></script>
-<script src="pocket-art.js?v=1216b"></script>
-<script src="pocket.js?v=1216b"></script>
-<script src="sfx.js?v=1216b"></script>
-<script src="today.js?v=1216b"></script>
-<script src="village-view.js?v=1216b"></script>
-<link rel="stylesheet" href="three-village/scene.css?v=1216b">
-<script src="three-village/client.js?v=1216b"></script>
-<script src="friends.js?v=1216b"></script>
-<script src="dm-voice.js?v=1216b"></script>
-<script src="conversation.js?v=1216b"></script>
-<script src="talk-turn.js?v=1216b"></script>
-<script src="village-dialogue.js?v=1216b"></script>
-<script src="group-chat.js?v=1216b"></script>
-<script src="dm-store.js?v=1216b"></script>
-<script src="dm-camera.js?v=1216b"></script>
-<script src="dm-view.js?v=1216b"></script>
-<script src="village-board.js?v=1216b"></script>
-<script src="gathering.js?v=1216b"></script>
-<script src="morning.js?v=1216b"></script>
-<script src="night-data.js?v=1216b"></script>
-<script src="resident-care.js?v=1216b"></script>
+<script src="companions.js?v=1216c"></script>
+<script src="avatar.js?v=1216c"></script>
+<script src="motion.js?v=1216c"></script>
+<script src="sleep.js?v=1216c"></script>
+<script src="collection.js?v=1216c"></script>
+<script src="village-rhythm.js?v=1216c"></script>
+<script src="village-expression.js?v=1216c"></script>
+<script src="village-craft.js?v=1216c"></script>
+<script src="village-things.js?v=1216c"></script>
+<script src="village-island.js?v=1216c"></script>
+<script src="village-grove.js?v=1216c"></script>
+<script src="village-interiors.js?v=1216c"></script>
+<script src="village-art.js?v=1216c"></script>
+<script src="village-light.js?v=1216c"></script>
+<script src="village-world.js?v=1216c"></script>
+<script src="village-journey.js?v=1216c"></script>
+<script src="village-memory.js?v=1216c"></script>
+<script src="village-life.js?v=1216c"></script>
+<script src="village-joint.js?v=1216c"></script>
+<script src="village-voices.js?v=1216c"></script>
+<script src="resident-day.js?v=1216c"></script>
+<script src="village-social.js?v=1216c"></script>
+<script src="neighbor-talk.js?v=1216c"></script>
+<script src="pocket-guide.js?v=1216c"></script>
+<script src="pocket-art.js?v=1216c"></script>
+<script src="pocket.js?v=1216c"></script>
+<script src="sfx.js?v=1216c"></script>
+<script src="today.js?v=1216c"></script>
+<script src="health-link.js?v=1216c"></script>
+<script src="village-view.js?v=1216c"></script>
+<link rel="stylesheet" href="three-village/scene.css?v=1216c">
+<script src="three-village/client.js?v=1216c"></script>
+<script src="friends.js?v=1216c"></script>
+<script src="dm-voice.js?v=1216c"></script>
+<script src="conversation.js?v=1216c"></script>
+<script src="talk-turn.js?v=1216c"></script>
+<script src="village-dialogue.js?v=1216c"></script>
+<script src="group-chat.js?v=1216c"></script>
+<script src="dm-store.js?v=1216c"></script>
+<script src="dm-camera.js?v=1216c"></script>
+<script src="dm-view.js?v=1216c"></script>
+<script src="village-board.js?v=1216c"></script>
+<script src="gathering.js?v=1216c"></script>
+<script src="morning.js?v=1216c"></script>
+<script src="night-data.js?v=1216c"></script>
+<script src="resident-care.js?v=1216c"></script>
 <script>
 (function(){
 'use strict';
@@ -536,8 +539,13 @@ function daySource(list){
   var device=list.some(function(n){return n&&n.device}),file=list.some(function(n){return n&&!n.device});
   return device?(file?'mixed':'device'):(file?'file':'none');
 }
+function fileLabel(){
+  var files=store.source==='file'&&Array.isArray(store.nights)?store.nights:[];
+  function all(from){return files.length>0&&files.every(function(n){return (n.from||'')===from})}
+  return all('samsung')?'삼성 헬스에서 받아 온 기록':all('apple')?'애플 건강에서 가져온 기록':all('')?'가져온 CSV 기록':'가져온 수면 기록';
+}
 function sourceLabel(source){
-  return {device:'삼성 헬스 자동 기록',file:'가져온 CSV 기록',mixed:'삼성 헬스 자동 기록과 CSV',demo:'예시 데이터',none:'기록 없음'}[source];
+  return {device:'삼성 헬스 자동 기록',file:fileLabel(),mixed:'삼성 헬스 자동 기록과 CSV',demo:'예시 데이터',none:'기록 없음'}[source];
 }
 function nights(source){
   if(source==='demo')return demoNights();
@@ -1913,11 +1921,14 @@ if(oq==='movein'){
 }
 if(oq==='village')KkulVillage.show(window.KkulMode?.demo&&qs.get('story')==='village'?'shore':undefined);else if(oq==='album')showShelf('album');else if(oq==='week')openWeek();else if(oq==='memo')openMemo();else if(oq==='books')openOv('ovBooks');else if(oq==='book0'){openOv('ovBooks');openPage(0)}else if(oq==='sos')openSos();else if(oq==='data')openData();else if(oq==='help')openOv('ovHelp');
 requestSceneFrame();
-/* On the web the first visit asks once whether the sleep record kept by Samsung Health or Apple Health may be shown here.
-   A browser cannot read either app by itself, so after the answer the window says plainly what can be done instead. */
+/* On the web the first visit asks once whether the sleep record kept by Samsung Health or Apple Health may be linked.
+   A browser cannot read either app by itself, so the link is made where it really can be: on a Galaxy the Android app
+   reads Health Connect after the system permission window and hands the nights back to this page, and on an iPhone
+   the file the Health app exports is read here on the device. */
 (function(){
-  var KEY='kkuljam.health.consent.v1',box=document.getElementById('healthAsk'),kept=null;
-  var names={samsung:'삼성 헬스',apple:'애플 건강'};
+  var KEY='kkuljam.health.consent.v1',box=document.getElementById('healthAsk'),kept=null,L=window.KkulHealthLink||null;
+  var APP_FILE='';
+  var names={samsung:'삼성 헬스',apple:'애플 건강'},got=null,waiting=null;
   function read(){
     if(KkulMode.guest)return kept;
     try{return JSON.parse(localStorage.getItem(KEY))||kept}catch(e){return kept}
@@ -1929,7 +1940,10 @@ requestSceneFrame();
   }
   function paint(){
     var line=document.getElementById('healthConsent'),state=read();
-    if(line)line.textContent=state&&state.answer==='allowed'?names[state.source]+' 기록을 보여 줘도 된다고 허락했어요.':'건강 앱 기록 연결은 아직 허락하지 않았어요.';
+    if(!line)return;
+    line.textContent=!state||state.answer!=='allowed'?'건강 앱 기록은 아직 연결하지 않았어요.':
+      state.linked?names[state.source]+' 수면 기록 '+state.linked+'밤을 연결했어요.':
+      names[state.source]+' 연결을 허락했고, 아직 받아 온 기록은 없어요.';
   }
   function fill(text,choices){
     document.getElementById('healthAskText').textContent=text;
@@ -1939,31 +1953,122 @@ requestSceneFrame();
     });
     if(!box.open)box.showModal();
   }
-  function done(){if(box.open)box.close()}
-  function stamp(source,answer){var d=new Date();write({source:source,answer:answer,day:d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()})}
+  function done(){clearTimeout(waiting);if(box.open)box.close()}
+  function stamp(source,answer,linked){
+    var d=new Date(),value={source:source,answer:answer,day:d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+    if(linked)value.linked=linked;
+    write(value);
+  }
+  var example=['예시 기록으로 보기','link',function(){done();openWeek(true)},'example'],close=['닫기','link',done,'close'];
+  var fromFile=['삼성 헬스 파일로 불러오기','link',function(){done();openData()},'file'];
   function ask(){
-    fill('삼성 헬스나 애플 건강에 있는 수면 기록을 꿀잠 마을에서 봐도 될까요? 허락하면 수면 흐름을 보여 주고, 주민이 어젯밤 안부를 물어요. 기록은 이 기기에만 남고 밖으로 보내지 않아요.',[
-      ['삼성 헬스 연결','primary',function(){allow('samsung')},'samsung'],
-      ['애플 건강 연결','primary',function(){allow('apple')},'apple'],
+    fill('삼성 헬스나 애플 건강에 있는 수면 기록을 꿀잠 마을에 연결할까요? 연결하면 수면 흐름에 내 기록이 나와요. 기록은 이 기기에만 남고 밖으로 보내지 않아요.',[
+      ['삼성 헬스 연결','primary',function(){stamp('samsung','allowed');samsung()},'samsung'],
+      ['애플 건강 연결','primary',function(){stamp('apple','allowed');apple()},'apple'],
       ['나중에 할게요','link',function(){stamp('','later');done()},'later']]);
   }
-  function allow(source){
-    stamp(source,'allowed');
-    var example=['예시 기록으로 보기','link',function(){done();openWeek(true)},'example'],close=['닫기','link',done,'close'];
-    if(source==='samsung')fill('삼성 헬스 연결을 허락했어요. 웹 브라우저는 삼성 헬스를 직접 읽지 못해서, 삼성 헬스에서 내보낸 수면 파일을 불러오면 바로 보여 드려요. 안드로이드 앱에서는 자동으로 이어져요.',[
-      ['수면 파일 불러오기','primary',function(){done();openData()},'file'],example,close]);
-    else fill('애플 건강 연결을 허락했어요. 웹 브라우저는 애플 건강을 직접 읽지 못하고, 건강 앱 기록 불러오기는 아직 준비 중이에요. 그동안은 예시 기록으로 볼 수 있어요.',[example,close]);
+  /* What arrived is kept with the nights from files: one night per date, the newest sixty. */
+  function linked(source,list){
+    var merged=new Map((store.nights||[]).map(function(n){return [n.date,n]}));
+    list.forEach(function(n){merged.set(n.date,n)});
+    store.nights=Array.from(merged.values()).sort(function(a,b){return a.date.localeCompare(b.date)}).slice(-60);
+    store.source='file';
+    var saved=save(),last=list[list.length-1];
+    stamp(source,'allowed',list.length);
+    render();
+    if(opened&&opened.id==='ovData')openData();
+    fill(names[source]+'에서 수면 기록 '+list.length+'밤을 받아 왔어요. 마지막 밤은 '+md(last.date)+' 아침까지이고, '+cardTime(last.onset)+'에 잠들어 '+cardTime(last.wake)+'에 일어났어요.'+
+      (saved?'':' 지금 화면에서는 볼 수 있지만 브라우저에 저장하지는 못했어요.'),[
+      ['내 수면 흐름 보기','primary',function(){done();openWeek()},'week'],close]);
   }
-  box.addEventListener('cancel',function(){if(!read())stamp('','later')});
+  /* Galaxy: open the app, which shows the system permission window and comes back with the nights. */
+  function samsung(){
+    if(!L||!L.onGalaxy()){
+      fill('삼성 헬스 기록은 갤럭시 휴대폰에서 연결돼요. 갤럭시에서 이 주소를 열고 삼성 헬스 연결을 누르면 건강 기록 권한 창이 떠요. 지금 이 기기에서는 삼성 헬스에서 내보낸 수면 파일을 불러올 수 있어요.',[
+        ['삼성 헬스 파일 불러오기','primary',function(){done();openData()},'file'],example,close]);
+      return;
+    }
+    fill('꿀잠 마을 연결 앱을 여는 중이에요. 앱에서 건강 기록 권한을 허락하면 수면 기록을 들고 이 화면으로 돌아와요.',[
+      ['다시 열기','primary',samsung,'retry'],fromFile,close]);
+    clearTimeout(waiting);
+    // a browser that does not answer for a missing app leaves the page as it is
+    waiting=setTimeout(function(){if(!document.hidden)noApp()},2500);
+    location.href=L.appAddress();
+  }
+  function noApp(){
+    clearTimeout(waiting);
+    var choices=[['설치했어요, 다시 연결','link',samsung,'retry'],fromFile,close];
+    if(APP_FILE)choices.unshift(['연결 앱 받기','primary',function(){location.href=APP_FILE},'getapp']);
+    fill('이 휴대폰에 꿀잠 마을 연결 앱이 아직 없어요. 앱을 설치하면 삼성 헬스 수면 기록을 건강 기록 권한 창으로 바로 받아 와요. 안드로이드 14 이상에서 돼요.',choices);
+  }
+  /* iPhone: the Health app keeps its records closed to the web, so its own export file is the way in. */
+  function pick(){document.getElementById('appleAskIn').click()}
+  function apple(){
+    fill('애플 건강 기록은 건강 앱이 내보낸 파일로 연결해요. 건강 앱 오른쪽 위 내 사진을 누르고, 모든 건강 데이터 내보내기, 파일에 저장을 차례로 누른 다음 여기서 그 파일(내보내기.zip)을 골라 주세요. 파일은 이 기기 안에서만 읽어요.',[
+      ['건강 파일 고르기','primary',pick,'applefile'],example,close]);
+  }
+  function readApple(file){
+    if(!L){fill('건강 파일을 읽을 준비가 안 됐어요. 화면을 새로 고친 뒤 다시 해 주세요.',[close]);return}
+    var line=document.getElementById('healthAskText');
+    fill('건강 파일을 읽는 중이에요. 큰 파일은 1분쯤 걸려요.',[]);
+    L.appleFile(file,function(part){line.textContent='건강 파일을 읽는 중이에요. '+part+'%'}).then(function(list){
+      if(!read()||read().answer!=='allowed')stamp('apple','allowed');
+      linked('apple',list);
+    },function(error){
+      var why={zip:'건강 앱이 내보낸 파일이 아닌 것 같아요. 내보내기.zip을 골라 주세요.',
+        inflate:'이 브라우저는 압축 파일을 풀지 못해요. 파일 앱에서 압축을 푼 다음 안에 있는 내보내기.xml을 골라 주세요.',
+        none:'이 파일에는 최근 90일의 수면 기록이 없어요. 건강 앱의 수면에 기록이 있는지 봐 주세요.'}[error&&error.message];
+      fill(why||'파일을 읽지 못했어요. 다시 골라 주세요.',[['다시 고르기','primary',pick,'applefile'],example,close]);
+    });
+  }
+  ['appleAskIn','appleIn'].forEach(function(id){
+    document.getElementById(id).addEventListener('change',function(e){
+      var file=e.target.files&&e.target.files[0];
+      if(file)readApple(file);
+      e.target.value='';
+    });
+  });
+  /* The app's answer comes in the address. It is taken out of the address at once and shown when the screen is free. */
+  function take(){
+    var found=L&&L.arrival(todayKey());
+    if(found)got=found;
+    return !!found;
+  }
+  function show(){
+    var found=got;got=null;
+    if(!found)return false;
+    clearTimeout(waiting);
+    if(found.kind==='noapp'){noApp();return true}
+    if(found.kind==='empty'){
+      L.settled();
+      fill('헬스 커넥트에 삼성 헬스 수면 기록이 없었어요. 삼성 헬스 설정의 헬스 커넥트에서 수면을 켜고, 수면이 한 번 기록된 뒤 다시 연결해 주세요.',[
+        ['다시 연결','primary',samsung,'retry'],fromFile,close]);
+      return true;
+    }
+    if(found.asked){L.settled();linked('samsung',found.nights);return true}
+    // nights that this browser did not ask for are not taken without a word
+    fill('삼성 헬스 수면 기록 '+found.nights.length+'밤이 도착했어요. 방금 연결 앱에서 보낸 것이 맞으면 받아 주세요.',[
+      ['받기','primary',function(){linked('samsung',found.nights)},'accept'],['받지 않기','link',done,'close']]);
+    return true;
+  }
+  box.addEventListener('cancel',function(){clearTimeout(waiting);if(!read())stamp('','later')});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)clearTimeout(waiting)});
   document.getElementById('healthAgain').onclick=function(){closeOv();ask()};
   window.KkulHealthAsk={open:ask,state:read,reset:function(){write(null)}};
   paint();
-  if(!onAndroid&&!KkulMode.demo&&!KkulMode.dev&&!read()){
-    // the move-in screen comes first; the question waits until that is put away
-    var wait=setInterval(function(){
-      if(document.getElementById('avatarOv').classList.contains('on'))return;
-      clearInterval(wait);if(!read())ask();
-    },500);
+  // inside the Android app the records come straight from Health Connect
+  if(onAndroid)document.getElementById('appleIn').parentNode.hidden=true;
+  if(!onAndroid){
+    take();
+    window.addEventListener('hashchange',function(){if(take())show()});
+    if(got||!KkulMode.demo&&!KkulMode.dev&&!read()){
+      // the move-in screen comes first; the window waits until that is put away
+      var wait=setInterval(function(){
+        if(document.getElementById('avatarOv').classList.contains('on'))return;
+        clearInterval(wait);
+        if(!show()&&!KkulMode.demo&&!KkulMode.dev&&!read())ask();
+      },500);
+    }
   }
 })();
 })();

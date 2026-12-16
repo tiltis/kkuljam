@@ -693,3 +693,4 @@ summary {border-bottom:0;color:var(--moss)}
 #healthAskChoices {display:grid;gap:6px}
 #healthAskChoices .primary {width:100%}
 #healthAskChoices .link {justify-content:center;min-height:40px}
+#appleAskIn {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
