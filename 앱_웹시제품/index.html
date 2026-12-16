@@ -1927,7 +1927,7 @@ requestSceneFrame();
    the file the Health app exports is read here on the device. */
 (function(){
   var KEY='kkuljam.health.consent.v1',box=document.getElementById('healthAsk'),kept=null,L=window.KkulHealthLink||null;
-  var APP_FILE='';
+  var APP_FILE='https://github.com/tiltis/kkuljam/releases/latest/download/Kkuljam.apk';
   var names={samsung:'삼성 헬스',apple:'애플 건강'},got=null,waiting=null;
   function read(){
     if(KkulMode.guest)return kept;
