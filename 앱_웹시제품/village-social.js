@@ -1304,7 +1304,7 @@
       f.sending=false;send.disabled=false;
       const words=typeof reply==='string'?reply:reply?.text;
       if(reply?.safety||reply?.policy)f.sensitive=true;
-      f.history.push({from:'me',text},{from:'pal',id,text:words||''});if(f.history.length>80)f.history.splice(0,f.history.length-80);
+      f.history.push({from:'me',text},{from:'pal',id,text:words||'',...(reply?.beat?{beat:reply.beat}:{})});if(f.history.length>80)f.history.splice(0,f.history.length-80);
       // The first real exchange of a visit is what the keepsake drawer remembers; a safety answer is never kept.
       if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;try{config.onTalk?.(id);}catch(_){}}
       f.line=words??'잠깐만. 방금 한마디만 다시 해 줄래?';

@@ -36,7 +36,7 @@
     if (answer.tool) message.tool = answer.tool;
     if (kind === 'photo' && answer.keep) message.keep = answer.keep;
     else if (kind === 'photo' || kind === 'selfie') message.shot = answer.shot;
-    if (kind === 'selfie') message.artVersion = 2;
+    if (kind === 'selfie') message.artVersion = 3;
     return validContent(message) ? message : null;
   }
   function chatSaved() {return window.KkulKeepsakes?.policy().chat === true;}
@@ -298,7 +298,7 @@
     const rows = records(id), history = messages(rows);
     const quoted = history.find(m => m.id === input.replyTo), text = input.text.trim();
     const ticket=input.kind==='text'&&dialogue?.startTurn?.(scope,id,text);
-    const context = {...voiceContext(id, rows), kind:input.kind, text, quoted:quoted?.text || '',
+    const context = {...voiceContext(id, rows), channel:'dm', kind:input.kind, text, quoted:quoted?.text || '',
       quotedKind:quoted?.keep ? 'text' : quoted?.kind, quotedShot:quoted?.shot, quotedId:quoted?.id, history};
     // The reply may already use the warmer voice of the stage reached this turn.
     const scene=id==='jadu' && window.JaduStory;
@@ -326,7 +326,7 @@
       /보여|보고\s*싶|볼래|보자|봐도\s*돼|나도\s*(?:볼|봐)|꺼내\s*(?:줘|봐\s*줘)|(?:어떤|무슨|어느)\s*사진/.test(text) &&
       !/안\s*(?:봐|볼|보고)|보여\s*주지\s*마|됐어|싫|괜찮아/.test(text) && voice.keptPhoto?.(id,about.memoryId) || null;
     // Recall of the last turns and questions about what the resident is doing come before small talk.
-    const contextual = !policyAnswer && !cue && !shown && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || dialogue?.polite(id,text,history) ||
+    const contextual = !policyAnswer && !cue && !shown && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || (window.KkulEveryday?.notBye?.(text)?null:dialogue?.polite(id,text,history)) ||
       window.KkulNeighborTalk?.itemReply?.(id,text) || turns?.answer(id,text,history,{channel:'dm'}) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me',true));
     const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
     const remembered=wantsMemory && book.remember(id,text,key+'/me');
@@ -407,7 +407,7 @@
         // A risk-only pass preserves the authoritative on-device action. Failed free
         // generation can never expose the speculative character answer prepared earlier.
         const recovery=!result?.lines?.length&&modelTurn&&result?.fallback!=='rules'?dialogue.recovery(id,text,history,result,scope):null;
-        const replies=result?.lines?.length?result.lines.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:line})):
+        const replies=result?.lines?.length?result.lines.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:id==='miyu'&&!result.safety?(window.KkulTurn?.tone?.(id,line)??line):line})):
           [recovery?incoming(palId,now,{text:recovery.text}):pal];
         if(replies.some(item=>!item))return;
         for(const line of replies){line.source=result?.provider || result?.fallback || 'rules';if(result?.safety)line.safetyKind=result.safetyKind||'crisis';}

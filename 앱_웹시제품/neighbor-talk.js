@@ -23,7 +23,7 @@
     if(nick)return {kind:'nickname',value:nick[1],corrected};
     const taste=tail.match(/(?:^|나는\s*|난\s+|내가\s+|취향은\s+)([가-힣a-zA-Z]{1,12}(?:\s+[가-힣a-zA-Z]{1,9})?)(?:을|를|이|가)\s*(?:더\s*|제일\s*)?(?:좋아해|좋아하지|좋더라|좋아|좋아한다)(?:요|고)?$/);
     if(taste){
-      const value=taste[1].replace(/^(?:나는|내가|나는?\s|난\s)\s*/,'');
+      const value=({고양:'고양이',오:'오이'})[taste[1]]||taste[1].replace(/^(?:나는|내가|나는?\s|난\s)\s*/,'');
       const explicitOther=/^(?:[^\s,]{1,10}(?:은|는|이|가)|넌|걘|쟨)\s/.test(t)&&!/^(?:나는|난|내가|저는|취향은)\s/.test(t);
       if(!explicitOther&&!/(?:은|는|이가)\s/.test(value))return {kind:'taste',value,corrected};
     }
@@ -659,6 +659,16 @@
   function lookAt(id,text,label,fallback=true){
     if(badThing.test(text))return {text:pick(sorryLines,id),grounded:true};
     const found=thingKinds.find(([,re])=>re.test(text))||thingKinds.find(([,re])=>label&&re.test(label));
+    // A full name typed out wins over a loose word inside it: 초록 유리 조각 is not a pebble and 단풍 책갈피 is not a
+    // book. A named thing with no loose word at all (무당벌레, 고드름) is looked at as itself too.
+    const T=window.KkulThings,named=T?.identify?.(text)?.kind;
+    if(named&&found?.[0]!=='plant'&&kindOf[found?.[0]]!==named){
+      const word=found?(text.match(found[1])||[''])[0].replace(/\s/g,''):'',full=String(T.label?.(named)||'').replace(/\s/g,'');
+      if(!found||word&&full.length>word.length&&full.includes(word)){
+        const exact=T.reaction?.(id,named,'show');
+        if(exact?.text)return {text:exact.text,gesture:exact.gesture||'ponder',grounded:true};
+      }
+    }
     if(found?.[0]==='plant'){
       return {text:growing.test(text)?pick(plantGrown,id):pick(plantSeen,id),gesture:'ponder',grounded:true};
     }
@@ -791,8 +801,21 @@
       return {text:T.josa(target.label,'을','를')+' 말하는 거지? '+(id==='tori'&&round?'옆에서 보니까 내 모자랑 윤곽이 똑같네.':id==='podo'?'어디가 닮았나 한참 들여다보게 되네.':'그러고 보니 조금 닮았네.'),grounded:true};
     }
     if(know.shown)return {text:T.josa(know.shown.label,'을','를')+' 보여 줬잖아. '+(T.reaction(id,know.shown.kind,'show').text||''),grounded:true};
-    return {text:'아까 본 건 딱히 생각이 안 나는데.',grounded:true};
+    return {text:'아까 본 건 따로 생각이 안 나는데.',grounded:true};
   }
+  // A gift or a show with nothing in the hand: the same fact in each resident's own voice.
+  const handVoice={
+    none:{mugi:'어, 네 손이 비었네. 줄 게 생기면 알려 줘.',bami:'…지금은 손에도 주머니에도 없는 것 같아.',nabi:'…주려는 시늉? 접수. 진짜 줄 땐 꺼내 줌.',dori:'어디 어디? 손에도 주머니에도 안 보여!',
+      tori:'손에도 주머니에도 없네. 알고 있었어. 진짜야.',nunu:'손에도 주머니에도 아직 없네. 생기면 알려 줘.',bibi:'…손에도 주머니에도 없어. 생기면 줘.',dot:'손에도 주머니에도 비친 게 없네. 생기면 보여 줘.',
+      podo:'손에도 주머니에도 없네. 그 장은 아직 안 쓰였어.',sori:'응… 손에도 주머니에도 아직 없네. 급할 것 없어.',miyu:'손에도 주머니에도 없네. 생기면 포장부터 보여 줘.',jadu:'아, 손이 비었네. 괜찮아, 마음은 받았어.'},
+    flower:{mugi:'지금은 꽃이 안 보이네. 꽃밭에 가면 피어 있을 거야.',bami:'…지금은 꽃이 안 보여. 꽃밭에는 있을 거야.',nabi:'꽃? 지금 안 보임. 꽃밭엔 피어 있음.',dori:'꽃! 지금은 안 보이네. 꽃밭 가면 있어!',
+      tori:'꽃은 지금 안 보이는데. 꽃밭에 가면 피어 있을 거야. 알고 있었어.',nunu:'꽃이 지금은 안 보이네. 꽃밭엔 피어 있을 거야.',bibi:'꽃은 안 보여. 꽃밭에 가면 있어.',dot:'지금은 꽃이 안 비치네. 꽃밭에 가면 피어 있을 거야.',
+      podo:'지금은 꽃이 안 보이네. 꽃밭에 피어 있을 거야.',sori:'응… 지금은 꽃이 안 보여. 꽃밭에 가면 있을 거야.',miyu:'지금은 꽃이 안 보여. 꽃밭에 가면 피어 있을 거야. 좋은 걸로 골라.',jadu:'꽃이 지금은 안 보이네. 꽃밭에 가면 갓 핀 게 있을 거야.'},
+    show:{mugi:'어, 손에 든 게 안 보이는데. 내가 잘못 봤나?',bami:'…지금 손에 든 게 안 보여.',nabi:'손에 든 거 없음. 접수 보류. 뭘 보여 줄 건데?',dori:'어디 어디? 손에 든 게 안 보여!',
+      tori:'손에 든 게 안 보이는데. 알고 있었어. 뭘 보여 주려는 거야?',nunu:'손에 든 게 안 보이네. 뭘 보여 주려고?',bibi:'손에 든 거 없어. 뭔데.',dot:'손에 든 게 안 비치는데. 뭘 보여 주려고?',
+      podo:'지금 손에 든 게 안 보여. 보여 줄 장이 아직 없나 봐.',sori:'응… 손에 든 게 안 보여. 생기면 보여 줘.',miyu:'지금 손에 든 게 안 보이는데. 뭘 보여 주려고?',jadu:'손에 든 게 안 보이네. 뭘 보여 주려는지 궁금하다.'}
+  };
+  const handLine=(id,kind)=>(handVoice[kind][id]||handVoice[kind].mugi);
   function thingReply(id,text,ctx,read){
     const V=window.KkulVillage,J=window.KkulThings?.josa;
     if(!V?.ask||!J||typeof ctx.visit?.can==='function'||ctx.place==='brook'||ctx.visit?.scene==='brook')return null;
@@ -808,12 +831,12 @@
       if(a.ok)return {text:a.line||lookAt(id,text,String(a.label||'')).text,gesture:a.gesture,grounded:true};
       // A thing that is named but is not in the hand (a pot the player grows) is looked at as what it is, not refused.
       if(!a.wanted&&thingKinds.some(([,re])=>re.test(text)))return null;
-      return {text:'지금 손에 든 게 안 보이는데. 뭘 보여 주려고?',grounded:true};
+      return {text:handLine(id,'show'),grounded:true};
     }
     if(a.kind==='give'){
       if(a.ok)return {text:J(a.label,'을','를')+' 나한테? 받아도 돼?',action:{id:'gift',label:a.label+' 건네기',object:a.item},grounded:true};
       if(a.ambiguous)return {text:'주머니에 '+J(a.ambiguous.map(x=>x.label||x).join(', '),'이','가')+' 있네. 어느 걸 주려는 거야?',grounded:true};
-      return {text:a.wanted==='flower'?'지금은 꽃이 안 보이는데. 꽃밭에 가면 피어 있을 거야.':'지금은 손에도 주머니에도 없는 것 같아.',grounded:true};
+      return {text:handLine(id,a.wanted==='flower'?'flower':'none'),grounded:true};
     }
     if(a.kind!=='sit')return null;
     const alt=a.others?.[0],offer=alt?{action:{id:'sit',label:alt.label+'에 앉기',object:alt.id,who:a.who}}:{};
@@ -888,7 +911,8 @@
     }
     // "응 너도" after the goodbye ends it; it is not a new topic.
     const after=d?.afterGoodbye?.(id,text,history);if(after?.closing)return {...after,ending:true};
-    const goodbye=d?.polite(id,text);if(goodbye)return {...goodbye,ending:true};
+    // a line the everyday layer reads as something else ("걔가 먼저 잘못했는데" holds 먼저 잘) is not a goodbye
+    const goodbye=window.KkulEveryday?.notBye?.(text)?null:d?.polite(id,text);if(goodbye)return {...goodbye,ending:true};
     const K=window.KkulConversation,bye=K?.farewell?.(text);
     if(bye==='rest'||bye==='later')return {text:K.line(id,bye==='rest'?'quiet':'later',history.length),ending:true};
     // Only a plain remark about the scene is kept as a keepsake, never a distressed one.
@@ -907,6 +931,7 @@
       const ends='(?<!니)(?:까|자|래)(?=[.!~ㅋㅎ]*\\s*$|[?？])';
       const invites=[['sit',new RegExp('앉(?:을래|을까|아\\s*볼까|아\\s*볼래|아\\s*있자|아\\s*있을래|아\\s*쉴까|아\\s*쉴래|아\\s*쉬자|자|아\\s*있어\\s*볼까)|(?:벤치|의자|자리).{0,9}(?:가자|갈래|갈까)|쉬었다\\s*(?:갈래|갈까|가자)|앉아서?\\s[^.!?]{0,12}'+ends)],
         ['walk',new RegExp('(?:물가|선착장|부두|호수|호숫가|광장|꽃밭|언덕|숲|들길|골목|잔교|다리|분수|바닷가)[가-힣]{0,3}\\s*(?:같이\\s*)?(?:가자|갈래|갈까|가\\s*볼래|가\\s*볼까|가\\s*보자|가서\\s[^.!?]{0,14}(?:자|까|래)(?=[.!~ㅋㅎ]*\\s*$|[?？]))|걸을래|걸을까|걷자|걸어\\s*(?:볼까|볼래|가자|갈래)|산책\\s*(?:할래|할까|하자|갈래|갈까|가자)|한\\s*바퀴\\s*(?:돌|걸|걷)(?:래|까|자)|(?:걸으면서|걸어가면서|걷다가?)\\s[^.!?]{0,12}'+ends+'|(?:같이|우리)[^.!?]{0,10}걸[^.!?]{0,6}'+ends)],
+        ['photo',/(?:나도|나랑|우리|같이|나\s*좀|한\s*장)\s*(?:한\s*장\s*)?찍어\s*(?:줘|줄래|주라)|(?:나도|우리도)\s*찍자/],
         ['photo',/사진.{0,8}(?:찍자|찍을래|찍을까)/],['hug',/안아\s*(?:줘|줄래)|포옹.{0,4}(?:하자|할래)/],
         ['tea',/차(?:나|라도|도)?\s*(?:한\s*잔|한잔).{0,6}(?:할래|할까|하자|마실래|마실까|마시자)|차.{0,8}(?:마시자|마실래|마실까)|차\s*마시러\s*(?:갈래|갈까|가자)/]];
       const putOff=/싫|혼자|말자|말고|나중|다음|담에|언젠가|조만간|안\s*(?:할|앉|걸|걷|갈|마실)|못\s*(?:앉|걸|걷|갈|마실)|내일|모레|이따/;
@@ -1006,13 +1031,14 @@
         if(response?.text)return {text:response.text,gesture:response.gesture,memoryId:m?.id,grounded:true};
       }
     }
-    const scope='field/'+id,options={kind:'text',text,history,turn:history.length+1,bond:window.KkulDMStore?.thread(id).bond||0};
+    const scope='field/'+id,options={kind:'text',text,history,turn:history.length+1,bond:window.KkulDMStore?.thread(id).bond||0,channel:'field',place:ctx.place};
     const fallback=known||window.KkulDMVoice.reply(id,options);
     if(d?.canSend(scope)&&d.eligible(text,fallback,scope)){
       // the talk held here also carries lines the model's room memory leaves out (a hospital word), so the wish to be heard and the strain come from it
       const response=await d.generate(scope,id,text,{bond:options.bond,listen:distress.test(text),strain:!!d.strain?.(text,history),noAdvice:!!d.wantsNoAdvice?.(text,history),visit:ctx.visit});
       if(response?.cancelled)return null;
-      if(response?.lines?.length)return {text:response.lines.join(' '),model:true,route:response.provider};
+      // a model reply is cleaned the way a written one is: her banned words never reach the player, whoever wrote the line
+      if(response?.lines?.length){const joined=response.lines.join(' ');return {text:id==='miyu'?(window.KkulTurn?.tone?.(id,joined)??joined):joined,model:true,route:response.provider};}
     }
     const seen=noticeMark(id,text);if(seen)return seen;
     // A correction the rule engine only nodded at is said back ("아, 작업실이구나.").
