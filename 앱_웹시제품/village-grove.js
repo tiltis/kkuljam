@@ -12,12 +12,29 @@
     가을:['#975840','#bc6a42','#dd8b4b','#f0ab56','#ffcf75'],
     겨울:['#55776a','#6d9480','#89ad8c','#afc691','#d1dba7']
   };
+  // Settled snow: a lit tone, a cool shade for its lower rim. The argument 'snow' is 0 for none,
+  // 1 for a clear winter day and 2 while it falls.
+  const SN=['#f2f6f3','#c9d8df'],SN_EDGE='#9db5bf';
+  // Snow on the top rows of a round mass, scanned like the oval brush so it follows the outline.
+  function frost(p,x,y,w,h,snow,small){
+    const {rect:r}=p,depth=Math.min(h-3,Math.max(2,Math.round(h*(small?.36:.3)))+(snow>1?2:0));
+    for(let row=0;row<depth;row++){
+      const dy=(row+.5)*2/h-1,radius=w*Math.sqrt(1-dy*dy)/2;
+      const left=Math.ceil(x+w/2-radius-.5),right=Math.ceil(x+w/2+radius-.5);
+      const a=left+(row?1:0),b=right-(row?1:0);
+      if(b<=a)continue;
+      if(row===depth-1){for(let k=a;k<b;k++)if((k*5+y)%7>1)r(SN[1],k,y+row);}
+      else r(row?SN[0]:SN[1],a,y+row,b-a,1);
+      // A darker cool pixel at both ends keeps the cap readable against settled snow on the ground.
+      if(row&&b-a>3){r(SN_EDGE,a,y+row);r(SN_EDGE,b-1,y+row);}
+    }
+  }
   function foliage(variant,look){
     const p=seasons[variant]||seasons.봄;
     if(look==='young'||look==='b')return p.map(c=>blend(c,'#f3c267',look==='b' ? 0.11 : .21));
     return look==='c'||look==='flip'?p.map(c=>blend(c,'#41777a',.18)):p;
   }
-  function tree(p,key,w,h,variant,look){
+  function tree(p,key,w,h,variant,look,snow=0){
     const {rect:r,oval:o,line:l}=p;
     const small=key==='bush',fir=key==='fir';
     const [rim,dark,mid,lit,tip]=foliage(variant,look);
@@ -44,9 +61,10 @@
       // Fir branches come down in tiers, the lower boughs curling up at the ends.
       for(let layer=2;layer>=0;layer--){
         const top=round(h*(.015+layer*.19)),span=round(h*.40);
-        const radius=Math.floor((w-2)*(.29+layer*.10));
+        const radius=Math.floor((w-2)*(.29+layer*.10)),tops=[];
         for(let dx=-radius;dx<=radius;dx++){
           const u=Math.abs(dx)/radius,y=top+round((u**.78)*span*.78);
+          tops.push([dx,y,u]);
           const base=top+span-round(u*span*.12)-Math.max(0,2-Math.abs(Math.abs(dx)-round(radius*.55)));
           r(rim,cx+dx,y,1,base-y+1);
           if(base-y<2)continue;
@@ -57,8 +75,17 @@
           if(dx<=2)r(lit,cx+dx,y+1,1,Math.max(1,round((edge-y)*.48)));
           if(dx<0&&dx>-radius*.85&&dx%4!==0)r(tip,cx+dx,y+1);
         }
+        // Snow rests on the upper edge of each tier and thins toward the drooping tips.
+        if(snow)for(const [dx,y,u] of tops){
+          // The drooping tips keep their dark outline, the rest gets a cool top pixel so the tier
+          // does not melt into snow on the ground.
+          if(u>=.7)continue;
+          const d=3+(snow>1?1:0);
+          r(SN_EDGE,cx+dx,y);r(SN[0],cx+dx,y+1,1,d);
+          if((dx+layer*3)%3!==0)r(SN[1],cx+dx,y+d+1);
+        }
       }
-      r(lit,cx,1,1,2);
+      r(snow?SN[0]:lit,cx,1,1,2);
       return;
     }
     const layers=small?
@@ -74,12 +101,13 @@
       o(cool?mid:lit,x+1,y+2,round(width*.67),round(height*.53));
       o(cool?mid:lit,x+round(width*.32),y+1,round(width*.49),round(height*.6));
       o(cool?lit:tip,x+round(width*.22),y+2,round(width*.31),Math.max(2,round(height*.2)));
-      if(small)continue;
+      if(small){if(snow)frost(p,x,y,width,height,snow,true);continue;}
       for(const [j,[a,b]] of [[.09,.48],[.26,.52],[.54,.47],[.61,.27],[.72,.66]].entries()){
         const xx=x+round(width*a),yy=y+round(height*b);
         const ink=j===3?mid:j===4?dark:cool?lit:tip;
         r(ink,xx,yy,2,1);r(ink,xx+2,yy-1,1,1);
       }
+      if(snow)frost(p,x,y,width,height,snow,false);
     }
     if(small){
       for(const u of [.22,.48,.77])r(variant==='가을'?'#f8d887':'#fff0cf',round(u*w),round(h*(u===.48 ? 0.34 : .54)),2,1);
@@ -97,7 +125,7 @@
       r(cream,cx-10,h-7,2,2);r('#fec987',cx-7,h-5,2,1);
     }
   }
-  function bench(p,w,h){
+  function bench(p,w,h,snow=0){
     const {rect:r,oval:o}=p;
     o(shade,0,h-6,w,6);
     for(const x of [3,w-6]){
@@ -110,6 +138,11 @@
     r(bark,1,13,w-2,4);r('#e5af70',2,13,w-4,2);r('#ffda95',2,13,w-4,1);
     r(timber,1,11,3,4);r(timber,w-4,11,3,4);
     r('#edc181',1,11,3,1);r('#edc181',w-4,11,3,1);
+    if(snow){
+      // A drift along the seat and the top rail, the arm rests keep a small cap.
+      r(SN[0],2,12,w-4,2);r(SN[1],2,14,w-4,1);r(SN[0],2,2,w-4,2);r(SN[1],4,4,w-8,1);
+      r(SN[0],1,10,3,1);r(SN[0],w-4,10,3,1);
+    }
   }
   // Frames line up with the window and light apertures in village-light.
   function windowPane(p,x,y,w,h){
@@ -130,7 +163,7 @@
     r(bark,x+w-5,bottom-5,3,3);r('#ffce65',x+w-5,bottom-5,2,2);
     r('#87583f',x-1,bottom,w+2,1);
   }
-  function roof(p,w,h,c){
+  function roof(p,w,h,c,snow=0){
     const {rect:r}=p,low=blend(c,'#5b3338',.43),lit=blend(c,'#ffefbd',.36),hi=blend(c,'#fff3c7',.6);
     const ridge=round(w*.26),end=round(w*.74),top=round(h*.13),eave=round(h*.51);
     const x=end-1;
@@ -156,10 +189,30 @@
       const len=Math.min(5,w-1-i);r(bark,i,eave+1,len,2);r(i<end?c:low,i,eave,len,2);
       r(i<end?lit:c,i,eave,len,1);
     }
+    if(snow){
+      // Snow along the ridge (the chimney stands above it) and in a drift along the eave.
+      const rows=4+(snow>1?2:0);
+      for(let y=top;y<top+rows;y++){
+        const t=(y-top)/(eave-top),a=round(ridge*(1-t)+1),b=w-1-a;
+        if(y===top+rows-1){for(let k=a;k<=b;k++)if((k*3+y)%5>0)r(SN[1],k,y);}
+        else r(SN[0],a,y,b-a+1,1);
+      }
+      // A thin band of snow keeps to each rake edge of the upper roof.
+      for(let y=top+rows;y<top+rows+(eave-top)*.4;y++){
+        const t=(y-top)/(eave-top),a=round(ridge*(1-t)+1),b=w-1-a;
+        r(SN[0],a,y,2,1);r(SN[0],b-1,y,2,1);
+      }
+      r(SN[0],x,1,7,1);
+      for(let i=1;i<w-2;i+=6){
+        const len=Math.min(5,w-1-i);
+        if((i/6|0)%3===1)continue;
+        r(SN[0],i,eave-1,len,2);r(SN[1],i,eave+1,len,1);
+      }
+    }
   }
   // The street, lights and doorway use these coordinates too. Only the shell
   // changes: a new roof must not move the threshold, or light a blank wall.
-  function neighbour(p,w,h,spec,id){
+  function neighbour(p,w,h,spec,id,snow=0){
     const {rect:r,oval:o,line:l,poly:g}=p;
     const floor=round(h*.88),sill=round(h*.60),eave=sill-4;
     const wx=round(w*.23),ww=round(w*.21),wh=round(h*.17),dx=round(w*.62),mid=w>>1;
@@ -227,6 +280,13 @@
           for(let row=b-4;row>y+3;row-=4){
             if((a+(row%8))%7<5)r(rightSide?tile:lit,a,row);
           }
+        }
+        if(snow&&b-y>5){
+          // The cap sits on the roofline; a few flakes catch on the eave. Glass keeps only a thin film.
+          const d=style==='glass'?1:2+(snow>1?1:0);
+          r(SN[0],a,y+1,1,d);
+          if(style!=='glass'&&(a*5)%7>1)r(SN[1],a,y+1+d);
+          if(style!=='glass'&&(a*3)%7<3)r(SN[0],a,b-1);
         }
       }
     }
@@ -377,6 +437,10 @@
           o('#ffe5b3',a+2,b+2,4,4);
         }
         g('#efa08b',[3,eave,7,12,22,8,w-7,12,w-3,eave]);
+        // Snow rests on the crown of each flute of the shell.
+        if(snow)for(const [a,b,u] of ridges){
+          const k=Math.round(u*.28);r(SN[0],a+k,b,u-2*k,2+(snow>1?1:0));r(SN[1],a+k+1,b+2+(snow>1?1:0),u-2*k-2,1);
+        }
         for(const a of [7,13,22,31,37]){
           const y=a===22?4:a===7||a===37?13:8;
           l(gleam,[a,y,mid+round((a-mid)*.41),eave]);l('#d88974',[a+1,y+2,mid+round((a-mid)*.41)+1,eave]);
@@ -415,6 +479,7 @@
         }
         for(const [a,b,u] of [[6,6,w-11],[1,eave-3,w-2]]){
           r(edge,a,b,u,5);r(tile,a+1,b+1,u-2,3);r(gleam,a+1,b+1,u-2);
+          if(snow){r(SN[0],a+1,b-1,u-2,2);r(SN[1],a+2,b+1,u-4,1);}
         }
         r('#649882',4,eave+2,w-8,1);
         r('#e4ad70',5,eave+3,w-10,1);
@@ -465,8 +530,8 @@
       }
     }
   }
-  function building(p,key,w,h,spec,look){
-    if(key==='cottage'&&spec&&look!=='mine')return neighbour(p,w,h,spec,look);
+  function building(p,key,w,h,spec,look,snow=0){
+    if(key==='cottage'&&spec&&look!=='mine')return neighbour(p,w,h,spec,look,snow);
     const {rect:r,oval:o}=p,cafe=key==='teashop',house=key==='cottage';
     const eave=round(h*.51),floor=round(h*.88),left=round(w*.1),width=w-2*left;
     const tile=spec?.roof||(cafe?'#bd6d51':'#9c7455');
@@ -476,7 +541,7 @@
     r('#e1ad76',w-left-4,eave,3,floor-eave);r('#f3c88c',left+1,eave,width-2,5);
     r(grain,left+1,eave+1,2,floor-eave-1);r(grain,w-left-3,eave+1,2,floor-eave-1);
     r(grain,left,eave,width,3);r('#c78458',left,floor-2,width,2);
-    roof(p,w,h,tile);
+    roof(p,w,h,tile,snow);
     if(!house&&!cafe){
       r(grain,left+3,eave+3,round(w*.3),floor-eave-2);
       r(bark,left+4,eave+3,1,floor-eave-2);
@@ -516,7 +581,7 @@
       r('#708958',wx-1+i,wy+wh+1,3,2);r(i%2?accent:blooms[1],wx-1+i,wy+wh,2,2);
     }
   }
-  function cart({rect:r,oval:o},w,h,look){
+  function cart({rect:r,oval:o},w,h,look,snow=0){
     const rose=look==='rose',stripe=rose?'#ca7467':'#67957d',edge=rose?'#9a5c4b':'#517364';
     o(shade,2,h-7,w-3,7);
     r(bark,4,11,3,25);r(bark,35,11,3,25);r(sun,4,11,1,22);r(sun,35,11,1,22);
@@ -540,6 +605,12 @@
       }
     }
     r('#996748',15,23,12,7);r(cream,16,24,10,5);o(stripe,19,25,4,3);
+    if(snow){
+      for(let x=2;x<41;x++){
+        const y=Math.max(1,5-Math.min(x-2,40-x));
+        r(SN[0],x,y,1,2);if((x*3)%5>0)r(SN[1],x,y+2);
+      }
+    }
   }
   function table({rect:r,oval:o},w,h){
     o(shade,0,h-5,w,5);
@@ -550,14 +621,16 @@
       o('#b7714d',x-1,5,8,3);r(cream,x,2,5,4);r(cream,x+5,3,1,2);r('#985b39',x+1,2,3,1);
     }
   }
-  function draw(ctx,key,x,y,w,h,variant,look,spec){
+  function draw(ctx,key,x,y,w,h,variant,look,spec,snowing){
     if(!['oak','fir','bush','bench','cottage','teashop','shed','cart'].includes(key)&&!(key==='table'&&w<=31&&h<=20))return false;
     ctx.save();ctx.translate(x,y);const p=KkuljamCompanions.pixelBrush(ctx);
-    if(key==='bench')bench(p,w,h);
-    else if(key==='cart')cart(p,w,h,look);
+    // Settled snow shows on every clear winter day; a thicker cover while it falls.
+    const snow=variant==='겨울'?(snowing?2:1):0;
+    if(key==='bench')bench(p,w,h,snow);
+    else if(key==='cart')cart(p,w,h,look,snow);
     else if(key==='table')table(p,w,h);
-    else if(key==='cottage'||key==='teashop'||key==='shed')building(p,key,w,h,spec,look);
-    else tree(p,key,w,h,variant,look);
+    else if(key==='cottage'||key==='teashop'||key==='shed')building(p,key,w,h,spec,look,snow);
+    else tree(p,key,w,h,variant,look,snow);
     ctx.restore();return true;
   }
   window.KkulGrove=Object.freeze({draw});

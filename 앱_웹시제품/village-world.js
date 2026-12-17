@@ -765,7 +765,7 @@
   const serviceBar=[15,53,94,68];
   const fixedFurniture={
     'cafe-room':[
-      fixture('counter','카운터에서 차 받기','serve-drink',69,58,68,73,'up',serviceBar),
+      fixture('counter','찻집 카운터','serve-drink',69,58,68,73,'up',serviceBar),
       fixture('brew','주전자 곁에서 구경하기','watch-work',34,48,34,72,'up'),
       fixture('cafe-chair','창가 찻자리','sit',chairSeats[0].x,chairSeats[0].y-9,chairSeats[0].x,chairSeats[0].y,'down'),
     ],
@@ -1037,7 +1037,239 @@
     else if(/돌|모자|도토리/.test(text)){p.oval('#998d78',x,y-1,4,3);p.oval('#aa9b81',x+5,y,3,2);}
   }
   const branchTips={square:[[16,33],[29,43]],garden:[[166,38],[177,29]],forest:[[43,42],[146,35]],cafe:[[153,34],[16,31]],shore:[[165,35]],lake:[[155,36]],hill:[[29,43]]};
-  function weatherOver(p,world,frame,place,height=H){
+  /* Where the little living things of an island tile belong. The terrain is read once per place
+     (it never changes) and the spots are thinned per scene by that scene's props, so a glint never
+     lands on a boat nor a tuft of sway under a tree. Nothing here runs per frame. */
+  const lifeMemo=new Map();
+  function lifeSpots(place){
+    let memo=lifeMemo.get(place);
+    if(memo)return memo;
+    const I=window.KkulIsland,T=I?.kinds,D=outdoorHeight;
+    memo={glints:[],foam:[],grass:[],fire:[],splash:[]};
+    lifeMemo.set(place,memo);
+    if(!T)return memo;
+    const map=I.terrain(place),r=rng(4099+Math.max(0,lanes.indexOf(place))*131);
+    const at=(x,y)=>x<0||y<0||x>=W||y>=D?-1:map[y*W+x];
+    const wet=k=>k===T.water||k===T.deep||k===T.sea;
+    const green=k=>k===T.grass||k===T.light||k===T.tall;
+    const hard=k=>k===T.pave||k===T.road||k===T.flag||k===T.trail;
+    // One jittered probe set per cell keeps the spots spread out instead of clumped.
+    const scatter=(cw,ch,tries,ok,keep)=>{
+      for(let cy=0;cy<D;cy+=ch)for(let cx=0;cx<W;cx+=cw)for(let k=0;k<tries;k++){
+        const x=cx+r(cw),y=cy+r(ch);
+        if(ok(x,y)){keep(x,y);break;}
+      }
+    };
+    scatter(17,13,5,(x,y)=>wet(at(x,y))&&wet(at(x+1,y))&&wet(at(x+2,y))&&wet(at(x+1,y+1))&&wet(at(x+2,y+1)),
+      (x,y)=>memo.glints.push({x,y,o:r(18)}));
+    // The foam line is chained pixel to pixel so a lighter dash can travel along it.
+    const foam=[];
+    for(let i=0;i<map.length;i++)if(map[i]===T.foam)foam.push(i);
+    if(foam.length){
+      const left=new Set(foam);let cur=foam[0];
+      while(left.size){
+        left.delete(cur);
+        const cx=cur%W,cy=Math.floor(cur/W);let next=-1;
+        for(let d=1;d<=3&&next<0;d++)for(let dy=-d;dy<=d&&next<0;dy++)for(let dx=-d;dx<=d;dx++){
+          const j=(cy+dy)*W+cx+dx;
+          if(cx+dx>=0&&cx+dx<W&&left.has(j)){next=j;break;}
+        }
+        if(next<0){next=left.values().next().value;}
+        if(next===undefined)break;
+        memo.foam.push([cx,cy]);
+        cur=next;
+      }
+    }
+    scatter(24,24,4,(x,y)=>green(at(x,y))&&green(at(x+2,y))&&green(at(x+1,y+2))&&r(3)>0,(x,y)=>memo.grass.push({x,y}));
+    let waterNear=false;
+    for(let i=0;i<map.length&&!waterNear;i+=97)waterNear=wet(map[i]);
+    scatter(44,44,6,(x,y)=>green(at(x,y))&&(!waterNear||[-18,0,18].some(dx=>[-18,0,18].some(dy=>wet(at(x+dx,y+dy))))),(x,y)=>memo.fire.push({x,y}));
+    scatter(32,32,5,(x,y)=>hard(at(x,y))&&hard(at(x+3,y))||wet(at(x,y))&&wet(at(x+3,y))&&wet(at(x+1,y+1)),(x,y)=>memo.splash.push({x,y,water:wet(at(x,y))}));
+    return memo;
+  }
+  // Smoke leaves a chimney only where the sprite has one: a block 5 to 11 pixels wide that keeps the same width
+  // over several of the first rows (a pointed roof widens at every row). It is found in the sprite itself, so it
+  // follows whatever roof the house was drawn with.
+  function chimneyTop(f){
+    try{
+      const w=f.sprite.width,rows=Math.min(f.sprite.height,10),d=f.sprite.getContext('2d').getImageData(0,0,w,rows).data;
+      const runs=y=>{
+        const out=[];let start=-1;
+        for(let x=0;x<=w;x++){
+          const on=x<w&&d[(y*w+x)*4+3]>0;
+          if(on&&start<0)start=x;
+          else if(!on&&start>=0){out.push([start,x-start]);start=-1;}
+        }
+        return out;
+      };
+      const table=Array.from({length:rows},(_,y)=>runs(y));
+      for(let y=0;y<Math.min(rows,5);y++){
+        for(const [x,run] of table[y]){
+          if(run<5||run>11)continue;
+          const same=k=>table[y+k]?.some(r=>r[0]===x&&r[1]===run);
+          if(same(1)&&same(2))return [f.x+x+(run>>1),f.y+y];
+        }
+      }
+    }catch(_){}
+    return null;
+  }
+  // Reading a sprite back costs a few milliseconds, so what a roof turned out to need is remembered per house and season.
+  const roofMemo=new Map();
+  function houseChimney(sprite,prop,place,season){
+    const key=[place,prop.key,prop.x,prop.y,prop.width,prop.height,season,window.KkulVillageArt?.revision||0].join('|');
+    let plan=roofMemo.get(key);
+    if(!plan){
+      const found=chimneyTop({sprite,x:prop.x,y:prop.y});
+      plan=found?{found}:prop.key==='cottage'?{bake:bakeChimney(sprite,prop,season,true)}:{};
+      if(roofMemo.size>200)roofMemo.clear();
+      roofMemo.set(key,plan);
+      return plan.found||plan.bake?.at||null;
+    }
+    if(plan.found)return plan.found;
+    if(plan.bake){bakeChimney(sprite,prop,season,false,plan.bake);return plan.bake.at;}
+    return null;
+  }
+  // A small brick chimney on the right slope of a roof that has none, found from the sprite's own outline.
+  function bakeChimney(sprite,prop,season,measure,plan){
+    try{
+      const w=sprite.width,h=sprite.height,c=sprite.getContext('2d');
+      if(plan){
+        const {bx,y0,base}=plan;
+        c.save();c.setTransform(1,0,0,1,0,0);
+        c.fillStyle='#5b3a38';c.fillRect(bx-1,y0,7,base-y0+2);
+        c.fillStyle='#a45f4f';c.fillRect(bx,y0+2,5,base-y0);
+        c.fillStyle='#c98470';c.fillRect(bx,y0+2,1,base-y0);
+        c.fillStyle='#6f4543';c.fillRect(bx-1,y0,7,2);
+        c.fillStyle=season==='겨울'?'#f2f6f3':'#8a5a52';c.fillRect(bx-1,y0,7,1);
+        c.restore();
+        return plan.at;
+      }
+      const d=c.getImageData(0,0,w,h).data;
+      const top=x=>{for(let y=0;y<h;y++)if(d[(y*w+x)*4+3]>0)return y;return -1;};
+      let right=-1,apex=-1;
+      for(let y=0;y<h&&apex<0;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>0){apex=y;break;}
+      if(apex<0)return null;
+      const row=Math.min(h-1,apex+9);
+      for(let x=w-1;x>=0;x--)if(d[(row*w+x)*4+3]>0){right=x;break;}
+      if(right<12)return null;
+      const bx=right-8,tops=[0,1,2,3,4].map(i=>top(bx+i)),base=Math.max(...tops),peak=Math.min(...tops.filter(t=>t>=0));
+      const y0=peak-5;
+      if(y0<0)return null;
+      const made={bx,y0,base,at:[prop.x+bx+2,prop.y+y0]};
+      return bakeChimney(sprite,prop,season,false,made),made;
+    }catch(_){return null;}
+  }
+  // The scene's own list: the memo minus whatever a prop stands on, plus the things that hang on props.
+  function lifeFor(place,props){
+    const base=lifeSpots(place);
+    const free=(x,w=3)=>!props.some(f=>x.x+w>f.x-1&&x.x<f.x+f.width+1&&x.y+2>f.y&&x.y<f.y+f.height);
+    const tips=[],chimneys=[];
+    for(const f of props){
+      if(f.key==='oak'){tips.push([f.x+Math.round(f.width*.14),f.y+Math.round(f.height*.3)],[f.x+Math.round(f.width*.86),f.y+Math.round(f.height*.3)]);}
+      else if(f.key==='fir'){tips.push([f.x+Math.round(f.width*.2),f.y+Math.round(f.height*.55)]);}
+      else if(f.chimney)chimneys.push([f.chimney[0],f.chimney[1],f.depth]);
+    }
+    return {glints:base.glints.filter(g=>free(g)),foam:base.foam.filter(([x,y])=>free({x,y},1)),grass:base.grass.filter(g=>free(g)),
+      fire:base.fire.filter(g=>free(g)),splash:base.splash.filter(g=>free(g)),tips:tips.slice(0,8),chimneys,
+      foamRuns:Math.max(1,Math.ceil(base.foam.length/70))};
+  }
+  // Water pixels: a few short dashes blink on and a lighter dash travels along the foam. Steps of one pixel, no fades.
+  function livingWater(p,life,t){
+    for(const g of life.glints){
+      const ph=(t+g.o)%18;
+      if(ph>7)continue;
+      if(ph<2)p.r('#b5dbd3',g.x+1,g.y,2);
+      else if(ph<5){p.r('#d3ebe4',g.x,g.y,3);p.r('#73b1a9',g.x+1,g.y+1,2);}
+      else p.r('#b5dbd3',g.x,g.y,2);
+    }
+    const n=life.foam.length;
+    if(n>4){
+      const gap=Math.floor(n/life.foamRuns);
+      for(let k=0;k<life.foamRuns;k++){
+        const at=(Math.floor(t/2)+k*gap)%n;
+        for(let s=0;s<3;s++){const [x,y]=life.foam[(at+s)%n];p.r(s===1?'#ffffff':'#f6faf3',x,y);}
+      }
+    }
+  }
+  // A few blades lean over now and then, only where the terrain really is grass.
+  function grassSway(p,life,t,season){
+    // Green blades flicking on a white patch read as a glitch, so the grass holds still under snow.
+    if(season==='겨울')return;
+    life.grass.forEach((g,j)=>{
+      const n=(t+j*4)%27;
+      if(n>=8)return;
+      const tilt=n<4?0:1;
+      p.r('#779276',g.x+tilt,g.y+1,1,2);p.r('#a3b58b',g.x+tilt+1,g.y);
+    });
+  }
+  // Smoke is opaque pale pixels that thin out into a checker, so it has no soft edge.
+  function chimneySmoke(p,life,t,ctx,props){
+    for(const [cx,cy,depth] of life.chimneys){
+      // Four puffs a chimney, six pixels apart so each stays a puff and does not smear into a column.
+      for(let i=0;i<4;i++){
+        const age=(Math.floor(t/2)+i*6+cx)%24;
+        const x=cx+Math.round(Math.sin((age+cx)/5)*1.5)+Math.floor(age/8),y=cy-2-age;
+        // Each puff has a cool shade under it so it still reads against snow or a pale roof.
+        if(age<6){p.r('#eeeae2',x,y,3,2);p.r('#bdc0bd',x+1,y+2,2);}
+        else if(age<14){p.r('#e6e2d9',x-1,y,4,3);p.r('#f4f1ea',x,y-1,2);p.r('#bdc0bd',x,y+3,3);}
+        else for(let dy=0;dy<4;dy++)for(let dx=0;dx<5;dx++)if((dx+dy)%2===0)p.r('#cdd0cc',x-1+dx,y-1+dy);
+      }
+      // Smoke belongs behind whatever stands in front of the house: lay those props back over the column.
+      if(ctx&&props&&Number.isFinite(depth))for(const f of props){
+        if(f.depth<=depth||!f.sprite||f.x>cx+10||f.x+f.width<cx-8||f.y>cy||f.y+f.height<cy-30)continue;
+        ctx.drawImage(f.sprite,f.x,f.y);
+      }
+    }
+  }
+  const driftColors={leaf:['#c98a52','#b8793f','#d6a04a','#a9683a'],petal:['#ec8fa0','#f4aab8','#f9c4cd']};
+  function drifters(p,world,t,place,height){
+    const {season,weather}=world,kind=season==='가을'?'leaf':season==='봄'?'petal':'';
+    if(!kind||weather==='눈'||weather==='비'||weather==='안개')return;
+    // Leaves and petals travel over the whole island and each tile shows the ones inside it, so a leaf
+    // crosses a seam from one tile to the next instead of wrapping inside its own tile.
+    const I=window.KkulIsland,o=I?.origin?.[place]||{x:0,y:0},IW=I?.rows?I.rows[0].length*W:W,IH=I?.rows?I.rows.length*(I.height||height):height;
+    const r=rng(world.day*7+3),colors=driftColors[kind],count=I?.rows?7*I.rows.flat().length:7;
+    for(let i=0;i<count;i++){
+      const sx=r(IW),sy=r(IH),speed=r(3);
+      const gx=mod(sx+Math.round(Math.sin((t+i*11)/(kind==='leaf'?12:16))*5)+Math.floor(t*(.18+speed*.07)),IW);
+      const gy=mod(sy+Math.floor(t*(.3+speed*.08)),IH),c=colors[i%colors.length];
+      const x=gx-o.x,y=gy-o.y;
+      if(x<-3||x>W||y<-3||y>height)continue;
+      if(kind==='leaf'){
+        if((t+i)%4<2){p.r(c,x,y,2,1);p.r('#8c5a34',x+2,y);}
+        else{p.r(c,x,y,1,2);p.r('#8c5a34',x,y+2);}
+      }else{
+        // A deeper pink pixel under each petal keeps it readable against pale grass.
+        p.r(c,x,y,2,1);p.r('#c9687d',x+1,y+1);if((t+i)%6<3)p.r('#fff4f2',x,y);
+      }
+    }
+  }
+  function butterfly(p,world,t,place,height){
+    const hour=world.life?.hour??world.hour??12;
+    if(!['봄','여름'].includes(world.season)||world.weather!=='맑음'||hour<10||hour>=17)return;
+    const r=rng(world.day*5+Math.max(0,lanes.indexOf(place))*17+11),a=r(628)/100,b=r(628)/100,c=['#f1c76c','#f0a39b','#b9c8f2','#fbf2c8'][r(4)];
+    const x=Math.round(96+Math.sin(t/31+a)*72+Math.sin(t/7+b)*3),y=Math.round(height/2+Math.sin(t/23+b)*height*.36+Math.sin(t/5));
+    if(t%2){p.r(c,x-2,y-1,2,2);p.r(c,x+1,y-1,2,2);p.r('#6b5a57',x,y-1,1,3);}
+    else{p.r(c,x-1,y,1,2);p.r(c,x+1,y,1,2);p.r('#6b5a57',x,y-1,1,3);}
+  }
+  // Who has a speech bubble or a tap mark over their head. The page owns those, so they are read from it, a few times a second.
+  let crowdAt=0,crowdIds=new Set();
+  function crowded(options){
+    const now=Date.now();
+    if(now-crowdAt>140){
+      crowdAt=now;crowdIds=new Set();
+      if(typeof document!=='undefined'&&document.querySelectorAll){
+        try{
+          for(const b of document.querySelectorAll('.vs-bubble:not([hidden])'))if(b.dataset.speaker)crowdIds.add(b.dataset.speaker);
+          const t=document.querySelector('.vv-reach');if(t?.dataset.target)crowdIds.add(t.dataset.target);
+          // A heart or note the page pops over a head replaces the idle mark, so the two never double up.
+          for(const b of document.querySelectorAll('.vv-pop[data-who]'))crowdIds.add(b.dataset.who);
+        }catch(_){}
+      }
+    }
+    return crowdIds;
+  }
+  function weatherOver(p,world,frame,place,height=H,life=null){
     const {weather,quiet,season,slot}=world;
     const rad=rng(world.day+Math.max(0,lanes.indexOf(place))*19);
     if(weather==='안개'){
@@ -1058,13 +1290,22 @@
         else p.line('#d5e3db92',x,y,x-1,y+3);
       }
       if(!snow&&!quiet&&frame>0){
-        const n=frame%21;
-        if(n<4){p.r('#bdc9b1',77-n,99,2+n);p.r('#cad1b8',76,100,2);}
+        if(life){
+          // On a real island tile the splashes land on paving, road and water, a few at a time.
+          life.splash.slice(0,6).forEach((s,j)=>{
+            const n=(frame+j*5)%21;
+            if(n<4)p.r(s.water?'#d9ece6':'#bdc9b1',s.x-n,s.y,2+n*2);
+            if(n<4&&n>0)p.r(s.water?'#a5cfc7':'#cad1b8',s.x-n+1,s.y+1,2);
+          });
+        }else{
+          const n=frame%21;
+          if(n<4){p.r('#bdc9b1',77-n,99,2+n);p.r('#cad1b8',76,100,2);}
+        }
       }
     }
     if(quiet||frame===0)return;
     if(weather==='바람'){
-      for(const [x,y] of branchTips[place]||[]){
+      for(const [x,y] of life?life.tips:branchTips[place]||[]){
         const tilt=(frame+x)%20<9?1:0;
         p.r(season==='가을'?'#ae8f68':'#879d82',x+tilt,y,2,1);p.r('#a3ab85',x-1+tilt,y-1,2,1);
       }
@@ -1074,8 +1315,9 @@
         p.r(season==='가을'?'#ae8664':'#91a080',x,y,3,1);p.r('#b0aa84',x+2,y-1,2,1);
       }
     }
-    if(season==='여름'&&slot==='evening'&&['맑음','구름'].includes(weather)&&['lake','forest','shore'].includes(place)){
-      for(const [sx,sy] of [[49,70],[128,58],[157,74]]){
+    if(season==='여름'&&slot==='evening'&&['맑음','구름'].includes(weather)&&(life||['lake','forest','shore'].includes(place))){
+      // On the island the fireflies hover over grass, near the water where there is any.
+      for(const {x:sx,y:sy} of life?life.fire.slice(0,5):[[49,70],[128,58],[157,74]].map(([x,y])=>({x,y}))){
         const t=(frame+sx)%53;
         if(t>22)continue;
         const x=sx+Math.round(Math.sin(t/8)*2),y=sy-Math.floor(t/7);
@@ -1203,13 +1445,20 @@
         }
       }
       scenery.sort((a,b)=>a.depth-b.depth);
+      // Night depth is baked into the ground under the props, once per scene (see village-light.js).
+      if(height>H&&!inside)window.KkulVillageLight?.grade?.(ground,{place,props:scenery,height,world});
       cache.props=scenery.map(prop=>{
         const sprite=document.createElement('canvas');
         sprite.width=prop.width;sprite.height=prop.height;
-        const brush=sprite.getContext('2d');brush.translate(-prop.x,-prop.y);prop.paint(brush);
+        // Houses are read back to find or add a chimney, so they ask for a CPU backing.
+        const brush=sprite.getContext('2d',prop.key==='cottage'||prop.key==='teashop'?{willReadFrequently:true}:undefined);brush.translate(-prop.x,-prop.y);prop.paint(brush);
+        // Island houses: smoke needs a chimney. Draw a small one on a roof that has none, into the sprite so the picture and the later redraws agree.
+        let chimney=null;
+        if(height>H&&!inside&&(prop.key==='cottage'||prop.key==='teashop'))chimney=houseChimney(sprite,prop,place,world.season);
         cache.back.getContext('2d').drawImage(sprite,prop.x,prop.y);
-        return {...prop,sprite};
+        return {...prop,sprite,chimney};
       });
+      cache.life=height>H&&!inside?lifeFor(place,cache.props):null;
       // The lamp and window glow is baked with the scene; each frame only composites it.
       cache.light=window.KkulVillageLight?.bake({place,props:cache.props,inside,height,placement,lamp:options.lamp,world})||null;
       cache.key=key;
@@ -1228,6 +1477,15 @@
         p.r('#fbedd2bb',x,44-drift,1,2);p.r('#fbedd2bb',x+1,42-drift);
       }
     }
+    // Ambient life of an island tile runs on the environment tick only, so it stops when the village is quiet or motion is reduced.
+    const tick0=Number.isFinite(options.environmentFrame)&&!world.quiet?options.environmentFrame:0;
+    const ambient=height>H&&!inside&&tick0>0&&cache.life;
+    if(ambient){
+      livingWater(p,cache.life,tick0);
+      grassSway(p,cache.life,tick0,world.season);
+      const cold=season=>season==='겨울'||season==='가을';
+      if(cold(world.season)||world.slot==='evening'||world.weather==='비'||world.weather==='눈')chimneySmoke(p,cache.life,tick0,ctx,cache.props);
+    }
     const {at,figures,group,shared}=staging(world,place,options);
     if(group&&action==='picnic'){
       ctx.save();
@@ -1242,6 +1500,7 @@
       for(let i=0;i<8;i++)p.line('#cfac91',61+i*7,89-i,78+i*7,99-i);
       ctx.restore();
     }
+    let lifted=false;
     function paintNPC(f){
       const {person,x,y}=f;
       const alongside=shared.includes(person.id);
@@ -1280,9 +1539,16 @@
         fidget:!alongside&&!world.quiet&&Number.isFinite(options.wanderSeconds)&&tick>0&&(tick+ids.indexOf(person.id)*13)%103===8};
       const faceDrop=window.KkuljamCompanions.drawActor(ctx,person.id,x-16+lean,y-30,pose,motion);
       // Her eyes and pearls are laid back over the night after the light pass (KkuljamCompanions.drawGlow).
-      if(person.id==='miyu')glowQueue.push([ctx,person.id,x-16+lean,y-30,pose,motion]);
+      if(person.id==='miyu'&&!lifted)glowQueue.push([ctx,person.id,x-16+lean,y-30,pose,motion]);
       if(!alongside&&!f.travelling&&life)expressive?.paint(ctx,{id:person.id,x:px+lean,y:py,faceDrop,emotion:life.emotion,
         gesture,frame:tick+ids.indexOf(person.id)*3,quiet:world.quiet||options.wanderSeconds===null,facing:heading,world});
+      // Feelings you can see: a mark beside the head of someone idle, and cold-day breath. Never under a bubble or a tap mark.
+      if(tick0>0&&!alongside&&!f.travelling&&life&&!person.resting&&!f.greeting&&(f.stride??-1)<0&&!tending&&options.engaged?.id!==person.id&&
+        options.moodResident!==person.id&&!crowded().has(person.id)&&!options.noEmote?.includes?.(person.id)){
+        const index=ids.indexOf(person.id),m=expressive?.moment?.(person.id,tick0,index,life.emotion);
+        if(m)expressive.emote(ctx,{id:person.id,x:px+lean,y:py,kind:m.kind,age:m.age,facing:heading,faceDrop});
+        else if(world.season==='겨울'&&pose!=='sleep')expressive?.breath?.(ctx,{id:person.id,x:px+lean,y:py,t:tick0+index*5,facing:heading,faceDrop});
+      }
       if(alongside&&action==='water')expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:'watering',
         frame:tick+5,quiet:world.quiet||options.wanderSeconds===null,facing:x<joint.focus.x?'right':'left',world});
       if(alongside&&action==='eat'){
@@ -1347,6 +1613,8 @@
         const seated=joint&&joint.only!=='peer'&&joint.kind==='sit'&&joint.weight>.5;
         window.KkulThings?.drawHeld(ctx,options.held,x,y+(seated?5:0),playerFacing==='left'?-1:playerFacing==='right'?1:options.direction);
       }
+      if(still&&tick0>0&&world.season==='겨울'&&!lifting&&!playerOnBed&&pose!=='blink'&&!options.destination)
+        window.KkulVillageExpression?.breath?.(ctx,{id:'player',x,y,t:tick0,facing:playerFacing||options.facing});
       if(options.playerMood&&still)window.KkulVillageExpression?.paint(ctx,{id:'player',player:true,x,y,emotion:options.playerMood,
         frame:options.environmentFrame??frame,quiet:world.quiet||options.wanderSeconds===null,facing:options.facing,world});
       if(action==='sleep'){
@@ -1354,13 +1622,16 @@
       }
       ctx.restore();
     }
-    const actors=figures.map(f=>({y:f.y,paint:()=>paintNPC(f)}));
+    const actors=figures.map(f=>({y:f.y,paint:()=>paintNPC(f),figure:f}));
+    const hidden=new Set();
     for(const prop of cache.props){
       const overlaps=f=>f.y<=prop.depth&&f.y>prop.y&&f.y-32<prop.y+prop.height&&f.x+16>=prop.x&&f.x-16<=prop.x+prop.width;
-      if((options.player!==false&&overlaps(playerAt))||figures.some(overlaps))
-        actors.push({y:prop.depth,paint:()=>ctx.drawImage(prop.sprite,prop.x,prop.y)});
+      let covers=false;
+      if(options.player!==false&&overlaps(playerAt)){covers=true;hidden.add(playerAt);}
+      for(const f of figures)if(overlaps(f)){covers=true;hidden.add(f);}
+      if(covers)actors.push({y:prop.depth,paint:()=>ctx.drawImage(prop.sprite,prop.x,prop.y)});
     }
-    if(options.player!==false)actors.push({y:playerAt.y,paint:paintPlayer});
+    if(options.player!==false)actors.push({y:playerAt.y,paint:paintPlayer,figure:playerAt});
     if(joint?.kind==='gift'&&joint.offer&&joint.peer){
       const giver=joint.player,taker=joint.peer,sign=taker.x>=giver.x?1:-1;
       // One object travels between the two paws. Cancelling a reach reverses this motion;
@@ -1407,8 +1678,10 @@
     }
     const weatherFrame=options.environmentFrame??frame;
     if(!inside){
-      weatherOver(p,world,weatherFrame,place,height);
-      if(!world.quiet&&weatherFrame>0){
+      weatherOver(p,world,weatherFrame,place,height,cache.life);
+      if(ambient){drifters(p,world,tick0,place,height);butterfly(p,world,tick0,place,height);}
+      // The old effects use postcard coordinates, so they are kept for the small views only.
+      if(height===H&&!world.quiet&&weatherFrame>0){
         if(place==='lake'||place==='shore'){
           for(const [x,y] of [[22,56],[80,59],[105,53]]){
             const phase=(x+weatherFrame)%22;
@@ -1422,7 +1695,14 @@
     }
     if(place==='home'&&options.lamp==='off')p.r('#3b425968',0,0,W,height);
     // The light changes over an hour around 18:00, 22:00 and 06:00, not at one instant (see village-light.js).
-    window.KkulVillageLight?.apply(ctx,world,cache.light,{inside,height});
+    window.KkulVillageLight?.apply(ctx,world,cache.light,{inside,height,frame:tick0});
+    // Residents and the player are not drawn so dark as the ground: part of their own colour is laid back over the dusk and night.
+    const lift=!inside&&height>H?window.KkulVillageLight?.lift?.(world)||0:0;
+    if(lift>.02){
+      ctx.save();ctx.globalAlpha=lift;lifted=true;
+      for(const a of actors)if(a.figure&&!hidden.has(a.figure))a.paint();
+      lifted=false;ctx.restore();
+    }
     // In the dark a black cat is mostly her eyes: they and her pearls get part of their own colour back.
     const queued=glowQueue;glowQueue=[];
     const dark=window.KkulVillageLight?.amounts?.(world);

@@ -116,6 +116,8 @@
     c.putImageData(image,0,0);
     looked.set(id,canvas);return canvas;
   }
+  // The weather of the scene being painted: props are baked one at a time, so set it before each.
+  let snowing=false;
   function sprite(ctx,key,x,y,w,h,variant='',look=''){
     if(!loaded(outside))return false;
     const a=outdoors.indexOf(key),b=indoors.indexOf(key),base=a>=0?a:b+12;
@@ -133,10 +135,21 @@
       sprite(ctx,key,x+Math.round(w*.34),y,Math.round(w*.66),Math.round(h*.96),variant,'b');
       return true;
     }
-    if(window.KkulGrove?.draw(ctx,key,x,y,w,h,variant,look,houseLooks[look]))return true;
+    if(window.KkulGrove?.draw(ctx,key,x,y,w,h,variant,look,houseLooks[look],snowing))return true;
     ctx.save();
     ctx.imageSmoothingEnabled=a<0;
-    if(key==='glasshouse')ctx.drawImage(greenhouse(),x,y,w,h);
+    if(key==='glasshouse'){
+      ctx.drawImage(greenhouse(),x,y,w,h);
+      if(variant==='겨울'){
+        // Snow settles on the ridge and the two slopes of the glass roof.
+        const deep=snowing?1:0,band=(px,py,i)=>{
+          ctx.fillStyle='#f2f6f3';ctx.fillRect(px,py-1-deep,1,2+deep);
+          if(i%3)ctx.fillStyle='#d3e1e6',ctx.fillRect(px,py+1,1,1);
+        };
+        for(let i=0;i<14;i++){band(x+4+i,y+19-i,i);band(x+37+i,y+7+i,i);}
+        for(let px=x+17;px<x+37;px++)band(px,y+5,px);
+      }
+    }
     else{
       const processed=look&&(houseLooks[look]||treeLooks[look]||look==='rose')&&key!=='glasshouse'?looksLike(col,row,look):null;
       const mirror=!!treeLooks[look]?.mirror;
@@ -148,7 +161,7 @@
     return true;
   }
   function seasonal(key,w){
-    return ['oak','fir','bush','cottage'].includes(key)?w.season:'';
+    return ['oak','fir','bush','cottage','teashop','shed','bench','cart','glasshouse'].includes(key)?w.season:'';
   }
   /* How far the day has gone toward evening and toward night, as two numbers between 0 and 1.
      The change takes an hour around 18:00, 22:00 and 06:00 instead of switching at once. */
@@ -224,7 +237,7 @@
     if(place==='home'||place==='cafe-room')return roomLayers(place,w);
     // The walked island draws only what the plan lists; the postcard views keep their own set dressing.
     const layers=features.length?[]:(fronts[place]||[]).map(([key,x,y,width,height,depth])=>({
-      x,y,width,height,depth,paint(ctx){sprite(ctx,key,x,y,width,height,seasonal(key,w));}
+      x,y,width,height,depth,paint(ctx){snowing=w.weather==='눈';sprite(ctx,key,x,y,width,height,seasonal(key,w));}
     }));
     if(!features.length){
       if(!place.startsWith('house:'))layers.push(signpost(173,81,false),signpost(0,85,true));
@@ -239,7 +252,8 @@
     for(const f of features){
       if(f.key==='spot')continue;
       layers.push({...f,paint(ctx){
-        if(f.id==='teashop')teaFront(ctx,f);
+        snowing=w.weather==='눈';
+        if(f.id==='teashop')teaFront(ctx,f,w);
         else if(f.key==='flowerBorder'||f.key==='herbBorder')border(ctx,f,w);
         else if(f.key==='trellis')climbingFrame(ctx,f,w);
         else if(f.key==='cottage')cottage(ctx,f,w,doors);
@@ -257,7 +271,7 @@
     봄:['#b6cd8b','#d2df99','#a1bf81','#f9dba2','#dabc8b','#f7dba4'],
     여름:['#a9c781','#c4d88c','#93b47a','#f7d6a0','#d9ba85','#fadfaa'],
     가을:['#d0bf7e','#dfcf89','#bfb078','#f6d29a','#dbb283','#f5ce98'],
-    겨울:['#b1c9ac','#cadab2','#9dbba6','#f8ddaf','#dbbc93','#f5dbad']
+    겨울:['#a9c0a6','#c4d4b6','#97b3a2','#f8ddaf','#dbbc93','#f5dbad']
   };
   function paintIsland(ctx,place,world){
     // Land, water and roads come from the island plan, so every area joins its neighbours.
@@ -367,8 +381,8 @@
     ctx.save();ctx.translate(0,top);
     p.poly(color,points.map((n,i)=>i%2?n-top:n));ctx.restore();
   }
-  function teaFront(ctx,f){
-    sprite(ctx,'teashop',f.x,f.y,f.width,f.height);
+  function teaFront(ctx,f,world){
+    sprite(ctx,'teashop',f.x,f.y,f.width,f.height,seasonal('teashop',world));
     if(window.KkulGrove)return;
     const p=KkuljamCompanions.pixelBrush(ctx),x=f.x+69,y=f.y+32;
     // The master illustration has a serving hatch across the front. The door
@@ -529,6 +543,7 @@
     ctx.drawImage(land,(room?7:index)*192,season*112,192,112,0,0,192,112);
     if(room)interior(ctx,place,world,baking,quilt,lamp);
     else {
+      snowing=world.weather==='눈';
       for(const [key,x,y,w,h] of backs[place])sprite(ctx,key,x,y,w,h,seasonal(key,world));
       if(place==='cafe'){plank(ctx,116,66,26,9);sprite(ctx,'tray',120,61,14,7);}
       if(place==='forest'){ctx.fillStyle='#836851';ctx.fillRect(23,68,17,8);ctx.fillStyle='#c6a77b';ctx.fillRect(22,66,19,4);}

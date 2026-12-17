@@ -129,11 +129,11 @@
       ['stoop',82,64,17,9,{id:'cafe-step'}],['spot',90,55,0,0,{id:'cafe-door',label:'찻잔 카페 문',action:'travel',dest:'cafe-room'}],
       ['spot',38,58,0,0,{id:'teapot',label:'창가의 찻주전자',action:'tea'}],
       ['table',22,78,31,20,{id:'terrace',label:'나무 그늘 찻상',action:'tea'}],
-      ['terraceChair',5,82,15,17,{id:'terrace-seat-w',label:'바깥 찻자리',action:'sit',v:'right'}],
-      ['terraceChair',53,81,15,17,{id:'terrace-seat',label:'바깥 찻자리',action:'sit',v:'left'}],
+      ['terraceChair',5,82,15,17,{id:'terrace-seat-w',label:'찻상 왼쪽 자리',action:'sit',v:'right'}],
+      ['terraceChair',53,81,15,17,{id:'terrace-seat',label:'찻상 오른쪽 자리',action:'sit',v:'left'}],
       ['table',113,77,27,18,{id:'table',label:'바깥 탁자',action:'sit'}],
-      ['terraceChair',96,81,15,17,{id:'terrace-seat-e',label:'바깥 찻자리',action:'sit',v:'right'}],
-      ['terraceChair',141,80,15,17,{id:'terrace-seat-n',label:'바깥 찻자리',action:'sit',v:'left'}],
+      ['terraceChair',96,81,15,17,{id:'terrace-seat-e',label:'탁자 왼쪽 자리',action:'sit',v:'right'}],
+      ['terraceChair',141,80,15,17,{id:'terrace-seat-n',label:'탁자 오른쪽 자리',action:'sit',v:'left'}],
       ['counter',53,56,19,13,{id:'facility-kitchen'}],['thread',114,44,18,22,{id:'facility-tailor'}],
       ['herbPots',103,61,12,9],['signBoard',72,69,12,16,{id:'menu-board'}],['bush',0,107,18,12],
       ['lamp',130,88,9,30],['lamp',20,102,9,30],
@@ -583,7 +583,7 @@
     plank:'#b8946c',plankGap:'#8f7158',plankSide:'#7b6350',duff:'#819478',duffDot:'#899d82',duffDark:'#748870',step:'#cdb890',
     cobble:['#f1d7b3','#efd2ad','#f6dcb8'],cobbleJoint:'#dfc098',inlay:['#d2ae84','#dcba8c'],inlayJoint:'#c49c79',
     flag:['#d5ccb6','#cbc1a9','#dcd3be'],leafA:'#b98a56',leafB:'#a5673f',leafC:'#c9a56a',leafBase:'#8c7d65',sandy:'#e8dcb9',sandyDot:'#d3c4a0',
-    clothA:'#c98d82',clothB:'#efe3cc',clothEdge:'#a8736a',cliff:'#8a7b68',cliffHi:'#a89984',cliffDark:'#74675a'};
+    clothA:'#d29f94',clothB:'#ecdfcb',clothEdge:'#a8736a',clothHem:'#8c5f59',cliff:'#8a7b68',cliffHi:'#a89984',cliffDark:'#74675a'};
   const rgb=hex=>[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
   const mix=(a,b,t)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
   // The grass of each area, as a shift of the base greens; computed once per area.
@@ -615,39 +615,322 @@
       case 'dandelion':{
         const clump=noise(gx/6,gy/6)>.7&&h%4===0;
         if(clump)return season==='겨울'?'#d9dcc8':season==='가을'?'#d9b45a':h%9===0?'#f2efdc':'#e8d36b';
-        return h%17===0?'#b9c47b':null;
+        return null;
       }
       case 'dune':return h%31===0?'#dccfa6':h%97===0?'#a9b27c':null;
     }
     return null;
   }
+  /* Small stamps on an 8 px lattice anchored in island pixels, so every tile reads the same
+     stamp at a seam. Shapes are [dx, dy, colour slot]; each stamp stays inside one pixel of its anchor. */
+  const STAMP={
+    tuft:[[0,0,0],[0,-1,0],[-1,0,1],[1,-1,1]],
+    clover:[[0,0,1],[-1,0,0],[1,0,0],[0,-1,0],[0,1,0]],
+    cloverWhite:[[0,0,1],[-1,0,0],[1,0,0],[0,-1,2],[0,1,0]],
+    pebble:[[0,0,0],[1,0,1],[0,1,2],[1,1,2]],
+    litter:[[0,0,0],[1,0,0],[1,1,1]],
+    petal:[[0,0,0],[1,0,1]]
+  };
+  // How much of each zone carries stamps, and how the kinds are shared between them.
+  const STAMP_MIX={
+    forest:{p:.5,kinds:[['tuft',.4],['litter',.75],['pebble',1]]},
+    hill:{p:.42,kinds:[['pebble',.46],['tuft',.9],['clover',1]]},
+    meadow:{p:.55,kinds:[['tuft',.45],['clover',.9],['pebble',1]]}
+  };
+  function zoneNearest(gx,gy){
+    let best=0,sum=0,index=0;
+    for(let i=0;i<zones.length;i++){
+      const z=zones[i],w=Math.exp(-((gx-z.x)**2+(gy-z.y)**2)/16900*1.25);
+      sum+=w;if(w>best){best=w;index=i;}
+    }
+    return best/sum*255>96?zones[index].id:null;
+  }
+  /* Settled snow, drawn the way a person would place it. Drifts are rounded masses at the foot of trees, bushes,
+     fences, walls and house bases (a little to the lower right, where the shade is) and in stretches along the outer
+     edge of paths; open walked ground keeps its grass. While it snows the picture turns round: snow everywhere,
+     with grass showing through in rounded windows. Everything is worked out in island pixels, over a margin around
+     the tile and from the things of every neighbouring tile, so a drift crosses a seam without a cut.
+     The mask holds 0 (none), 1 body, 2 shade (lower right rim), 3 highlight (upper left rim). */
+  const SNOW_M=10,snowMasks=new Map();
+  const treeKeys=new Set(['oak','fir','fruitTree']),houseKeys=new Set(['cottage','teashop','shed','glasshouse']);
+  const heapKeys=new Set(['bush','stone','rockGroup','cairn','stump','log','planter','hive','barrow','potStack','crateStack','marketCrate','herbPots','basket','stool',
+    'table','counter','workbench','bookRack','seedCart','thread','scope','pump','signBoard','tiePost','brookSign','scarecrow','bench','cart','trellis','postArbor','laundry','terraceChair','lamp']);
+  const bedKeys=new Set(['flowerBorder','herbBorder','vegBed']);
+  let snowBlobs=null;
+  function snowSources(){
+    if(snowBlobs)return snowBlobs;
+    const list=[];
+    for(const place of order){
+      const o=origin[place];
+      for(const f of features(place)){
+        const x=o.x+f.x,y=o.y+f.y,w=f.width,h=f.height,base=y+h,j=hash(x,y),k=f.key;
+        const ft=f.foot?[o.x+f.foot[0],o.y+f.foot[1],o.x+f.foot[2],o.y+f.foot[3]]:null;
+        const put=(cx,cy,rx,ry)=>list.push([cx,cy,rx*1.3,ry*1.2]);
+        if(treeKeys.has(k)){
+          put(x+w*.5+(j&3)-1,base-1,w*.62+5,5.5+h*.07);
+          if(j&4)put(x+w*.86,base+3,w*.26+3,3.8);
+          if(j&8)put(x+w*.1,base+2,w*.22+2,3.2);
+          if(j&16)put(x+w*1.05,base-6,w*.14+2,4.5);
+        }else if(houseKeys.has(k)&&ft){
+          const l=ft[0],r=ft[2],b=ft[3],span=r-l;
+          put(l+span*.26,b,span*.26,4.4);
+          put(l+span*.92,b,span*.2,4);
+          put(l-3,b-9,4,6.5);
+        }else if(k==='fenceRow'&&ft){
+          const l=ft[0],r=ft[2],b=ft[3],span=r-l;
+          put(l+span*.3,b,span*.34,3.6);put(l+span*.86,b,span*.2,3.2);
+        }else if(bedKeys.has(k)&&ft){
+          put((ft[0]+ft[2])/2,ft[3],(ft[2]-ft[0])*.58,4);
+        }else if(k==='lamp'){
+          put(x+5.5,base-1,6.5,3);
+        }else if(heapKeys.has(k)&&ft){
+          const l=ft[0],r=ft[2],b=ft[3];
+          put(l+(r-l)*.58,b-.5,(r-l)*.7+2.5,k==='bush'?4.4:3.4);
+          if(k==='bush'&&(j&1))put(l-1,b-4,4,3.2);
+        }
+      }
+    }
+    snowBlobs=list;return list;
+  }
+  // The kind of ground at an island pixel, or -1 outside the island. A neighbour whose map is not built yet is read
+  // pixel by pixel (only the margin of a tile asks), so the first winter scene does not build all nine maps.
+  function kindAtPixel(gx,gy){
+    const col=Math.floor(gx/W),row=Math.floor(gy/D);
+    if(col<0||col>=rows[0].length||row<0||row>=rows.length)return -1;
+    const map=maps.get(rows[row][col]);
+    return map?map[(gy-row*D)*W+(gx-col*W)]:kindAt(gx+.5,gy+.5);
+  }
+  const snowKinds=new Set([T.grass,T.light,T.shade,T.glade,T.tall,T.rise,T.rise+1,T.rise+2]);
+  // A drift needs whole shapes: a majority vote of the neighbours rounds corners and drops spurs and notches.
+  function snowSmooth(S,E,RW,RH){
+    const out=new Uint8Array(S.length);
+    for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){
+      const i=y*RW+x;if(!E[i])continue;
+      let on=0,n=0;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=RH)continue;
+        for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=RW)continue;const q=yy*RW+xx;if(E[q]){n++;on+=S[q];}}}
+      out[i]=on*2>n?1:on*2===n?S[i]:0;
+    }
+    return out;
+  }
+  // No pixel hangs by one side, no pixel is a pit in the drift, and no speck of snow stays on its own.
+  function snowTidy(S,E,RW,RH,speck){
+    for(let pass=0;pass<2;pass++)for(let y=1;y<RH-1;y++)for(let x=1;x<RW-1;x++){
+      const i=y*RW+x;if(!E[i])continue;
+      const a=S[i-1]+S[i+1]+S[i-RW]+S[i+RW];
+      if(S[i]&&a<=1)S[i]=0;else if(!S[i]&&a>=3)S[i]=1;
+    }
+    const seen=new Uint8Array(S.length),stack=[];
+    for(let s=0;s<S.length;s++){
+      if(!S[s]||seen[s])continue;
+      const part=[s];seen[s]=1;stack.push(s);
+      while(stack.length){
+        const i=stack.pop(),x=i%RW,y=(i-x)/RW;
+        for(const q of [x>0?i-1:-1,x<RW-1?i+1:-1,y>0?i-RW:-1,y<RH-1?i+RW:-1])if(q>=0&&S[q]&&!seen[q]){seen[q]=1;stack.push(q);part.push(q);}
+      }
+      if(part.length<speck)for(const i of part)S[i]=0;
+    }
+  }
+  function snowMask(place,level){
+    const key=place+level;let hit=snowMasks.get(key);if(hit)return hit;
+    const o=origin[place],M=SNOW_M,RW=W+2*M,RH=D+2*M,gx0=o.x-M,gy0=o.y-M;
+    const E=new Uint8Array(RW*RH),kind=new Int16Array(RW*RH),S=new Uint8Array(RW*RH);
+    terrain(place);
+    for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){const k=kindAtPixel(gx0+x,gy0+y);kind[y*RW+x]=k;E[y*RW+x]=snowKinds.has(k)?1:0;}
+    // Drifts at the foot of things.
+    for(const [cx,cy,rx,ry] of snowSources()){
+      const x0=Math.max(0,Math.floor(cx-rx-gx0)),x1=Math.min(RW-1,Math.ceil(cx+rx-gx0)),y0=Math.max(0,Math.floor(cy-ry-gy0)),y1=Math.min(RH-1,Math.ceil(cy+ry-gy0));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const u=(gx0+x+.5-cx)/rx,v=(gy0+y+.5-cy)/ry;
+        if(u*u+v*v<=1)S[y*RW+x]=1;
+      }
+    }
+    // Pockets in the shaded grass: one chance per 20 px cell, kept off the open walked ground.
+    for(let cy=Math.floor(gy0/20);cy<=Math.floor((gy0+RH)/20);cy++)for(let cx=Math.floor(gx0/20);cx<=Math.floor((gx0+RW)/20);cx++){
+      const h=hash(cx*3+11,cy*5+7),px=cx*20+4+h%12,py=cy*20+4+(h>>5)%12;
+      const k0=kindAtPixel(px,py),roll=(h>>10)%100,isRise=k0>=T.rise&&k0<T.rise+3;
+      let foot=false;for(let d=1;d<=6&&!foot;d++)foot=kindAtPixel(px,py-d)===T.riseRim;
+      // Open grass takes a pocket only close to something that would hold the snow.
+      const nearSrc=()=>snowSources().some(b=>Math.abs(b[0]-px)<b[2]+20&&Math.abs(b[1]-py)<b[3]+14);
+      // The hill takes a lens at each ledge foot and in its open steps; grass takes one near a source, and a few between.
+      if(foot&&(k0===T.grass||k0===T.shade||k0===T.light||isRise)?roll<78:isRise?roll<46:k0===T.shade?roll>=38:k0===T.grass&&(roll<66&&nearSrc()||roll>=84)){}else continue;
+      const rx=(foot?8:6)+(h>>14)%7,ry=3+(h>>18)%3;
+      for(let y=Math.max(0,Math.floor(py-ry-gy0));y<=Math.min(RH-1,Math.ceil(py+ry-gy0));y++)for(let x=Math.max(0,Math.floor(px-rx-gx0));x<=Math.min(RW-1,Math.ceil(px+rx-gx0));x++){
+        const u=(gx0+x+.5-px)/rx,v=(gy0+y+.5-py)/ry;if(u*u+v*v<=1)S[y*RW+x]=1;
+      }
+    }
+    // Drifts leaning on the outer edge of paths: a lens on a loose lattice wherever grass runs close beside a path,
+    // chosen by a slow noise so they come in small groups with long bare stretches between.
+    const pathKind=new Uint8Array(64);for(const k of roadKinds)if(k!==T.plank&&k!==T.plankGap&&k!==T.plankSide)pathKind[k]=1;
+    pathKind[T.edge]=pathKind[T.pave]=pathKind[T.inlay]=1;
+    for(let cy=Math.floor((gy0+3)/10);cy<=Math.floor((gy0+RH-4)/10);cy++)for(let cx=Math.floor((gx0+3)/12);cx<=Math.floor((gx0+RW-4)/12);cx++){
+      const h=hash(cx*17+5,cy*29+3),px=cx*12+h%12,py=cy*10+(h>>4)%10;
+      if((h>>9)%100>=88||noise(px/17+3.3,py/17)<.28)continue;
+      const lx=px-gx0,ly=py-gy0;if(lx<4||ly<4||lx>=RW-4||ly>=RH-4)continue;
+      const k0=kind[ly*RW+lx];if(k0!==T.grass&&k0!==T.light&&k0!==T.shade)continue;
+      let near=false;
+      for(let dy=-3;dy<=3&&!near;dy++)for(let dx=-3;dx<=3;dx++){const k=kind[(ly+dy)*RW+lx+dx];if(k>=0&&pathKind[k]){near=true;break;}}
+      if(!near)continue;
+      const hx=px,hy=py;if(!snowSources().some(b=>Math.abs(b[0]-hx)<b[2]+22&&Math.abs(b[1]-hy)<b[3]+14))continue;
+      const rx=5.5+(h>>14)%6,ry=2.6+((h>>18)%3)*.6;
+      for(let y=Math.max(0,Math.floor(ly-ry));y<=Math.min(RH-1,Math.ceil(ly+ry));y++)for(let x=Math.max(0,Math.floor(lx-rx));x<=Math.min(RW-1,Math.ceil(lx+rx));x++){
+        const u=(x+.5-lx-.5)/rx,v=(y+.5-ly-.5)/ry;if(u*u+v*v<=1)S[y*RW+x]=1;
+      }
+    }
+    let cur=snowSmooth(S,E,RW,RH);
+    if(level>1){
+      // A snowing day: white everywhere but for rounded windows of grass in the open, away from the drifts.
+      const calm=snowSmooth(snowSmooth(cur,E,RW,RH),E,RW,RH);
+      const full=new Uint8Array(RW*RH);
+      for(let y=0;y<RH;y++)for(let x=0;x<RW;x++){
+        const i=y*RW+x;if(!E[i])continue;
+        const g=noise((gx0+x)/11+9.1,(gy0+y)/11)*.7+noise((gx0+x)/4.6,(gy0+y)/4.6)*.3;
+        full[i]=calm[i]||g<.6?1:0;
+      }
+      cur=snowSmooth(snowSmooth(full,E,RW,RH),E,RW,RH);
+    }
+    snowTidy(cur,E,RW,RH,level>1?8:14);
+    const mask=new Uint8Array(W*D),at=(x,y)=>cur[y*RW+x];
+    for(let y=0;y<D;y++)for(let x=0;x<W;x++){
+      const X=x+M,Y=y+M;
+      if(!at(X,Y))continue;
+      const up=at(X,Y-1),left=at(X-1,Y),down=at(X,Y+1),right=at(X+1,Y);
+      let t=1;
+      if(!down||!right)t=2;
+      else if((!up&&!left)||(!up&&!at(X-1,Y+1))||(!left&&!at(X+1,Y-1)))t=3;
+      mask[y*W+x]=t;
+    }
+    snowMasks.set(key,mask);return mask;
+  }
   function paint(ctx,place,tones,opts={}){
     let [grass,light,shade,earth,edge,chalk]=tones;
-    if(opts.snow){grass=mix(grass,'#eef3ee',.4);light=mix(light,'#f6f8f3',.42);shade=mix(shade,'#cfdbe0',.32);}
-    const o=origin[place],map=terrain(place),zm=zoneMap(place),season=opts.season||'';
+    const season=opts.season||'';
+    // Settled snow shows all winter, a thicker cover while it falls.
+    const snowLevel=opts.snow?2:season==='겨울'?1:0;
+    const drift=snowLevel?snowMask(place,snowLevel):null;
+    const SNOWC=[SNOW[0],SNOW[1],SNOW_HI];
+    const o=origin[place],map=terrain(place),zm=zoneMap(place);
     const image=ctx.createImageData(W,D),data=image.data,cache=new Map();
     const put=(i,hex)=>{let c=cache.get(hex);if(!c){c=rgb(hex);cache.set(hex,c);}data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2];data[i+3]=255;};
     const clamp8=n=>n<0?0:n>255?255:n;
     const g0=rgb(mix(grass,grass,0)),l0=rgb(mix(grass,light,.55)),s0=rgb(mix(grass,shade,.55));
     const pale=mix(grass,light,.34),cool=mix(grass,shade,.31),gladeTone=mix(grass,light,.51);
     // The hill is dry ground in steps: warm earth under the grass, a stone face under each ledge.
-    const warm=opts.snow?'#cfc9a8':'#c3b27c';
+    const warm=snowLevel?'#c3d0b6':'#c3b27c';
     const riseTone=[mix(grass,warm,.5),mix(light,warm,.6),mix(light,'#dccf9d',.6)];
     const dirt=mix(earth,'#e8b981',.26),dirtDot=mix(earth,'#ae8156',.21),laneBase=mix(earth,'#e6bb85',.24),laneGrass=mix(grass,shade,.25),
       trailBase=mix(earth,'#d6cdb2',.4),trailDot=mix(earth,'#a9a08a',.5),mossBase=mix(shade,'#5f7f66',.45),mossLight=mix(shade,'#8aa58a',.5);
+    // The picnic blankets: a rounded rectangle inside the ellipse of its floor, painted over the cloth kind.
+    const blankets=pads.filter(e=>e[4]==='cloth'&&e[0]>=o.x&&e[0]<o.x+W&&e[1]>=o.y&&e[1]<o.y+D).map(e=>{
+      const ax=Math.round(e[2]*.9),ay=Math.round(e[3]*.86);
+      return {left:e[0]-ax,right:e[0]+ax-1,top:e[1]-ay,bottom:e[1]+ay-1};
+    });
+    const inBlanket=(gx,gy)=>{
+      if(!blankets.length)return false;
+      const x=gx-o.x,y=gy-o.y;
+      if(x<0||y<0||x>=W||y>=D||map[y*W+x]!==T.cloth)return false;
+      return blankets.some(b=>gx>=b.left&&gx<=b.right&&gy>=b.top&&gy<=b.bottom);
+    };
+    const blanketOf=(gx,gy)=>blankets.find(b=>gx>=b.left&&gx<=b.right&&gy>=b.top&&gy<=b.bottom);
+    // Stamp anchors, decided once per lattice cell.
+    const cells=new Map();
+    function cellStamp(cx,cy){
+      const key=(cx+2)*4096+cy+2;let s=cells.get(key);if(s!==undefined)return s;
+      s=null;
+      const h=hash(cx*7+3,cy*13+5),ax=cx*8+1+h%6,ay=cy*8+1+(h>>5)%6;
+      const zone=zoneNearest(ax,ay),dense=noise(ax/22,ay/22),mixing=STAMP_MIX[zone],roll=(h>>11)%1000/1000;
+      const fits=shape=>STAMP[shape].every(p=>{
+        const ix=ax+p[0]-o.x,iy=ay+p[1]-o.y;
+        return ix<0||iy<0||ix>=W||iy>=D||map[iy*W+ix]===T.grass;
+      });
+      if(mixing&&roll<mixing.p*(.25+1.5*dense)){
+        const pick=(h>>21)%100/100,kind=mixing.kinds.find(k=>pick<k[1])[0],shape=kind==='clover'&&(h>>6)%5===0?'cloverWhite':kind;
+        if(fits(shape))s={ax,ay,shape};
+      }else if(season==='가을'&&roll<.11*(.3+1.4*dense)&&fits('litter'))s={ax,ay,shape:'litter'};
+      else if(season==='봄'&&roll<.09*(.3+1.4*dense)&&fits('petal'))s={ax,ay,shape:'petal'};
+      cells.set(key,s);return s;
+    }
+    // Colours of each stamp shape, from the grass of this season.
+    const clr=hex=>rgb(hex);
+    const STAMP_COLORS={
+      tuft:[clr(mix(grass,shade,.8)),clr(mix(grass,light,.9)),null],
+      clover:[clr(mix(grass,'#5d9a66',.5)),clr(mix(grass,'#a9cf8a',.55)),null],
+      cloverWhite:[clr(mix(grass,'#5d9a66',.5)),clr(mix(grass,'#a9cf8a',.55)),clr('#f0ecd9')],
+      pebble:[clr('#c9c2ad'),clr('#a39d8a'),clr(mix(grass,'#44563f',.42))],
+      litter:[clr(season==='가을'?'#c47a45':'#b39d63'),clr(season==='가을'?'#9d5f3a':'#8d7849'),null],
+      petal:[clr('#f3dad6'),clr('#e3bcbd'),null]
+    };
+    function stampAt(gx,gy){
+      const x0=Math.floor((gx-1)/8),x1=Math.floor((gx+1)/8),y0=Math.floor((gy-1)/8),y1=Math.floor((gy+1)/8);
+      for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){
+        const s=cellStamp(cx,cy);if(!s)continue;
+        const dx=gx-s.ax,dy=gy-s.ay;
+        for(const p of STAMP[s.shape])if(p[0]===dx&&p[1]===dy){const c=STAMP_COLORS[s.shape][p[2]];if(c)return c;}
+      }
+      return null;
+    }
+    const ledgeAt=(x,y)=>y>0&&map[(y-1)*W+x]===T.riseRim?2:y>1&&map[(y-2)*W+x]===T.riseRim?1:0;
+    // Tall grass: small tufts on a jittered 5 px lattice, thinning toward the edge of the patch.
+    const tallEdge=(gx,gy)=>{let r=9;for(const e of tall)r=Math.min(r,oval(e,gx+.5,gy+.5)+wob(gx+.5,gy+.5)*.05);return r;};
+    const tallTuft=[[0,-2,2],[0,-1,0],[0,0,0],[-1,0,1],[1,-1,1]];
+    const tallCells=new Map();
+    function tallStamp(cx,cy){
+      const key=(cx+2)*4096+cy+2;let s=tallCells.get(key);if(s!==undefined)return s;
+      const h=hash(cx*11+1,cy*17+9),ax=cx*5+1+h%3,ay=cy*5+2+(h>>4)%3,r=tallEdge(ax,ay);
+      s=h%100/100>Math.max(0,(r-.5)*1.7)?{ax,ay}:null;
+      tallCells.set(key,s);return s;
+    }
+    const tallColors=[clr(mix(grass,'#4a7a52',.62)),clr(mix(grass,'#8cb46c',.55)),clr(mix(light,'#fffbe6',.4))];
+    function tallAt(gx,gy){
+      for(let cy=Math.floor(gy/5);cy<=Math.floor((gy+2)/5);cy++)for(let cx=Math.floor((gx-1)/5);cx<=Math.floor((gx+1)/5);cx++){
+        const s=tallStamp(cx,cy);if(!s)continue;
+        for(const p of tallTuft)if(gx-s.ax===p[0]&&gy-s.ay===p[1])return tallColors[p[2]];
+      }
+      return null;
+    }
+    const putRgb=(i,c)=>{data[i]=clamp8(c[0]);data[i+1]=clamp8(c[1]);data[i+2]=clamp8(c[2]);data[i+3]=255;};
     for(let y=0;y<D;y++)for(let x=0;x<W;x++){
-      const k=map[y*W+x],gx=o.x+x,gy=o.y+y,h=hash(gx,gy),left=hash(gx-1,gy),i=(y*W+x)*4,at=(y*W+x)*3;
+      let k=map[y*W+x];
+      const gx=o.x+x,gy=o.y+y,h=hash(gx,gy),left=hash(gx-1,gy),i=(y*W+x)*4,at=(y*W+x)*3;
       let c=grass;
+      if(k===T.cloth&&blankets.length){
+        const b=blanketOf(gx,gy);
+        if(!b){k=T.grass;}
+        else{
+          // Checks start at the blanket's own corner, so every edge is cut on a whole check.
+          const u=gx-b.left,v=gy-b.top,w=b.right-b.left,t=b.bottom-b.top;
+          const edgeCell=!inBlanket(gx-1,gy)||!inBlanket(gx+1,gy)||!inBlanket(gx,gy-1)||!inBlanket(gx,gy+1);
+          const check=(Math.floor(u/3)+Math.floor(v/3))%2===0?still.clothA:still.clothB,fold=Math.round(w*.64);
+          if(edgeCell)c=!inBlanket(gx,gy+1)?still.clothHem:still.clothEdge;
+          else if(u+v===fold&&v<=6)c='#f8f0e0';
+          else if(u+v===fold+1&&v<=6)c=mix(check,'#8a6a60',.3);
+          else if(!inBlanket(gx,gy+2))c=mix(check,'#8a5f58',.16);
+          else c=check;
+          put(i,c);continue;
+        }
+      }
       switch(k){
         case T.grass:case T.light:case T.shade:{
           const base=k===T.grass?g0:k===T.light?l0:s0;
-          let hex=null;
-          if(k===T.grass&&zm.share[y*W+x]>96)hex=mark(zones[zm.dom[y*W+x]].mark,h,left,gx,gy,season);
+          if(drift&&drift[y*W+x]){put(i,SNOWC[drift[y*W+x]-1]);continue;}
+          let hex=null,stamp=null;
+          if(k===T.grass&&zm.share[y*W+x]>96){
+            const mk=zones[zm.dom[y*W+x]].mark;
+            if(mk==='dandelion'||mk==='bloom'||mk==='clover'||mk==='moss'||mk==='dune')hex=mark(mk,h,left,gx,gy,season);
+          }
+          if(k===T.grass&&!hex)stamp=stampAt(gx,gy);
           if(hex)put(i,hex);
           else{
             let r=base[0]+zm.delta[at],g=base[1]+zm.delta[at+1],b=base[2]+zm.delta[at+2];
-            if(k===T.light&&h%57===0||k===T.shade&&h%63===0){r=g0[0]+zm.delta[at];g=g0[1]+zm.delta[at+1];b=g0[2]+zm.delta[at+2];}
-            else if(k===T.grass&&(h%113===0||left%113===0)){const t=h&64?pale:cool,q=cache.get(t)||(cache.set(t,rgb(t)),cache.get(t));r=q[0]+zm.delta[at];g=q[1]+zm.delta[at+1];b=q[2]+zm.delta[at+2];}
+            if(stamp){r=stamp[0]+zm.delta[at];g=stamp[1]+zm.delta[at+1];b=stamp[2]+zm.delta[at+2];}
+            else{
+              if(k===T.light&&h%57===0||k===T.shade&&h%63===0){r=g0[0]+zm.delta[at];g=g0[1]+zm.delta[at+1];b=g0[2]+zm.delta[at+2];}
+              else if(k===T.grass&&(h%113===0||left%113===0)){const t=h&64?pale:cool,q=cache.get(t)||(cache.set(t,rgb(t)),cache.get(t));r=q[0]+zm.delta[at];g=q[1]+zm.delta[at+1];b=q[2]+zm.delta[at+2];}
+              // A soft shadow under the lip of a hill ledge and under a blanket.
+              const sh=ledgeAt(x,y);
+              if(sh){r*=sh>1?.84:.92;g*=sh>1?.86:.93;b*=sh>1?.88:.94;}
+              else if(blankets.length&&(inBlanket(gx,gy-1)||inBlanket(gx,gy-2)||inBlanket(gx-1,gy-1))){const f=inBlanket(gx,gy-1)?.82:.91;r*=f;g*=f;b*=f+.03;}
+            }
             data[i]=clamp8(r);data[i+1]=clamp8(g);data[i+2]=clamp8(b);data[i+3]=255;
           }
           continue;
@@ -684,10 +967,35 @@
         case T.plankGap:c=still.plankGap;break;
         case T.plankSide:c=still.plankSide;break;
         case T.duff:c=h%19===0||left%19===0?still.duffDot:h%53===0?still.duffDark:still.duff;break;
-        case T.glade:c=h%67===0?pale:gladeTone;break;
-        case T.tall:c=h%7<2?shade:h%11===0?chalk:h%5===0?gladeTone:light;break;
-        case T.riseRim:c=h%5===0?still.cliffHi:h%11===0?still.cliffDark:still.cliff;break;
-        default:c=k>=T.rise&&k<T.rise+3?(h%37===0?shade:h%71===0?earth:riseTone[k-T.rise]):grass;
+        case T.glade:
+          if(drift&&drift[y*W+x]){c=SNOWC[drift[y*W+x]-1];break;}
+          c=h%67===0?pale:gladeTone;break;
+        case T.tall:{
+          if(drift&&drift[y*W+x]){c=SNOWC[drift[y*W+x]-1];break;}
+          const tuft=tallAt(gx,gy);
+          if(tuft){putRgb(i,tuft);continue;}
+          // Inside the patch the ground is a shade paler than the open grass; the rim fades back to grass.
+          const e=tallEdge(gx,gy),base=e<.8?l0:g0;
+          putRgb(i,[base[0]+zm.delta[at],base[1]+zm.delta[at+1],base[2]+zm.delta[at+2]]);continue;
+        }
+        case T.riseRim:{
+          // A ledge face: a lit top row, two rows of stone, a dark foot.
+          let up=0,down=0;
+          while(up<4&&y-up-1>=0&&map[(y-up-1)*W+x]===T.riseRim)up++;
+          while(down<4&&y+down+1<D&&map[(y+down+1)*W+x]===T.riseRim)down++;
+          c=up===0?still.cliffHi:down===0?still.cliffDark:up===1&&h%3===0?still.cliffHi:h%11===0?still.cliffDark:still.cliff;
+          if(snowLevel&&up===0)c=noise(gx/26+4.2,gy/40)>(snowLevel>1?.25:.34)?SNOW[0]:still.cliffHi;
+          break;
+        }
+        default:{
+          if(k>=T.rise&&k<T.rise+3){
+            if(drift&&drift[y*W+x]){c=SNOWC[drift[y*W+x]-1];break;}
+            c=h%37===0?shade:h%71===0?earth:riseTone[k-T.rise];
+            // The ground above a ledge catches the light along its edge; below it falls into shadow.
+            if(y+1<D&&map[(y+1)*W+x]===T.riseRim)c=mix(c,'#fff6d2',.38);
+            else if(ledgeAt(x,y))c=mix(c,'#3d4a35',ledgeAt(x,y)>1?.2:.1);
+          }else c=grass;
+        }
       }
       put(i,c);
     }
@@ -698,7 +1006,7 @@
       if(area!==place)continue;
       const base=y+h,entry=x+Math.round(w*.62),[tx,ty]=turns[0];
       const petal=({miyu:'#b397c2',jadu:'#e2948a',mugi:'#95b174',dori:'#ffd37d',bibi:'#89bcb0'})[id]||'#f2d59f';
-      const tuft=opts.snow?'#c6d9d6':season==='가을'?'#bf8d56':'#8fa86d';
+      const tuft=snowLevel?'#c6d9d6':season==='가을'?'#bf8d56':'#8fa86d';
       const pixel=(c,a,b,u=1,v=1)=>{ctx.fillStyle=c;ctx.fillRect(a,b,u,v);};
       for(let i=0;i<3;i++){
         const py=base+3+i*3;if(py>ty+1)break;
@@ -710,8 +1018,8 @@
         const px=x+offset,py=base+1+hash(x+offset,base)%2;
         pixel('#5c654449',px-1,py+1,7,2);
         pixel('#687f59',px,py,6,2);pixel(tuft,px+1,py-2,4,3);
-        pixel(opts.snow?'#f9faf0':'#bbcb88',px+1,py-2,3);
-        if(offset!==5)pixel(opts.snow?'#e6f1eb':petal,px+2,py-1,2,2);
+        pixel(snowLevel?'#f9faf0':'#bbcb88',px+1,py-2,3);
+        if(offset!==5)pixel(snowLevel?'#e6f1eb':petal,px+2,py-1,2,2);
       }
     }
   }
@@ -725,7 +1033,7 @@
     rect('#a98561',seat,y+8,10,3);rect('#ceb18b',seat,y+8,10,1);
     rect('#8b6b54',back,y+1,2,10);rect('#bd9972',back,y+1,1,9);
   }
-  function sideBench(rect,oval,x,y,facing,w){
+  function sideBench(rect,oval,x,y,facing,w,snow=0){
     // Seen from the side: a back on one edge, a seat reaching toward what it faces.
     const flip=facing==='left';
     const bar=(from,top,width,h,color)=>rect(color,flip?x+w-from-width:x+from,y+top,width,h);
@@ -735,9 +1043,28 @@
     bar(1,3,3,13,'#8f7053');bar(1,3,1,13,'#c6a27c');bar(2,2,2,1,'#a98561');
     bar(w-8,8,4,2,'#8f7053');bar(w-7,10,1,3,'#765d48');
     for(const a of [5,8,11])bar(a,4,1,8,'#7b6350');
+    if(snow){
+      bar(2,11,w-4,1,SNOW[0]);bar(2,12,w-4,1,SNOW[0]);bar(3,13,w-6,1,SNOW[1]);
+      bar(1,2,3,2,SNOW[0]);bar(1,4,3,1,SNOW[1]);
+    }
+  }
+  // Settled snow on small props: the same two tones as the ground, a thicker cover while it falls.
+  const SNOW=['#f1f5f1','#c9d8df'],SNOW_HI='#fbfdfb',SNOW_EDGE='#9db5bf';
+  // Snow on the top rows of a round crown, scanned like the oval brush: a cool outline row, then white.
+  function frost(rect,x,y,w,h,depth){
+    for(let row=0;row<depth;row++){
+      const dy=(row+.5)*2/h-1,radius=w*Math.sqrt(1-dy*dy)/2;
+      const a=Math.ceil(x+w/2-radius-.5)+(row?1:0),b=Math.ceil(x+w/2+radius-.5)-(row?1:0);
+      if(b<=a)continue;
+      if(row===depth-1){for(let k=a;k<b;k++)if((k*5+y)%7>1)rect(SNOW[1],k,y+row);}
+      else rect(row?SNOW[0]:SNOW[1],a,y+row,b-a,1);
+      // A darker cool pixel at both ends keeps the cap readable against settled snow on the ground.
+      if(row&&b-a>3){rect(SNOW_EDGE,a,y+row);rect(SNOW_EDGE,b-1,y+row);}
+    }
   }
   function draw(ctx,f,world){
     const {rect,oval:o,line}=KkuljamCompanions.pixelBrush(ctx),{x,y}=f;
+    const snow=world?.season==='겨울'?(world.weather==='눈'?2:1):0;
     if(f.key==='stoop'){
       rect('#b6a18b',x,y+2,f.width,3);rect('#e5d4b7',x+1,y+2,f.width-2,1);
       rect('#948470',x,y+6,f.width,1);rect('#cfbba0',x+1,y+5,f.width-2,1);
@@ -773,6 +1100,7 @@
       r('#ee8764',13,20,20,2);r('#faad7f',15,19,15,1);
       r('#773e37',16,24,13,2);r('#ffc391',16,26,13,1);
       r('#fff0cd',18,28,9,5);
+      if(snow){r(SNOW[0],17,16,12,2);r(SNOW[0],13,18,20,1);r(SNOW[1],14,19,18,1);}
       line('#c58768',[x+18,y+28,x+22,y+31,x+26,y+28]);
     }else if(f.key==='stump'){
       o('#65756550',x-1,y+8,22,6);o('#846e54',x,y+1,20,13);o('#c7a77b',x,y,20,6);o('#a08a66',x+6,y+1,7,2);rect('#6f5c48',x+3,y+9,1,3);rect('#6f5c48',x+15,y+8,1,4);
@@ -801,7 +1129,7 @@
       rect('#a98561',a,y+3,b-a+1,4);rect('#ceb18b',a+1,y+3,b-a-1,1);
       o('#876851',a-1,y+9,b-a+3,4);o('#bd9972',a-1,y+8,b-a+3,3);
     }else if(f.key==='bench'){
-      sideBench(rect,o,x,y,f.variant,f.width);
+      sideBench(rect,o,x,y,f.variant,f.width,snow);
     }else if(f.key==='fountain'){
       o(SHADOW,x+1,y+19,28,7);
       o('#9a8d78',x+1,y+11,28,13);o('#d5c9b0',x+1,y+9,28,12);o('#8dbab3',x+4,y+11,22,8);o('#b9d8cf',x+8,y+13,8,2);o('#a2c9c0',x+15,y+16,6,1);
@@ -814,10 +1142,12 @@
       rect('#b3895f',x+4,y+11,1,15);rect('#8d6952',x+4,y+1,2,2);
       rect('#80644e',x+2,y+3,6,2);rect('#aa825b',x+1,y+4,8,1);
       rect('#927353',x+1,y+5,8,6);rect('#b1c2a4',x+2,y+5,6,5);rect('#e9e3bd',x+3,y+6,2,3);
+      if(snow){rect(SNOW[0],x+2,y+2,6,2);rect(SNOW[0],x+4,y+1,2,1);rect(SNOW[1],x+1,y+4,3,1);}
     }else if(f.key==='fenceRow'){
       const w=f.width;
       rect('#7d6851',x,y+3,w,1);rect('#7d6851',x,y+6,w,1);
       for(let a=0;a<w-2;a+=4){rect('#957c61',x+a,y+1,3,8);rect('#d4b88f',x+a,y+1,2,6);rect('#e3cfab',x+a+1,y,1,1);}
+      if(snow)for(let a=0;a<w-2;a+=4){rect(SNOW[0],x+a,y,3,2);rect(SNOW[1],x+a,y+2,3,1);}
     }else if(f.key==='planter'){
       o(SHADOW,x,y+9,12,4);rect('#a88164',x+1,y+6,10,6);rect('#c3a17a',x,y+5,12,2);rect('#8b6b54',x+1,y+10,10,2);
       o('#7f966c',x+1,y+1,10,6);o('#9eae76',x+3,y,6,4);
@@ -826,8 +1156,10 @@
       o(SHADOW,x,y+13,14,3);rect('#765d48',x+2,y+13,2,3);rect('#765d48',x+10,y+13,2,3);
       rect('#c9a85d',x+1,y+4,12,9);rect('#e0c27b',x+1,y+7,12,1);rect('#e0c27b',x+1,y+10,12,1);
       rect('#8f7053',x,y+2,14,3);rect('#b99a73',x+1,y+1,12,2);rect('#4a3b30',x+6,y+9,3,2);
+      if(snow){rect(SNOW[0],x+1,y,12,2);rect(SNOW[1],x+2,y+2,10,1);}
     }else if(f.key==='cairn'){
       o(SHADOW,x,y+9,12,3);o('#a9a28f',x+1,y+7,10,5);o('#bdb6a2',x+3,y+3,7,5);o('#cfc8b4',x+4,y,4,4);rect('#9a9382',x+2,y+10,8,1);
+      if(snow){rect(SNOW[0],x+4,y,4,2);rect(SNOW[1],x+3,y+2,5,1);}
     }else if(f.key==='potStack'){
       o(SHADOW,x,y+11,14,3);rect('#b0805f',x+1,y+8,6,6);rect('#a47552',x+7,y+8,6,6);rect('#c08f6a',x+4,y+3,6,6);
       rect('#d0a37b',x+1,y+8,6,1);rect('#d0a37b',x+7,y+8,6,1);rect('#d9b088',x+4,y+3,6,1);
@@ -843,6 +1175,7 @@
     }else if(f.key==='brookSign'){
       o(SHADOW,x+4,y+25,14,3);o('#a9a28f',x+7,y+25,9,4);rect('#726454',x+10,y+6,3,20);rect('#b39773',x+10,y+9,1,16);
       rect('#776554',x,y+2,19,9);rect('#bb9972',x+1,y+3,17,7);rect('#d7bb91',x+1,y+3,17,1);
+      if(snow){rect(SNOW[0],x,y+1,19,2);rect(SNOW[1],x+2,y+3,15,1);}
       rect('#776554',x+19,y+4,1,5);rect('#776554',x+20,y+5,1,3);rect('#776554',x+21,y+6,1,1);
       rect('#f1dbad',x+3,y+5,5,3);rect('#f1dbad',x+8,y+5,1,1);rect('#f1dbad',x+3,y+8,5,1);rect('#6b5a46',x+4,y+5,3,1);
       rect('#e6dcc0',x+11,y+5,5,1);rect('#e6dcc0',x+11,y+7,4,1);
@@ -854,7 +1187,11 @@
     }else if(f.key==='fruitTree'){
       o(SHADOW,x+3,y+25,16,5);rect('#7d6048',x+9,y+16,4,12);rect('#a0805f',x+9,y+16,1,12);rect('#65503d',x+11,y+19,1,8);
       o('#718a67',x+1,y+3,20,17);o('#7f966c',x+2,y+1,18,15);o('#9eae76',x+5,y,11,8);o('#8fa573',x+13,y+8,7,6);
-      for(const [a,b] of [[5,6],[14,5],[9,11],[17,12],[4,13],[12,15]]){rect('#d98f78',x+a,y+b,3,3);rect('#efb5a0',x+a,y+b,1,1);}
+      if(snow){
+        // Bare of fruit in winter: a snow cap on the crown and a few twig ends showing through.
+        for(const [a,b] of [[5,7],[13,6],[9,12],[16,12]]){rect('#6d5a49',x+a,y+b,1,2);rect('#6d5a49',x+a+1,y+b+1,1,1);}
+        frost(rect,x+2,y+1,18,15,6);frost(rect,x+5,y,11,8,4);
+      }else for(const [a,b] of [[5,6],[14,5],[9,11],[17,12],[4,13],[12,15]]){rect('#d98f78',x+a,y+b,3,3);rect('#efb5a0',x+a,y+b,1,1);}
     }else if(f.key==='vegBed'){
       const w=f.width;rect('#7d6851',x,y+13,w,2);rect('#b49b78',x,y+13,w,1);rect('#8e7658',x,y+4,w,9);rect('#a38a69',x,y+4,w,1);
       for(let a=2,n=0;a<w-3;a+=5,n++){
@@ -910,5 +1247,5 @@
   }
 
   window.KkulIsland=Object.freeze({rows,order,width:W,height:D,origin,terrain,kinds:T,dry,passable,clearWalk,stand,path,step,gates,features,district,stations:placeStations,
-    arrival:place=>arrivals[place]||[96,128],paint,draw,roads:lanes,coastAt,seats,roadKinds,zones,pads,roomChairs,roomy,stepRoomy});
+    arrival:place=>arrivals[place]||[96,128],snow:Object.freeze({body:'#f1f5f1',shade:'#c9d8df',high:'#fbfdfb'}),paint,draw,roads:lanes,coastAt,seats,roadKinds,zones,pads,roomChairs,roomy,stepRoomy});
 })();

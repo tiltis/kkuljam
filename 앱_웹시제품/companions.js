@@ -415,10 +415,12 @@
   // taint a shared photo canvas; the native commands keep those photos exportable.
   const atlas=typeof Image==='function' && typeof location!=='undefined' && /^https?:$/.test(location.protocol) ? new Image() : null;
   if(atlas) atlas.src=new URL('resident-atlas.png',document.currentScript?.src||document.baseURI).href;
-  function surface() {
+  // A canvas that will be read back pixel by pixel asks for a CPU backing up front (once per scene it is cheap).
+  function surface(readable, w = size, h = size) {
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = w;
+    canvas.height = h;
+    if (readable) canvas.getContext('2d', {willReadFrequently: true});
     return canvas;
   }
   // Registered turnarounds share the original 32px sole and markings. The
@@ -564,7 +566,7 @@
     return result;
   }
   function makeSprite(id,pose,view='front',drop=0,lean=0) {
-    const paint=surface(),p=brush(paint.getContext('2d'));
+    const paint=surface(true),p=brush(paint.getContext('2d'));
     if(gridArt[id])paintGrid(p.rect,gridStill(id,view,pose),id==='miyu'?worn():'',gridInk[id]);
     else if(view==='front')artwork[id](p,pose);
     else turned(p,id,pose,view);
@@ -609,18 +611,33 @@
   // so in the dark the first thing seen is a pair of eyes (the rest of her stays as dark as the night makes it).
   const glints=new Set(['#6a4cc0','#9a7ff0','#cdbcff','#ffffff','#fff4dc','#e6d0a6','#d8dcf0']);
   const glowTiles=new Map();
-  function drawGlow(ctx,id,x,y,pose,motion,alpha){
-    if(id!=='miyu'||!(alpha>0))return;
+  // The glint-only picture is read back once per distinct pose, not on every repaint: the key holds everything drawActor
+  // branches on (pose, view, stride, seat, breath, tint, the posture hint and the frame classes that hint animates).
+  function glowKey(id,pose,motion,hint){
+    const frame=motion.frame||0;
+    return [id,pose,worn(),motion.facing||'',motion.faceLeft?1:0,motion.stride??-1,motion.action||'',motion.breath?1:0,motion.quiet?1:0,
+      motion.seat?1:0,motion.seatWeight??'',motion.fidget?1:0,hint?JSON.stringify(hint)+'@'+((frame>>2)&3)+'.'+((frame>>4)%6):'',
+      ['wave','hug','gift','picnic'].includes(motion.action)?frame%4:''].join('|');
+  }
+  function glowTile(id,x,y,pose,motion,fresh){
     // the same picture as the scene drew: the pose hint is looked up at her real place, not the scratch canvas
     const hint=motion.pose||window.KkulSocial?.drawHint?.(id,x+16,y+30)||undefined;
-    const off=surface();off.width=48;off.height=40;drawActor(off.getContext('2d'),id,8,4,pose,{...motion,pose:hint});
-    const d=off.getContext('2d').getImageData(0,0,48,40);
+    const key=glowKey(id,pose,motion,hint);
+    if(!fresh&&glowTiles.has(key))return glowTiles.get(key);
+    const off=surface(true,48,40);drawActor(off.getContext('2d'),id,8,4,pose,{...motion,pose:hint});
+    const ctx=off.getContext('2d'),d=ctx.getImageData(0,0,48,40);
     for(let i=0;i<d.data.length;i+=4){
       if(!d.data[i+3])continue;
       const hex='#'+[d.data[i],d.data[i+1],d.data[i+2]].map(v=>v.toString(16).padStart(2,'0')).join('');
       if(!glints.has(hex))d.data[i+3]=0;
     }
-    off.getContext('2d').putImageData(d,0,0);
+    ctx.putImageData(d,0,0);
+    if(!fresh){if(glowTiles.size>120)glowTiles.clear();glowTiles.set(key,off);}
+    return off;
+  }
+  function drawGlow(ctx,id,x,y,pose,motion,alpha,fresh=false){
+    if(id!=='miyu'||!(alpha>0))return;
+    const off=glowTile(id,x,y,pose,motion,fresh);
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(off,Math.round(x)-8,Math.round(y)-4);ctx.restore();
   }
   // Preserve the entire face, hem and outline of both feet. Only compress the

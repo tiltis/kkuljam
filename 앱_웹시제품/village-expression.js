@@ -37,9 +37,12 @@
     // The face in the master already smiles, opens its mouth or sleeps.
     // Accent it with brows and cheeks rather than drawing a second mouth.
     if(!back&&!ownFaces[actor])switch(emotion){
-      case 'excited':brow(-1);break;
+      // Moods that had no face mark of their own: glints for joy, soft bags under the eyes for tiredness.
+      case 'excited':brow(-1);if(!side){rect('#fffbe8',l-1,browY-1);rect('#fffbe8',r+1,browY-1);}break;
+      case 'happy':case 'amused':if(!side){rect('#fffbe8',l-1,browY-1);rect('#fffbe8',r+1,browY-1);}break;
       case 'sad':brow(-1);rect('#9ab9c0',eye,browY+3,2,3+beat);rect('#cfdddd',eye,browY+4);break;
-      case 'blue':case 'tired':brow(-1);break;
+      case 'blue':case 'tired':brow(-1);if(!side){rect('#b9a4b4',l-1,browY+2,2);rect('#b9a4b4',r-1,browY+2,2);}break;
+      case 'sleepy':if(!side){rect('#b9a4b4',l-1,browY+2,2);rect('#b9a4b4',r-1,browY+2,2);}break;
       case 'angry':brow(2);break;
       case 'sulky':brow(1);oval(rose,eye+1,browY+3,4,2);break;
       case 'shy':for(const dx of [0,2,4])rect(rose,eye-1+dx,browY+4,1,2);break;
@@ -117,5 +120,78 @@
     }
     ctx.restore();
   }
-  window.KkulVillageExpression=Object.freeze({pose,paint});
+  /* Small floating marks beside a head, one per personality, shown now and then while the resident is idle.
+     Every mark is whole pixels in six-digit colours; the caller decides when none may show (a bubble, a tap mark, a conversation). */
+  const feels={mugi:'spark',bami:'heart',nabi:'tilde',dori:'note',tori:'spark',nunu:'z',bibi:'anger',dot:'sweat',podo:'dots',sori:'tilde',miyu:'note',jadu:'heart'};
+  // Some feelings come less often than others: bibi flares now and then, not all day.
+  const rarity={bibi:3,bami:2,dot:2};
+  const byMood={sleepy:'z',tired:'z',sad:'sweat',blue:'sweat',angry:'anger',sulky:'anger'};
+  function moment(id,tick,index,emotion){
+    if(!(tick>0)||!feels[id])return null;
+    const period=84+(index%3)*8,t=tick+index*29,age=t%period;
+    if(age>=20||Math.floor(t/period)%(rarity[id]||1))return null;
+    let kind=byMood[emotion]||feels[id];
+    // Miyu keeps to a quiet note: a sulk or a z would read as a huff, which she never does.
+    if(id==='miyu'&&kind==='anger')kind='note';
+    return {kind,age};
+  }
+  const marks={
+    heart:{w:5,h:5,draw:(r,x,y)=>{r('#dd6f7f',x+1,y,1);r('#dd6f7f',x+3,y);r('#dd6f7f',x,y+1,5,2);r('#dd6f7f',x+1,y+3,3);r('#dd6f7f',x+2,y+4);r('#f8c7cc',x+1,y+1);}},
+    note:{w:6,h:7,draw:(r,x,y)=>{
+      const c='#4f628c';
+      r(c,x+3,y,1,6);r(c,x+4,y,1);r(c,x+5,y+1,1,2);
+      r(c,x,y+5,4,2);r('#7f93bd',x+1,y+5);
+    }},
+    z:{w:9,h:11,draw:(r,x,y,age)=>{
+      // Two rows taller than a note's head so it cannot be taken for one.
+      const zed=(zx,zy,n)=>{
+        r('#5f75a6',zx,zy,n);r('#5f75a6',zx,zy+n-1,n);
+        for(let i=1;i<n-1;i++)r('#5f75a6',zx+n-1-i,zy+i);
+      };
+      zed(x,y+5,5);if(age>=6)zed(x+3,y,6);
+    }},
+    sweat:{w:3,h:5,draw:(r,x,y)=>{r('#6fb0cc',x+1,y,1,2);r('#6fb0cc',x,y+2,3,2);r('#6fb0cc',x+1,y+4);r('#e3f3f8',x+1,y+2);}},
+    // Four short strokes that meet in a bold centre: a pop mark, not a target.
+    anger:{w:6,h:6,draw:(r,x,y)=>{
+      const red='#d8584c';
+      for(const [dx,dy] of [[0,0],[5,0],[1,1],[4,1],[2,2],[3,2],[2,3],[3,3],[1,4],[4,4],[0,5],[5,5]])r(red,x+dx,y+dy);
+      r('#f0a79c',x+2,y+2);
+    }},
+    tilde:{w:5,h:3,draw:(r,x,y,age)=>{const s=Math.floor(age/3)%2;for(const [dx,dy] of [[0,1],[1,0],[2,1],[3,2],[4,1]])r('#8a86b0',x+dx,y+((dy+s)%3));}},
+    spark:{w:5,h:5,draw:(r,x,y,age)=>{r('#e9b93d',x+2,y,1,5);r('#e9b93d',x,y+2,5);r('#fff7cf',x+2,y+2);if(age%6>2){r('#fff7cf',x+1,y+1);r('#fff7cf',x+3,y+3);}}},
+    dots:{w:8,h:2,draw:(r,x,y,age)=>{const n=1+Math.floor(age/5)%3;for(let i=0;i<n;i++)r('#6f6682',x+i*3,y,2,2);}}
+  };
+  // Right edge of each resident's head (front view, then facing right) and its top row, measured from the drawn sprites.
+  const edge={mugi:[27,28],bami:[30,28],nabi:[27,30],dori:[28,30],tori:[29,29],nunu:[29,29],bibi:[31,29],dot:[31,31],podo:[27,29],sori:[32,32],miyu:[29,30],jadu:[32,28],player:[27,28]};
+  const crown={mugi:0,bami:0,nabi:3,dori:3,tori:1,nunu:4,bibi:3,dot:2,podo:3,sori:4,miyu:2,jadu:0,player:0};
+  function emote(ctx,{id,x,y,kind,age=0,facing,faceDrop=0}){
+    const mark=marks[kind];
+    if(!mark)return;
+    // The last frames blink out; the mark drifts up a pixel at a time, from the corner above the head.
+    if(age>=16&&age%2)return;
+    const side=facing==='right'||facing==='left',mirror=facing==='left';
+    const ox=(edge[id]||edge.player)[side?1:0]-mark.w-1,oy=(crown[id]??0)+faceDrop-mark.h-Math.floor(age/5);
+    ctx.save();ctx.translate(Math.round(x)-16,Math.round(y)-30);
+    const {rect}=KkuljamCompanions.pixelBrush(ctx);
+    mark.draw(rect,mirror?32-ox-mark.w:ox,oy,age);
+    ctx.restore();
+  }
+  // A cold-day breath: a pale puff past the muzzle that grows a little and thins away.
+  function breath(ctx,{id,x,y,t,facing,faceDrop=0}){
+    const age=t%26;
+    if(!(t>0)||age>9)return;
+    const [,r,eyeY]=faces[id]||faces.player,[,ey]=profile[id]||profile.player;
+    const side=facing==='right'||facing==='left',mirror=facing==='left';
+    const my=(side?ey:eyeY)+6+faceDrop,step=Math.floor(age/3),start=(edge[id]||edge.player)[side?1:0];
+    ctx.save();ctx.translate(Math.round(x)-16,Math.round(y)-30);
+    const {rect}=KkuljamCompanions.pixelBrush(ctx);
+    const put=(color,dx,dy,w=1)=>rect(color,mirror?32-start-dx-w:start+dx,my+dy,w,1);
+    const lit='#fbfdfb',shade='#8fa6b4';
+    // The puff is drawn twice: a cool outline above, below and past the end (never over the face), then the white on top, so it still shows on snow.
+    const shapes=step===0?[[0,0,2]]:step===1?[[0,-1,3],[0,0,3]]:step===2?[[1,-2,3],[0,-1,4],[0,0,3]]:[[3,-2,1],[4,-3,1],[2,-1,2]];
+    for(const [dx,dy,w] of shapes){put(shade,dx+w,dy);put(shade,dx,dy-1,w);put(shade,dx,dy+1,w);}
+    for(const [dx,dy,w] of shapes)put(lit,dx,dy,w);
+    ctx.restore();
+  }
+  window.KkulVillageExpression=Object.freeze({pose,paint,moment,emote,breath});
 })();
