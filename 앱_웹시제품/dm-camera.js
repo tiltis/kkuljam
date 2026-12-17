@@ -195,10 +195,13 @@
       p.line('#d2bfa1',0,37,67,57);p.line('#d2bfa1',39,29,39,64);
     }
     if(kind==='selfie'){
-      const mugiMiss=id==='mugi'&&!next, scale=next?3:4;
-      const x=next?32:(['bami','nunu','sori'].includes(id)?20:10),y=mugiMiss?27:next?13:0;
+      // Art version 3 draws the resident at 2 canvas px per art px, the game's own grid, centred with air around the head.
+      // Versions 1 and 2 keep their larger framing, so photos already stored look as they did.
+      const calm=artVersion>=3;
+      const mugiMiss=!calm&&id==='mugi'&&!next, scale=calm?2:next?3:4;
+      const x=calm?(W-32*scale)/2:next?32:(['bami','nunu','sori'].includes(id)?20:10),y=calm?(next?40:44):mugiMiss?27:next?13:0;
       const expression=next?'happy':'awake';
-      if(artVersion!==2||!window.KkuljamCompanions.drawModelPortrait(ctx,id,x,y,32*scale,32*scale,expression,()=>draw(canvas,id,kind,shot,artVersion))){
+      if(artVersion<2||!window.KkuljamCompanions.drawModelPortrait(ctx,id,x,y,32*scale,32*scale,expression,()=>draw(canvas,id,kind,shot,artVersion))){
         ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
         window.KkuljamCompanions.draw(ctx,id,0,0,expression);ctx.restore();
       }
@@ -215,11 +218,11 @@
       }
     }
   }
-  function describe(id,kind,shot){
+  function describe(id,kind,shot,artVersion){
     if(!Object.hasOwn(residents,id))id='mugi';
     const info=residents[id], pal=window.KkuljamCompanions.list.find(p=>p.id===id);
     if(kind!=='selfie')return info.shots[shot===1?1:0]+' 사진';
-    if(id==='mugi'&&shot!==1)return '사진 아래에 얼굴이 살짝 걸치고 초록 잎 두 장이 화면을 채운 무기의 셀카';
+    if(id==='mugi'&&shot!==1&&!(artVersion>=3))return '사진 아래에 얼굴이 살짝 걸치고 초록 잎 두 장이 화면을 채운 무기의 셀카';
     return shot===1? '웃는 '+pal.name+'의 얼굴이 가운데 담긴 셀카' : pal.name+'의 셀카. '+info.face+' 부분을 가까이 찍었다.';
   }
   window.KkulDMCamera={draw,describe};

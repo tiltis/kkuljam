@@ -123,8 +123,8 @@
 
 .dm-body .dm-meta {display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;margin-top:4px}
 .dm-body .dm-meta .dm-time {font-size:var(--type-caption)}
-.dm-body .dm-msg-menu {min-height:32px;font-size:var(--type-caption);padding:3px}
-.dm-body .dm-reactions {min-height:36px;padding:2px 4px;border:0;background:transparent;font-size:var(--type-detail)}
+.dm-body .dm-msg-menu {min-height:44px;min-width:44px;font-size:var(--type-caption);padding:3px 4px}
+.dm-body .dm-reactions {min-height:44px;padding:2px 4px;border:0;background:transparent;font-size:var(--type-detail)}
 .dm-body .dm-citation,.dm-body .dm-quote-copy span {
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
   max-width:84%; color:var(--dm-secondary); font:400 var(--type-detail)/1.4 var(--ui-font);

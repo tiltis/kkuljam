@@ -301,3 +301,55 @@ body{background:#eae9df;padding:16px 0}
 #nightShortcut .sleep-action-hint{color:var(--muted)}
 #worldEntry .porch-sign{padding:0;border:0;background:none;box-shadow:none;color:#2f4636;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-shadow:0 0 3px #f6f1e2,0 0 3px #f6f1e2,0 0 7px #f6f1e2}
 #homeSecondary .support-nav{background:transparent;padding-inline:0}
+
+/* pixel pictures for empty pages, drawn on a 3 px grid (screens-b) */
+:root{--sc-art-drawer:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 18%22 width=%2272%22 height=%2254%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%222%22 y=%2217%22 width=%2220%22 height=%221%22 fill=%22%23dccba3%22/%3E%3Crect x=%222%22 y=%224%22 width=%2220%22 height=%2213%22 fill=%22%234f3d36%22/%3E%3Crect x=%223%22 y=%225%22 width=%2218%22 height=%2211%22 fill=%22%23cfa873%22/%3E%3Crect x=%223%22 y=%225%22 width=%2218%22 height=%221%22 fill=%22%23e6c592%22/%3E%3Crect x=%223%22 y=%2210%22 width=%2218%22 height=%221%22 fill=%22%234f3d36%22/%3E%3Crect x=%224%22 y=%226%22 width=%2216%22 height=%223%22 fill=%22%23e6c592%22/%3E%3Crect x=%2210%22 y=%227%22 width=%224%22 height=%221%22 fill=%22%234f3d36%22/%3E%3Crect x=%224%22 y=%2211%22 width=%2216%22 height=%224%22 fill=%22%23e6c592%22/%3E%3Crect x=%2210%22 y=%2213%22 width=%224%22 height=%221%22 fill=%22%234f3d36%22/%3E%3Crect x=%223%22 y=%2217%22 width=%222%22 height=%221%22 fill=%22%234f3d36%22/%3E%3Crect x=%2219%22 y=%2217%22 width=%222%22 height=%221%22 fill=%22%234f3d36%22/%3E%3Crect x=%2210%22 y=%223%22 width=%224%22 height=%221%22 fill=%22%23a27d52%22/%3E%3Crect x=%2212%22 y=%222%22 width=%221%22 height=%221%22 fill=%22%233f6b52%22/%3E%3Crect x=%2210%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%238fb08a%22/%3E%3Crect x=%2213%22 y=%221%22 width=%222%22 height=%221%22 fill=%22%238fb08a%22/%3E%3C/svg%3E");--sc-art-note:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 18%22 width=%2272%22 height=%2254%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%224%22 y=%2217%22 width=%2216%22 height=%221%22 fill=%22%23dccba3%22/%3E%3Crect x=%225%22 y=%221%22 width=%2214%22 height=%2216%22 fill=%22%234f3d36%22/%3E%3Crect x=%226%22 y=%222%22 width=%2212%22 height=%2214%22 fill=%22%23fffbee%22/%3E%3Crect x=%228%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%233f6b52%22/%3E%3Crect x=%229%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%233f6b52%22/%3E%3Crect x=%228%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%233f6b52%22/%3E%3Crect x=%229%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%233f6b52%22/%3E%3Crect x=%2210%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%233f6b52%22/%3E%3Crect x=%2210%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%233f6b52%22/%3E%3Crect x=%2213%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%23dccba3%22/%3E%3Crect x=%228%22 y=%227%22 width=%229%22 height=%221%22 fill=%22%23dccba3%22/%3E%3Crect x=%228%22 y=%229%22 width=%229%22 height=%221%22 fill=%22%23dccba3%22/%3E%3Crect x=%228%22 y=%2211%22 width=%226%22 height=%221%22 fill=%22%23dccba3%22/%3E%3Crect x=%227%22 y=%2213%22 width=%228%22 height=%222%22 fill=%22%23efbf69%22/%3E%3Crect x=%2215%22 y=%2213%22 width=%222%22 height=%222%22 fill=%22%23e3a0b4%22/%3E%3Crect x=%225%22 y=%2213%22 width=%222%22 height=%222%22 fill=%22%23e6c592%22/%3E%3Crect x=%224%22 y=%2214%22 width=%221%22 height=%221%22 fill=%22%234f3d36%22/%3E%3C/svg%3E");--sc-art-spark:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2218%22 height=%2218%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%223%22 y=%220%22 width=%223%22 height=%229%22 fill=%22%234f3d36%22/%3E%3Crect x=%220%22 y=%223%22 width=%229%22 height=%223%22 fill=%22%234f3d36%22/%3E%3Crect x=%224%22 y=%221%22 width=%221%22 height=%227%22 fill=%22%23fffbee%22/%3E%3Crect x=%221%22 y=%224%22 width=%227%22 height=%221%22 fill=%22%23fffbee%22/%3E%3Crect x=%224%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23efbf69%22/%3E%3C/svg%3E");}
+
+/* ---------- the room: its things are named on a line under the art, never over it ---------- */
+#stage .hot .tag {display:none}
+#stage .hot {-webkit-tap-highlight-color:transparent}
+/* every spot is at least 44 px wide and high around the centre of the art it sits on */
+#stage .hot::before {content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px}
+/* a small pixel sparkle at the middle of each spot says it can be pressed, while the guide is on */
+#stage.with-labels .hot:not([hidden])::after {
+  content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;
+  background:var(--sc-art-spark) 0 0/18px 18px no-repeat;image-rendering:pixelated;
+}
+#stage .hot:focus-visible {outline:var(--px) solid #2f6b4b;outline-offset:calc(var(--px)*-1)}
+.stage-tip {margin:6px 0 0;min-height:28px;text-align:center;color:var(--muted);font:var(--font-detail);overflow-wrap:anywhere}
+
+/* ---------- one shell for the quiet pages: a bar with the way back and the title, then a framed card ---------- */
+.app .sc-bar {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;flex:none;padding:10px 14px 6px}
+.app .sc-bar .home {position:static;flex:none;min-width:4.5rem;justify-content:center}
+.app .sc-title {flex:1 1 7rem;min-width:0;margin:0;color:var(--ink);font:var(--font-title);overflow-wrap:anywhere}
+.app .sc-art {flex:none;width:72px;height:54px;margin:10px auto 0;background:0 0/72px 54px no-repeat;image-rendering:pixelated}
+.app .sc-art-note {background-image:var(--sc-art-note)}
+.app .sc-line {margin:12px 14px 0;color:var(--muted);font:var(--font-note);text-align:center;overflow-wrap:anywhere}
+#ovMemo #memoBody {
+  margin:8px 14px 20px;padding:6px 6px 10px;border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);
+  border-image:var(--f-panel);image-rendering:pixelated;background:none;
+}
+#ovMemo #memoBody>:last-child {margin-bottom:0}
+#ovBooks .spines {
+  margin:8px 14px 0;padding:14px 8px 0;gap:8px;border-bottom:calc(var(--px)*4) solid var(--wood);box-shadow:0 calc(var(--px)*2) 0 var(--line);
+}
+#ovBooks .spine {min-width:44px}
+#ovBooks .spine:hover {transform:none}
+#ovBooks .spine[aria-pressed="true"] {transform:translateY(calc(var(--px)*-3))}
+#ovBooks .page, .night #ovBooks .page {
+  margin:18px 14px 0;padding:6px 8px 8px 18px;color:var(--ink);background:none;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated;
+}
+#ovBooks .page::before {left:var(--px);top:var(--px);bottom:var(--px);width:calc(var(--px)*4)}
+#ovBooks #page.on + .sc-line {display:none}
+@media(max-width:350px){
+  .app .sc-bar {padding-inline:10px}
+  #ovMemo #memoBody, #ovBooks .spines, #ovBooks .page {margin-inline:10px}
+  #ovBooks .spines {gap:6px;padding-inline:4px}
+  #ovBooks .spine {width:48px}
+}
+
+/* touch targets: pixel.css lowers these two to 40 px on a short phone; a finger needs 44 */
+#villagePorch #porchSit {min-height:44px;min-width:44px}
+@media (max-height:780px){#app #nightShortcut #homeMenu :is(button,a) {min-height:44px}}
+.app #homeSecondary>summary {min-height:44px}

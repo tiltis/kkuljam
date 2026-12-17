@@ -46,7 +46,7 @@
   },true);
 })();
 </script>
-<link rel="stylesheet" href="fonts/type.css?v=1216c">
+<link rel="stylesheet" href="fonts/type.css?v=1217a">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -156,24 +156,24 @@ details .ev{margin-top:10px}
 .filelabel{display:block;margin-top:14px;cursor:pointer;text-align:center}
 .filelabel input{position:absolute;opacity:0;width:1px;height:1px}
 </style>
-<link rel="stylesheet" href="collection.css?v=1216c">
-<link rel="stylesheet" href="friends.css?v=1216c">
-<link rel="stylesheet" href="home.css?v=1216c">
-<link rel="stylesheet" href="sleep.css?v=1216c">
-<link rel="stylesheet" href="motion.css?v=1216c">
-<link rel="stylesheet" href="gathering.css?v=1216c">
-<link rel="stylesheet" href="dm.css?v=1216c">
-<link rel="stylesheet" href="village.css?v=1216c">
-<link rel="stylesheet" href="avatar.css?v=1216c">
-<link rel="stylesheet" href="group-chat.css?v=1216c">
-<link rel="stylesheet" href="village-memory.css?v=1216c">
-<link rel="stylesheet" href="village-board.css?v=1216c">
-<link rel="stylesheet" href="village-social.css?v=1216c">
-<link rel="stylesheet" href="pixel.css?v=1216c">
-<link rel="stylesheet" href="jadu-story.css?v=1216c">
-<link rel="stylesheet" href="resident-care.css?v=1216c">
-<link rel="stylesheet" href="morning.css?v=1216c">
-<link rel="stylesheet" href="pocket.css?v=1216c">
+<link rel="stylesheet" href="collection.css?v=1217a">
+<link rel="stylesheet" href="friends.css?v=1217a">
+<link rel="stylesheet" href="home.css?v=1217a">
+<link rel="stylesheet" href="sleep.css?v=1217a">
+<link rel="stylesheet" href="motion.css?v=1217a">
+<link rel="stylesheet" href="gathering.css?v=1217a">
+<link rel="stylesheet" href="dm.css?v=1217a">
+<link rel="stylesheet" href="village.css?v=1217a">
+<link rel="stylesheet" href="avatar.css?v=1217a">
+<link rel="stylesheet" href="group-chat.css?v=1217a">
+<link rel="stylesheet" href="village-memory.css?v=1217a">
+<link rel="stylesheet" href="village-board.css?v=1217a">
+<link rel="stylesheet" href="village-social.css?v=1217a">
+<link rel="stylesheet" href="pixel.css?v=1217a">
+<link rel="stylesheet" href="jadu-story.css?v=1217a">
+<link rel="stylesheet" href="resident-care.css?v=1217a">
+<link rel="stylesheet" href="morning.css?v=1217a">
+<link rel="stylesheet" href="pocket.css?v=1217a">
 </head>
 <body>
 <div class="app" id="app">
@@ -239,6 +239,7 @@ details .ev{margin-top:10px}
     <button class="hot" type="button" id="hGuest3" hidden><span class="tag"></span></button>
     <span class="friend-speech" id="friendSpeech" role="status"></span>
   </div>
+  <p class="stage-tip" id="stageTip" aria-hidden="true">방 안의 물건을 눌러 볼 수 있어요.</p>
 
   <section id="roomGathering" aria-label="주민들의 이야기" hidden></section>
 
@@ -312,13 +313,15 @@ details .ev{margin-top:10px}
     <div class="body" id="weekText"></div>
   </section>
   <section class="ov" id="ovMemo" aria-label="이번 주 잠 노트">
-    <button class="home" data-close>방으로</button>
+    <header class="sc-bar"><button class="home sc-back" data-close type="button">방으로</button><h2 class="sc-title">잠 노트</h2></header>
+    <div class="sc-art sc-art-note" aria-hidden="true"></div>
     <div class="body" id="memoBody"></div>
   </section>
   <section class="ov" id="ovBooks" aria-label="기술 책">
-    <button class="home" data-close>방으로</button>
+    <header class="sc-bar"><button class="home sc-back" data-close type="button">방으로</button><h2 class="sc-title">잠이 안 올 때</h2></header>
     <div class="spines" id="spines"></div>
     <div class="page" id="page"></div>
+    <p class="sc-line" id="booksLine">책등을 눌러 한 권씩 펼쳐 봐요.</p>
     <div class="body"><p class="quiet" id="booksHint"></p></div>
   </section>
   <section class="ov" id="ovSos" aria-label="주민과 밤 문자">
@@ -378,8 +381,8 @@ details .ev{margin-top:10px}
   <div id="healthAskChoices"></div>
   <input type="file" id="appleAskIn" accept=".zip,.xml,application/zip,text/xml" tabindex="-1" aria-hidden="true">
 </dialog>
-<script src="play-mode.js?v=1216c"></script>
-<script src="jadu-story.js?v=1216c"></script>
+<script src="play-mode.js?v=1217a"></script>
+<script src="jadu-story.js?v=1217a"></script>
 <script>
 /* One place for the app's small wording: clock times read "11:47 PM", and sky lines read as plain words. */
 window.KkulText=(function(){
@@ -395,52 +398,54 @@ window.KkulText=(function(){
   };
 })();
 </script>
-<script src="companions.js?v=1216c"></script>
-<script src="avatar.js?v=1216c"></script>
-<script src="motion.js?v=1216c"></script>
-<script src="sleep.js?v=1216c"></script>
-<script src="collection.js?v=1216c"></script>
-<script src="village-rhythm.js?v=1216c"></script>
-<script src="village-expression.js?v=1216c"></script>
-<script src="village-craft.js?v=1216c"></script>
-<script src="village-things.js?v=1216c"></script>
-<script src="village-island.js?v=1216c"></script>
-<script src="village-grove.js?v=1216c"></script>
-<script src="village-interiors.js?v=1216c"></script>
-<script src="village-art.js?v=1216c"></script>
-<script src="village-light.js?v=1216c"></script>
-<script src="village-world.js?v=1216c"></script>
-<script src="village-journey.js?v=1216c"></script>
-<script src="village-memory.js?v=1216c"></script>
-<script src="village-life.js?v=1216c"></script>
-<script src="village-joint.js?v=1216c"></script>
-<script src="village-voices.js?v=1216c"></script>
-<script src="resident-day.js?v=1216c"></script>
-<script src="village-social.js?v=1216c"></script>
-<script src="neighbor-talk.js?v=1216c"></script>
-<script src="pocket-guide.js?v=1216c"></script>
-<script src="pocket-art.js?v=1216c"></script>
-<script src="pocket.js?v=1216c"></script>
-<script src="sfx.js?v=1216c"></script>
-<script src="today.js?v=1216c"></script>
-<script src="health-link.js?v=1216c"></script>
-<script src="village-view.js?v=1216c"></script>
-<link rel="stylesheet" href="three-village/scene.css?v=1216c">
-<script src="three-village/client.js?v=1216c"></script>
-<script src="friends.js?v=1216c"></script>
-<script src="dm-voice.js?v=1216c"></script>
-<script src="conversation.js?v=1216c"></script>
-<script src="talk-turn.js?v=1216c"></script>
-<script src="village-dialogue.js?v=1216c"></script>
-<script src="group-chat.js?v=1216c"></script>
-<script src="dm-store.js?v=1216c"></script>
-<script src="dm-camera.js?v=1216c"></script>
-<script src="dm-view.js?v=1216c"></script>
-<script src="village-board.js?v=1216c"></script>
-<script src="gathering.js?v=1216c"></script>
-<script src="morning.js?v=1216c"></script>
-<script src="night-data.js?v=1216c"></script>
-<script src="resident-care.js?v=1216c"></script>
+<script src="companions.js?v=1217a"></script>
+<script src="avatar.js?v=1217a"></script>
+<script src="motion.js?v=1217a"></script>
+<script src="sleep.js?v=1217a"></script>
+<script src="collection.js?v=1217a"></script>
+<script src="village-rhythm.js?v=1217a"></script>
+<script src="village-expression.js?v=1217a"></script>
+<script src="village-craft.js?v=1217a"></script>
+<script src="village-things.js?v=1217a"></script>
+<script src="village-island.js?v=1217a"></script>
+<script src="village-grove.js?v=1217a"></script>
+<script src="village-interiors.js?v=1217a"></script>
+<script src="village-art.js?v=1217a"></script>
+<script src="village-light.js?v=1217a"></script>
+<script src="village-world.js?v=1217a"></script>
+<script src="village-journey.js?v=1217a"></script>
+<script src="village-memory.js?v=1217a"></script>
+<script src="village-life.js?v=1217a"></script>
+<script src="village-joint.js?v=1217a"></script>
+<script src="village-voices.js?v=1217a"></script>
+<script src="resident-day.js?v=1217a"></script>
+<script src="village-social.js?v=1217a"></script>
+<script src="neighbor-talk.js?v=1217a"></script>
+<script src="pocket-guide.js?v=1217a"></script>
+<script src="pocket-art.js?v=1217a"></script>
+<script src="pocket.js?v=1217a"></script>
+<script src="sfx.js?v=1217a"></script>
+<script src="today.js?v=1217a"></script>
+<script src="health-link.js?v=1217a"></script>
+<script src="village-view.js?v=1217a"></script>
+<link rel="stylesheet" href="three-village/scene.css?v=1217a">
+<script src="three-village/client.js?v=1217a"></script>
+<script src="friends.js?v=1217a"></script>
+<script src="dm-voice.js?v=1217a"></script>
+<script src="conversation.js?v=1217a"></script>
+<script src="talk-turn.js?v=1217a"></script>
+<script src="everyday-lines.js?v=1217a"></script>
+<script src="everyday-talk.js?v=1217a"></script>
+<script src="village-dialogue.js?v=1217a"></script>
+<script src="group-chat.js?v=1217a"></script>
+<script src="dm-store.js?v=1217a"></script>
+<script src="dm-camera.js?v=1217a"></script>
+<script src="dm-view.js?v=1217a"></script>
+<script src="village-board.js?v=1217a"></script>
+<script src="gathering.js?v=1217a"></script>
+<script src="morning.js?v=1217a"></script>
+<script src="night-data.js?v=1217a"></script>
+<script src="resident-care.js?v=1217a"></script>
 <script>
 (function(){
 'use strict';
@@ -1122,7 +1127,23 @@ var showAllTags=true;
 function renderTags(){
   stage.classList.toggle('with-labels',store.guide);
   stage.classList.toggle('all-labels',store.guide&&showAllTags);
+  stage.dispatchEvent(new Event('tagschange'));
 }
+/* The names of the room's things are not drawn over the art: the one in focus or under a finger is named on a line under the room. */
+(function(){
+  var tip=document.getElementById('stageTip'),idle=tip.textContent,hold=0;
+  function name(h){var t=h&&h.querySelector('.tag');return h?(h.dataset.tip||(t&&t.textContent)||''):''}
+  function say(h){clearTimeout(hold);tip.textContent=name(h)||idle}
+  /* with the names switched on, the resting line lists every visible spot, so a phone sees them without a hover */
+  stage.addEventListener('tagschange',function(){var names=[];if(stage.classList.contains('all-labels'))Array.prototype.forEach.call(stage.querySelectorAll('.hot:not([hidden])'),function(h){var n=name(h);if(n&&names.indexOf(n)<0)names.push(n)});idle=names.length?names.join(' · '):tip.dataset.idle;tip.textContent=idle});
+  tip.dataset.idle=idle;
+  function spot(e){return e.target.closest&&e.target.closest('.hot')}
+  stage.addEventListener('focusin',function(e){var h=spot(e);if(h&&h.matches(':focus-visible'))say(h)});
+  stage.addEventListener('focusout',function(){say(null)});
+  stage.addEventListener('pointerover',function(e){var h=spot(e);if(h)say(h)});
+  stage.addEventListener('pointerdown',function(e){var h=spot(e);if(h)say(h)});
+  stage.addEventListener('pointerout',function(){hold=setTimeout(function(){say(null)},900)});
+})();
 
 /* ================= talk ================= */
 function svgIcon(rows,pal){var w=rows[0].length,h=rows.length,s='';for(var j=0;j<h;j++)for(var i=0;i<w;i++){var ch=rows[j][i];if(ch!=='.'&&pal[ch])s+='<rect x="'+i+'" y="'+j+'" width="1" height="1" fill="'+pal[ch]+'"/>'}return '<svg viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges" aria-hidden="true">'+s+'</svg>'}
@@ -1556,6 +1577,8 @@ function refreshPorch(){
   var todayBox=document.getElementById('homeToday');
   if(todayBox&&window.KkulToday&&!todayBox.firstChild)todayBox.append(KkulToday.strip());
   var now=new Date(),world=KkulWorld.snapshot(now,worldOptions());
+  /* after bedtime nothing here asks for one more thing to do */
+  if(todayBox)todayBox.hidden=!!world.quiet;
   var next=autoTod();
   if(next!==tod){tod=next;applyTheme();refreshScene(true);requestSceneFrame()}
   showDoorstep(world);

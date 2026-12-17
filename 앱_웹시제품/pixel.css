@@ -160,7 +160,7 @@ summary {border-bottom:0;color:var(--moss)}
 #worldEntry .porch-sign {position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:8px;padding:0 2px;min-height:0;line-height:24px}
 #worldEntry .porch-sign::after {content:"";width:8px;height:14px;background:var(--m-go-ink) 0 0/8px 14px no-repeat;image-rendering:pixelated}
 .porch-caption {padding:6px 0 0}
-#porchSit, #villagePorch #openIsland {min-height:40px}
+#porchSit, #villagePorch #openIsland {min-height:44px}
 .porch-caption p {color:var(--ink);font:var(--font-dialogue)}
 .porch-links {gap:0 24px}
 #villagePorch #porchRest {display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 40px);margin:6px auto 8px;font:var(--font-action);text-decoration:none}
@@ -178,7 +178,7 @@ summary {border-bottom:0;color:var(--moss)}
 #dmArrivalPortrait {width:48px;height:48px;background-color:#e9e6c9}
 .dm-arrival-copy strong {color:var(--moss);font:var(--font-detail)}
 #dmArrivalLine {font:var(--font-dialogue)}
-#homeSecondary>summary {min-height:40px;color:var(--muted);font:var(--font-action)}
+#homeSecondary>summary {min-height:44px;color:var(--muted);font:var(--font-action)}
 #oldRoom {margin-top:0}
 #support {padding:0 0 10px}
 .tag {border:solid transparent;border-width:calc(var(--px)*2) calc(var(--px)*4);border-image:var(--f-tab);background:none;box-shadow:none;padding:0;color:var(--ink);font:var(--font-caption);line-height:16px;image-rendering:pixelated}
@@ -353,6 +353,8 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-island-map {border:var(--px) solid var(--line)}
 #villageOv .vv-island-cell span {transform:none;left:4px;right:auto;max-width:calc(100% - 8px);padding:0 4px;background:#fbf2d9;color:var(--ink);outline:var(--px) solid var(--line);font:var(--font-caption);line-height:16px}
 #villageOv .vv-island-cell[aria-current] span {background:var(--moss);color:#fffbee}
+#villageOv[data-dim=night] .vv-island-cell:not([aria-current]) span {background:#2c242f;color:#f3e6c6}
+#villageOv[data-dim=night] .vv-island-cell[aria-current] span {background:#ffe7a0;color:#2c242f}
 #villageOv .vv-island-pin {width:8px;height:8px;border:var(--px) solid #fffbee;box-shadow:none;transform:translate(-6px,-6px)}
 #villageOv .vv-lens {top:8px;right:8px;gap:6px}
 #villageOv .vv-lens-key {width:44px;height:44px;min-height:0;padding:0;font:var(--font-action)}
@@ -401,12 +403,6 @@ summary {border-bottom:0;color:var(--moss)}
 .board-stamp[aria-pressed=true] {border-bottom-color:var(--moss)}
 #avatarOv {background:var(--paper);color:var(--ink)}
 .av-frame {outline:var(--px) solid var(--line)}
-.av-tabs {border-bottom:var(--px) solid var(--rule)}
-.av-tabs button {border-bottom:calc(var(--px)*2) solid transparent;color:var(--muted)}
-.av-tabs button[aria-pressed=true] {border-color:var(--moss);color:var(--ink)}
-.av-option {border-bottom:calc(var(--px)*2) solid transparent;color:var(--muted)}
-.av-option[aria-pressed=true] {border-bottom-color:var(--moss);color:var(--ink)}
-.av-swatch {width:12px;height:12px;border:var(--px) solid var(--line)}
 #ovFriends {background:var(--paper);color:var(--ink)}
 .vm-write {border:var(--px) solid var(--line);background:#fbf2d9;color:var(--ink)}
 .vm-list, .vm-row, .vm-old, .vm-memories {border-color:var(--rule)}
@@ -435,6 +431,8 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-reach kbd {font:inherit;padding:0 4px;border:var(--px) solid currentColor;opacity:.7}
 #villageOv .vv-reach b {font-weight:400;color:var(--leaf-deep,#3d5f48)}
 @media not all and (any-pointer:fine){#villageOv .vv-reach kbd{display:none}}
+/* without a keyboard the label is the button for the thing it names: a tap on it picks it up, it does not walk the character */
+@media not all and (any-pointer:fine){#villageOv#villageOv .vv-reach{pointer-events:auto;min-height:44px;cursor:pointer}}
 /* the ring lies on the ground: above the ground picture, under the figures */
 #villageOv .vv-ring {position:absolute;z-index:0;pointer-events:none;box-sizing:border-box;transform:translate(-50%,-62%);border:var(--px) solid #fff6d2;border-radius:50%;box-shadow:0 0 0 var(--px) rgba(74,52,38,.5),inset 0 0 0 var(--px) rgba(74,52,38,.22);animation:vv-ring 1.6s steps(2,end) infinite}
 #villageOv .vv-mark {position:absolute;z-index:2;pointer-events:none;width:0;height:0;transform:translate(-50%,-100%);border-left:calc(var(--px)*2.5) solid transparent;border-right:calc(var(--px)*2.5) solid transparent;border-top:calc(var(--px)*3) solid #fff6d2;filter:drop-shadow(0 var(--px) 0 rgba(74,52,38,.7));animation:vv-mark 1s steps(2,end) infinite}
@@ -447,6 +445,8 @@ summary {border-bottom:0;color:var(--moss)}
 @keyframes vv-ring {50%{opacity:.72}}
 @keyframes vv-mark {50%{margin-top:calc(var(--px)*-1)}}
 @media (prefers-reduced-motion:reduce){#villageOv .vv-ring,#villageOv .vv-mark{animation:none}}
+/* The night picture is still, so the little pointer over a thing stays still too. */
+.app.night #villageOv .vv-mark{animation:none}
 /* The map marks the house the player is standing in. */
 #villageOv .vv-link[aria-current], #villageOv .vv-house-link[aria-current] {background:var(--wash);color:var(--moss)}
 #villageOv .vv-here {margin-left:8px;color:var(--moss)}
@@ -465,7 +465,7 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv#villageOv[data-dim=dusk] {--v-paper:#f1e1c8;--paper:#f1e1c8;--v-wash:#e4d6b8;--wash:#e4d6b8;--moss:#2f5a43;--v-leaf:#37574a}
 #villageOv#villageOv[data-dim=night] {
   --v-paper:#2c242f;--paper:#2c242f;--v-wash:#3a313b;--wash:#3a313b;--oat:#3a313b;--v-line:#4d404b;--rule:#4d404b;
-  --v-ink:#f0e2c6;--ink:#f0e2c6;--v-muted:#cdbca0;--muted:#cdbca0;--v-leaf:#e6c987;--moss:#e6c987;--line:#130e13;
+  --v-ink:#fff7e0;--ink:#fff7e0;--v-muted:#e8dcc2;--muted:#e8dcc2;--v-leaf:#ffe7a0;--moss:#ffe7a0;--line:#130e13;
   --wood:#6a5140;--wood-light:#7c6250;--wood-dark:#473629;
   --f-panel:url("art/ui/night/panel.png") 5 fill/calc(var(--px)*5) stretch;
   --f-tab:url("art/ui/night/tab.png") 4 fill/calc(var(--px)*4) stretch;
@@ -547,7 +547,7 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-home-use button{min-height:44px;color:var(--moss);font:var(--font-action)}
 #villageOv .vv-tools .vv-invite .vv-guest-sheet{display:block;text-align:left}
 #villageOv .vv-tools .vv-guest-sheet>p{margin:.4em 0}
-#villageOv .vv-drawer .vv-actions-more>summary,#villageOv .vv-drawer .vv-nearby>summary{font:var(--font-action);color:var(--moss)}
+#villageOv .vv-drawer .vv-actions-more>summary,#villageOv .vv-drawer .vv-nearby>summary{font:var(--font-action);color:var(--moss);min-height:44px}
 #villageOv .vv-mat[data-focus=print]>.vv-presence{display:none}
 #villageOv .vv-mat[data-focus=print] .vv-photo-thumb img{width:min(33vw,128px);max-height:74px}
 @media(max-height:740px){#villageOv .vv-mat[data-focus=print] .vv-photo-thumb img{max-height:54px}}
@@ -692,5 +692,110 @@ summary {border-bottom:0;color:var(--moss)}
 #healthAsk p {margin:0 0 10px;font:var(--font-dialogue);word-break:keep-all}
 #healthAskChoices {display:grid;gap:6px}
 #healthAskChoices .primary {width:100%}
-#healthAskChoices .link {justify-content:center;min-height:40px}
+#healthAskChoices .link {justify-content:center;min-height:44px}
 #appleAskIn {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ---------- village screen and its panels (screens pass, 12-17) ---------- */
+/* heading: one row at every width. Narrow phones show the short weather words, the marks chip is a 44 px target with its label. */
+#villageOv .vv-heading {gap:0 8px;align-items:center}
+#villageOv .vv-heading .vv-atmosphere {flex:1 1 0;min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap}
+#villageOv .vv-atmosphere .vv-short {display:none}
+#villageOv .vv-heading .kt-chip {display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:3px;flex:0 0 44px;width:44px;min-width:44px;min-height:44px;margin-block:-8px;padding:0 4px;box-sizing:border-box}
+#villageOv .vv-heading .kt-chip span {display:block;flex:0 0 100%;text-align:center;font:var(--font-caption);line-height:1;color:var(--v-muted)}
+#villageOv .kt-chip i {width:10px;height:10px}
+#villageOv .vv-heading.vv-tight .vv-atmosphere .vv-long {display:none}
+#villageOv .vv-heading.vv-tight .vv-atmosphere .vv-short {display:inline}
+@media(max-width:380px) {
+  #villageOv .vv-atmosphere .vv-long {display:none}
+  #villageOv .vv-atmosphere .vv-short {display:inline}
+  #villageOv .vv-heading .vv-title {font-size:1.2rem}
+  /* the rest link keeps its moon and its name for readers, the words give way first */
+  #villageOv .vv-bar .vv-rest-link {font-size:0;gap:0;min-width:44px;justify-content:center}
+}
+
+/* interiors: packed under the bar like outdoors, not floating in the middle of a blank page */
+@media(orientation:portrait) {
+  #villageOv[data-interior]:has(>.vv-figure)>.vv-heading {margin-top:0}
+  #villageOv[data-interior]>.vv-mat {flex-grow:1;margin-bottom:0}
+}
+/* the prompt over a thing or a door is a small label that keeps to the side away from it */
+#villageOv .vv-reach {min-height:0;padding:0 4px;gap:4px;border-width:calc(var(--px)*3) calc(var(--px)*4) calc(var(--px)*4);font:var(--font-caption);line-height:1.15;left:4px;bottom:4px}
+#villageOv .vv-reach[data-side=right] {left:auto;right:4px}
+#villageOv[data-interior] .vv-reach {bottom:auto;top:4px}
+#villageOv .vv-reach[data-travel]::before {content:"";flex:none;width:9px;height:13px;box-sizing:border-box;border:var(--px) solid currentColor;
+  background:linear-gradient(currentColor,currentColor) 4px 5px/2px 2px no-repeat}
+
+/* nobody near: the line about the place and who and what is here share one framed panel that fills the room under the picture */
+#villageOv .vv-here {flex:1 1 0;min-height:96px;margin:4px 0 8px;padding:0 4px 2px;overflow-y:auto;overscroll-behavior:contain;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated;scrollbar-width:thin}
+#villageOv .vv-here>.vv-presence {margin:0;min-height:0;padding:0;border:0;border-image:none;background:none}
+#villageOv .vv-here>summary {display:none}
+#villageOv .vv-here>summary::after {display:none}
+#villageOv .vv-here .vv-shortcuts {display:flex;flex-wrap:wrap;gap:0 16px}
+#villageOv .vv-here .vv-shortcuts button {flex:none;white-space:nowrap;text-align:left}
+
+/* the village drawer: framed buttons in two columns, laid over the picture without moving it */
+#villageOv .vv-tools>.vv-drawer[open]>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-content:start}
+#villageOv .vv-tools>.vv-drawer[open]>div>* {grid-column:1/-1}
+#villageOv .vv-tools>.vv-drawer[open]>div>button {grid-column:auto;min-width:0;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*6) calc(var(--px)*6);border-image:var(--f-wood);
+  background:none;box-shadow:none;image-rendering:pixelated;padding:0 2px;color:var(--ink);font:var(--font-action);text-align:center}
+#villageOv .vv-tools>.vv-drawer[open]>div>button:active {border-width:calc(var(--px)*5) calc(var(--px)*6) calc(var(--px)*5);border-image-source:var(--i-wood-down)}
+
+/* calendar, letter and gesture pages: a title bar and one framed card that fills the page */
+#villageOv>.vv-title.vv-shell-title {margin:6px 12px 0;padding:0 8px;font:var(--font-heading);color:var(--v-ink);
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated}
+#villageOv>.vv-panel.vv-shell {flex:1 1 auto;margin:6px 12px max(12px,env(safe-area-inset-bottom));padding:4px 8px 14px;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated}
+#villageOv .vv-shell .vv-guide {margin:4px 0 8px}
+#villageOv .vv-empty {display:grid;justify-items:center;gap:10px;margin:18px auto;max-width:18em;text-align:center}
+#villageOv .vv-empty-art {width:40px;height:40px;image-rendering:pixelated}
+#villageOv .vv-empty-line {margin:0;font:var(--font-dialogue);color:var(--v-muted);word-break:keep-all}
+#villageOv .vv-gifts:has(.vv-empty) {display:block}
+
+/* map: the cells fill the width, names are readable, the player's pin is a ringed mark */
+#villageOv>.vv-panel:has(.vv-island-map) {padding-inline:10px}
+#villageOv .vv-island-map {width:100%;max-width:none}
+#villageOv .vv-island-cell span {font:var(--font-action);line-height:1.2;padding:2px 6px;bottom:6%}
+#villageOv .vv-island-pin {width:16px;height:16px;border-width:var(--px);box-shadow:0 0 0 var(--px) #904f35,0 0 0 calc(var(--px)*2) #fff8df}
+#villageOv .vv-panel:has(.vv-island-map) .vv-doors>summary {display:flex;align-items:center;min-height:48px}
+
+/* travelling by map or through a door: the new place comes in over a few steps, never by walking over a tile edge */
+@media(prefers-reduced-motion:no-preference) {
+  #villageOv .vv-figure.vv-arrive {animation:vv-arrive .28s steps(4,end) both}
+  @keyframes vv-arrive {from{opacity:0}to{opacity:1}}
+}
+
+/* first screen at night: the cards take the same night paper as the village panels */
+.app.night:not(:has(>.ov.on)) {background-color:#2c242f!important}
+.app.night:not(:has(>.ov.on)) :is(#villagePorch,#nightShortcut,#dmArrival,#oldRoom,#talk,#homeSecondary) {
+  --paper:#2c242f;--wash:#3a313b;--oat:#3a313b;--rule:#4d404b;--ink:#f0e2c6;--muted:#e8dcc2;--moss:#e6c987;--line:#130e13;
+  --f-panel:url("art/ui/night/panel.png") 5 fill/calc(var(--px)*5) stretch;
+  --f-tab:url("art/ui/night/tab.png") 4 fill/calc(var(--px)*4) stretch;
+  --f-field:url("art/ui/night/field.png") 4 fill/calc(var(--px)*4) stretch;
+  --f-slot:url("art/ui/night/field.png") 4/calc(var(--px)*4) stretch;
+  --f-leaf:url("art/ui/night/plate-leaf.png") var(--slice-plate);
+  --f-wood:url("art/ui/night/plate-wood.png") var(--slice-plate);
+  --f-quiet:url("art/ui/night/plate-paper.png") var(--slice-plate);
+  --i-leaf-down:url("art/ui/night/plate-leaf-down.png");--i-wood-down:url("art/ui/night/plate-wood-down.png");--i-quiet-down:url("art/ui/night/plate-paper-down.png");
+  --m-go:url("art/ui/night/mark-go-leaf.png");--m-go-ink:url("art/ui/night/mark-go.png");--m-back:url("art/ui/night/mark-back.png");
+  --m-down:url("art/ui/night/mark-down.png");--m-up:url("art/ui/night/mark-up.png");
+  color:var(--ink);
+}
+/* inside a house the leftover is large, so the same list wraps into two columns */
+#villageOv[data-interior] .vv-here .vv-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;overflow:visible}
+#villageOv[data-interior] .vv-here .vv-shortcuts button {white-space:normal}
+#villageOv .vv-panel:has(.vv-island-map) {display:flex;flex-direction:column;flex:1 1 auto}
+#villageOv .vv-panel:has(.vv-island-map) .vv-doors {margin-top:auto}
+#villageOv .vv-panel:has(.vv-island-map) .vv-doors>summary {padding:0 12px;border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*6) calc(var(--px)*6);
+  border-image:var(--f-wood);image-rendering:pixelated;color:var(--ink);list-style:none}
+@media(max-width:340px) {
+  #villageOv .kp-tabs {gap:0}
+  #villageOv .kp-cat {padding:0 3px}
+}
+/* a short phone keeps the dock in view: the list of who and what is here stays, the line about the place gives way */
+@media(max-height:700px) {
+  #villageOv .vv-here {min-height:0;overflow-y:hidden}
+  #villageOv .vv-here>.vv-presence {display:none}
+}
+#villageOv textarea{resize:none}

@@ -124,8 +124,15 @@
     if(gathered.has(source))return false;
     gathered.add(source);
     room.harvest={day:world.dayKey,sources:[...gathered]};
-    room.bag.push(item);saveRoom();return true;
+    const before=new Set(room.found||[]);
+    room.bag.push(item);pendingPage=T.pages(room,before);saveRoom();return true;
   }
+  // The first find of a kind, by any road (picking, crafting, cooking, trading, unwrapping, a resident's gift), is told
+  // once. The change that made it leaves the sentence here for whoever shows the result.
+  let pendingPage='';
+  function takePage(){const n=pendingPage;pendingPage='';return n;}
+  // For the places that change the room by hand: the sentence for what was added since `before` (a Set of found kinds), or ''.
+  const pageSince=before=>{const t=T.pages(room,before);return t?' '+t:'';};
   function el(tag, cls, words) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -167,6 +174,31 @@
   function atmosphereWords(w){
     return [weatherWords[w.weather]||w.weather,w.season,dayParts[w.slot]||''].filter(Boolean).join(' ');
   }
+  // A narrow phone shows the short form (weather and time of day) so the heading stays on one row and nothing is cut.
+  function atmosphereShort(w){return [w.weather,dayParts[w.slot]||''].filter(Boolean).join(' ');}
+  // The full weather words stay unless they would be cut: then the short form takes their place.
+  function fitHeading(){
+    const h=overlay?.querySelector(':scope>.vv-heading'),a=h?.querySelector('.vv-atmosphere');
+    if(!a)return;
+    h.classList.remove('vv-tight');
+    if(a.scrollWidth>a.clientWidth+1)h.classList.add('vv-tight');
+  }
+  // A tiny picture for an empty page: drawn with the same one-pixel ink as the pop marks.
+  const emptyArt={
+    calendar:['..........','.oooooooo.','.ohhhhhho.','.oooooooo.','.offffffo.','.offsfsfo.','.offffffo.','.offsfsfo.','.offffffo.','.oooooooo.'],
+    letter:['..........','oooooooooo','ooffffffoo','of.oooo.fo','off.oo.ffo','offf..fffo','offffffffo','offffffffo','oooooooooo','..........'],
+    gift:['...oo.oo..','..o..o..o.','..oooooooo','oooooooooo','offffoffff','offffoffff','offffoffff','offffoffff','offffoffff','oooooooooo']};
+  const emptyInk={o:'#7b5b3f',f:'#e9cf97',h:'#f6e7bd',s:'#cf9f62'};
+  function emptyState(kind,words){
+    const box=el('div','vv-empty'),art=el('canvas','vv-empty-art'),rows=emptyArt[kind];
+    art.width=rows[0].length;art.height=rows.length;art.setAttribute('aria-hidden','true');
+    const pen=art.getContext('2d');
+    rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(emptyInk[ch]){pen.fillStyle=emptyInk[ch];pen.fillRect(x,y,1,1);}}));
+    box.append(art,el('p','vv-empty-line',words));
+    return box;
+  }
+  // Calendar, letter and gesture pages share one framed shell with a title bar.
+  function shelled(panel){panel.classList.add('vv-shell');overlay.querySelector(':scope>.vv-title')?.classList.add('vv-shell-title');return panel;}
   function nameWith(n, a, b) { return (n.charCodeAt(n.length - 1)-44032)%28 ? n + a : n + b; }
   function pair(n) { return nameWith(n, '이랑', '랑'); }
   function focusControl(id) {
@@ -328,8 +360,9 @@
     else{
       residentId=worker.id;
       const cup={kind:'drink',item:'tea',label:bagNames.tea,at:Date.now(),makerId:worker.id,visit:cafeVisit};
-      room.cafeReceipt=cup;room.bag.push(cup.item);saveRoom();recentVisit.push(cup);
-      giftType=cup.item;pickedAt=performance.now();action='gather';note='소리가 따라 준 박하차를 받았어요.';
+      const before=new Set(room.found||[]);
+      room.cafeReceipt=cup;room.bag.push(cup.item);const page=pageSince(before);saveRoom();recentVisit.push(cup);
+      giftType=cup.item;pickedAt=performance.now();action='gather';note='소리가 따라 준 박하차를 받았어요.'+page;
     }
     renderScene();startClock();
   }
@@ -519,23 +552,20 @@
     room=readRoom();gathered=collectedToday(room,world.dayKey);
     if(spot.plot!==undefined?room.garden[spot.plot]!==spot.craft:gathered.has(source)){action=trail?'walk':'idle';note='';renderScene();return;}
     // Only one thing fits in the hand: what was carried goes into the pocket first.
-    const firstFind=!(room.found||[]).includes(spot.craft);
+    const firstFind=!(room.found||[]).includes(spot.craft),before=new Set(room.found||[]);
     const carried=T.stow(room),thing=T.pick(room,{kind:spot.craft,place},world.dayKey);
     if(!thing){action=trail?'walk':'idle';note='';renderScene();return;}
     if(spot.plot!==undefined)room.garden[spot.plot]=null;
     else{gathered.add(source);room.harvest={day:world.dayKey,sources:[...gathered]};}
     let prize='';
-    if(firstFind){
-      const count=(room.found||[]).length,total=Object.keys(KkulPocketGuide.entries).length;
-      prize=' 도감에 새로 적었어요. ('+count+' / '+total+')';
-      if([5,10,20,30,40,total].includes(count)){room.bag.push('paper');prize=' 도감 '+count+'종째라 포장지 한 장을 받았어요.';}
-    }
+    if(firstFind){const page=T.pages(room,before);if(page)prize=' '+page;}
     saveRoom();keepPick({...spot,id:source,label:name});
     pickedAt=performance.now();
     note=nameWith(name,'을','를')+' '+T.pickWord(spot.craft)+' 손에 들었어요.'+(carried?' 들고 있던 '+nameWith(T.label(carried.kind),'은','는')+' 주머니에 넣었어요.':'')+prize;
     window.KkulToday?.mark('find');
     renderScene();startClock();
     pop('player',{item:spot.craft,label:firstFind?'새로 찾음! '+name:name});
+    if(firstFind&&!reduced.matches)pop('player',{mark:'spark',dx:34,dy:-62});
     window.KkulSfx?.play(firstFind?'found':'pick');
     token.timer=setTimeout(()=>{
       if(active&&page==='scene'&&action==='gather'&&!picking){action=trail?'walk':'idle';renderScene();}
@@ -841,8 +871,8 @@
       M.set({step:4});renderScene();return true;
     }
     if(spot.id==='star-hut'&&s.step===4){
-      room=readRoom();room.bag.push('frame-piece');saveRoom();
-      note='처마 밑 못에 넝쿨무늬 나무 조각이 걸려 있어요. 주머니에 담았어요.';M.set({step:5});renderScene();return true;
+      room=readRoom();const before=new Set(room.found||[]);room.bag.push('frame-piece');const page=pageSince(before);saveRoom();
+      note='처마 밑 못에 넝쿨무늬 나무 조각이 걸려 있어요. 주머니에 담았어요.'+page;M.set({step:5});renderScene();return true;
     }
     return false;
   }
@@ -952,7 +982,7 @@
       if(spot.dest?.startsWith('house:'))return placeName(spot.dest)+' 들어가기';
       return KkulJourney.outdoor(spot.dest)?placeName(spot.dest)+' 쪽으로':'들어가기';
     }
-    if(spot.action==='craft')return String(spot.id).startsWith('find-')?'줍기':'만들기';
+    if(spot.action==='craft')return String(spot.id).startsWith('find-')?T.pickVerb(spot.craft):'만들기';
     if(spot.action==='decor')return place==='home'?'앉거나 옮기기':'앉기';
     return hintVerbs[spot.action]||spot.label||'살펴보기';
   }
@@ -974,11 +1004,12 @@
     const words=hintWords(spot),npc=spot.kind==='npc',key=spot.id+'/'+words;
     if(hint?.key!==key||!hint.box.isConnected){
       dropHint();
-      const box=el('div','vv-soft vv-reach');box.dataset.v='reach';box.dataset.target=spot.id;if(npc)box.dataset.npc='';box.setAttribute('aria-hidden','true');
+      const box=el('div','vv-soft vv-reach');box.dataset.v='reach';box.dataset.target=spot.id;if(npc)box.dataset.npc='';box.setAttribute('aria-hidden','true');box.addEventListener('click',()=>{if(hint?.box===box)interact(spot);});
       const who=npc?pronouns.get(spot.id)?.name:spot.action==='travel'?'':spot.label;
       box.append(el('kbd','','Enter'));
       if(who)box.append(el('b','',who));
       box.append(el('span','',words));
+      if(spot.action==='travel')box.dataset.travel='';
       const mark=el('i',npc?'vv-ring':'vv-mark');mark.setAttribute('aria-hidden','true');
       scene.append(mark,box);hint={box,mark,key};
     }
@@ -997,6 +1028,8 @@
     const at=live&&Number.isFinite(live.x)?{x:live.x,y:live.y}:{x:hint.x,y:hint.y};
     const g=KkulJourney.outdoor(place)?KkulJourney.global(place,at.x,at.y):at;
     const x=(g.x-view.x)*scale,y=(g.y-view.y)*scale;
+    // The words sit on the side away from what they are about, so they never cover it.
+    hint.box.dataset.side=x<r.width*.5?'right':'left';
     hint.mark.hidden=x<6||x>r.width-6||y<6||y>r.height-2;
     hint.mark.style.left=Math.round(x)+'px';hint.mark.style.top=Math.round(y)+'px';
     if(hint.npc){hint.mark.style.width=Math.round(22*scale)+'px';hint.mark.style.height=Math.round(9*scale)+'px';}
@@ -1008,19 +1041,24 @@
   const popMarks={
     heart:['..ooo...ooo..','.ohhfo.offfo.','ohwhhfofffffo','ohwhffffffffo','ohfffffffffso','.offffffffso.','..offffffso..','...offffso...','....offso....','.....oso.....','......o......'],
     bang:['.ooo.','ohhfo','ohffo','offfo','offfo','.oso.','..o..','.....','.ooo.','.ofo.','.ooo.'],
-    note:['.....oooo','..ooohhfo','..offffso','..ofooofo','..ofo.ofo','..ofooofo','.oofohfso','ohffoooo.','offso....','.ooo.....']};
+    note:['.....oooo','..ooohhfo','..offffso','..ofooofo','..ofo.ofo','..ofooofo','.oofohfso','ohffoooo.','offso....','.ooo.....'],
+    // A plus-shaped glint for the first time a kind is found.
+    spark:['....o....','...ofo...','...ofo...','.ooofooo.','offfwfffo','.ooofooo.','...ofo...','...ofo...','....o....']};
   const popTint={
     heart:{o:'#a6535a',f:'#f58a88',h:'#ffb9a4',s:'#df6c72',w:'#fff6d9'},
     bang:{o:'#9b663d',f:'#f3be62',h:'#ffe3a2',s:'#db9447'},
-    note:{o:'#506f77',f:'#8ec7bc',h:'#e3efd4',s:'#72a6a3'}};
+    note:{o:'#506f77',f:'#8ec7bc',h:'#e3efd4',s:'#72a6a3'},
+    spark:{o:'#7a5a2a',f:'#fff2a6',w:'#ffffff'}};
   function pop(who,what){
     const scene=overlay?.querySelector('.vv-figure'),c=scene?.querySelector('#villageScene');
     if(!c||!active||page!=='scene')return;
     const at=who==='player'?position:presentFigures().find(f=>f.id===who);
     if(!at||!Number.isFinite(at.x))return;
-    scene.querySelectorAll('.vv-pop[data-who="'+who+'"]').forEach(old=>old.remove());
+    const kind=what.item?'item':what.mark;
+    // A glint may sit beside the item show for the same person, so only the same kind is replaced.
+    scene.querySelectorAll('.vv-pop[data-who="'+who+'"][data-pop="'+kind+'"]').forEach(old=>old.remove());
     const box=el('div','vv-pop'),art=el('canvas','vv-pop-art');
-    box.setAttribute('aria-hidden','true');box.dataset.v='pop';box.dataset.who=who;box.dataset.pop=what.item?'item':what.mark;
+    box.setAttribute('aria-hidden','true');box.dataset.v='pop';box.dataset.who=who;box.dataset.pop=kind;
     if(what.item){
       art.width=art.height=16;T.drawItem(art.getContext('2d'),what.item,4,4);
       box.append(art,el('span','vv-soft vv-pop-name',what.label));
@@ -1038,8 +1076,8 @@
     }
     const view=KkulJourney.camera(),r=c.getBoundingClientRect(),scale=r.width/view.width;
     const g=KkulJourney.outdoor(place)?KkulJourney.global(place,at.x,at.y-33):{x:at.x,y:at.y-33};
-    box.style.left=Math.round(Math.max(34,Math.min(r.width-34,(g.x-view.x)*scale)))+'px';
-    box.style.top=Math.round(Math.max(what.item?74:30,(g.y-view.y)*scale))+'px';
+    box.style.left=Math.round(Math.max(34,Math.min(r.width-34,(g.x-view.x)*scale+(what.dx||0))))+'px';
+    box.style.top=Math.round(Math.max(what.item?74:30,(g.y-view.y)*scale+(what.dy||0)))+'px';
     scene.append(box);setTimeout(()=>box.remove(),what.item?1400:1200);
   }
   function bindLandscape(c){
@@ -1396,6 +1434,7 @@
   // The action tray may outlive a walk, an encounter and its last line.
   // Keep its caption current without replacing the canvas or focus.
   let presence=null;
+  const humAt=new Map();
   function refreshPresence(){
     if(!presence||presence.id!==residentId||!presence.line.isConnected||joint||note||action!=='idle')return;
     const t=performance.now();
@@ -1405,6 +1444,10 @@
     if(!live||live.place!==place)return;
     const friend=live.partner&&pronouns.get(live.partner);
     const chatting=friend&&live.talking;
+    // A resident who hums or is amused lets a small note float up now and then.
+    if(['sing','laugh'].includes(live.gesture)&&!world.quiet&&!reduced.matches&&t-(humAt.get(residentId)||-1e9)>9000){
+      humAt.set(residentId,t);pop(residentId,{mark:'note'});
+    }
     const label=chatting?nameWith(presence.name,'과','와')+' '+friend.name:presence.name;
     const words=chatting?'마주 보고 이야기를 나눠요.':live.activity;
     if(presence.label.textContent!==label)presence.label.textContent=label;
@@ -1467,7 +1510,8 @@
       room=readRoom();
       if(room.things?.some(r=>r.photoId===id))return '이 사진은 이미 액자에 들어 있어요.';
       if(!window.KkulKeepsakes.items().some(m=>m.id===id&&m.kind==='photo'&&m.from==='together'&&m.image))return '사진을 찾을 수 없어요.';
-      T.stow(room);T.pick(room,{kind:'print',place,photoId:id},world.dayKey);saveRoom();return '액자를 손에 들었어요. 내 방에 놓을 수 있어요.';
+      const before=new Set(room.found||[]);
+      T.stow(room);T.pick(room,{kind:'print',place,photoId:id},world.dayKey);const page=pageSince(before);saveRoom();return '액자를 손에 들었어요. 내 방에 놓을 수 있어요.'+page;
   }
   function returnScene(id) {
     if(photoInSession&&photoKey&&!window.KkulKeepsakes?.items().some(m=>m.id===photoKey&&m.image)){
@@ -2040,8 +2084,8 @@
         giftType=item;note='“'+reply.text+'”';joint.after=note;break;
       }
       case 'cook':
-        room.bag.push('cookie');
-        note = '오븐에서 쿠키를 꺼냈어요. 선물할 한 장을 종이에 싸 두었어요.'; saveRoom(); break;
+        {const before=new Set(room.found||[]);room.bag.push('cookie');
+        note = '오븐에서 쿠키를 꺼냈어요. 선물할 한 장을 종이에 싸 두었어요.'+pageSince(before); saveRoom();} break;
       case 'fish': note = '찌가 물에 동그라미를 그려요. 작은 물고기가 옆을 스쳐 가요.'; break;
       case 'stars': note = world.quiet || world.slot==='dusk' || world.slot==='evening' ? '하늘을 올려다보니 작은 별 하나가 먼저 눈에 들어와요.' : '바람에 구름 모양이 느릿느릿 바뀌어요.'; break;
       case 'read': note = '책장을 한 장 넘겨요. 오늘은 마음에 드는 한 줄에서 멈춰 있어요.'; break;
@@ -2157,7 +2201,8 @@
     overlay.toggleAttribute('data-interior',!KkulJourney.outdoor(place));
     const heading = title(placeName());
     const surroundings = el('div','vv-heading');
-    const atmosphere = el('p','vv-atmosphere',atmosphereWords(world));
+    const atmosphere = el('p','vv-atmosphere');
+    atmosphere.append(el('span','vv-long',atmosphereWords(world)),el('span','vv-short',atmosphereShort(world)));
     surroundings.append(heading, atmosphere);
     if(window.KkulToday?.chip&&!world.quiet)surroundings.append(KkulToday.chip(()=>{note='오늘 해 볼 일: '+KkulToday.words();renderScene(true);}));
     const old=overlay.querySelector('#villageScene'),drawerWasOpen=!!overlay.querySelector('.vv-drawer[open]');
@@ -2165,6 +2210,7 @@
     const moreWasOpen=!!overlay.querySelector('.vv-actions-more[open]:not([data-visitors])');
     const scene=old?.parentElement || el('figure','vv-figure');
     const c=old || canvasFor('vv-landscape',sceneDescription());
+    if(old)old.setAttribute('aria-label',sceneDescription());
     if(!old){
       const ground=canvasFor('vv-ground');ground.setAttribute('aria-hidden','true');
       c.id='villageScene';c.width=KkulWorld.width*2;c.height=KkulWorld.height*2;
@@ -2174,7 +2220,7 @@
     const residents = here(), greeter=!joint&&(action==='idle'||action==='walk'&&trail)&&greeting?.place===place?world.residents.find(r=>r.id===greeting.id):null;
     const p = greeter||selected();
     const content = el('div','vv-mat');
-    if(window.KkulToday?.claim()){
+    if(!world.quiet && window.KkulToday?.claim()){
       room=readRoom();room.bag.push('paper');saveRoom();
       note=(note?note+' ':'')+'오늘 해 볼 일을 다 했어요. 포장지 한 장을 받았어요.';
       setTimeout(()=>{if(active&&page==='scene')pop('player',{item:'paper',label:'오늘 해 볼 일 끝! 포장지 한 장'});},700);
@@ -2333,6 +2379,7 @@
     // Framing can settle the view on another width, so the way back to the usual size is checked after it.
     const lensBack=scene.querySelector('.vv-lens-reset');if(lensBack)lensBack.hidden=!window.KkulJourney?.outdoor(place)||KkulJourney.usualLens();
     paintWalk();
+    fitHeading();
     window.KkulVillageArt?.dress?.(overlay,world,place);
     const drawer=overlay.querySelector('.vv-drawer');
     const drawerItems=drawer?.querySelector('div');
@@ -2373,13 +2420,22 @@
         receipt.title=note;
         receipt.setAttribute('role','status');
         receipt.setAttribute('aria-label',receipt.textContent+'. '+note);
-        if(note.startsWith('“'))receipt.append(el('span','vv-said',note));
+        // The new-page and paper sentences would sit below the fold with the rest of the note, so they ride on the receipt.
+        const said=note.startsWith('“')?note:note.split(/(?<=[.!?])\s+/).filter(t=>/포장지|도감에 새로/.test(t)).join(' ');
+        if(said)receipt.append(el('span','vv-said',said));
       }
       const ownerLink=content.querySelector('[data-v="visit-owner"]');
       if(ownerLink)drawerItems.append(ownerLink);
     }
-    if(!joint&&!carried&&!photoInSession&&!note&&!greeter&&!p&&drawerItems){
-      drawerItems.append(status);
+    // Nobody near: the line about the place stays in the panel, and who and what is here fills the room below it
+    // instead of hiding in the drawer.
+    if(!joint&&!carried&&!photoInSession&&(!note||overlay.hasAttribute('data-interior'))&&!greeter&&!p&&drawerItems){
+      if(shortcuts.children.length){
+        nearby.open=true;nearby.ontoggle=null;nearby.classList.add('vv-here');
+        const label=nearby.querySelector('summary');label.tabIndex=-1;
+        nearby.insertBefore(status,label);
+        tools.before(nearby);
+      }else drawerItems.append(status);
     }
     if(!drawerWasOpen&&!guestsOpen&&!showShortcuts)overlay.scrollTop=0;
     if(drawer&&drawerWasOpen)drawer.open=true;
@@ -2417,12 +2473,13 @@
     const seasonal=world.life?.season?.[3],id=Object.hasOwn(bagNames,favourite)?favourite:Object.hasOwn(bagNames,seasonal)?seasonal:'cookie';
     if(!collectOnce('hello-'+friend.id,id)){renderScene();return;}
     action='gift';giftType=id;
-    note=nameWith(friend.name,'이','가')+' '+bagNames[id]+' 하나를 내 손에 올려 줬어요.';
+    note=nameWith(friend.name,'이','가')+' '+bagNames[id]+' 하나를 내 손에 올려 줬어요.'+(()=>{const n=takePage();return n?' '+n:'';})();
     window.KkulKeepsakes?.add({kind:'gift',resident:friend.id,title:bagNames[id],place,from:'friend',source:'hello/'+world.dayKey+'/'+friend.id});
     renderScene();startClock();
   }
   function expressions(){
-    const panel=subpage('express','몸짓으로 말하기','express');
+    const panel=shelled(subpage('express','몸짓으로 말하기','express'));
+    panel.append(el('p','vv-guide','지금 마음을 골라 보세요. 곁에 있는 주민이 알아차려요.'));
     const row=el('div','vv-swatches');
     for(const [id,label] of Object.entries(KkulRhythm.moods)){
       const b=button('mood-'+id,label,()=>{
@@ -2471,6 +2528,8 @@
     dates.append(button('holiday-tree','겨울 편지 나무와 우체통',()=>{travel('square');cfg.openMail?.();},'vv-list-button'),
       button('holiday-newyear','새해의 첫 찻잔',()=>{travel('cafe');perform('tea');},'vv-list-button'),
       button('holiday-home','이사 온 날의 돗자리',()=>{travel('garden');perform(world.quiet?'sit':'picnic');},'vv-list-button'));
+    shelled(panel);
+    if(!book.children.length)book.append(emptyState('calendar','오늘 잡힌 일은 아직 없어요. 주민과 약속을 하면 이곳에 적혀요.'));
     panel.append(book,archive,dates);
   }
   function developerClock(panel){
@@ -2590,7 +2649,7 @@
     // Saved pickup ids are lowercase words joined by dashes; anything else would be dropped when the save is read back.
     const tidy=v=>String(v).toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-+|-+$/g,'');
     const source='find-'+(tidy(opts.source||'')||tidy(item)+'-at-'+tidy(where));
-    const ok=collectOnce(source,item);
+    const ok=collectOnce(source,item);takePage();
     if(ok&&typeof opts.resident==='string'&&pronouns.has(opts.resident)&&window.KkulKeepsakes){
       const label=window.KkulVillageCraft?.labels?.[item]||'물건';
       try{window.KkulKeepsakes.add({kind:'moment',resident:opts.resident,from:'together',place:where,action:'pick',
@@ -2665,18 +2724,26 @@
     residentId = (residents.find(r => r.id === preferred) || residents.find(r=>r.id===companion()) || residents.find(r => r.id===destination.slice(6)) || residents[0])?.id || '';
     // A remembered visit can surface quietly in conversation. Never interrupt simply arriving.
     renderScene(); startClock();
+    arrive();
     overlay.scrollTop = 0;
     if (active) focusControl('');
+  }
+  // Map and door travel fade the new place in with a few steps. Walking over a tile edge never comes here.
+  function arrive(){
+    const figure=overlay?.querySelector('.vv-figure');
+    if(!figure||reduced.matches)return;
+    figure.classList.remove('vv-arrive');void figure.offsetWidth;figure.classList.add('vv-arrive');
+    setTimeout(()=>figure.classList.remove('vv-arrive'),400);
   }
   function map() {
     const panel = subpage('map','마을 지도','top');
     const list=el('div','vv-island-map');list.setAttribute('aria-label','마을의 남북과 동서, 위가 북쪽');
     for(const id of KkulJourney.order){
       const b=button('go-'+id,'',()=>{
-        if(id===place){page='scene';renderScene();startClock();return;}
+        if(id===place){page='scene';renderScene();startClock();arrive();return;}
         if(!KkulJourney.outdoor(place)||!KkulJourney.outdoor(id)||joint||reduced.matches){travel(id);return;}
         window.KkulSocial?.closeField(true);
-        page='scene';action=trail?'walk':'idle';note=placeName(id)+' 쪽으로 걸어가요.';renderScene();startClock();
+        page='scene';action=trail?'walk':'idle';note=placeName(id)+' 쪽으로 걸어가요.';renderScene();startClock();arrive();
         const from={x:worldFeet(),y:worldY()};
         walkTo(57,101,null,id);
         // no way on foot from here (shut in, or already there): go as before
@@ -2736,8 +2803,9 @@
       const b=button('plot-'+i,'',()=>{
         if (s) {
           // The same as picking it in the scenery: into the hand, and what was carried goes into the pocket.
+          const before=new Set(room.found||[]);
           T.stow(room);
-          if(T.pick(room,{kind:s,place:'garden'},world.dayKey)){room.garden[i]=null;note=flowers[s]+' 한 송이를 꺾어 손에 들었어요.';}
+          if(T.pick(room,{kind:s,place:'garden'},world.dayKey)){room.garden[i]=null;note=flowers[s]+' 한 송이를 꺾어 손에 들었어요.'+pageSince(before);}
         } else {room.garden[i]=chosenSeed; note=flowers[chosenSeed]+' 모종을 흙에 옮겨 심었어요.';}
         action=s?'pick':'plant'; saveRoom(); garden('plot-'+i);
       },'vv-plot');
@@ -2751,7 +2819,7 @@
   }
   function post() {
     const person = selected(); if (!person) return;
-    const panel = subpage('post',person.name+'에게 남기기','letter');
+    const panel = shelled(subpage('post',person.name+'에게 남기기','letter'));
     const message=el('textarea','vv-letter'); message.maxLength=300; message.rows=3; message.id='villageLetter';
     const label=el('label','vv-label','짧은 편지'); label.htmlFor=message.id;
     const reply=line('');
@@ -2770,6 +2838,7 @@
       const choose=id==='print'&&room.things.filter(t=>t.kind===id&&['pocket','hand'].includes(t.at)).length>1;
       gifts.append(button('gift-'+id,choose?'사진 액자 고르기':name,()=>choose?inventory(id):giveItem(id),'vv-chip'));
     });
+    if(!goods.length)gifts.append(emptyState('gift','건넬 물건이 아직 없어요. 풍경에서 주워 오면 이곳에 놓여요.'));
     const recollection=window.KkulKeepsakes.recall(person.id);
     if (recollection) panel.append(el('p','vv-memory-voice',recollection));
   }
@@ -2782,7 +2851,12 @@
     const ctx=canvas.getContext('2d');ctx.drawImage(ground,0,0);ctx.drawImage(actors,0,0);
   }
   const craftAPI={subpage,button,wardrobe,garden,preview:previewArea,room:()=>room,world:getWorld,bag:inventory,
-    change(edit){room=readRoom();if(!edit(room))return false;T.adopt(room);saveRoom();return true;},
+    change(edit){
+      room=readRoom();const before=new Set(room.found||[]);
+      if(!edit(room))return false;
+      T.adopt(room);pendingPage=T.pages(room,before);saveRoom();return true;
+    },
+    takePage,
     previewPlacement(canvas,area,index){previewArea(canvas,area,{craft:{...room.craft,placed:room.craft.placed.filter((_,i)=>i!==index)}});},
     finish(words){note=words;page='scene';action='idle';renderScene();startClock();}
   };
@@ -2791,7 +2865,7 @@
   function foragePlaces(saved,w){
     const found=new Map(),used=collectedToday(saved,w.dayKey);
     if(joint||picking||!KkulJourney.outdoor(place))return found;
-    for(const area of new Set([place,'garden','forest','lake','shore','hill'])){
+    for(const area of new Set([place,'garden','forest','lake','shore','hill','meadow','square','homes','cafe'])){
       const candidates=[...T.objects(area,w,saved,used),...KkulVillageCraft.spots(area,w)];
       for(const spot of candidates){
         if(!(spot.id.startsWith('find-')||spot.action==='pluck')||used.has(spot.id)||found.has(spot.craft))continue;
@@ -2839,7 +2913,7 @@
     const friend=selected();
     KkulPocket.open(panel,room,{
       el,button,craftAPI,take:takeFromPocket,give:giveItem,prefer,
-      finds:foragePlaces(room,world),seek:seekItem,
+      finds:foragePlaces(room,world),seek:seekItem,notice:takePage(),
       friend:!joint&&friend&&presentFigures().some(f=>f.id===friend.id)?friend:null,
       stow(id){
         room=readRoom();
@@ -2879,8 +2953,9 @@
     const p=world.residents.find(r=>r.id===id);
     if(!active || page!=='scene' || residentId!==id || p?.work!=='cookie' || p.place!==place || room.cookieDay===world.dayKey)
       return {ok:false,label:'오늘 그 접시에서 꺼낼 쿠키가 없어요.'};
-    room.bag.push('paw-cookie');room.cookieDay=world.dayKey;saveRoom();
-    note='“봐 봐. 이쪽에 내 발가락 네 개.” 나비가 건넨 쿠키를 주머니에 넣었어요.';
+    const before=new Set(room.found||[]);
+    room.bag.push('paw-cookie');room.cookieDay=world.dayKey;const page=pageSince(before);saveRoom();
+    note='“봐 봐. 이쪽에 내 발가락 네 개.” 나비가 건넨 쿠키를 주머니에 넣었어요.'+page;
     window.KkulKeepsakes.add({kind:'gift',resident:id,title:bagNames['paw-cookie'],place,from:'friend',source:'bakery/'+world.dayKey});
     action='gift';giftType='paw-cookie';renderScene();startClock();
     return {ok:true,label:'나비의 앞발 쿠키를 받았어요.',placeId:place};
@@ -3299,7 +3374,7 @@
     window.addEventListener('blur',()=>sceneKeys?.release());
     const framing=new ResizeObserver(()=>{
       const canvas=active&&page==='scene'&&overlay.querySelector('#villageScene');
-      if(canvas){KkulJourney.frame(canvas,place,position.x,position.y);paintWalk(false);}
+      if(canvas){KkulJourney.frame(canvas,place,position.x,position.y);paintWalk(false);fitHeading();}
     });
     framing.observe(overlay);
     // The overlay may stay the same size while its dialogue area changes.

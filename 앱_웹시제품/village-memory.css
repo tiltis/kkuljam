@@ -34,3 +34,28 @@
 .km-message{font:var(--font-note);color:var(--km-leaf);margin:.65rem 0}
 .km-message:empty{display:none}
 #dmBody>.km-book{width:100%;overflow-y:auto;min-height:0}
+
+/* ---------- the drawer shares the quiet-page shell: plates for the way back and the filters, a framed card for what is inside ---------- */
+.km-book .km-tools {flex-wrap:wrap;gap:6px 12px;padding:0 0 4px;border-bottom:0}
+.km-book .km-tools .km-link, .km-book .km-filter {
+  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 2px;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*6);
+  border-image:var(--f-quiet);background:none;box-shadow:none;image-rendering:pixelated;
+  color:var(--ink)!important;font:var(--font-action);text-decoration:none;cursor:pointer;
+}
+.km-book .km-tools .km-link:active, .km-book .km-filter:active, .km-book .km-filter[aria-pressed=true] {
+  border-width:calc(var(--px)*5) calc(var(--px)*5) calc(var(--px)*5);border-image-source:var(--i-quiet-down);
+}
+.km-book .km-filter[aria-pressed=true] {color:var(--moss)!important}
+.km-book .km-title {margin:10px 0 8px}
+.km-book .km-filters {gap:6px 8px;margin:4px 0 14px;border-bottom:0}
+.km-book .km-empty {
+  display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 0;padding:6px 4px 10px;text-align:center;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);background:none;image-rendering:pixelated;
+  color:var(--ink);font:var(--font-name);
+}
+.km-book .km-empty::before {content:"";width:72px;height:54px;margin-top:6px;background:var(--sc-art-drawer) 0 0/72px 54px no-repeat;image-rendering:pixelated}
+.km-book .km-empty::after {content:"사진이나 편지가 생기면 여기에 담겨요.";color:var(--muted);font:var(--font-note)}
+.km-book .km-card {
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);background:none;image-rendering:pixelated;padding:.1rem;
+}

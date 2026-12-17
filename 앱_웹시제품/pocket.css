@@ -46,3 +46,17 @@
 #villageOv .kp-empty p{margin:12px auto 22px;max-width:18em}
 #villageOv :is(.kp,.kp-heading) button:focus-visible{outline:3px solid #235694;outline-offset:2px}
 #villageOv[data-dim=night] .kp-panel,#villageOv[data-dim=night]>.kp-heading{filter:brightness(.86)}
+/* the book and the pocket use the height of the screen: the tray takes what the card and the links leave */
+#villageOv>.kp-panel {flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+#villageOv .kp-panel>.kp {display:flex;flex-direction:column;flex:1 0 auto;min-height:0}
+#villageOv .kp-panel>.kp>.kp-grid {flex:1 1 150px;min-height:150px;max-height:none;grid-auto-rows:min-content}
+#villageOv .kp-panel>.kp>.kp-extra {margin-top:auto}
+/* the tab row has six tabs: on the narrowest phones the page margin gives way so none wraps */
+@media(max-width:340px) {
+  #villageOv .kp-panel {padding-inline:6px}
+  #villageOv .kp-tabs {gap:0}
+  #villageOv .kp-cat {padding-inline:3px}
+}
+/* at night the words that sit on the page, not on a card, take the lantern colour */
+#villageOv[data-dim=night] :is(.kp-cat:not([aria-pressed=true]),.kp-total) {color:#d7c49c}
+#villageOv[data-dim=night] :is(.kp-extra summary,.kp-toggle) {color:#e6c987}

@@ -99,7 +99,7 @@
     if(source)item.source=source;
     if(typeof info.image==='string' && info.image.length<=160000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(info.image))item.image=info.image;
     if(info.shot===0 || info.shot===1){item.shot=info.shot;item.media=info.media==='selfie'?'selfie':'photo';}
-    if(item.media==='selfie' && info.artVersion===2)item.artVersion=2;
+    if(item.media==='selfie' && info.artVersion>=2)item.artVersion=Math.min(info.artVersion|0,9);
     if(info.reply)item.reply=cut(info.reply,400);
     return entered(item);
   }

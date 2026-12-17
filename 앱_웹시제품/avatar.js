@@ -22,7 +22,7 @@
     mint:['#a7ba9f','#829784','#dce4c7'],snow:['#f2e9d7','#c5bcae','#fff3df']
   };
   const fabric={overalls:['#668e9e','#abc4bd'],knit:['#ac785f','#e1b286'],dress:['#b78089','#eed0ad'],raincoat:['#799873','#c1c992'],pajamas:['#9791ad','#d9cee0']};
-  let profile,known=false,hooks,overlay,finishEdit,draft,tab,preview,sheet;
+  let profile,known=false,hooks,overlay,finishEdit,draft,tab,preview,sheet,tiles=[];
   function sanitize(value){
     const src=value&&typeof value==='object'?value:{},clean={...base};
     for(const field of Object.keys(choices))if(Object.hasOwn(choices[field],src[field]))clean[field]=src[field];
@@ -203,7 +203,14 @@
     const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;
   }
   function btn(text,action,cls){const b=el('button',cls,text);b.type='button';b.onclick=action;return b;}
+  // The animal choices show the real sprite head in the current coat, so they follow every change.
+  function paintTiles(){
+    for(const [value,canvas] of tiles){
+      const c=canvas.getContext('2d');c.clearRect(0,0,32,22);draw(c,0,0,'idle',{avatar:{...draft,species:value}});
+    }
+  }
   function stampPreview(){
+    paintTiles();
     if(!preview)return;
     const c=preview.getContext('2d');c.clearRect(0,0,32,32);draw(c,0,0,'idle',{avatar:draft});
     preview.setAttribute('aria-label',[draft.name||base.name,choices.species[draft.species],choices.fur[draft.fur],choices.outfit[draft.outfit],choices.accessory[draft.accessory],choices.expression[draft.expression]].join(', '));
@@ -231,20 +238,35 @@
     return bg;
   }
   function renderFields(){
-    sheet.replaceChildren();
+    sheet.replaceChildren();tiles=[];
     for(const field of groups[tab]){
       const group=el('fieldset','av-field'),legend=el('legend','',field==='face'?'얼굴 무늬':labels[field]);
-      group.append(legend);const row=el('div','av-choices');
+      group.append(legend);
+      const row=el('div','av-choices'+(field==='species'?' av-tiles':field==='fur'?' av-swatches':''));
+      const current=field==='fur'?el('span','av-current',choices.fur[draft.fur]):null;
+      if(current)legend.append(current);
       for(const [value,label] of Object.entries(choices[field])){
         const option=btn(label,()=>{
-          draft[field]=value;row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===option)));stampPreview();
+          draft[field]=value;row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===option)));
+          if(current)current.textContent=label;stampPreview();
         },'av-option');
         option.dataset.avatarField=field;option.dataset.avatarValue=value;option.setAttribute('aria-pressed',String(draft[field]===value));
-        if(field==='fur'){const sw=el('i','av-swatch');sw.style.backgroundColor=palette[value][0];option.prepend(sw);}
+        if(field==='fur'){
+          // A 24 px swatch inside a 44 px press area; the name is read out, not drawn.
+          option.classList.add('av-chip');option.textContent='';
+          option.setAttribute('aria-label',label+' 털빛');option.title=label;
+          const sw=el('i','av-swatch');sw.style.backgroundColor=palette[value][0];sw.style.setProperty('--hi',palette[value][2]);
+          option.append(sw);
+        }else if(field==='species'){
+          option.classList.add('av-tile');option.textContent='';
+          const head=el('canvas','av-head-cv');head.width=32;head.height=22;head.setAttribute('aria-hidden','true');
+          tiles.push([value,head]);option.append(head,el('span','',label));
+        }
         row.append(option);
       }
       group.append(row);sheet.append(group);
     }
+    paintTiles();
   }
   function finish(data){
     const ok=data?save(data):true;
@@ -262,9 +284,10 @@
     if(!overlay||!hooks)return;
     const first=isNew();draft=get();tab='body';finishEdit=typeof onDone==='function'?onDone:null;
     hooks.open('avatarOv');overlay.replaceChildren();
+    // The first-run title belongs to a player who has never saved a look: a saved one reads as the wardrobe.
     const head=el('div','av-head');const title=el('h2','',first?'마을에 이사 오는 날':'내 옷장');
     const cancel=btn(first?'나중에 꾸밀래':'돌아가기',back,'av-back');
-    cancel.dataset.avatarDismiss='';head.append(title,cancel);overlay.append(head);
+    cancel.dataset.avatarDismiss='';head.append(cancel,title);overlay.append(head);
     const mirror=el('div','av-mirror');const frame=el('span','av-frame');
     preview=el('canvas','av-preview');preview.width=preview.height=32;preview.setAttribute('role','img');frame.append(fittingRoom(),preview);mirror.append(frame);
     const form=el('form','av-form');form.noValidate=true;

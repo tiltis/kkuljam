@@ -100,7 +100,9 @@
     if(!available||!canvas.previousElementSibling)return;
     const screenH=figure.closest('#villageOv').clientHeight;
     const targetHeight=window.innerWidth>window.innerHeight&&screenH<530?available*H/W:screenH*(screenH<800?.575:.6);
-    const isOut=outdoor(id),next=isOut?clamp(Math.round(available*H/targetHeight),84,W):W;
+    // A room is shown at a whole number of screen pixels per world pixel: on a tall phone a cropped, taller view of it that follows the walker.
+    const roomPer=screenH>=700&&available>=300?3:2;
+    const isOut=outdoor(id),next=isOut?clamp(Math.round(available*H/targetHeight),84,W):Math.min(W,Math.round(available/roomPer));
     const shortLandscape=window.innerWidth>window.innerHeight&&screenH<530;
     const spread=isOut&&!shortLandscape?Math.max(1,next/phoneFrame):1;
     screenWidth=available*(window.devicePixelRatio||1);

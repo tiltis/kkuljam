@@ -2,8 +2,8 @@
 #morningOv .morning-panel{flex:none;width:320px;margin:16px 0}
 #morningOv .morning-head,#morningOv .morning-nav,#morningOv .morning-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}
 #morningOv h2{font:var(--font-title);margin:0}
-#morningOv .morning-nav button{min-width:92px}
-#morningOv .morning-actions button{padding:1px 5px}
+#morningOv .morning-nav button{min-width:92px;min-height:44px}
+#morningOv .morning-actions button{padding:1px 5px;min-height:44px}
 #morningOv button:disabled{opacity:.6}
 #morningOv .vv-figure{position:relative;overflow:hidden;width:320px;height:142px;margin:0;background:#c2cdab}
 #morningOv .morning-scene{position:absolute;left:-32px;top:-58px;width:384px;height:224px;image-rendering:pixelated}

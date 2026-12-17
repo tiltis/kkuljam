@@ -72,7 +72,7 @@
   function hour(at) {
     if (window.KkulText) return window.KkulText.time(at);
     const d = new Date(at), h = d.getHours();
-    return (h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+' '+(h<12?'AM':'PM');
+    return (h<12?'오전 ':'오후 ')+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0');
   }
   function calendar(at) {
     return new Date(at).toLocaleDateString('ko-KR',{month:'long',day:'numeric'});
@@ -276,9 +276,9 @@
     return m.keep && window.KkulKeepsakes?.policy().keepsakes ? window.KkulKeepsakes.items(peer).find(i=>i.id===m.keep) : null;
   }
   function printLabel(m) {
-    if (!m.keep) return window.KkulDMCamera.describe(peer,m.kind,m.shot);
+    if (!m.keep) return window.KkulDMCamera.describe(peer,m.kind,m.shot,m.artVersion||1);
     const item = keptItem(m);
-    return item?.image ? item.title || '같이 찍은 사진' : item?.media ? window.KkulDMCamera.describe(peer,item.media,item.shot) : '추억에서 지운 사진';
+    return item?.image ? item.title || '같이 찍은 사진' : item?.media ? window.KkulDMCamera.describe(peer,item.media,item.shot,item.artVersion||1) : '추억에서 지운 사진';
   }
   function cameraPrint(m) {
     if (m.keep) {
@@ -298,7 +298,7 @@
     const canvas = node('canvas','dm-print');
     window.KkulDMCamera.draw(canvas,peer,m.kind,m.shot,m.artVersion||1);
     canvas.setAttribute('role','img');
-    canvas.setAttribute('aria-label',window.KkulDMCamera.describe(peer,m.kind,m.shot));
+    canvas.setAttribute('aria-label',window.KkulDMCamera.describe(peer,m.kind,m.shot,m.artVersion||1));
     return canvas;
   }
   function closePhoto(restoreFocus = true) {
