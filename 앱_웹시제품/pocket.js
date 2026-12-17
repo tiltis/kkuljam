@@ -3,22 +3,19 @@
   'use strict';
   const guide=window.KkulPocketGuide;
   const keys=Object.keys(guide.entries).sort((a,b)=>Number(a.startsWith('parcel-'))-Number(b.startsWith('parcel-')));
-  const cats=['전체','자연','먹거리','소품','꾸러미'];
+  // New tabs are only ever appended: the saved choice and the other tabs keep their numbers.
+  const cats=['전체','자연','먹거리','소품','꾸러미','곤충'];
   function category(kind){
     if(kind.startsWith('parcel-'))return 4;
     if(['press','weight'].includes(kind))return 3;
-    if(['moth','beetle'].includes(kind))return 1;
+    if(KkulThings.isBug(kind))return 5;
     switch(KkulThings.group(kind)){
-      case 'seed':case 'flower':case 'leaf':case 'stone':return 1;
+      case 'seed':case 'flower':case 'leaf':case 'stone':case 'wild':return 1;
       case 'drink':case 'food':return 2;
       default:return kind==='cocoa'?2:3;
     }
   }
-  function collectVerb(kind){
-    if(kind==='moth'||kind==='beetle')return '잡기';
-    if(kind==='mint'||kind==='berry'||kind==='melon')return '따기';
-    return KkulThings.group(kind)==='flower'&&kind!=='petal'?'꺾기':'줍기';
-  }
+  const collectVerb=kind=>KkulThings.pickVerb(kind);
   function open(panel,room,api){
     const {button,el}=api,T=KkulThings;
     const owned=room.things.filter(r=>r.owner==='player'&&(r.at==='pocket'||r.at==='hand'));
@@ -92,6 +89,8 @@
       toggle.setAttribute('aria-pressed',String(book));
       root.replaceChildren();
       if(window.KkulMode?.guest)root.append(el('small','kp-guest','놀러 온 동안만 쓸 수 있는 주머니예요.'));
+      // A first find made by wrapping or unwrapping is told here, where the player is standing.
+      if(api.notice){const line=el('p','vv-memory-voice',api.notice);line.setAttribute('role','status');root.append(line);}
       const all=book?catalogue:objects;
       if(!all.length){
         const empty=el('div','kp-empty');
@@ -136,7 +135,9 @@
         grid.append(b);
       }
       for(let i=visible.length;i<5;i++)grid.append(el('span','kp-hole'));
-      const bar=el('div','kp-bar');bar.append(tabs,el('span','kp-total',book?'찾은 것 '+visible.filter(i=>!i.unknown).length+' / '+visible.length:visible.reduce((n,i)=>n+i.count,0)+'개'));
+      // The reward paper is not a find: the book counts the same way the new page note does.
+      const counted=visible.filter(i=>i.kind!=='paper');
+      const bar=el('div','kp-bar');bar.append(tabs,el('span','kp-total',book?'찾은 것 '+counted.filter(i=>!i.unknown).length+' / '+counted.length:visible.reduce((n,i)=>n+i.count,0)+'개'));
       root.append(bar,grid,info);
       const index=Math.max(0,visible.findIndex(s=>s.kind===api.prefer));
       api.prefer=null;

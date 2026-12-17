@@ -26,15 +26,27 @@
     book:{label:'물가 그림책',group:'book'}, berry:{label:'산딸기',group:'food'}, print:{label:'사진 액자',group:'photo'},
     biscuit:{label:'도토리 비스킷',group:'food'}, juice:{label:'참외 주스',group:'drink'}, cacao:{label:'따뜻한 코코아',group:'drink'},
     'ribbon-rose':{label:'연분홍 공단 리본',group:'ribbon'}, 'ribbon-sky':{label:'하늘색 리본',group:'ribbon'}, 'ribbon-cream':{label:'크림 레이스 리본',group:'ribbon'},
-    'frame-piece':{label:'넝쿨무늬 테두리 조각',group:'thing'}
+    'frame-piece':{label:'넝쿨무늬 테두리 조각',group:'thing'},
+    // Insects (group bug) are caught and let go, never wrapped. Wild finds are group wild; small made or lost things are mark.
+    moth:{label:'달무늬 나방',group:'bug'}, beetle:{label:'꽃무지',group:'bug'}, ladybug:{label:'무당벌레',group:'bug'},
+    firefly:{label:'반딧불이',group:'bug'}, dragonfly:{label:'고추잠자리',group:'bug'},
+    clover:{label:'네잎 클로버',group:'wild'}, dandelion:{label:'민들레 홀씨',group:'wild'}, maple:{label:'단풍잎',group:'wild'},
+    'frost-leaf':{label:'서리 입은 잎',group:'wild'}, icicle:{label:'고드름',group:'wild'}, 'rain-bead':{label:'빗방울 유리알',group:'wild'},
+    feather:{label:'바람 깃털',group:'wild'}, dewweb:{label:'이슬 거미줄',group:'wild'}, 'star-shard':{label:'별똥별 조각',group:'wild'},
+    'moon-pebble':{label:'달빛 조약돌',group:'wild'}, 'sea-glass':{label:'초록 유리 조각',group:'wild'},
+    honeycomb:{label:'벌집 조각',group:'food'}, 'honey-tea':{label:'꿀 박하차',group:'drink'}, pear:{label:'서양배',group:'food'}, 'sugar-cube':{label:'각설탕',group:'food'},
+    bookmark:{label:'단풍 책갈피',group:'mark'}, clothespin:{label:'빨래집게',group:'mark'}, stamp:{label:'낡은 우표',group:'mark'}
   };
   const label = kind => W.KkulVillageCraft?.labels?.[kind] || kinds[kind]?.label || kind;
   const group = kind => kinds[kind]?.group || 'thing';
   const actions = {book:['read','look'],flower:['smell','water','look'],food:['eat','look'],drink:['tea','look'],photo:['recall','look']};
   const uses = kind => (actions[group(kind)] || ['show','look']).slice();
   const known = kind => typeof kind === 'string' && (Object.hasOwn(kinds, kind) || !!W.KkulVillageCraft?.labels?.[kind]);
-  const pickWord = kind => ['moth','beetle'].includes(kind)?'잡아':['berry','mint','melon'].includes(kind)?'따':
-    group(kind) === 'flower' && kind!=='petal' ? '꺾어' : '주워';
+  // One test for every insect: the pocket tab, the verb, wrapping and letting go all ask here.
+  const isBug = kind => group(kind) === 'bug';
+  const pickVerb = kind => isBug(kind) ? '잡기' : ['berry','mint','melon','pear','clover'].includes(kind) ? '따기' :
+    group(kind) === 'flower' && kind !== 'petal' ? '꺾기' : '줍기';
+  const pickWord = kind => ({'잡기':'잡아','따기':'따','꺾기':'꺾어','줍기':'주워'})[pickVerb(kind)];
 
   // ---- the records ----------------------------------------------------------------------------------------
   const spots = new Set(['hand', 'pocket', 'home', 'garden', 'with']);
@@ -83,6 +95,39 @@
       for (let i = 0; i < have.length - want; i++) things.splice(things.indexOf(have[i]), 1);
     }
     return room;
+  }
+  // ---- the book's rewards ------------------------------------------------------------------------------------
+  // Small sets are never saved: a set is complete when every kind is in `room.found`, and it pays once, at the moment
+  // the first find that completes it is made. The reward paper is not counted, or the next threshold would come early.
+  const sets = [
+    ['봄 네 장', ['petal','clover','dandelion','ladybug'], '봄 네 장이 다 모였어요.'],
+    ['여름 네 장', ['melon','berry','firefly','honeycomb'], '여름 네 장이 다 모였어요.'],
+    ['가을 네 장', ['acorn','maple','pear','dragonfly'], '가을 네 장이 다 모였어요.'],
+    ['겨울 네 장', ['snowflower','cocoa','frost-leaf','icicle'], '겨울 네 장이 다 모였어요.'],
+    ['밤새 놓고 간 것들', ['moon-pebble','star-shard','dewweb','sea-glass'], '밤새 놓고 간 것들이 다 모였어요.'],
+    ['곤충 다섯', ['moth','beetle','ladybug','firefly','dragonfly'], '곤충 다섯이 다 모였어요.']
+  ];
+  const thresholds = [5, 10, 20, 30, 40, 50, 60, 70];
+  // What a first find prints, and what it pays. `before` is the found list from before the change; the change has
+  // already been made to `room`. Any path that can add a kind (picking, crafting, cooking, trading, unwrapping, a gift)
+  // calls this once and then saves. Returns '' when nothing new was found.
+  function pages(room, before, total) {
+    reconcile(room);
+    const had = new Set(before || []), found = Array.isArray(room.found) ? room.found : [];
+    const fresh = found.filter(k => !had.has(k) && k !== 'paper');
+    if (!fresh.length) return '';
+    const count = found.filter(k => k !== 'paper').length, was = count - fresh.length;
+    const all = Number.isSafeInteger(total) ? total : Math.max(0, Object.keys(W.KkulPocketGuide?.entries || {}).length - 1);
+    const text = ['도감에 새로 적었어요.' + (all ? ' (' + count + ' / ' + all + ')' : '')];
+    let papers = 0;
+    const crossed = [...thresholds, ...(all ? [all] : [])].filter((t, i, a) => a.indexOf(t) === i && was < t && count >= t).pop();
+    if (crossed) {papers++; text.push(crossed === all ? '도감을 다 채워서 포장지 한 장을 받았어요.' : '도감 ' + crossed + '종째라 포장지 한 장을 받았어요.');}
+    for (const [, members, line] of sets) {
+      if (!members.some(k => fresh.includes(k)) || !members.every(k => found.includes(k))) continue;
+      papers++; text.push(line + ' 포장지 한 장을 받았어요.');
+    }
+    for (let i = 0; i < papers; i++) room.bag.push('paper');
+    return text.join(' ');
   }
   const held = room => list(room).find(r => r.at === 'hand') || null;
   const placedAt = (room, area) => list(room).filter(r => r.at === area);
@@ -160,17 +205,54 @@
   const beds = {garden:[[84, 104, ''], [40, 132, '-b'], [150, 137, '-c']]};
   const roundBeds = {garden:['border-west', 'border-east']};
   const plotAt = i => ({x:119 + i % 2 * 26, y:70 + Math.floor(i / 2) * 18});
+  // Where a find lies. Filters (all must hold; a row with a filter never shows when that world field is missing):
+  //   seasons, slots (morning, afternoon, evening: nothing is ever kept for after bedtime), weather, odds:N (one day in N,
+  //   decided by the day and the row alone, so there is nothing to keep up). `or` lists alternatives of the same kinds.
+  //   halo marks the rare or gated ones with a pale one pixel edge on the ground.
+  const warm = ['봄','여름'], fine = ['봄','여름','가을'], day3 = ['morning','afternoon','evening'];
   const verge = {
-    forest:[{id:'find-oak-acorn',kind:'acorn',x:82,y:144},{id:'find-berry',kind:'berry',x:91,y:145,seasons:['여름','가을','summer','autumn','fall']}],
-    shore:[{id:'find-shell',kind:'shell',x:67,y:188}],
-    lake:[{id:'find-book',kind:'book',x:82,y:57}]
+    forest:[{id:'find-oak-acorn',kind:'acorn',x:82,y:144},{id:'find-berry',kind:'berry',x:91,y:145,seasons:['여름','가을','summer','autumn','fall']},
+      {id:'find-frost-leaf',kind:'frost-leaf',x:40,y:172,seasons:['겨울'],slots:['morning'],halo:true}],
+    shore:[{id:'find-shell',kind:'shell',x:67,y:188},
+      {id:'find-firefly',kind:'firefly',x:138,y:118,seasons:['여름'],slots:['evening'],halo:true},
+      {id:'find-moon-pebble',kind:'moon-pebble',x:80,y:172,slots:['morning'],halo:true},
+      {id:'find-sea-glass',kind:'sea-glass',x:110,y:168,slots:['morning'],odds:4,halo:true}],
+    lake:[{id:'find-book',kind:'book',x:82,y:57},
+      {id:'find-dragonfly',kind:'dragonfly',x:60,y:150,seasons:['가을'],slots:['afternoon']},
+      {id:'find-feather',kind:'feather',x:150,y:66,weather:['바람'],slots:day3,halo:true}],
+    meadow:[{id:'find-clover',kind:'clover',x:70,y:150,seasons:warm,slots:['morning','afternoon'],odds:4,halo:true},
+      {id:'find-dandelion',kind:'dandelion',x:110,y:160,seasons:warm,slots:['afternoon']},
+      {id:'find-honeycomb',kind:'honeycomb',x:172,y:72}],
+    garden:[{id:'find-ladybug',kind:'ladybug',x:58,y:136,seasons:fine,slots:['morning']},
+      {id:'find-dewweb',kind:'dewweb',x:66,y:131,weather:['안개'],slots:['morning'],halo:true}],
+    hill:[{id:'find-star-shard',kind:'star-shard',x:60,y:170,slots:['morning'],odds:5,halo:true}],
+    cafe:[{id:'find-pear',kind:'pear',x:62,y:196,seasons:['가을'],slots:['afternoon']},
+      {id:'find-icicle',kind:'icicle',x:40,y:74,or:[{weather:['눈'],slots:day3},{seasons:['겨울'],slots:['morning']}],halo:true},
+      {id:'find-sugar-cube',kind:'sugar-cube',x:62,y:104}],
+    square:[{id:'find-maple',kind:'maple',x:92,y:98,seasons:['가을']},{id:'find-stamp',kind:'stamp',x:36,y:58,halo:true}],
+    homes:[{id:'find-rain-bead',kind:'rain-bead',x:118,y:226,weather:['비'],slots:day3,halo:true},{id:'find-clothespin',kind:'clothespin',x:150,y:136}]
   };
+  // Luck belongs to the day and the row, nothing else: the same on every device, no streak to keep, nothing lost by staying away.
+  function lucky(world, id, n) {
+    if (typeof world?.dayKey !== 'string') return false;
+    let h = 2166136261;
+    for (const c of world.dayKey + '|' + id) {h ^= c.charCodeAt(0); h = Math.imul(h, 16777619);}
+    return (h >>> 0) % n === 0;
+  }
+  function allows(row, world, id) {
+    if (row.seasons && !row.seasons.includes(world?.season)) return false;
+    if (row.slots && !row.slots.includes(world?.slot)) return false;
+    if (row.weather && !row.weather.includes(world?.weather)) return false;
+    if (row.odds && !lucky(world, id, row.odds)) return false;
+    return true;
+  }
+  const shows = (s, world) => allows(s, world, s.id) && (!s.or || s.or.some(alt => allows(alt, world, s.id)));
   function wild(place, world) {
     const finds = W.KkulVillageCraft?.gathering?.(world) || {}, out = [], here = beds[place];
     for(const s of verge[place]||[]){
-      if(s.seasons&&!s.seasons.includes(world?.season))continue;
+      if(!shows(s,world))continue;
       const p=W.KkulIsland?.stand?.(place,s.x,s.y)||s;
-      out.push({id:s.id,kind:s.kind,place,x:p.x,y:p.y,extra:true});
+      out.push({id:s.id,kind:s.kind,place,x:p.x,y:p.y,extra:true,...(s.halo?{halo:true}:{})});
     }
     if (!here) return out;
     for (const [kind, v] of Object.entries(finds)) {
@@ -253,7 +335,23 @@
     poppy:[['.rr.rr.', 'rrrrrrr', 'rrkkkrr', 'srrkrrs', 'srrrrrs', '.sssss.', '..sss..'], {r:'#e0806a', s:'#b65f52', k:'#5b4038'}],
     cookie:[['.......', '..ooo..', '.ocooo.', 'ooooooo', 'ooocoso', '.sosss.', '..sss..'], {o:'#d9ad7c', s:'#b78a5f', c:'#8a5d45'}],
     'paw-cookie':[['.......', '..ooo..', '.cocoo.', 'ooooooo', 'oocccso', '.socss.', '..sss..'], {o:'#d9ad7c', s:'#b78a5f', c:'#8a5d45'}],
-    snowflower:[['...w...', '.w.w.w.', '..wbw..', 'wwbybww', '..sbs..', '.s.s.s.', '...s...'], {w:'#ffffff', s:'#c3d7dc', b:'#a7c6d1', y:'#f4e7a8'}]
+    snowflower:[['...w...', '.w.w.w.', '..wbw..', 'wwbybww', '..sbs..', '.s.s.s.', '...s...'], {w:'#ffffff', s:'#c3d7dc', b:'#a7c6d1', y:'#f4e7a8'}],
+    // Wild finds, in the same flat colours: an outline tone, a body and a light.
+    dandelion:[['.w.w.w.', 'w.www.w', '.wwcww.', 'w.www.w', '.w.s.w.', '...s...', '..s.s..'], {w:'#f6f1de', c:'#d6cb9f', s:'#6f9a5a'}],
+    firefly:[['.......', '.ww.ww.', 'wwwkwww', '.wkkkw.', '..kkk..', '..kyk..', '..yyy..'], {w:'#d9e6e0', k:'#4a4a30', y:'#e6e266'}],
+    ladybug:[['..k.k..', '..kkk..', '.rrkrr.', 'rkrkrkr', 'rrrkrrr', '.rkrkr.', '..rrr..'], {r:'#c9402f', k:'#2c2a2a'}],
+    dragonfly:[['b..k..b', 'bbbkbbb', 'bb.k.bb', '...r...', '...r...', '...r...', '...r...'], {b:'#eef7fa', k:'#3a3a3a', r:'#c9402f'}],
+    pear:[['...s...', '..slll.', '..ggg..', '.ggygg.', '.gyyygg', '.ggyygg', '..ggg..'], {g:'#a3b445', y:'#d6d96e', s:'#6b4a2e', l:'#5f8a48'}],
+    'frost-leaf':[['...w...', '..wgw..', '.wgggw.', 'wgwgwgw', '.wgggw.', '..wgw..', '...s...'], {g:'#5f8a6a', w:'#e8f2f4', s:'#4f6a52'}],
+    icicle:[['ttttttt', 'bwbbwbb', 'bwb.bwb', '.b..bw.', '.b..b..', '.b.....', '.......'], {t:'#9a7650', b:'#9cc4dc', w:'#e9f6fb'}],
+    'rain-bead':[['..bbb..', '.bwwbb.', 'bwbbbbb', 'bwbhbbb', 'bbbbbbb', '.bbbbb.', '..bbb..'], {b:'#9ec7e0', w:'#ffffff', h:'#6a7fa8'}],
+    feather:[['.....ww', '....wcw', '...wcwc', '..wcwc.', '.wcwc..', 'wcwc...', 'kc.....'], {w:'#fffaf0', c:'#ddd0b4', k:'#7a6a50'}],
+    dewweb:[['t..w..t', '.t.w.t.', 'w.twt.w', 'wwwdwww', 'w.tdt.w', '.t.w.t.', 't..w..t'], {t:'#8a7a60', w:'#cfdcde', d:'#ffffff'}],
+    'moon-pebble':[['..ooo..', '.owwpo.', 'owwppco', 'owppcco', 'oppccco', '.occco.', '..ooo..'], {o:'#4d5a86', p:'#c9d6ea', w:'#fbfdff', c:'#8da0c4'}],
+    'sea-glass':[['..ggg..', '.gwggg.', 'gggwggg', 'gwggggg', 'gggggdg', '.gggdg.', '..ggg..'], {g:'#7fbf9a', w:'#e4f6ec', d:'#4f8f6c'}],
+    // A little cube seen from above and the front: a bright top, a pale face, a shaded side, and a soft outline so it
+    // does not turn into a blank square on the pale paving of the terrace.
+    'sugar-cube':[['..ooooo', '.otttoo', 'oooooso', 'owwwoso', 'owwwoso', 'owwwoo.', 'ooooo..'], {o:'#a3957c', t:'#ffffff', w:'#f7f1e3', s:'#d5cab2'}]
   };
   function drawItem(ctx, kind, x, y) {
     const b = blooms[kind];
@@ -263,6 +361,16 @@
     ctx.restore();
   }
   const pictured = kind => !!blooms[kind];
+  // A rare or gated find carries a one pixel pale edge, flat and on the pixel grid, so it can be seen on grass and at dusk.
+  function halo(ctx, kind, x, y) {
+    const rows = blooms[kind]?.[0] || W.KkulVillageCraft?.shape?.(kind);
+    if (!rows) return;
+    const on = (i, j) => rows[j]?.[i] !== undefined && rows[j][i] !== '.';
+    ctx.save(); ctx.fillStyle = '#f4f0cf';
+    for (let j = -1; j <= rows.length; j++) for (let i = -1; i <= 7; i++)
+      if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) ctx.fillRect(x + i, y + j, 1, 1);
+    ctx.restore();
+  }
   const rect = (ctx, c, x, y, w = 1, h = 1) => {ctx.fillStyle = c; ctx.fillRect(x, y, w, h);};
   const stem = (ctx, x, top, bottom) => {rect(ctx, '#4f7d57', x, top, 1, bottom - top + 1); rect(ctx, '#79a86c', x + 1, bottom - 2, 2, 1); rect(ctx, '#79a86c', x - 2, bottom - 1, 2, 1);};
   function bloom(ctx, kind, x, y) {
@@ -289,7 +397,7 @@
       const gone = options.gathered?.has(s.id);
       if(group(s.kind)==='flower')rows.push({x:s.x-4,y:s.y-12,width:9,height:14,depth:s.y+2,paint:ctx=>gone?stub(ctx,s.x,s.y):bloom(ctx,s.kind,s.x,s.y)});
       else if(!gone)rows.push({x:s.x-5,y:s.y-8,width:11,height:10,depth:s.y+1,paint:ctx=>{
-        rect(ctx,'#46523c43',s.x-4,s.y,9,2);drawItem(ctx,s.kind,s.x-3,s.y-6);
+        rect(ctx,'#46523c43',s.x-4,s.y,9,2);if(s.halo)halo(ctx,s.kind,s.x-3,s.y-6);drawItem(ctx,s.kind,s.x-3,s.y-6);
       }});
     }
     if (place === 'home' || place === 'garden') for (const r of things.filter(t => t.at === place))
@@ -355,6 +463,57 @@
     jadu:['우와, 이거 어디서 났어? 리본 하나 묶으면 더 예쁘겠다.', '고마워. 창가에 두고 리본으로 살짝 꾸며 둘게.']
   };
   const HOW = {show:0, give:1, home:2, kept:3};
+  // The new finds each have one resident who is fond of them: [shown, given, seen at the player's home, kept on their own shelf].
+  const treasured = {
+    clover:{miyu:['네잎이네. 세 번 세어 봤어. 진짜 네 장이야.', '나 주는 거야? 알아, 행운 같은 거 안 믿어. 그래도 받을게.', '네잎 클로버 뒀네. 창 쪽에서 더 잘 보이겠어.', '네가 준 네잎 클로버야. 머리맡 상자에 넣어 뒀어.']},
+    'moon-pebble':{miyu:['색은 괜찮네. 안쪽이 조금 하얗다. 어디서 났어?', '알아, 아끼라고 주는 거지. 그래도 이건 상자 맨 위에 둘게.', '달빛 조약돌이네. 자리 좋다. 반 뼘만 창 쪽으로.', '네가 준 달빛 조약돌이야. 아침마다 한 번 만져 봐.']},
+    dandelion:{jadu:['크림색 솜털이 동그랗네. 꽃관에 꽂으면 날아가려나?', '나 주는 거야? 고마워. 날아가기 전에 바람 없는 데 둘게.', '민들레 홀씨네. 크림색이 방을 살짝 밝혀 주네.', '네가 준 민들레 홀씨, 유리병에 세워 뒀어. 아직 동그래.']},
+    feather:{jadu:['크림빛 깃털이다. 끝이 살짝 휘었네. 리본 하나 묶어 볼까?', '고마워. 꽃관 옆에 꽂아 둘게. 바람 부는 날에도 안 잃어버리게.', '깃털 놓였네. 아이보리색이라 창가랑 잘 맞아.', '네가 준 바람 깃털, 꽃관 가장자리에 엮어 뒀어.']},
+    firefly:{nunu:['으응, 깜빡깜빡하네. 보고 있으니까 눈이 감겨.', '나 주는 거야? 손바닥에 올려 두고 볼게.', '반딧불이다아. 방이 조금 깜빡이는 것 같아.', '네가 준 반딧불이야. 날아가기 전에 한 번 더 봤어.']},
+    'sugar-cube':{nunu:['으응, 하얀 네모네. 구름 한 조각이 굳은 것 같아.', '고마워. 베개 옆에 두고 이름 붙여 줄래.', '각설탕이다. 작은 구름이 방에 앉았네.', '네가 준 각설탕이야아. 볕 드는 자리에 뒀어.']},
+    ladybug:{mugi:['어, 점이 일곱 개네. 아니다, 여섯인가. 헤헤.', '고마워. 잎 위에 올려 둘게. 에고, 도망가려나.', '어, 무당벌레네. 화분 잎이랑 잘 어울려.', '네가 준 무당벌레야. 화분 잎 옆에서 한참 보다가 보내 줬어.']},
+    'frost-leaf':{mugi:['어, 잎 가장자리에 서리가 붙었네. 레이스 같아.', '고마워. 녹기 전에 선반에 올릴게. 에고, 벌써 줄었네.', '서리 입은 잎이네. 잎맥이 하얗게 도드라져 보여.', '네가 준 서리 입은 잎이야. 가장자리가 하얗던 게 기억나.']},
+    maple:{bami:['…단풍잎이다. 손바닥보다 작은데 환해.', '…고마워. 편지 사이에 끼워 둘게.', '…방에 단풍이 들었네.', '…네가 준 단풍잎. 편지 쓸 때 곁에 둬.']},
+    stamp:{bami:['…우표다. 소인이 반만 찍혔네.', '…고마워. 편지에 붙이긴 아까워.', '…우표가 놓여 있네. 모서리가 귀여워.', '…네가 준 우표야. 서랍 맨 앞에 뒀어.']},
+    honeycomb:{nabi:['벌집 조각이네. 쿠키에 넣으면 달 텐데, 접수.', '내 거야? 반죽 옆에 둘게. 장부엔 꿀 한 칸 추가.', '벌집 조각 놓였네. 꿀 냄새 알고 있음.', '네가 준 벌집 조각. 쿠키 선반 옆에 뒀어. 안 먹었어.']},
+    icicle:{nabi:['오, 고드름. 앞발 시려 보이는데, 접수.', '내 거야? 녹기 전에 접시에 올려 둘게.', '고드름 놓여 있네. 방이 조금 시원해 보여.', '네가 준 고드름. 이미 짧아졌어. 알고 있음.']},
+    dragonfly:{dori:['와, 고추잠자리다! 날개가 종이배 돛 같아!', '고마워! 손수건 위에 올려 놓고 볼게!', '에이, 고추잠자리네! 방에 가을이 왔다!', '네가 준 고추잠자리야! 손수건 옆에서 한참 보다가 보내 줬어.']},
+    clothespin:{dori:['응응, 빨래집게네. 손수건 널기 딱 좋겠다!', '고마워! 종이배 돛 붙잡는 데 쓸래!', '빨래집게다! 방에 손수건 걸고 싶어졌어.', '네가 준 빨래집게야. 손수건을 꼭 물고 있어.']},
+    pear:{tori:['흠, 서양배네. 모자랑 크기부터 재 봐야겠어.', '알고 있었어, 이게 맛있다는 거. 진짜야. 일단 모자 옆에 둘게.', '어이쿠, 서양배다. 모자 옆에 놓으면 한 쌍이겠어.', '네가 준 서양배야. 모자 곁에 두고 있어. 아직 안 먹었어.']},
+    bookmark:{podo:['책갈피네. 단풍이 한 쪽을 대신 읽고 있어.', '고마워. 읽던 쪽에 끼워 둘게.', '책갈피가 있으니 책 읽기 좋은 방이네.', '네가 준 단풍 책갈피야. 지금 읽는 책에 끼웠어.']},
+    'star-shard':{podo:['별똥별 조각이라. 한 쪽짜리 시처럼 생겼네.', '고마워. 선반에 올려 둘게. 책 옆이 어울려.', '별똥별 조각이네. 책장 옆이 어울리겠어.', '네가 준 별똥별 조각. 읽다가 한 번씩 봐.']},
+    'rain-bead':{dot:['빗방울 유리알 안에 골목이 거꾸로 비쳐. 한 번 봐.', '고마워. 빛 드는 쪽에 둘게. 안쪽 골목이 환해질 거야.', '유리알에 이 방이 작게 들어 있네.', '네가 준 빗방울 유리알이야. 창문이 안에 비쳐.']},
+    dewweb:{dot:['…이슬이 점점이 맺혔네. 한 방울씩 다른 풍경이 보여.', '고마워. 빛 닿는 데 둘게. 부서지지 않게.', '이슬 거미줄이 걸려 있네. 창가 빛이 비쳐.', '네가 준 이슬 거미줄이야. 아침 빛에 한 줄씩 반짝여.']},
+    'sea-glass':{bibi:['초록 유리 조각이네. 모서리는 다 닳았어.', '…고마워. 닦아서 돌 옆에 둘게.', '유리 조각 놓였네. 괜찮은 자리야.', '네가 준 초록 유리 조각. 돌 옆에서 반짝여.']},
+    'honey-tea':{sori:['응… 꿀 박하차네. 식을 때까지 기다려 볼게.', '응… 고마워. 식을 때까지 곁에 둘게.', '꿀 박하차 향이 방에 천천히 와.', '네가 준 꿀 박하차야. 잔이 식는 동안 바라봐.']}
+  };
+  // For the new groups, every resident has two lines of their own (shown, given) instead of the two-line plain set.
+  const groupLines = {
+    bug:{
+      mugi:['어, 살아 있네. 잎 위로 올려 줄까? 헤헤.', '고마워. 잎 위에 올려 둘게. 에고, 도망가려나.'], bami:['…작다. 숨소리도 조심해야겠어.', '…고마워. 조심히 볼게.'],
+      nabi:['오, 벌레다. 앞발 대 보고 싶은데 참았어.', '내 거야? 잡았으니 접수. 놓아주는 건 나중에.'], dori:['와, 날아다니는 거다! 손수건에 올려도 돼?', '고마워! 잘 보이는 데 앉혀 둘게!'],
+      tori:['흠, 작은 손님이네. 모자 위에 앉으면 알려 줘.', '어이쿠, 곤충이네. 알고 있었어. 진짜야. 모자에 앉히진 마.'], nunu:['으응, 꼼지락거리네. 보고 있으면 졸려.', '고마워어. 손바닥에 올려 두고 볼게.'],
+      bibi:['…움직이네. 돌 위에 앉히면 되나.', '고마워. 조심히 둘게.'], dot:['날개에 비친 빛이 달라. 한 번 더 봐도 돼?', '고마워. 빛 드는 쪽에서 볼게.'],
+      podo:['이건 어느 책에 끼워야 하나. 일단 볼게.', '고마워. 놓아주기 전에 한참 볼게.'], sori:['응… 느리게 움직이네. 나랑 비슷해.', '고마워. 차 식는 동안 보고 있을게.'],
+      miyu:['날개 색은 괜찮네. 어디서 잡았어?', '고마워. 알아, 오래 못 두는 거. 잠깐 볼게.'], jadu:['우와, 날개 색 예쁘다. 꽃 옆에 앉히면 더 예쁘겠어.', '고마워. 창가 꽃 옆에 앉혀 둘게.']
+    },
+    wild:{
+      mugi:['어, 이건 밖에서 막 가져온 냄새네. 헤헤.', '고마워. 선반에 잎이랑 같이 둘게.'], bami:['…바깥 냄새가 난다. 조용히 볼게.', '…고마워. 책상 모서리에 둘게.'],
+      nabi:['오, 주워 왔네. 앞발로 굴려 보고 싶어.', '내 거야? 접수. 선반 한쪽 비워 둘게.'], dori:['와, 어디서 났어! 종이배에 실으면 멋지겠다!', '고마워! 배 옆에 나란히 둘게!'],
+      tori:['흠, 자연산이네. 모자 색이랑 맞춰 봐야겠어.', '음, 이 정도면 내 수집품 중 상급이야. 고마워.'], nunu:['바람 냄새가 나. 가까이서 볼래.', '고마워. 베개 옆에 두고 볼게.'],
+      bibi:['…주운 거네. 어디서 났어.', '고마워. 돌 옆에 둘게.'], dot:['빛에 대 보면 다르게 보이려나. 비춰 봐도 돼?', '고마워. 창가에 두고 비친 걸 볼게.'],
+      podo:['어디서 주웠는지 적어 두고 싶네. 자세히 볼게.', '고마워. 책 옆에 두고 볼게.'], sori:['응… 바깥에서 온 것 같아. 오래 볼게.', '고마워. 차 옆에 둘게.'],
+      miyu:['모양은 괜찮네. 어디서 주웠어?', '알아, 아끼라는 거지. 상자 안쪽에 둘게.'], jadu:['우와, 어디서 주웠어? 꽃관에 달아 볼까?', '고마워. 내일 꽃관 옆에 놓아 볼게.']
+    },
+    mark:{
+      mugi:['어, 사람이 쓰던 거네. 잎 사이에 끼워 볼까, 에고.', '고마워. 화분 옆에 둘게.'], bami:['…쓰던 흔적이 있다. 조용히 볼게.', '…고마워. 편지 옆에 둘게.'],
+      nabi:['오, 쓸모 있어 보이는데. 쿠키 장부에 끼워도 돼?', '내 거야? 접수. 장부 옆에 둘게.'], dori:['와, 이거 어디에 쓰는 거야? 종이배 만들 때 쓸래!', '고마워! 손수건 옆에 둘게!'],
+      tori:['흠, 모자 장식으로 쓸 수 있나. 재 봐야겠어.', '음, 이건 모자 옆에 두면 근사하겠어. 고마워.'], nunu:['작고 가볍네. 베개 밑에 끼우고 싶어어.', '고마워. 가까이 두고 볼게.'],
+      bibi:['…쓸 만하네. 어디서 났어.', '고마워. 선착장 옆에 둘게.'], dot:['이거, 누가 두고 간 걸까. 비친 모양이 궁금해.', '고마워. 빛 드는 쪽에 둘게.'],
+      podo:['쓰던 사람의 쪽수가 궁금해지네. 자세히 볼게.', '고마워. 책상 위에 올려 둘게.'], sori:['응… 누가 쓰던 걸까. 가만히 볼게.', '고마워. 찻잔 옆에 둘게.'],
+      miyu:['모양은 괜찮네. 쓴 흔적은 좀 있다. 어디서 났어?', '알아, 주고 싶었던 거지. 상자에 넣어 둘게.'], jadu:['우와, 작은 소품이네. 리본 하나 묶으면 더 예쁘겠다.', '고마워. 포장할 때 곁들여 써 볼게.']
+    }
+  };
   // Miyu ties on a ribbon she was given, from the morning after (the day it came she only says she will).
   const ribbonLines = {jadu:['이 리본 결이 보들보들하다. 꽃관에 묶어도 예쁘겠어.', '고마워. 꽃관 엮을 때 쓸게. 어디에 맬지 고르는 것도 재밌겠다.', '리본 묶어 놨네. 끝을 둘로 갈라 두면 더 나풀거려.', '네가 준 리본, 제일 좋은 꽃관 엮을 때 쓰려고 아껴 뒀어.'],
     miyu:['색은 괜찮아. 매듭은 내가 다시 할래. 어디서 났어?', '…이 색, 생각 못 했는데 괜찮다. 내일 아침에 매고 나올게.',
@@ -392,20 +551,26 @@
       resident==='bibi'?'물결이 그대로 남았네. 이거, 내가 아끼는 돌 옆에 둘게.':'돌에 물결이 있네. 손에 쥐니까 매끈해.',gesture:'happy'};
     if(how==='give'&&kind==='acorn'&&resident==='tori')return {text:'이만한 건 처음이야. 내 모자 옆에 딱 맞겠어.',gesture:'happy'};
     const i = HOW[how] ?? 0, name = label(kind);
+    const own = treasured[kind]?.[resident];
+    if (own) return {text:own[i], gesture:i === 1 ? 'happy' : 'ponder'};
     if (group(kind) === 'ribbon' && ribbonLines[resident]) return {text:ribbonLines[resident][i], gesture:i === 1 ? 'happy' : 'ponder'};
     if (group(kind) === 'flower' && flowerLines[resident]) return {text:flowerLines[resident][i], gesture:i === 1 ? 'happy' : 'ponder'};
     if (how === 'show' || how === 'home') {
       const seen = W.KkulSocial?.notice?.(resident, {id:kind, label:name}, {quiet:false, distress:false});
       if (seen?.text) return seen;
     }
+    // A live bug is let go, so a later line must not say it is still here.
+    if (how === 'kept' && isBug(kind)) return {text:'네가 준 ' + name + (hasFinal(name) ? '이야.' : '야.') + ' 날아가기 전에 한 번 더 봤어.', gesture:'ponder'};
     if (how === 'kept') return {text:'네가 준 ' + name + (hasFinal(name) ? '이야.' : '야.') + ' 잘 두고 있어.', gesture:'ponder'};
     if (how === 'home') return {text:name + (hasFinal(name) ? '이' : '가') + ' 여기 있네.', gesture:'ponder'};
-    const mine = plain[resident] || plain.mugi;
+    const mine = groupLines[group(kind)]?.[resident] || plain[resident] || plain.mugi;
     return {text:mine[i === 1 ? 1 : 0], gesture:i === 1 ? 'happy' : 'ponder'};
   }
   // who walks over to look at what: by the resident's own taste, so not everyone crowds round a flower
-  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo', 'miyu', 'jadu'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori', 'miyu', 'jadu'], ribbon:['miyu', 'tori', 'jadu'],book:['bami','podo','sori'],photo:['dot','dori','bami']};
-  const likes = (resident, kind) => (fond[group(kind)] || []).includes(resident);
+  const fond = {flower:['mugi', 'sori', 'nunu', 'bami', 'dot', 'podo', 'miyu', 'jadu'], stone:['bibi', 'tori', 'dot'], seed:['tori', 'nabi'], food:['nabi', 'tori', 'nunu'], leaf:['mugi', 'sori'], drink:['sori', 'podo'], craft:['dot', 'dori', 'miyu', 'jadu'], ribbon:['miyu', 'tori', 'jadu'],book:['bami','podo','sori'],photo:['dot','dori','bami'],
+    bug:['mugi', 'nunu', 'dori', 'dot'], wild:['miyu', 'jadu', 'bibi'], mark:['bami', 'podo', 'dori', 'miyu']};
+  // Whoever treasures a kind walks over for it, besides those who like its group.
+  const likes = (resident, kind) => Object.hasOwn(treasured[kind] || {}, resident) || (fond[group(kind)] || []).includes(resident);
 
   // ---- seats ------------------------------------------------------------------------------------------------
   // Furniture in the player's house becomes seats with real places: the chair holds one, the rug two.
@@ -574,5 +739,5 @@
   }
   W.KkulMirror = Object.freeze({state:mirrorState, set:mirrorSet, reset() { mirrorMemo = null; try { localStorage.removeItem(mirrorKey); } catch (_) {} }});
   W.KkulThings = Object.freeze({worn, kinds, label, group, uses, known, josa, pickWord, restore, restoreExchanges, reconcile, held, placedAt, keptBy, byId, pick, stow, take, put, lift, give, adopt,
-    roundBeds, wild, draws, objects, stamp, props, glint, drawItem, drawHeld, pictured, reaction, likes, homeSeats, seating, seatNames, identify, matchesItem, parse, resolve, toneName, shelf:defaultShelf, plotAt,forgetFrame});
+    roundBeds, wild, draws, isBug, pickVerb, pages, sets, treasured, groupLines, objects, stamp, props, glint, drawItem, drawHeld, pictured, reaction, likes, homeSeats, seating, seatNames, identify, matchesItem, parse, resolve, toneName, shelf:defaultShelf, plotAt,forgetFrame});
 }());

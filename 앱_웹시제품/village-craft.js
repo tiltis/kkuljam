@@ -1,22 +1,28 @@
 /* Pocket objects belong to the existing village save. The scene and the pocket use the same art. */
 (() => {
   'use strict';
-  const goods={
+  // Insects are caught and let go: they have a label but no parcel (the group itself is `bug` in KkulThings).
+  const bugGoods={moth:'달무늬 나방',beetle:'꽃무지'};
+  const wrapGoods={
     cone:'솔방울',pebble:'물결무늬 돌',mint:'박하 잎',paper:'다 쓴 포장지',
-    moth:'달무늬 나방',beetle:'꽃무지',chime:'솔방울 풍경',tea:'박하차',weight:'돌 문진',press:'꽃갈피',
+    chime:'솔방울 풍경',tea:'박하차',weight:'돌 문진',press:'꽃갈피',
     petal:'흩날린 꽃잎',melon:'참외',acorn:'도토리',cocoa:'카카오 조각',snowflower:'눈꽃송이',
     juice:'참외 주스',biscuit:'도토리 비스킷',cacao:'따뜻한 코코아',
-    'ribbon-rose':'연분홍 공단 리본','ribbon-sky':'하늘색 리본','ribbon-cream':'크림 레이스 리본','frame-piece':'넝쿨무늬 테두리 조각'
+    'ribbon-rose':'연분홍 공단 리본','ribbon-sky':'하늘색 리본','ribbon-cream':'크림 레이스 리본','frame-piece':'넝쿨무늬 테두리 조각',
+    clover:'네잎 클로버',honeycomb:'벌집 조각','honey-tea':'꿀 박하차',maple:'단풍잎',bookmark:'단풍 책갈피',clothespin:'빨래집게',
+    'star-shard':'별똥별 조각',stamp:'낡은 우표'
   };
+  const goods={...wrapGoods,...bugGoods};
   const flowers={daisy:'데이지',violet:'제비꽃',poppy:'개양귀비'};
-  const wraps={...goods,...flowers,cookie:'쿠키','paw-cookie':'앞발 쿠키'};
-  const insects=['moth','beetle'];
-  const wrappable=id=>Object.hasOwn(wraps,id)&&!insects.includes(id)&&id!=='paper';
+  const wraps={...wrapGoods,...flowers,cookie:'쿠키','paw-cookie':'앞발 쿠키'};
+  const isBug=id=>window.KkulThings?.isBug?.(id)??Object.hasOwn(bugGoods,id);
+  const wrappable=id=>Object.hasOwn(wraps,id)&&!isBug(id)&&id!=='paper';
   const labels={...goods};
   for(const id of Object.keys(wraps))if(wrappable(id))labels['parcel-'+id]=wraps[id]+' 꾸러미';
   const recipes={
     chime:{needs:['cone','pebble'],verb:'실에 매달기',at:'bench'},weight:{needs:['pebble','paper'],verb:'문진 싸기',at:'bench'},
     press:{needs:['daisy','paper'],verb:'꽃갈피 누르기',at:'bench'},juice:{needs:['melon'],at:'kitchen'},biscuit:{needs:['acorn'],at:'kitchen'},cacao:{needs:['cocoa'],at:'kitchen'},tea:{needs:['mint'],verb:'박하차 우리기',at:'kitchen'},
+    'honey-tea':{needs:['honeycomb','mint'],verb:'꿀 박하차 우리기',at:'kitchen'},bookmark:{needs:['maple','paper'],verb:'책갈피 누르기',at:'bench'},
     // The tailor folds a ribbon out of a sheet of used wrapping paper and a scrap from the sewing basket.
     'ribbon-rose':{needs:['paper'],verb:'리본 접기',at:'tailor'},'ribbon-sky':{needs:['paper'],verb:'리본 접기',at:'tailor'},'ribbon-cream':{needs:['paper'],verb:'리본 접기',at:'tailor'}
   };
@@ -34,7 +40,8 @@
   };
   const seasons={'봄':'petal','여름':'melon','가을':'acorn','겨울':'snowflower'};
   function gathering(world){const id=seasons[world.season];return id?{...sites,[id]:{place:'garden',x:84,y:104}}:sites;}
-  const edible=['berry','cookie','paw-cookie','tea','mint','melon','juice','biscuit','cacao','cocoa'];
+  const edible=['berry','cookie','paw-cookie','tea','mint','melon','juice','biscuit','cacao','cocoa','honey-tea','pear','sugar-cube','honeycomb'];
+  const drinks=['tea','juice','cacao','honey-tea'];
   const pages=[
     ['연못가에서 만난 것들','조약돌을 물에 적셔 보았다. 마른 돌에서는 안 보이던 흰 줄이 손바닥에 섬처럼 떠올랐다.'],
     ['작업대 옆 낙서','풍경을 달 때는 솔방울과 돌 사이를 조금 띄운다. 그래야 바람이 불 때마다 다른 데를 톡 친다.'],
@@ -56,10 +63,23 @@
     snowflower:['x..x..x','.x.x.x.','..xxx..','xxxxxxx','..xxx..','.x.x.x.','x..x..x'],
     parcel:['..x.x..','.xxcxx.','xocccox','xocccox','xxxxxxx'],
     ribbon:['xx...xx','xcx.xcx','xooxoox','.xoxox.','..xox..','.xo.ox.','.x...x.'],
-    'frame-piece':['xxxxxx.','xocoox.','xoxcxox','.xocoox','..xxxx.']
+    'frame-piece':['xxxxxx.','xocoox.','xoxcxox','.xocoox','..xxxx.'],
+    clover:['.xx.xx.','xocxocx','xooxoox','.xxoxx.','xooxoox','xocxocx','.xx.xx.'],
+    honeycomb:['..xxx..','.xcocx.','xcxoxcx','xoxcxox','xcxoxcx','.xcocx.','..xxx..'],
+    'honey-tea':['...x...','..xcx..','.xxxxx.','xoooxxx','xoooxxx','.xooox.','..xxx..'],
+    maple:['...x...','.x.o.x.','xxocoxx','.xooox.','xxocoxx','..xox..','...x...'],
+    bookmark:['.xxxxx.','xcccccx','xcxoxcx','xcoooxx','xcxoxcx','xcccccx','.xxxxx.'],
+    clothespin:['.cc.oo.','.cc.oo.','.xxxxx.','.ccoox.','.ccoox.','.cc.ox.','.xx.xx.'],
+    'star-shard':['...x...','..xcx..','..xcx..','xxcooxx','..xox..','..xox..','...x...'],
+    stamp:['x.x.x.x','xcccccx','xcxoxcx','xcooocx','xcxoxcx','xcccccx','x.x.x.x']
   };
   const colors={mint:['#485d43','#719857','#b2c77c'],beetle:['#413d32','#697c50','#c5ac66'],
-    moth:['#66566c','#bf9da4','#f3dcad'],tea:['#664b3e','#a99267','#d8be85'],paper:['#795d43','#caad7c','#edd5aa']};
+    moth:['#66566c','#bf9da4','#f3dcad'],tea:['#664b3e','#a99267','#d8be85'],paper:['#795d43','#caad7c','#edd5aa'],
+    clover:['#3f6b3a','#6ea64e','#c3e08a'],honeycomb:['#8a5a22','#d9a441','#f3d27a'],'honey-tea':['#8a5a22','#d9a441','#f3d27a'],
+    maple:['#8a3a22','#d0562e','#f0a04a'],bookmark:['#8a6a48','#d0562e','#f2e2b8'],clothespin:['#8a6238','#efd9a8','#fff6dc'],
+    'star-shard':['#2c3a6e','#5a6fb4','#f6e49a'],stamp:['#6b4d46','#4f86bd','#fbf3df']};
+  // The seven pixel picture, for callers that need its outline (the pale edge of a rare find).
+  const shape=id=>patterns[id]||null;
   function drawItem(ctx,id,x,y,scale=1){
     const key=id.startsWith('parcel-')?'parcel':id.startsWith('ribbon-')?'ribbon':({juice:'tea',biscuit:'cocoa',cacao:'tea'}[id]||id), pixels=patterns[key]||patterns.press;
     const [outline,body,light]=({petal:['#9a6d75','#c09699','#f0c9bb'],snowflower:['#78969c','#c1d4cb','#f0eddd'],melon:['#76824d','#bdac5e','#e9cd83'],
@@ -112,6 +132,8 @@
     for(const [id,v] of Object.entries(gathering(world)))if(v.place===place)list.push({id:'find-'+id,label:goods[id],x:v.x,y:v.y,kind:'object',action:'craft',craft:id});
     return list;
   }
+  // What the last change wrote into the book (a first find of any kind), as a sentence to follow the message.
+  const pageNote=api=>{const n=api.takePage?.();return n?' '+n:'';};
   const has=(bag,needs)=>needs.every((id,i)=>bag.filter(s=>s===id).length>=needs.slice(0,i+1).filter(s=>s===id).length);
   function exchange(room,needs,adds){
     if(!has(room.bag,needs))return false;
@@ -125,7 +147,7 @@
     const btn=(key,label,fn,available=true)=>{const b=api.button('craft-'+key,label,fn,'vv-list-button');b.disabled=!available;panel.append(b);return b;};
     const tell=message=>{const p=text(message,'vv-memory-voice');p.setAttribute('role','status');};
     const world=api.world(),room=api.room();
-    function act(label,change){const r=api.change(change);open(id,api,r?label:'주머니에서 재료를 다시 확인해 주세요.',bookPage);}
+    function act(label,change){const r=api.change(change);open(id,api,r?label+pageNote(api):'주머니에서 재료를 다시 확인해 주세요.',bookPage);}
     function recipe(kind){
       const r=recipes[kind];const b=btn(kind,goods[kind]+': '+r.needs.map(k=>goods[k]||flowers[k]).join(' + '),()=>act('주머니에 '+goods[kind]+' 한 개를 담았어요.',s=>exchange(s,r.needs,[kind])),has(room.bag,r.needs));b.prepend(icon(kind));
     }
@@ -138,8 +160,8 @@
     }
     if(flash)tell(flash);
     if(gathering(world)[id]){
-      panel.prepend(icon(id));text(insects.includes(id)?'잎 끝에 잠깐 내려앉았어요.':'발치에 손이 닿는 곳이에요.');
-      btn('collect',insects.includes(id)?'살며시 채집하기':'주머니에 담기',()=>{api.change(r=>{r.bag.push(id);return true;});api.finish('주머니에 '+goods[id]+' 한 개를 담았어요.');});
+      panel.prepend(icon(id));text(isBug(id)?'잎 끝에 잠깐 내려앉았어요.':'발치에 손이 닿는 곳이에요.');
+      btn('collect',isBug(id)?'살며시 채집하기':'주머니에 담기',()=>{api.change(r=>{r.bag.push(id);return true;});api.finish('주머니에 '+goods[id]+' 한 개를 담았어요.'+pageNote(api));});
       btn('leave','그대로 두기',()=>api.finish(''));return;
     }
     if(id==='archive'){
@@ -188,9 +210,10 @@
     if(wrappable(id)&&api.room().bag.includes('paper'))push('wrap','포장',()=>{api.bag(api.change(s=>exchange(s,[id,'paper'],['parcel-'+id]))?'parcel-'+id:'');});
     if(id.startsWith('parcel-'))push('unwrap','풀기',()=>{api.bag(api.change(s=>exchange(s,[id],[id.slice(7),'paper']))?id.slice(7):'');});
     if(displayable(id)){push('place','내 방에 놓기',()=>placement(id,api));push('garden','정원에 놓기',()=>placement(id,api,-1,'garden'));}
-    if(insects.includes(id)||edible.includes(id))push('use',insects.includes(id)?'놓아주기':['tea','juice','cacao'].includes(id)?'마시기':'맛보기',()=>{
-      const tasted={berry:'아우 셔! …어, 이제 좀 달다.',tea:'잔에서 박하 향이 올라와요.',juice:'쭈욱! 입술에 참외 거품이 묻었어요.',cacao:'한 모금 마시니 코끝까지 따끈해요.',mint:'입안이 싸아해요.'};
-      if(api.change(s=>exchange(s,[id],[])))api.finish(insects.includes(id)?'펼친 손에서 날아올랐어요.':tasted[id]||'한입 베어 물었어요.');
+    if(isBug(id)||edible.includes(id))push('use',isBug(id)?'놓아주기':drinks.includes(id)?'마시기':'맛보기',()=>{
+      const tasted={berry:'아우 셔! …어, 이제 좀 달다.',tea:'잔에서 박하 향이 올라와요.',juice:'쭈욱! 입술에 참외 거품이 묻었어요.',cacao:'한 모금 마시니 코끝까지 따끈해요.',mint:'입안이 싸아해요.',
+        'honey-tea':'꿀이 먼저 오고 박하가 뒤따라와요.',pear:'한 입 베어 물자 단물이 턱까지 흘러요.','sugar-cube':'입에 넣었더니 사르르 녹아요.',honeycomb:'입안이 끈적하게 달아요.'};
+      if(api.change(s=>exchange(s,[id],[])))api.finish(isBug(id)?'펼친 손에서 날아올랐어요.':tasted[id]||'한입 베어 물었어요.');
     });
   }
   function bagFooter(list,api){
@@ -200,5 +223,5 @@
     state.placed.forEach((p,i)=>{list.append(api.button('craft-move-'+i,(p.area==='garden'?'정원의 ':'내 방의 ')+goods[p.id]+' 옮기기',()=>placement(p.id,api,i),'vv-list-button'),
       api.button('craft-reclaim-'+i,goods[p.id]+' 거두기',()=>{api.change(s=>{if(s.craft.placed[i]?.id!==p.id)return false;s.craft.placed.splice(i,1);s.bag.push(p.id);return true;});api.bag();},'vv-chip'));});
   }
-  window.KkulVillageCraft=Object.freeze({labels,restore,props,paint,drawItem,spots,gathering,pocket,bagFooter,open});
+  window.KkulVillageCraft=Object.freeze({labels,restore,props,paint,drawItem,shape,spots,gathering,pocket,bagFooter,open});
 })();
