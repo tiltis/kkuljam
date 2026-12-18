@@ -349,7 +349,6 @@ body{background:#eae9df;padding:16px 0}
   #ovBooks .spine {width:48px}
 }
 
-/* touch targets: pixel.css lowers these two to 40 px on a short phone; a finger needs 44 */
+/* touch targets: a finger needs 44 */
 #villagePorch #porchSit {min-height:44px;min-width:44px}
-@media (max-height:780px){#app #nightShortcut #homeMenu :is(button,a) {min-height:44px}}
 .app #homeSecondary>summary {min-height:44px}

@@ -46,7 +46,7 @@
   },true);
 })();
 </script>
-<link rel="stylesheet" href="fonts/type.css?v=1217a">
+<link rel="stylesheet" href="fonts/type.css?v=1218a">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -156,27 +156,27 @@ details .ev{margin-top:10px}
 .filelabel{display:block;margin-top:14px;cursor:pointer;text-align:center}
 .filelabel input{position:absolute;opacity:0;width:1px;height:1px}
 </style>
-<link rel="stylesheet" href="collection.css?v=1217a">
-<link rel="stylesheet" href="friends.css?v=1217a">
-<link rel="stylesheet" href="home.css?v=1217a">
-<link rel="stylesheet" href="sleep.css?v=1217a">
-<link rel="stylesheet" href="motion.css?v=1217a">
-<link rel="stylesheet" href="gathering.css?v=1217a">
-<link rel="stylesheet" href="dm.css?v=1217a">
-<link rel="stylesheet" href="village.css?v=1217a">
-<link rel="stylesheet" href="avatar.css?v=1217a">
-<link rel="stylesheet" href="group-chat.css?v=1217a">
-<link rel="stylesheet" href="village-memory.css?v=1217a">
-<link rel="stylesheet" href="village-board.css?v=1217a">
-<link rel="stylesheet" href="village-social.css?v=1217a">
-<link rel="stylesheet" href="pixel.css?v=1217a">
-<link rel="stylesheet" href="jadu-story.css?v=1217a">
-<link rel="stylesheet" href="resident-care.css?v=1217a">
-<link rel="stylesheet" href="morning.css?v=1217a">
-<link rel="stylesheet" href="pocket.css?v=1217a">
+<link rel="stylesheet" href="collection.css?v=1218a">
+<link rel="stylesheet" href="friends.css?v=1218a">
+<link rel="stylesheet" href="home.css?v=1218a">
+<link rel="stylesheet" href="sleep.css?v=1218a">
+<link rel="stylesheet" href="motion.css?v=1218a">
+<link rel="stylesheet" href="gathering.css?v=1218a">
+<link rel="stylesheet" href="dm.css?v=1218a">
+<link rel="stylesheet" href="village.css?v=1218a">
+<link rel="stylesheet" href="avatar.css?v=1218a">
+<link rel="stylesheet" href="group-chat.css?v=1218a">
+<link rel="stylesheet" href="village-memory.css?v=1218a">
+<link rel="stylesheet" href="village-board.css?v=1218a">
+<link rel="stylesheet" href="village-social.css?v=1218a">
+<link rel="stylesheet" href="pixel.css?v=1218a">
+<link rel="stylesheet" href="jadu-story.css?v=1218a">
+<link rel="stylesheet" href="resident-care.css?v=1218a">
+<link rel="stylesheet" href="morning.css?v=1218a">
+<link rel="stylesheet" href="pocket.css?v=1218a">
 </head>
 <body>
-<div class="app" id="app">
+<div class="app" id="app" data-screen="title">
   <header id="homeHeader">
     <h1>꿀잠 마을</h1>
   </header>
@@ -187,8 +187,7 @@ details .ev{margin-top:10px}
       <span class="porch-sign">마을 둘러보기</span>
     </button>
     <div class="porch-heading"><h2 id="villageHeading">마을 어귀</h2><div class="porch-calendar"><time class="room-time" id="roomDate"></time><span id="villageWeather"></span></div></div>
-    <div class="porch-caption"><p id="villageLife"></p><div id="homeToday"></div><div class="porch-links"><button id="porchSit" type="button">옆에 앉기</button><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
-    <div id="frontVisit"></div>
+    <div class="porch-caption"><p id="villageLife"></p><div class="porch-links"><button id="porchSit" type="button">옆에 앉기</button><button id="openIsland" type="button">섬 마을 둘러보기</button><button id="open-3d-village" type="button" hidden></button></div></div>
   </main>
   <div id="dmArrival" hidden>
     <button id="dmArrivalOpen" type="button">
@@ -206,7 +205,7 @@ details .ev{margin-top:10px}
     <nav id="homeMenu" aria-label="할 일 고르기">
       <button type="button" id="homeGo">마을로 나가기</button>
       <button id="dmEntry" class="home-dm" type="button" aria-label="마을 문자 열기">문자<span id="dmDot" hidden></span></button>
-      <button type="button" id="homeRoom">내 방</button>
+      <button type="button" id="homeRoom">내 방<span id="roomDot" hidden></span></button>
       <div id="sleepLinks" role="group" aria-label="수면 기록과 도구">
         <button type="button" id="sleepWeek" aria-label="내 수면 흐름">수면 흐름</button>
         <a href="phone.html" id="sleepPhone" aria-label="어젯밤 돌아보기">어젯밤</a>
@@ -218,6 +217,7 @@ details .ev{margin-top:10px}
     </nav>
   </div>
   <section id="oldRoom" aria-labelledby="roomName">
+  <button class="room-back" id="roomBack" type="button">첫 화면으로</button>
   <div class="visit-note" id="guestStatus" tabindex="-1">
     <div class="room-heading"><strong id="roomName">내 방</strong><span id="guestNote" role="status"></span></div>
     <div class="room-doors">
@@ -225,6 +225,7 @@ details .ev{margin-top:10px}
       <button class="door-leave" id="endGuest" type="button" hidden>혼자 쉴래</button>
     </div>
   </div>
+  <div id="frontVisit"></div>
   <div class="stage" id="stage">
     <canvas id="scene" aria-hidden="true"></canvas>
     <button class="hot main-object" id="hWindow" aria-label="창밖 구경"><span class="tag">창밖 구경</span></button>
@@ -381,8 +382,8 @@ details .ev{margin-top:10px}
   <div id="healthAskChoices"></div>
   <input type="file" id="appleAskIn" accept=".zip,.xml,application/zip,text/xml" tabindex="-1" aria-hidden="true">
 </dialog>
-<script src="play-mode.js?v=1217a"></script>
-<script src="jadu-story.js?v=1217a"></script>
+<script src="play-mode.js?v=1218a"></script>
+<script src="jadu-story.js?v=1218a"></script>
 <script>
 /* One place for the app's small wording: clock times read "11:47 PM", and sky lines read as plain words. */
 window.KkulText=(function(){
@@ -398,54 +399,54 @@ window.KkulText=(function(){
   };
 })();
 </script>
-<script src="companions.js?v=1217a"></script>
-<script src="avatar.js?v=1217a"></script>
-<script src="motion.js?v=1217a"></script>
-<script src="sleep.js?v=1217a"></script>
-<script src="collection.js?v=1217a"></script>
-<script src="village-rhythm.js?v=1217a"></script>
-<script src="village-expression.js?v=1217a"></script>
-<script src="village-craft.js?v=1217a"></script>
-<script src="village-things.js?v=1217a"></script>
-<script src="village-island.js?v=1217a"></script>
-<script src="village-grove.js?v=1217a"></script>
-<script src="village-interiors.js?v=1217a"></script>
-<script src="village-art.js?v=1217a"></script>
-<script src="village-light.js?v=1217a"></script>
-<script src="village-world.js?v=1217a"></script>
-<script src="village-journey.js?v=1217a"></script>
-<script src="village-memory.js?v=1217a"></script>
-<script src="village-life.js?v=1217a"></script>
-<script src="village-joint.js?v=1217a"></script>
-<script src="village-voices.js?v=1217a"></script>
-<script src="resident-day.js?v=1217a"></script>
-<script src="village-social.js?v=1217a"></script>
-<script src="neighbor-talk.js?v=1217a"></script>
-<script src="pocket-guide.js?v=1217a"></script>
-<script src="pocket-art.js?v=1217a"></script>
-<script src="pocket.js?v=1217a"></script>
-<script src="sfx.js?v=1217a"></script>
-<script src="today.js?v=1217a"></script>
-<script src="health-link.js?v=1217a"></script>
-<script src="village-view.js?v=1217a"></script>
-<link rel="stylesheet" href="three-village/scene.css?v=1217a">
-<script src="three-village/client.js?v=1217a"></script>
-<script src="friends.js?v=1217a"></script>
-<script src="dm-voice.js?v=1217a"></script>
-<script src="conversation.js?v=1217a"></script>
-<script src="talk-turn.js?v=1217a"></script>
-<script src="everyday-lines.js?v=1217a"></script>
-<script src="everyday-talk.js?v=1217a"></script>
-<script src="village-dialogue.js?v=1217a"></script>
-<script src="group-chat.js?v=1217a"></script>
-<script src="dm-store.js?v=1217a"></script>
-<script src="dm-camera.js?v=1217a"></script>
-<script src="dm-view.js?v=1217a"></script>
-<script src="village-board.js?v=1217a"></script>
-<script src="gathering.js?v=1217a"></script>
-<script src="morning.js?v=1217a"></script>
-<script src="night-data.js?v=1217a"></script>
-<script src="resident-care.js?v=1217a"></script>
+<script src="companions.js?v=1218a"></script>
+<script src="avatar.js?v=1218a"></script>
+<script src="motion.js?v=1218a"></script>
+<script src="sleep.js?v=1218a"></script>
+<script src="collection.js?v=1218a"></script>
+<script src="village-rhythm.js?v=1218a"></script>
+<script src="village-expression.js?v=1218a"></script>
+<script src="village-craft.js?v=1218a"></script>
+<script src="village-things.js?v=1218a"></script>
+<script src="village-island.js?v=1218a"></script>
+<script src="village-grove.js?v=1218a"></script>
+<script src="village-interiors.js?v=1218a"></script>
+<script src="village-art.js?v=1218a"></script>
+<script src="village-light.js?v=1218a"></script>
+<script src="village-world.js?v=1218a"></script>
+<script src="village-journey.js?v=1218a"></script>
+<script src="village-memory.js?v=1218a"></script>
+<script src="village-life.js?v=1218a"></script>
+<script src="village-joint.js?v=1218a"></script>
+<script src="village-voices.js?v=1218a"></script>
+<script src="resident-day.js?v=1218a"></script>
+<script src="village-social.js?v=1218a"></script>
+<script src="neighbor-talk.js?v=1218a"></script>
+<script src="pocket-guide.js?v=1218a"></script>
+<script src="pocket-art.js?v=1218a"></script>
+<script src="pocket.js?v=1218a"></script>
+<script src="sfx.js?v=1218a"></script>
+<script src="today.js?v=1218a"></script>
+<script src="health-link.js?v=1218a"></script>
+<script src="village-view.js?v=1218a"></script>
+<link rel="stylesheet" href="three-village/scene.css?v=1218a">
+<script src="three-village/client.js?v=1218a"></script>
+<script src="friends.js?v=1218a"></script>
+<script src="dm-voice.js?v=1218a"></script>
+<script src="conversation.js?v=1218a"></script>
+<script src="talk-turn.js?v=1218a"></script>
+<script src="everyday-lines.js?v=1218a"></script>
+<script src="everyday-talk.js?v=1218a"></script>
+<script src="village-dialogue.js?v=1218a"></script>
+<script src="group-chat.js?v=1218a"></script>
+<script src="dm-store.js?v=1218a"></script>
+<script src="dm-camera.js?v=1218a"></script>
+<script src="dm-view.js?v=1218a"></script>
+<script src="village-board.js?v=1218a"></script>
+<script src="gathering.js?v=1218a"></script>
+<script src="morning.js?v=1218a"></script>
+<script src="night-data.js?v=1218a"></script>
+<script src="resident-care.js?v=1218a"></script>
 <script>
 (function(){
 'use strict';
@@ -1246,12 +1247,18 @@ function closeOv(silent){
     requestSceneFrame();
     var target=opener&&(opener.isConnected?opener:document.getElementById(opener.id));
     if(target&&target.closest('#dmArrival[hidden]'))target=document.getElementById('dmEntry');
-    (target&&target!==document.body?target:document.getElementById('sleepEntry')).focus();
+    // what was pressed may sit on the other screen now (the room's lamp, a hidden link): the screen's own first command takes the focus
+    if(!target||target===document.body||!target.getClientRects().length)target=document.getElementById(homeScreen()==='room'?'roomBack':'homeGo');
+    target.focus();
   }
 }
 Array.prototype.forEach.call(document.querySelectorAll('[data-close]'),function(bt){bt.addEventListener('click',function(){closeOv()})});
 window.closeRoomOverlay=function(){
-  if(!opened)return false;
+  // back from the room is the first screen, not leaving the app
+  if(!opened){
+    if(homeScreen()!=='room')return false;
+    showScreen('title');document.getElementById('homeRoom').focus();return true;
+  }
   if(opened.id==='threeVillageOv'&&Kkul3Village.back())return true;
   if(opened.id==='groupOv'&&KkulGroup.back())return true;
   if(opened.id==='avatarOv'&&KkulAvatar.back?.())return true;
@@ -1505,17 +1512,20 @@ function showDoorstep(world){
   });
   if(!request)area.replaceChildren();
   else if(area.firstChild?.dataset.knock!==request.dataset.knock)area.replaceChildren(request);
+  // the knock is answered in the room; the first screen only marks 내 방
+  document.getElementById('roomDot').hidden=!area.firstChild;
 }
 function roomMoment(){return KkulGathering.moment()}
 function openRoomDoors(){KkulCollection.openGuests()}
 document.getElementById('inviteResidents').addEventListener('click',openRoomDoors);
 function enterHome(){
+  showScreen('room');
   if(opened)closeOv();
   syncBedside();
   var target=document.getElementById('guestStatus');
   target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
 }
-// The bedside is on the first screen. While a friend is on the way,
+// The bedside is in the room. While a friend is on the way,
 // continue their real route without opening a second village scene.
 var visitorTimer;
 function queueVisitors(){
@@ -1530,6 +1540,7 @@ function queueVisitors(){
 document.addEventListener('visibilitychange',queueVisitors);
 function useBedside(){
   closeOv();
+  showScreen('room');
   var slot=document.getElementById('roomPlay');
   opener=document.activeElement;
   opened=document.getElementById('villageOv');
@@ -1574,11 +1585,7 @@ window.addEventListener('kkul-art-ready',function(){if(porchPaint && !document.h
 motionPreference?.addEventListener('change',schedulePorchMotion);
 function refreshPorch(){
   clearTimeout(porchTimer);
-  var todayBox=document.getElementById('homeToday');
-  if(todayBox&&window.KkulToday&&!todayBox.firstChild)todayBox.append(KkulToday.strip());
   var now=new Date(),world=KkulWorld.snapshot(now,worldOptions());
-  /* after bedtime nothing here asks for one more thing to do */
-  if(todayBox)todayBox.hidden=!!world.quiet;
   var next=autoTod();
   if(next!==tod){tod=next;applyTheme();refreshScene(true);requestSceneFrame()}
   showDoorstep(world);
@@ -1638,10 +1645,45 @@ function openVillage3d(at){
 document.getElementById('worldEntry').onclick=function(){if(!openVillage3d(porchPlace==='home'?'home':'last'))KkulVillage.show(porchPlace,porchPal)};
 document.getElementById('porchRest').onclick=function(){KkulVillage.rest()};
 document.getElementById('homeGo').onclick=function(){document.getElementById('worldEntry').click()};
+/* Two screens share this page. The first screen is the village picture with five commands under it;
+   the room, its tools and the drawers live on the second, reached by 내 방 and left by 첫 화면으로 or back. */
+function homeScreen(){return document.getElementById('app').dataset.screen}
+function showScreen(name){
+  var app=document.getElementById('app');
+  if(app.dataset.screen===name)return;
+  app.dataset.screen=name;
+  window.scrollTo(0,0);
+  if(name==='room'){renderTags();requestSceneFrame()}
+  else{fitPorch();schedulePorchMotion()}
+}
+/* The picture on the first screen is drawn at a whole number of screen pixels per dot. It takes up to half the
+   height and is cut at the sides rather than stretched, but never so much that less than about three quarters
+   of the village shows (residents stand near the edges); the commands get the rest. */
+function fitPorch(){
+  var entry=document.getElementById('worldEntry'),canvas=document.getElementById('porchScene');
+  if(homeScreen()!=='title'||!entry.getClientRects().length)return;
+  var ratio=window.devicePixelRatio||1,width=entry.clientWidth;
+  var height=window.innerHeight-(window.innerWidth>440?32:0);
+  // the commands stretch into whatever is left, so their smallest size is what is kept free (pixel.css, #homeMenu)
+  var menu=matchMedia('(max-height:700px)').matches?270:330;
+  var want=Math.min(height*.5,width,height-menu);
+  var dot=Math.max(Math.ceil(width*ratio/192),Math.min(Math.floor(want*ratio/112),Math.floor(width*ratio/(192*.72))));
+  var w=192*dot/ratio,h=112*dot/ratio;
+  entry.style.height=h+'px';
+  canvas.style.width=w+'px';canvas.style.height=h+'px';
+  canvas.style.marginLeft=Math.round((width-w)/2*ratio)/ratio+'px';
+}
+window.addEventListener('resize',fitPorch);
+document.fonts?.ready.then(fitPorch);
 document.getElementById('homeRoom').onclick=function(){
-  var room=document.getElementById('oldRoom');
-  room.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  showScreen('room');
   document.getElementById('guestStatus').focus({preventScroll:true});
+};
+document.getElementById('roomBack').onclick=function(){
+  // a game at the bedside (arranging, getting ready for bed) is put away with the room
+  if(opened)closeOv();
+  showScreen('title');
+  document.getElementById('homeRoom').focus();
 };
 document.getElementById('homeMenu').addEventListener('keydown',function(event){
   var step={ArrowRight:1,ArrowLeft:-1,ArrowDown:2,ArrowUp:-2}[event.key];
@@ -1805,9 +1847,8 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 function drawMyResident(){
   var button=document.getElementById('myResident'),c=button.querySelector('canvas').getContext('2d');
   c.clearRect(0,0,32,32);KkulAvatar.draw(c,0,0,'awake');
-  var label=KkulAvatar.isNew()?'옷장':KkulAvatar.get().name;
-  button.querySelector('span').textContent=label;
-  button.setAttribute('aria-label',KkulAvatar.isNew()?'처음 온 내 주민 꾸미기':label+'의 옷장 열기');
+  button.querySelector('span').textContent='내 캐릭터';
+  button.setAttribute('aria-label',KkulAvatar.isNew()?'내 캐릭터 처음 꾸미기':'내 캐릭터 '+KkulAvatar.get().name+'의 옷장 열기');
 }
 KkulAvatar.mount({open:openOv,close:function(){closeOv()}});
 /* The tea house is entered from the village path. When it was opened from the village, closing it walks back there. */
@@ -1923,7 +1964,7 @@ KkulDMView.mount({body:document.getElementById('dmBody'),portrait:KkulFriends.po
   openTool:function(tool,peer){if(tool==='night')openSos(peer);else if(tool==='memo')openMemo();else if(tool==='phone')location.href=phoneUrl}});
 KkulDMStore.init({residents:KkuljamCompanions.list.map(function(pal){return pal.id}),
   active:KkulCollection.activeCompanion,getMemory:KkulGathering.lastMemory,onChange:updateVillageDM});
-refreshPorch();updateVillageDM();
+refreshPorch();updateVillageDM();fitPorch();
 document.getElementById('dmEntry').addEventListener('click',function(){openVillageDM()});
 document.getElementById('dmArrivalOpen').addEventListener('click',function(){openVillageDM(this.dataset.peer)});
 document.addEventListener('visibilitychange',function(){

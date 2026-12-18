@@ -587,8 +587,6 @@ summary {border-bottom:0;color:var(--moss)}
 .kt-today li::before {content:"";flex:none;width:8px;height:8px;box-shadow:inset 0 0 0 2px #7b6a45}
 .kt-today li[data-done=true] {color:var(--muted);text-decoration:line-through}
 .kt-today li[data-done=true]::before {background:#6f9a63;box-shadow:inset 0 0 0 2px #3f6341}
-#homeToday {margin:0 0 2px}
-#homeToday .kt-today {border-top:0;margin:0;padding-top:2px}
 /* home: the four sleep pages are tiles of one notebook, not a list of links */
 #sleepLinks {gap:6px 8px;margin-top:8px}
 #sleepLinks::before {content:"잠 수첩";grid-column:1/-1;color:var(--muted);font:var(--font-detail)}
@@ -599,7 +597,6 @@ summary {border-bottom:0;color:var(--moss)}
 #sleepLinks button::before, #sleepLinks a::before {display:none}
 #sleepLinks :is(button,a):active {border-width:calc(var(--px)*5);border-image-source:var(--i-quiet-down)}
 
-#homeToday {padding:0 20px}
 .kt-today {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}
 .kt-today strong {display:inline}
 .kt-today ul {margin:0;display:contents}
@@ -615,7 +612,6 @@ summary {border-bottom:0;color:var(--moss)}
 
 /* home: what the village is doing is said in a dialogue frame, with the day's three marks under it */
 #villagePorch .porch-caption {margin:8px 14px 2px;padding:0 8px 2px;border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated}
-#villagePorch .porch-caption #homeToday {padding:0;margin:2px 0 0;width:100%}
 #frontDoors {margin-top:2px}
 /* a message that has come takes the place of the card for sending one */
 #dmArrival:not([hidden])+#nightShortcut #sleepEntry {display:none}
@@ -629,60 +625,83 @@ summary {border-bottom:0;color:var(--moss)}
 #villageOv .vv-heading .kt-chip {flex:none}
 #villageOv .vv-heading .kt-chip span {display:none}
 
-/* ---------- first screen as a title screen: the village fills the top with the name on it,
-   one window says what is going on, one window lists what can be done ---------- */
+/* ---------- the first screen, like the two screens of a handheld: the village picture with the name on it above,
+   one main command and four plates with pictures below. Nothing else is on it. The room, its tools and the
+   drawers are the second screen (내 방); the knock of a visitor waits there and only marks 내 방 here. ---------- */
 #app {position:relative}
-#homeHeader {position:absolute;top:0;left:0;z-index:2;display:block;width:auto;min-height:0;margin:0;padding:10px 14px;pointer-events:none}
-#homeHeader h1 {color:#2f4636;text-shadow:2px 0 #f6f1e2,-2px 0 #f6f1e2,0 2px #f6f1e2,0 -2px #f6f1e2,2px 2px #f6f1e2,-2px 2px #f6f1e2,2px -2px #f6f1e2,-2px -2px #f6f1e2,0 4px #d9c9a0}
-#worldEntry {border-top:0}
-#worldEntry #porchPhoto, #worldEntry #porchScene {aspect-ratio:13/9;height:auto;object-fit:cover;object-position:50% 60%}
+#app[data-screen=title] :is(#oldRoom,#talk,#support,#villageShelf) {display:none}
+#app[data-screen=room] :is(#homeHeader,#villagePorch,#dmArrival,#nightShortcut) {display:none}
+#app[data-screen=title] :is(.porch-heading,.porch-caption,#dmArrival,#sleepEntry,#sleepPhone,#sleepBooks,#sleepMemo,#porchRest) {display:none}
+
+/* the name sits in the sky of the picture */
+#homeHeader {position:absolute;top:0;left:0;right:0;z-index:2;display:block;width:auto;min-height:0;margin:0;padding:12px 14px 0;text-align:center;pointer-events:none}
+#homeHeader h1 {display:block;color:#2f4636;text-shadow:2px 0 #f6f1e2,-2px 0 #f6f1e2,0 2px #f6f1e2,0 -2px #f6f1e2,2px 2px #f6f1e2,-2px 2px #f6f1e2,2px -2px #f6f1e2,-2px -2px #f6f1e2,0 4px #d9c9a0}
+/* the picture: fitPorch() gives it a height and the canvas a whole number of screen pixels per dot; until then it keeps 13:9 */
+#villagePorch {width:100%}
+#worldEntry {display:block;position:relative;width:100%;aspect-ratio:13/9;padding:0;border:0;border-bottom:var(--px) solid var(--line);overflow:hidden}
+#worldEntry #porchScene {display:block;width:100%;height:100%;min-height:0;max-width:none;object-fit:cover}
 #worldEntry .porch-sign {display:none}
-#villagePorch .porch-heading {margin:6px 16px 0}
-#villagePorch .porch-caption {margin-top:6px}
-#villagePorch .porch-links {width:100%;justify-content:flex-start}
-#villagePorch .porch-links:not(:has(button:not([hidden]))) {display:none}
-#nightShortcut {margin-top:6px}
-#nightShortcut #homeMenu {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px;margin:8px 0 10px;padding:2px 6px;
-  border-style:solid;border-color:transparent;border-width:calc(var(--px)*5);border-image:var(--f-panel);image-rendering:pixelated;
-}
+
+/* below the picture: a strip of wood, then the commands on paper */
+#nightShortcut {flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;width:100%;margin:0;padding:14px 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;
+  border-top:calc(var(--px)*4) solid var(--wood);box-shadow:inset 0 var(--px) 0 var(--wood-dark)}
+/* the commands grow with the room left under the picture, up to plates a little taller than wide */
+#nightShortcut #homeMenu {flex:1 1 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(72px,.6fr) repeat(2,minmax(96px,1fr));gap:10px;
+  width:100%;max-width:400px;max-height:420px;margin:0 auto;padding:0;border:0;background:none}
 #nightShortcut #homeMenu #sleepLinks {display:contents}
 #nightShortcut #homeMenu #sleepLinks::before {content:none}
-#nightShortcut #homeMenu :is(button,a) {
-  display:flex;align-items:center;justify-content:flex-start;gap:6px;width:auto;min-width:0;min-height:44px;margin:0;padding:0 2px;box-sizing:border-box;
-  border:0;border-image:none;background:none;box-shadow:none;color:var(--ink);font:var(--font-action);text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer;opacity:1;
-}
 #nightShortcut #homeMenu :is(button,a)[hidden] {display:none}
-/* the cursor: it rests on the first command and goes to whatever is pointed at */
-#nightShortcut #homeMenu :is(button,a)::before {
-  content:"";display:block;flex:none;width:8px;height:14px;background:var(--m-go) 0 0/8px 14px no-repeat;image-rendering:pixelated;visibility:hidden;
+/* the main command: a green plate across the whole row, with the arrow of a game menu */
+#nightShortcut #homeMenu #homeGo {
+  grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:72px;margin:0;padding:0 8px;box-sizing:border-box;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*6) calc(var(--px)*6);border-image:var(--f-leaf);background:none;box-shadow:none;image-rendering:pixelated;
+  color:#fffbee;font:var(--font-display);text-decoration:none;cursor:pointer;
 }
-#nightShortcut #homeMenu :is(button,a):is(:focus-visible,:active)::before, #nightShortcut #homeMenu #homeGo::before {visibility:visible}
-@media (hover:hover){#nightShortcut #homeMenu :is(button,a):hover::before {visibility:visible}
-  #nightShortcut #homeMenu:has(:is(button,a):hover) #homeGo:not(:hover)::before {visibility:hidden}}
-#nightShortcut #homeMenu:has(:focus-visible) #homeGo:not(:focus-visible)::before {visibility:hidden}
-#nightShortcut #homeMenu :is(button,a):active {color:var(--moss)}
-#nightShortcut #homeMenu :is(button,a):focus-visible {outline:0;color:var(--moss)}
-#nightShortcut #homeMenu #homeGo {grid-column:1/-1;min-height:50px;font:var(--font-heading);border-bottom:var(--px) dotted #cdbd93}
+#nightShortcut #homeMenu #homeGo::before {content:"";flex:none;width:12px;height:21px;background:url("art/ui/night/mark-go-leaf.png") 0 0/12px 21px no-repeat;image-rendering:pixelated}
+#nightShortcut #homeMenu #homeGo:active {border-width:calc(var(--px)*5) calc(var(--px)*6) calc(var(--px)*5);border-image-source:var(--i-leaf-down)}
 @media (prefers-reduced-motion:no-preference){
   #nightShortcut #homeMenu #homeGo::before {animation:menu-cursor 1s steps(1) infinite}
   @keyframes menu-cursor {50% {transform:translateX(2px)}}
 }
-#nightShortcut #homeMenu #myResident canvas {width:24px;height:24px;margin:0 -2px 0 -4px}
-#nightShortcut #homeMenu #dmDot:not([hidden]) {display:inline-block;position:static;flex:none;width:8px;height:8px;background:#c4573f}
-#villagePorch .porch-heading {flex-wrap:nowrap;align-items:center;gap:8px}
-#villagePorch .porch-heading h2 {flex:none}
-#villagePorch .porch-calendar {min-width:0;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
-#nightShortcut #homeMenu #myResident canvas {order:2;margin:0}
-#villagePorch .porch-calendar {justify-content:flex-end}
-@media (max-width:420px){#villagePorch #villageWeather {display:none}}
-/* a short phone still shows the whole menu on the first screen */
-@media (max-height:780px){
-  #worldEntry #porchPhoto, #worldEntry #porchScene {aspect-ratio:5/3}
-  #nightShortcut #homeMenu :is(button,a) {min-height:40px}
-  #nightShortcut #homeMenu #homeGo {min-height:44px}
-  #nightShortcut #homeMenu {margin:4px 0 6px}
+/* the four others: paper plates, a picture over the name */
+#nightShortcut #homeMenu :is(#dmEntry,#homeRoom,#sleepWeek,#myResident) {
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:96px;margin:0;padding:4px 2px;box-sizing:border-box;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*6);border-image:var(--f-quiet);background:none;box-shadow:none;image-rendering:pixelated;
+  color:var(--ink);font:var(--font-action);text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer;
 }
+#nightShortcut #homeMenu :is(#dmEntry,#homeRoom,#sleepWeek,#myResident):active {border-width:calc(var(--px)*5);border-image-source:var(--i-quiet-down)}
+/* pictures from the village icon sheet at three screen pixels per dot (two on a short screen) */
+#nightShortcut #homeMenu :is(#dmEntry,#homeRoom,#sleepWeek)::before {
+  content:"";display:block;flex:none;width:60px;height:60px;background:url('art/village-icons.png') calc(var(--icon)*-60px) 0/720px 60px no-repeat;image-rendering:pixelated;
+}
+#nightShortcut #dmEntry {--icon:8}
+#nightShortcut #homeRoom {--icon:3}
+#nightShortcut #sleepWeek {--icon:2}
+/* the player's own figure is the picture of 내 캐릭터, at two screen pixels per dot */
+#nightShortcut #homeMenu #myResident canvas {flex:none;width:64px;height:64px;margin:-2px 0;image-rendering:pixelated}
+#nightShortcut #homeMenu #myResident span {overflow:visible;max-width:none}
+/* something waiting: a red dot at the corner of its plate */
+#nightShortcut #homeMenu :is(#dmDot,#roomDot):not([hidden]) {position:absolute;top:6px;right:8px;display:block;width:8px;height:8px;background:#c0563f;box-shadow:0 0 0 var(--px) #fffbee}
+#nightShortcut #homeMenu :is(button,a):focus-visible {outline:var(--px) solid #2f6b4b;outline-offset:var(--px)}
+@media (max-height:700px){
+  #nightShortcut {padding-block:10px max(10px,env(safe-area-inset-bottom))}
+  #nightShortcut #homeMenu {gap:8px}
+  #nightShortcut #homeMenu #homeGo {min-height:56px}
+  #nightShortcut #homeMenu {grid-template-rows:minmax(56px,.6fr) repeat(2,minmax(84px,1fr))}
+  #nightShortcut #homeMenu :is(#dmEntry,#homeRoom,#sleepWeek,#myResident) {min-height:84px;gap:2px}
+  #nightShortcut #homeMenu :is(#dmEntry,#homeRoom,#sleepWeek)::before {width:40px;height:40px;background-position:calc(var(--icon)*-40px) 0;background-size:480px 40px}
+  #nightShortcut #homeMenu #myResident canvas {width:32px;height:32px;margin:4px 0}
+}
+
+/* the room screen: the way back sits above the room's own heading */
+#oldRoom .room-back {
+  display:inline-flex;align-items:center;margin:10px 0 4px;min-height:44px;padding:0 2px;
+  border-style:solid;border-color:transparent;border-width:calc(var(--px)*4) calc(var(--px)*5) calc(var(--px)*6);border-image:var(--f-quiet);background:none;image-rendering:pixelated;
+  color:var(--ink);font:var(--font-action);cursor:pointer;
+}
+#oldRoom .room-back::before {content:"";display:inline-block;width:8px;height:14px;margin-right:6px;background:var(--m-back) 0 0/8px 14px no-repeat;image-rendering:pixelated}
+#oldRoom .room-back:active {border-width:calc(var(--px)*5);border-image-source:var(--i-quiet-down)}
+#app[data-screen=room] #oldRoom {border-top:0}
 
 /* ---------- the one question asked on the web: may the sleep record of a health app be shown here ---------- */
 #healthAsk {width:min(calc(100% - 28px),380px);margin:auto;padding:6px 12px 10px;color:var(--ink);background:none;
