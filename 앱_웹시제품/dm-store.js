@@ -265,7 +265,7 @@
     // what the resident would have been doing even if the player stayed away.
     const earlier=memory && !own.some(({row})=>row.memoryId===memory.id);
     const followup=earlier?book.callback(memory,id):'';
-    const opening=scene?.initial || followup || (last && Math.floor(day/2)%3===1 && context.routine) || voice.attachment?.(id,context,'opening') || context.routine || voice.opening(id,context);
+    const opening=scene?.initial || followup || (own.length && voice.attachment?.(id,context,'opening')) || voice.opening(id,context);
     const message=incoming(key,now,opening);
     if (!message) return false;
     const row = {pal:id, at:now, day, turn:context.turn, source, messages:[message]};
@@ -298,7 +298,7 @@
     const rows = records(id), history = messages(rows);
     const quoted = history.find(m => m.id === input.replyTo), text = input.text.trim();
     const ticket=input.kind==='text'&&dialogue?.startTurn?.(scope,id,text);
-    const context = {...voiceContext(id, rows), channel:'dm', kind:input.kind, text, quoted:quoted?.text || '',
+    const context = {...voiceContext(id, rows), channel:'dm', kind:input.kind, text:window.KkulEveryday?.greetFix?.(text) || text, quoted:quoted?.text || '',
       quotedKind:quoted?.keep ? 'text' : quoted?.kind, quotedShot:quoted?.shot, quotedId:quoted?.id, history};
     // The reply may already use the warmer voice of the stage reached this turn.
     const scene=id==='jadu' && window.JaduStory;
@@ -314,7 +314,12 @@
     const safeAnswer=input.kind==='text' && dialogue?.safety?.(text,{id,modelCheck:!!riskCheck,place:window.KkulKeepsakes?.world?.().state?.residents?.find(p=>p.id===id)?.place,
       quiet:!!window.KkulKeepsakes?.quiet?.(),channel:'dm',history});
     const strained=input.kind==='text' && !!dialogue?.strain?.(text,history);
-    const policyAnswer=safeAnswer || input.kind==='text' && dialogue?.policyReply(id,text,'dm',{modelCheck:!!riskCheck,history});
+    // right after a safety answer nothing light is said, whatever the next line is (a laugh, a topic, a goodbye)
+    const held=!safeAnswer && input.kind==='text' && (!quoted || quoted.source==='safety') && window.KkulEveryday?.hold?.(id,text,history,{channel:'dm'});
+    const over=safeAnswer && typeof safeAnswer==='object' && safeAnswer.safetyKind && !/^(?:crisis|checkin|body|chest|bleed)$/.test(String(safeAnswer.safetyKind)) && !quoted && window.KkulEveryday?.over?.(id,text,history,{channel:'dm'});
+    // "칼 샀어", "무서워", "그냥" right after a crisis answer: no goodbye, so not answered with "rest well"
+    const rest=safeAnswer && typeof safeAnswer==='object' && /^(?:crisis|checkin)$/.test(String(safeAnswer.safetyKind)) && !quoted && window.KkulEveryday?.notRest?.(id,text,history,safeAnswer,{channel:'dm'});
+    const policyAnswer=over || rest || safeAnswer || held || input.kind==='text' && dialogue?.policyReply(id,text,'dm',{modelCheck:!!riskCheck,history});
     const scripted=!policyAnswer && scene && scene.reply(input,history);
     // Bedtime trouble comes before small talk: it is answered in the resident's voice with the way to the room's tool.
     const cue = scripted || !policyAnswer && input.kind==='text' && !quoted && dialogue?.sleepCue?.(id,text,{channel:'dm',history});
@@ -325,9 +330,17 @@
     const shown=!policyAnswer && !cue && input.kind==='text' && about?.memoryId && said?.from==='pal' && !said.keep &&
       /보여|보고\s*싶|볼래|보자|봐도\s*돼|나도\s*(?:볼|봐)|꺼내\s*(?:줘|봐\s*줘)|(?:어떤|무슨|어느)\s*사진/.test(text) &&
       !/안\s*(?:봐|볼|보고)|보여\s*주지\s*마|됐어|싫|괜찮아/.test(text) && voice.keptPhoto?.(id,about.memoryId) || null;
-    // Recall of the last turns and questions about what the resident is doing come before small talk.
-    const contextual = !policyAnswer && !cue && !shown && input.kind==='text' && !quoted && (dialogue?.afterGoodbye?.(id,text,history) || (window.KkulEveryday?.notBye?.(text)?null:dialogue?.polite(id,text,history)) ||
-      window.KkulNeighborTalk?.itemReply?.(id,text) || turns?.answer(id,text,history,{channel:'dm'}) || window.KkulNeighborTalk?.dm(id,text,history,key+'/me',true));
+    // Read a greeting only after safety, explicit goodbyes and quoted messages have been handled.
+    let contextual=null;
+    if(!policyAnswer&&!cue&&!shown&&input.kind==='text'&&!quoted){
+      contextual=dialogue?.afterGoodbye?.(id,text,history)||(window.KkulEveryday?.notBye?.(text)?null:dialogue?.polite(id,text,history))
+        ||turns?.greetingReply?.(id,text,history,{channel:'dm'});
+      if(!contextual){
+        const topic=turns?.afterGreeting?.(id,text)||text;
+        contextual=window.KkulNeighborTalk?.itemReply?.(id,topic)||turns?.answer(id,topic,history,{channel:'dm'})
+          ||window.KkulNeighborTalk?.dm(id,topic,history,key+'/me',true);
+      }
+    }
     const wantsMemory=!policyAnswer && !contextual && input.kind==='text' && /기억(?:해|해\s*둬|해\s*줘)|기억해\s*줄래/.test(text) && book?.theme(text);
     const remembered=wantsMemory && book.remember(id,text,key+'/me');
     let answer = policyAnswer || cue || shown || contextual || (remembered ? {text:'응. ‘'+remembered.title+'’로 기억해 둘게.'} :
@@ -357,10 +370,15 @@
       answer={text:'잠깐, 그건 이 방에서 무슨 얘기였는지 잘 모르겠어.'};
       pal=incoming(palId,now,answer);
     }
-    // No answer ends on a bare nod: what was heard is said back and one thing is asked, or the resident tells of its own day.
+    // An ordinary hello is a complete reply. The turn stage may expand an empty fallback.
     if(input.kind==='text'&&!quoted&&!policyAnswer&&!cue&&turns){
       const fuller=turns.enrich(id,text,history,answer,{channel:'dm'});
       if(fuller&&fuller.text!==answer.text){const next=incoming(palId,now,fuller);if(next){answer=fuller;pal=next;}}
+    }
+    // the last pass: a sad turn takes no cheer, a bare nod asks for the next piece
+    if(input.kind==='text'&&!quoted&&!policyAnswer&&!cue){
+      const settled=window.KkulEveryday?.settle?.(id,text,history,answer,{channel:'dm'});
+      if(settled&&settled.text!==answer.text){const next=incoming(palId,now,settled);if(next){answer=settled;pal=next;}}
     }
     const refs = Array.from(new Set([...(answer.references || []),quoted?.id].filter(Boolean)));
     if(refs.length)row.references=refs;
@@ -386,10 +404,11 @@
     const privateRows=Array.from(ephemeral.values());
     if(refs.length && privateRows.some(value=>value?.messages?.some(m=>refs.includes(m.id))))ephemeral.set(key,row);
     const modelTurn=!scripted && input.kind==='text' && !quoted && !wantsMemory && !answer.memoryId && !answer.worldHint && !answer.sleepCue &&
-      dialogue?.eligible(text,answer,scope) && dialogue.canSend(scope);
+      dialogue?.eligible(text,answer,scope) && dialogue.canSend(scope) && !held;
     // With a model connected, every real message is asked about risk first, also when the rule engine answers it.
     const askRisk=input.kind==='text' && !safeAnswer && !!dialogue?.riskAsk?.(text,history) && !!dialogue.canSend?.(scope);
-    const generate=(riskCheck||askRisk) && !policyAnswer || modelTurn;
+    // a held answer stays, but the model's risk-only pass still runs on the line: it may turn the hold into a safety answer, nothing else
+    const generate=(riskCheck||askRisk) && (!policyAnswer || !!held) || modelTurn;
     if(generate)row.messages=[me];
     save(key, row);
     if(generate){
@@ -399,7 +418,7 @@
         const restorable=rows.filter(({key,row})=>!ephemeral.has(key)&&!row.memoryId&&!row.messages.some(m=>m.source==='settings'||m.source==='safety'||dialogue.privateLine?.(m.text)));
         dialogue.seed?.(scope,id,messages(restorable));
       }
-      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,noAdvice:!!dialogue.wantsNoAdvice?.(text,history),riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&(!riskCheck||!!answer.closing),checked:!!dialogue.checkedRecently?.(history),
+      dialogue.generate(scope,id,text,{bond:context.bond,listen:answer.beat?.act==='emotion'||strained,strain:strained,noAdvice:!!dialogue.wantsNoAdvice?.(text,history),riskCheck:!!(riskCheck||askRisk),ambiguous:!!riskCheck,onlyRisk:!modelTurn&&(!riskCheck||!!answer.closing||!!held),checked:!!dialogue.checkedRecently?.(history),
         said:history.filter(m=>m.from==='me'&&m.kind!=='sticker').slice(-4).map(m=>m.text)}).then(result=>{
         sync();
         const stored=cache.get(key);
@@ -410,14 +429,15 @@
         const replies=result?.lines?.length?result.lines.map((line,i)=>incoming(palId+(i?'/'+i:''),now,{text:id==='miyu'&&!result.safety?(window.KkulTurn?.tone?.(id,line)??line):line})):
           [recovery?incoming(palId,now,{text:recovery.text}):pal];
         if(replies.some(item=>!item))return;
-        for(const line of replies){line.source=result?.provider || result?.fallback || 'rules';if(result?.safety)line.safetyKind=result.safetyKind||'crisis';}
+        const heldKept=!!held&&!result?.lines?.length&&!recovery;
+        for(const line of replies){if(!heldKept)line.source=result?.provider || result?.fallback || 'rules';if(result?.safety)line.safetyKind=result.safetyKind||'crisis';}
         // A generated answer may paraphrase any recent source from this interaction.
         // Forgetting one of those sources must also remove its derived answers.
         const dependencies=result?.lines ? dialogue.sources(scope) : [];
         if(dependencies.length)stored.references=Array.from(new Set([...refs,...dependencies]));
         stored.messages=[me,...(result?.safety || result?.lines?.length ? replies : delivered(replies))];
         if(dependencies.some(ref=>Array.from(ephemeral.values()).some(r=>r?.messages?.some(m=>m.id===ref))))ephemeral.set(key,stored);
-        dialogue.observe(scope,id,text,replies,me.id);
+        if(!heldKept)dialogue.observe(scope,id,text,replies,me.id);
         save(key,stored);
         dialogue.finishTurn?.(ticket,{...answer,recovery:recovery?.kind,text:replies.map(r=>r.text).join(' ')},result?.provider||result?.fallback);
         trim(id);notify();

@@ -225,15 +225,8 @@
     return choices.length ? choices[turn % choices.length] : lines[0];
   }
 
-  function opening(id, {bond = 0, turn = 0, memory = ''} = {}) {
-    const voice = voices[id] || voices.mugi;
-    if (memory && turn % 4 === 3) return memory;
-    const choices = [
-      [voice.game, voice.day],
-      [voice.familiar, voice.game, voice.day],
-      [voice.close, voice.game, voice.familiar, voice.day]
-    ];
-    return pick(choices[bond] || choices[0], turn, '');
+  function opening(id, {previous = ''} = {}) {
+    return window.KkulTurn?.hello?.(id,'dm',[previous]) || '안녕!';
   }
 
   function suggestions(id, lastIncomingText) {
@@ -626,15 +619,17 @@
     if (/비밀|속마음/.test(short)) {
       return say(bond === 2 ? choose(voice.close, voice.secret) : bond === 1 ? voice.familiar : voice.favorite);
     }
-    // a greeting word inside a longer line ("안녕 나 오늘 기분 안좋아") is not a greeting: that line has its own point
-    if (/보고싶|반가워|오랜만|안녕|하이|ㅎㅇ/.test(short) && short.replace(/보고싶|반가워|오랜만|안녕하세요|안녕|하이|ㅎㅇ/g, '').length <= 6) {
-      if (bond === 2) return say(choose('왔구나. '+voice.close, voice.familiar), '💚');
-      return say(choose(bond ? voice.familiar : '반가워! '+voice.day, voice.game));
+    const greeting = window.KkulTurn?.greetingReply?.(id,text,input.history,{channel:input.channel || 'dm'});
+    if (greeting && !quoted) return greeting;
+    if (/^(?:보고싶었어|반가워|반갑다|오랜만(?:이야)?)[!~.ㅎㅋ]*$/.test(short)) {
+      return say(/오랜만/.test(short) ? '그러게, 오랜만이야!' : /보고싶/.test(short) ? '나도 보고 싶었어.' : '나도 반가워!');
     }
     if (/고마|고맙|감사|좋아해|사랑해|귀여워|귀엽|멋있|멋져/.test(short)) {
       return say(bond ? choose(voice.close, window.KkulConversation?.line(id, 'thanks', turn, previous) || voice.close) : (window.KkulConversation?.line(id, 'thanks', turn, previous) || '고마워.'), '💚');
     }
-    if (/웃겨|웃기|재밌|재미있|하하|🤣|😂/.test(plain) && !/웃기지\s*(?:마|말)|안\s*웃/.test(plain) || /^[ㅋㅎ\s!?.~]+$/.test(plain)) {
+    // "재밌지 않았어", "하나도 안 재밌어", "별로 안 웃겨": said to be no fun, so nothing to laugh along with
+    const noFun = /(?:안|못|별로|하나도|전혀)\s*(?:웃|재밌|재미있)|(?:웃기|재밌|재미있)[가-힣]{0,2}(?:지|진)(?:가|는|도)?\s*(?:않|못)/.test(plain) && !/[?？]\s*$|않(?:니|냐|나)[.!~\s]*$/.test(plain);
+    if (/웃겨|웃기|재밌|재미있|하하|🤣|😂/.test(plain) && !noFun && !/웃기지\s*(?:마|말)|안\s*웃/.test(plain) || /^[ㅋㅎ\s!?.~]+$/.test(plain)) {
       // A bare laugh or a line that says it was funny; a laugh that only softens a longer remark is not answered as a joke.
       return say(window.KkulConversation?.line(id, 'laugh', turn, previous) || choose('나도 웃었어.', '웃음이 나네.'), '😂');
     }

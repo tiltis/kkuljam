@@ -1075,6 +1075,7 @@
   function draw(ctx,id) {
     const {width,height}=ctx.canvas;
     ctx.clearRect(0,0,width,height);
+    if(window.KkulOrchard?.sprite(ctx,id,0,0,Math.min(width,height)))return true;
     if (typeof id!=='string') return false;
     const pixels = icons[id] || (id.startsWith('parcel-') && parcel(id));
     if (!pixels) return false;

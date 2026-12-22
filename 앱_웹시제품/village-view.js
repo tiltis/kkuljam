@@ -9,7 +9,7 @@
   const lampNames = {honey:'꿀빛', peach:'살구빛', moon:'달빛',off:'불 끄기'};
   const quilts={sage:'쑥빛',berry:'산딸기빛',sky:'물빛'};
   const chairNames = {left:'왼쪽', center:'가운데', right:'오른쪽'};
-  const tuneNames = {music:'태엽 오르골', leaves:'나뭇잎 소리'};
+  const tuneNames = {music:'태엽 오르골', leaves:'나뭇잎 소리',rain:'처마 빗소리',fire:'타닥타닥 장작'};
   const places = ['square','garden','shore','hill','cafe','cafe-room','forest','lake','homes','meadow','home'];
   const bagNames={...Object.fromEntries(Object.entries(T.kinds).map(([key,v])=>[key,v.label])),...flowers,...window.KkulVillageCraft.labels,cookie:'종이에 싼 쿠키','paw-cookie':'나비의 앞발 쿠키',shell:'조개껍데기'};
   const pronouns = new Map(window.KkuljamCompanions.list.map(p => [p.id, p]));
@@ -79,7 +79,7 @@
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function defaults() {
-    return {garden:['daisy', null, 'violet', null], bag:[], things:[], craft:KkulVillageCraft.restore(), furniture:'left', placement:KkulWorld.furniturePlan(),cookieDay:'',lamp:'honey', pajamas:false, quilt:'sage'};
+    return {garden:['daisy', null, 'violet', null], bag:[], things:[], orchard:window.KkulOrchard?.restore(), craft:KkulVillageCraft.restore(), furniture:'left', placement:KkulWorld.furniturePlan(),cookieDay:'',lamp:'honey', pajamas:false, quilt:'sage'};
   }
   function readRoom() {
     if (unsavedRoom) return unsavedRoom;
@@ -89,6 +89,7 @@
       if (!saved || typeof saved !== 'object') return r;
       if (Array.isArray(saved.garden) && saved.garden.length === 4)
         r.garden = saved.garden.map(k => seeds.includes(k) ? k : null);
+      r.orchard=window.KkulOrchard?.restore(saved.orchard);
       r.craft=KkulVillageCraft.restore(saved.craft);
       if(typeof saved.harvest?.day==='string'&&Array.isArray(saved.harvest.sources)){
         r.harvest={day:saved.harvest.day,sources:saved.harvest.sources.filter(id=>typeof id==='string'&&/^(find|hello)-[a-z-]+$/.test(id))};
@@ -282,7 +283,7 @@
   function art(canvas, target = place, opts = {}) {
     const options={
       world, place:target, resident:target===place ? residentId : '', action:target===place ? action : 'idle',
-      garden:room.garden, craft:room.craft, furniture:room.furniture, placement:room.placement,lamp:room.lamp, quilt:room.quilt,pajamas:room.pajamas,
+      garden:room.garden, orchard:room.orchard, craft:room.craft, furniture:room.furniture, placement:room.placement,lamp:room.lamp, quilt:room.quilt,pajamas:room.pajamas,
       position,direction,party,giftType,destination,engaged,facing,playerMood,gathered,joint,
       gatherLift:picking?-1:reduced.matches?1:Math.min(1,(performance.now()-pickedAt)/550),
       things:room.things,held:T.held(room)?.kind||'',
@@ -293,6 +294,8 @@
       ...(destination&&target===place?{action:trail?'walk':'move'}:{}),...opts
     };
     if(options.live){
+      options.shaking=picking?.spot?.action==='shake'?picking.start:0;
+      options.traces=window.KkulOrchard?.trace(place,position,room.orchard,!!destination,world.quiet,reduced.matches,joint?.people||[]);
       if(!joint)trail?.advance(23,reduced.matches,crowding());
       const walkingWith=trail?.id||'';
       if(walkingWith!==partySeen){if(partySeen!==null||walkingWith)writeParty(walkingWith);partySeen=walkingWith;}
@@ -320,6 +323,12 @@
   function site(){
     const layout=window.KkulWorld.layout(world,place,room.furniture,room.placement);
     const objects=layout.objects.filter(s=>!gathered.has(s.id));
+    if(place==='cafe'){
+      const bed=window.KkulOrchard?.spot(room);
+      if(bed)objects.push(bed);
+      const branch=window.KkulOrchard?.branch(world,gathered);
+      if(branch)objects.push(branch);
+    }
     // The chair and the rug at home are seats with real places and colours; the tea room's two armchairs are green.
     if(place==='home')for(const seat of T.homeSeats(room.placement)){
       const o=objects.find(x=>x.id===seat.id);
@@ -538,7 +547,7 @@
       note=spot.source?'이 꽃자리에서는 오늘 한 송이 꺾었어요. 내일이면 다시 피어 있어요.':'';renderScene();return;
     }
     if(spot.plot!==undefined&&room.garden[spot.plot]!==spot.craft){renderScene();return;}
-    const token=picking={spot,source,name};
+    const token=picking={spot,source,name,start:performance.now()};
     giftType=spot.craft;pickedAt=0;action='gather';
     note=nameWith(name,'을','를')+' 향해 몸을 숙여요.';
     renderScene();startClock();
@@ -553,10 +562,11 @@
     if(spot.plot!==undefined?room.garden[spot.plot]!==spot.craft:gathered.has(source)){action=trail?'walk':'idle';note='';renderScene();return;}
     // Only one thing fits in the hand: what was carried goes into the pocket first.
     const firstFind=!(room.found||[]).includes(spot.craft),before=new Set(room.found||[]);
-    const carried=T.stow(room),thing=T.pick(room,{kind:spot.craft,place},world.dayKey);
+    const harvest=spot.farm&&window.KkulOrchard.harvest(room,spot.farm,place,world.dayKey);
+    const carried=spot.farm?harvest?.previous:T.stow(room),thing=spot.farm?harvest?.fruit:T.pick(room,{kind:spot.craft,place},world.dayKey);
     if(!thing){action=trail?'walk':'idle';note='';renderScene();return;}
     if(spot.plot!==undefined)room.garden[spot.plot]=null;
-    else{gathered.add(source);room.harvest={day:world.dayKey,sources:[...gathered]};}
+    else if(!spot.farm){gathered.add(source);room.harvest={day:world.dayKey,sources:[...gathered]};}
     let prize='';
     if(firstFind){const page=T.pages(room,before);if(page)prize=' '+page;}
     saveRoom();keepPick({...spot,id:source,label:name});
@@ -667,11 +677,11 @@
     if(!r){renderScene();return;}
     touchedThing={id:r.id,place,at:Date.now()};
     const controls=[['thing-look','구경하기',()=>lookThing(r.id)],['thing-lift','다시 들기',()=>liftThing(r.id)]];
-    const verb=T.uses(r.kind)[0],captions={read:'책 펼치기',eat:'한입 맛보기',tea:'차 마시기',recall:'사진 보기',smell:'향기 맡기'};
+    const verb=r.kind==='milk'?'eat':T.uses(r.kind)[0],captions={read:'책 펼치기',eat:r.kind==='milk'?'한 모금 마시기':'한입 맛보기',tea:'차 마시기',recall:'사진 보기',smell:'향기 맡기'};
     if(captions[verb])controls.unshift(['thing-use',captions[verb],()=>usePlaced(spot,r.id,verb,'')]);
     const guest=presentFigures().filter(f=>f.id===companion()||Math.hypot(f.x-spot.x,f.y-spot.y)<=85)
       .sort((a,b)=>(a.id===companion()?-1:b.id===companion()?1:Math.hypot(a.x-spot.x,a.y-spot.y)-Math.hypot(b.x-spot.x,b.y-spot.y)))[0];
-    if(guest&&['read','eat','tea'].includes(verb))controls.unshift(['thing-share',T.josa(guest.label,'이랑','랑')+' '+({read:'읽기',eat:'나눠 먹기',tea:'차 마시기'})[verb],()=>usePlaced(spot,r.id,verb,guest.id)]);
+    if(guest&&['read','eat','tea'].includes(verb))controls.unshift(['thing-share',T.josa(guest.label,'이랑','랑')+' '+({read:'읽기',eat:r.kind==='milk'?'나눠 마시기':'나눠 먹기',tea:'차 마시기'})[verb],()=>usePlaced(spot,r.id,verb,guest.id)]);
     choose(at,controls);
   }
   function usePlaced(spot,id,verb,peer){
@@ -730,9 +740,51 @@
     if(joint||!r||!presentFigures().some(f=>f.id===id))return;
     residentId=id;startJoint('gift',false,r.kind);
   }
+  function shareSnack(id){
+    const item=T.held(readRoom());
+    if(joint||!window.KkulOrchard?.isFood(item?.kind)||!reach(id,()=>shareSnack(id)))return;
+    residentId=id;startJoint('eat',false,item.kind,{usedThing:item.id,fromHand:true});
+  }
+  function kitchenWalk(){
+    const kitchen=site().objects.find(r=>r.id==='craft-kitchen');
+    if(kitchen)visitSpot(kitchen);
+  }
+  function farm(spot){
+    const O=window.KkulOrchard;
+    if(!O||place!=='cafe')return;
+    room=readRoom();
+    const s=room.orchard,phase=O.stage(s),ripe=phase.startsWith('fruit'),expected=O.snapshot(room);
+    const nearby=()=>active&&page==='scene'&&place==='cafe'&&!destination&&!joint&&Math.hypot(position.x-spot.approach.x,position.y-spot.approach.y)<6;
+    const tend=what=>{
+      if(!nearby())return;
+      room=readRoom();
+      if(expected!==O.snapshot(room)||!O.grow(room,what))return farm(spot);
+      saveRoom();
+      const seed=what==='plant';
+      settle(seed?(room.orchard.plot.water?'여울이가 새싹에 물을 줬어요.':'씨앗 세 개를 폭신한 흙에 묻었어요.'):'하얀 꽃이 고개를 쏙 내밀었어요.');
+      if(!world.quiet)window.KkulSfx?.play('pick');
+      if(!reduced.matches)pop('player',{mark:seed?'heart':'spark'});
+    };
+    const rows=[];
+    if(ripe)rows.push(['farm-pick','딸기 한 알 따기',()=>{
+      if(nearby())beginPick({...spot,craft:'strawberry',farm:expected});
+    }]);
+    else if(phase==='soil')rows.push(['farm-plant','씨앗 심기',()=>tend('plant')]);
+    else if(!s.plot.water)rows.push(['farm-water','물 주기',()=>tend('water')]);
+    if(room.bag.includes('strawberry')||T.held(room)?.kind==='strawberry')
+      rows.push(['farm-cook','조리대로 가기',kitchenWalk]);
+    rows.push(['farm-pal',s.pal==='drop'?'여울아, 밭을 부탁해':'여울이랑 산책',()=>{
+      if(!nearby())return;
+      room=readRoom();room.orchard.pal=s.pal==='drop'?'':'drop';saveRoom();
+      settle(room.orchard.pal?'여울이가 발맞춰 통통 뛰어요.':'여울이가 딸기밭으로 돌아갔어요.');
+    }]);
+    settle(ripe?'잎사귀 아래 빨간 딸기 '+s.plot.amount+'알.':phase==='soil'?'딸기를 다 땄어요. 씨앗이 남아 있어요.':phase==='seed'?'작은 떡잎이 올라왔어요.':'하얀 꽃이 졌던 자리에 딸기가 열려요.');
+    choose({x:position.x,y:position.y-35,label:spot.label},rows);
+  }
   function offerHeld(spot,withTalk=false){
     const r=T.held(room);if(!r)return;
     const rows=[['pick-show','보여 주기',()=>showHeld(spot.id)],['pick-give','주기',()=>giveHeld(spot.id)]];
+    if(window.KkulOrchard?.isFood(r.kind))rows.unshift(['pick-share',r.kind==='milk'?'같이 마시기':'나눠 먹기',()=>shareSnack(spot.id)]);
     if(withTalk)rows.push(['pick-talk',world.quiet?'작게 말하기':'말 걸기',()=>speakTo(spot.id)]);
     choose({x:spot.x,y:spot.y+5,below:true,label:spot.label},rows);
   }
@@ -803,7 +855,7 @@
       if(spot.kind==='npc'){
         residentId=spot.id;
         direction=spot.x>=position.x?1:-1;
-        note=service?selected()?.activity||'':selected()?.line||'';
+        note=service?selected()?.activity||'':'';
         if(activity){
           if(typeof activity==='function')activity();
           else perform(activity,true);
@@ -835,6 +887,8 @@
         else{room.lastLamp=room.lamp;room.lamp='off';}
         saveRoom();note=room.lamp==='off'?'갓 아래 불빛이 잦아들었어요.':'방 안에 '+lampNames[room.lamp]+'이 돌아왔어요.';renderScene();return;
       }
+      if(spot.action==='farm'){farm(spot);return;}
+      if(spot.action==='shake'){beginPick(spot);return;}
       if(storySpot(spot))return;
       if(spot.action==='bakery'){
         world=getWorld();
@@ -907,6 +961,8 @@
       const dist=Math.hypot(x-p.x,y-cy);
       if(dist<=(p.kind==='npc'?reach:12))hits.push({p,dist});
     }
+    const bed=place==='cafe'&&objects.find(o=>o.action==='farm');
+    if(bed&&Math.abs(x-bed.x)<=21&&Math.abs(y-bed.y)<=10)return bed;
     const nearest=hits.sort((a,b)=>a.dist-b.dist)[0]?.p;
     if(nearest||place!=='garden')return nearest;
     // The petals at either end of a planted bed belong to the same patch as its middle.
@@ -976,6 +1032,8 @@
     wash:'세수하기',sleep:'눕기',cook:'굽기',light:'불 켜고 끄기',fish:'낚시하기',bakery:'오븐 보기',mirror:'거울 보기','serve-drink':'차 받기','watch-work':'구경하기',
     rain:'빗소리 듣기',stars:'별 보기',loaf:'쉬기',listen:'듣기',photo:'사진 찍기'};
   function hintWords(spot){
+    if(spot.action==='shake')return '가지 흔들기';
+    if(spot.action==='farm')return window.KkulOrchard?.stage(room.orchard)==='soil'?'씨앗 심기':'살펴보기';
     if(spot.kind==='npc')return world.quiet?'작게 말하기':'말 걸기';
     if(spot.action==='travel'){
       if(!KkulJourney.outdoor(place))return '나가기';
@@ -1398,6 +1456,7 @@
       if(e.kind==='gift'&&e.from==='me'){
         const gift=gifts.find(r=>e.source==='gift/'+r.id+'/'+id);
         if(!gift)continue;
+        if(window.KkulOrchard?.isFood(gift.kind))return KkulOrchard.night(id,gift.kind,true);
         const picture=gift.kind==='print'&&k.sharedMoment(gift.photoId,id);
         if(picture&&picture.image)return '네가 준 액자에 우리 둘이 있네. '+(picture.place==='garden'?'꽃밭에서 찍은 거.':'볼 때마다 웃음 나.');
         if(T.group(gift.kind)==='flower')return '오늘 네가 준 '+T.label(gift.kind)+', 내 방에 잘 뒀어.';
@@ -1405,6 +1464,7 @@
       if(e.from!=='together')continue;
       if(e.kind==='photo'&&e.image)return e.place==='garden'?'아까 꽃밭에서 같이 찍은 사진, 참 좋더라.':'오늘 같이 사진 찍길 잘했어.';
       if(e.kind!=='moment')continue;
+      if(e.source?.startsWith('taste/')&&window.KkulOrchard?.isFood(e.source.split('/')[1]))return KkulOrchard.night(id,e.source.split('/')[1],false);
       const words={water:'아까 같이 물 준 화단 생각나. 잎에 물방울이 조그맣게 맺혔겠지.',read:'아까 우리 같이 책 넘기던 소리가 아직 귀에 남아.',
         walk:['lake','shore'].includes(e.place)?'아까 물가에서 같이 걸었지. 찰랑찰랑.':'오늘 너랑 나란히 걸어서 좋았어.',
         tea:'같이 마신 차 덕에 손끝까지 따뜻했어.',stars:'나란히 올려다본 밤하늘이 생각나.'};
@@ -2000,7 +2060,7 @@
       session.itemId=held.id;
     }
     if(given?.seat&&!session.seat){note='그 자리까지는 길이 닿지 않아요.';renderScene();startClock();return;}
-    session.offer=offer;session.seatLabel=given?.label||'';session.usedThing=given?.usedThing||'';session.objectId=plan?.objectId||'';joint=session;
+    session.offer=offer;session.fromHand=!!given?.fromHand;session.seatLabel=given?.label||'';session.usedThing=given?.usedThing||'';session.objectId=plan?.objectId||'';joint=session;
     for(const guest of guests)window.KkulSocial?.hold(guest.id,place,guest);
     note=session.only==='peer'?nameWith(person.label,'이','가')+' '+(given.label||'자리')+' 쪽으로 가요.':person?pair(person.label)+' 자리를 잡아요.':'편한 자리를 잡아요.';renderScene(next==='gift');
     if(fromMenu){overlay.scrollTop=0;overlay.querySelector('#villageScene')?.focus({preventScroll:true});}
@@ -2090,11 +2150,26 @@
       case 'stars': note = world.quiet || world.slot==='dusk' || world.slot==='evening' ? '하늘을 올려다보니 작은 별 하나가 먼저 눈에 들어와요.' : '바람에 구름 모양이 느릿느릿 바뀌어요.'; break;
       case 'read': note = '책장을 한 장 넘겨요. 오늘은 마음에 드는 한 줄에서 멈춰 있어요.'; break;
       case 'eat': {
-        room=readRoom();const food=T.byId(room,joint?.usedThing);
-        if(!food||food.at!==place||T.group(food.kind)!=='food'){finishJoint();return;}
-        giftType=food.kind;
-        note=p?T.josa(n,'이랑','랑')+' '+T.josa(T.label(food.kind),'을','를')+' 반으로 나눠 먹었어요.':T.josa(T.label(food.kind),'을','를')+' 한입씩 먹었어요.';
-        room.things=room.things.filter(x=>x.id!==food.id);saveRoom();break;
+        room=readRoom();
+        const O=window.KkulOrchard,hand=!!joint?.fromHand;
+        let food;
+        if(O)food=O.eat(room,joint?.usedThing,place,hand);
+        else{
+          food=T.byId(room,joint?.usedThing);
+          if(food?.at!==place||T.group(food.kind)!=='food')food=null;
+          else room.things=room.things.filter(x=>x.id!==food.id);
+        }
+        if(!food){finishJoint();return;}
+        giftType=food.kind;saveRoom();
+        if(p&&O?.isFood(food.kind)){
+          joint.tasting=food.kind;
+          note=O.response(p.id,food.kind,'eat')||pair(n)+' 한입씩 나눴어요.';
+          window.KkulKeepsakes?.add({resident:p.id,title:pair(n)+' 나눈 '+T.label(food.kind),kind:'moment',from:'together',place,action:'eat',source:['taste',food.kind,food.id,p.id].join('/'),text:note});
+          window.KkulTurn?.note?.(p.id,'field','event',T.label(food.kind)+(food.kind==='milk'?' 같이 마셨잖아':' 반씩 나눠 먹었잖아'));
+          if(!world.quiet&&!reduced.matches)pop(p.id,{mark:'heart'});
+        }else if(food.kind==='milk')note='남은 딸기까지 쏙 마셨어요.';
+        else note=p?T.josa(n,'이랑','랑')+' '+T.josa(T.label(food.kind),'을','를')+' 반으로 나눠 먹었어요.':T.josa(T.label(food.kind),'을','를')+' 한입씩 먹었어요.';
+        break;
       }
       case 'listen': {
         const partner = here().find(r=>r.id===p.partner);
@@ -2115,7 +2190,7 @@
       default: note = '';
     }
     // Spoken recollections may refer to a private topic that can later be forgotten.
-    if (!['photo','gift','listen','picnic','wash','pajamas','sleep'].includes(next) && p && actionNames[next]) memoryOnce('moment',actionNames[next],note);
+    if (!(next==='eat'&&joint?.tasting) && !['photo','gift','listen','picnic','wash','pajamas','sleep'].includes(next) && p && actionNames[next]) memoryOnce('moment',actionNames[next],note);
     renderScene(next==='gift'); startClock(); if(next!=='gift')focusControl('finish-action');
     if(next==='walk')walkTo(position.x+(position.x>122?-22:22),position.y+3);
   }
@@ -2271,6 +2346,8 @@
       const row=el('div','vv-held-row'),peer=p&&!greeter&&presentFigures().some(f=>f.id===p.id);
       if(peer)row.append(button('thing-show','보여 주기',()=>showHeld(p.id),'vv-soft'),button('thing-give',p.name+'에게 주기',()=>giveHeld(p.id),'vv-soft'));
       if(place==='home'||place==='garden')row.append(button('thing-put',T.group(carried.kind)==='flower'?'여기 꽂아 두기':'여기 놓기',putDown,'vv-soft'));
+      if(peer&&window.KkulOrchard?.isFood(carried.kind))row.append(button('thing-taste',carried.kind==='milk'?'같이 마시기':'나눠 먹기',()=>shareSnack(p.id),'vv-soft'));
+      if(!peer&&place==='cafe'&&carried.kind==='strawberry')row.append(button('thing-cook','조리대로 가기',kitchenWalk,'vv-soft'));
       row.append(button('thing-stow','주머니에 넣기',stowHeld,'vv-soft'));
       strip.append(tag,row);content.append(strip);
     }
@@ -2661,7 +2738,7 @@
   // What my room looks like, for the 3D home: the same quilt, lamp and fabric choices.
   function homeLook(){
     const r=readRoom(),plan=window.KkulWorld.furniturePlan(r.placement,r.furniture)||{};
-    return {quilt:r.quilt||'sage',lamp:r.lamp==='off'?'off':'on',glow:r.lamp==='off'?(r.lastLamp||'honey'):r.lamp||'honey',pajamas:!!r.pajamas,
+    return {orchard:r.orchard,ornaments:T.placedAt(r,'home'),quilt:r.quilt||'sage',lamp:r.lamp==='off'?'off':'on',glow:r.lamp==='off'?(r.lastLamp||'honey'):r.lamp||'honey',pajamas:!!r.pajamas,
       tones:{chair:plan.chair?.tone||'sage',rug:plan.rug?.tone||'sage',light:plan.light?.tone||'sage'}};
   }
   function setHome(change={}){
@@ -2751,7 +2828,7 @@
       },'vv-island-cell'),thumb=el('canvas','');
       b.setAttribute('aria-label',placeName(id)+(place===id?', 현재 위치':''));
       const ground=canvasFor('');ground.width=192;ground.height=256;thumb.width=192;thumb.height=256;
-      KkulWorld.draw(thumb,{world,place:id,ground,tileHeight:256,player:false,action:'idle',garden:room.garden,craft:room.craft});
+      KkulWorld.draw(thumb,{world,place:id,ground,tileHeight:256,player:false,action:'idle',garden:room.garden,orchard:room.orchard,craft:room.craft});
       const merged=document.createElement('canvas');merged.width=192;merged.height=256;
       const brush=merged.getContext('2d');brush.drawImage(ground,0,0);brush.drawImage(thumb,0,0);
       merged.setAttribute('aria-hidden','true');b.append(merged,el('span','',placeName(id)));
@@ -3059,15 +3136,16 @@
       context.resume().catch(()=>{if(sound===context){stopSound(); if(page==='decor')decor();}});
       if (id!=='music') {
         const rate=22050,buffer=context.createBuffer(1,rate*8,rate),data=buffer.getChannelData(0);
-        const smooth={rain:.73,water:.96,room:.995,leaves:.975}[id]??.975;
-        let last=0,previous=0;
+        const smooth={rain:.73,fire:.988,water:.96,room:.995,leaves:.975}[id]??.975;
+        let last=0,previous=0,pop=0;
         for(let i=0;i<data.length;i++){
           const phase=i/data.length*2*Math.PI,noise=Math.random()*2-1;
           last=smooth*last+(1-smooth)*noise;
           const swell=.65-.23*Math.cos((id==='water'?3:2)*phase)-.12*Math.sin(phase);
           const edge=Math.min(1,i/(rate*.06),(data.length-i)/(rate*.06));
           const ripple=id==='water'?(last-previous)*(.5+.5*Math.sin(5*phase))*.17:0;
-          data[i]=edge*(last*swell*(id==='rain'?.17:.4)+ripple);previous=last;
+          if(id==='fire')pop=Math.random()<.00015 ? .046 : pop*.995;
+          data[i]=edge*(last*swell*(id==='rain'?.17:.4)+ripple+pop*noise);previous=last;
         }
         const src=context.createBufferSource(); src.buffer=buffer; src.loop=true; src.connect(bus); src.start(); return;
       }
@@ -3136,6 +3214,10 @@
       const row=el('div','vv-swatches');
       Object.entries(options).forEach(([val,name])=>{
         const b=button(id+'-'+val,name,()=>{select(val); decor(id+'-'+val);},'vv-chip');
+        if(id==='pal'&&val!=='solo'){
+          const icon=el('canvas');icon.width=icon.height=24;icon.style.verticalAlign='middle';icon.setAttribute('aria-hidden','true');
+          window.KkulOrchard.sprite(icon.getContext('2d'),'pal-'+val,0,0,24);b.prepend(icon);
+        }
         b.setAttribute('aria-pressed',String(val===current));row.append(b);
       });
       group.append(row);panel.append(group);
@@ -3155,6 +3237,15 @@
         room.furniture=id;Object.assign(room.placement.chair,{x:KkulWorld.furniturePlan(null,id).chair.x,y:80});saveRoom();redraw();
       },'vv-chip'));
       shortcuts.append(row);panel.append(shortcuts);
+    }
+    if(window.KkulOrchard&&room.orchard){
+      const O=window.KkulOrchard;
+      const change=key=>v=>{room.orchard[key]=v==='solo'?'':v;saveRoom();};
+      controls('산책 친구','pal',{solo:'혼자 걷기',...O.pals},room.orchard.pal||'solo',change('pal'));
+      if(O.tricks[room.orchard.pal])panel.append(el('p','vv-guide',O.tricks[room.orchard.pal]));
+      controls('벽지','wall',O.styles,room.orchard.wall,change('wall'));
+      controls('바닥','floor',O.floor,room.orchard.floor,change('floor'));
+      controls('창가 커튼','drape',O.styles,room.orchard.drape,change('drape'));
     }
     controls('창가 조명','lamp',lampNames,room.lamp,v=>{room.lamp=v;saveRoom();});
     controls('방에서 들리는 소리','tune',tuneNames,tune,playSound);

@@ -347,7 +347,7 @@
     const completionQuery=asking.test(text)||has(/(?:됐어|했어|끝났어|끝난거야|마쳤어|하고있어|하는중이야)$/);
     const resumeWork=completionQuery&&!has(/(?:내가|친구가|동생이|선배가).{0,18}던/) &&
       has(/(?:아까|방금|좀전|아직).{0,16}(?:일|[가-힣]+던|하든|하고있|하는중).{0,13}(?:끝|다했|됐|됬|마쳤|하고|하는|했어|어떻|어때)|(?:하던거|하던일)(?:는|은|도)?(?:끝|다했|됐|어때)/);
-    const asksWork=has(/^(?:(?:[가-힣]{1,5}[야아]|(?:여기|거기|그쪽)(?:서|에서|에선|에선)?|지금(?:은)?|오늘(?:은)?|넌|너는|너|요즘|방금|혹시))*(?:뭐|머|모|무엇을)(?:하고(?:있|계)|하는(?:중|거)|하(?:니|냐|고있)|해|함)/);
+    const asksWork=has(/^(?:(?:(?:(?![야아])[가-힣]){1,5}[야아]|(?:여기|거기|그쪽)(?:서|에서|에선|에선)?|지금(?:은)?|오늘(?:은)?|넌|너는|너|요즘|방금|혹시))*(?:뭐|머|모|무엇을)(?:하고(?:있|계)|하는(?:중|거)|하(?:니|냐|고있)|해(?!도|봐도|봤자)|함)/);
     if(doing&&(resumeWork||asksWork)){
       const line=doing+(doing.endsWith('중')?'이야.':'.');
       if(resumeWork&&visit?.workerId===id)
@@ -545,20 +545,10 @@
     const extra=likeRe&&likeRe.test(clean)&&!(id==='tori'&&(recentHat||(history||[]).length%2))?' '+likeLine:'';
     return {text:subj(noun)+' '+adjForm+'. '+(voice[kind]||voice.other)+extra,grounded:true};
   }
-  // A first line for the resident that fits what they are doing or what stands beside the player.
-  // The scene builds its own opening; this is offered for it (see CHANGES.md).
-  function opening(id,ctx={}){
-    const world=window.KkulWorldSocial?.context?.(id);
-    if(!world||world.quiet)return '';
-    const doing=String(ctx.visit?.residentActivity||world.activity||'').replace(/[.!?]+$/,'').replace(/요$/,'');
-    const label=ctx.object?.label;
-    if(label&&window.KkulSocial?.notice){
-      const seen=window.KkulSocial.notice(id,ctx.object,{place:ctx.place,quiet:false,distress:false});
-      if(seen?.text)return seen.text;
-    }
-    const line=world.line;
-    if(line&&!/^(?:여기 조금 더 있다 갈래|네 옆이야|지금 길을 걷는 중이야|잠깐 이웃이랑 얘기 중이야)/.test(line))return line;
-    return doing?'나 지금 '+doing+'.':'';
+  // Tapping a friend is a greeting. Objects stay available to the conversation
+  // without consuming a discovery or forcing the day's activity into the first line.
+  function opening(id){
+    return window.KkulTurn?.openHello?.(id) || '안녕!';
   }
   // ---- Being there: what is asked of the resident's own side of the scene -------------------------------
   // Each answer is read from what is really here (the place, the thing in hand, what the resident is using) and said
@@ -898,18 +888,25 @@
       action:{id:key,object:target.id,label:spec.label}};
   }
   async function fieldAnswer(id,input,ctx={}){
-    const text=spaces(input).slice(0,240),history=Array.isArray(ctx.history)?ctx.history:[],d=window.KkulDialogue;
+    let text=(window.KkulEveryday?.greetFix?.(spaces(input))||spaces(input)).slice(0,240);
+    const history=Array.isArray(ctx.history)?ctx.history:[],d=window.KkulDialogue;
     if(!text)return null;
     // Medicine, alcohol and heavy news are answered by the shared safety lines before anything else.
     const riskCheck=d?.riskLevel?.(text,history)==='ambiguous'&&d.canSend?.('field/'+id);
     const guard=d?.safety?.(text,{id,modelCheck:!!riskCheck,place:ctx.place,quiet:ctx.world?.quiet,channel:'field',history});
-    if(guard)return typeof guard==='string'?{text:guard,policy:true}:{policy:true,...guard};
+    if(guard){
+      const over=typeof guard==='object'&&guard.safetyKind&&!/^(?:crisis|checkin|body|chest|bleed)$/.test(String(guard.safetyKind))&&window.KkulEveryday?.over?.(id,text,history,{channel:'field'});
+      if(over)return over;
+      return typeof guard==='string'?{text:guard,policy:true}:{policy:true,...guard};
+    }
     if(riskCheck||d?.riskAsk?.(text,history)&&d.canSend?.('field/'+id)){
       const checked=await d.generate('field/'+id,id,text,{riskCheck:true,ambiguous:!!riskCheck,onlyRisk:true,listen:true,strain:true,visit:ctx.visit,checked:!!d.checkedRecently?.(history),
         said:history.filter(m=>m&&m.from==='me'&&m.text).slice(-4).map(m=>m.text)});
       if(checked?.safety)return {text:checked.lines[0],policy:true,safety:true};
     }
     // "응 너도" after the goodbye ends it; it is not a new topic.
+    // right after a safety answer nothing light is said, whatever the next line is (a laugh, a topic, a goodbye)
+    const held=window.KkulEveryday?.hold?.(id,text,history,{channel:'field'});if(held)return held;
     const after=d?.afterGoodbye?.(id,text,history);if(after?.closing)return {...after,ending:true};
     // a line the everyday layer reads as something else ("걔가 먼저 잘못했는데" holds 먼저 잘) is not a goodbye
     const goodbye=window.KkulEveryday?.notBye?.(text)?null:d?.polite(id,text);if(goodbye)return {...goodbye,ending:true};
@@ -919,6 +916,9 @@
     if(!distress.test(text))tellMoment(id,text,ctx);
     const safe=d?.policyReply(id,text,'field',{history});if(safe)return safe;
     const cue=d?.sleepCue?.(id,text,{channel:'field',history});if(cue)return cue;
+    const greeting=window.KkulTurn?.greetingReply?.(id,text,history,{channel:'field'});
+    if(greeting)return greeting;
+    text=window.KkulTurn?.afterGreeting?.(id,text)||text;
     // A visitor's plain question (who are you, what is this place, who lives here) is not a question about the scene.
     const visit=window.KkulTurn?.visitor?.(id,text,history);if(visit)return {text:visit,grounded:true,route:'visitor'};
     const referenceOnly=!!window.KkulThings?.parse?.(text)?.referenceOnly;
@@ -938,6 +938,8 @@
       const retoldInvite=/(?:자|까|래)고\s*(?:했|해서|하길래|하더라|그랬|그러더라|하는데|함)|하러\s*(?:오래|오랬|오라고|오라는)|(?:오래|오랬어|하재|하쟤|자더라|자길래|자던데)(?=[\s.!~ㅋㅎ]|$)/;
       const offer=!retoldInvite.test(text)&&fieldUse(id,text,history);
       if(offer)return offer;
+      // a compliment on the resident's own thing (목도리, 리본, 모자) is thanked, not answered with what is in view
+      const own=window.KkulEveryday?.early?.(id,text,history,{channel:'field'});if(own)return own;
       // A seat or a thing that was named ("저 초록 의자에 앉아 봐", "이 꽃 너 줄게") is answered from what is really there.
       if(!referenceOnly&&!retoldInvite.test(text)&&!/했어|했는데|했더니|하다가|갔다|왔어|어제|아까|주말|(?:엄마|아빠|친구|동생|언니|오빠|누나|형|선배|팀장|걔|쟤)[가-힣]*(?:이|가|는|랑|하고)\s/.test(text)){
         const named=thingReply(id,text,ctx);if(named)return named;
@@ -1083,6 +1085,13 @@
     // private keepsake or a policy reply never enter the provider's volatile room.
     if(history.length&&!history.some(m=>m.from==='me'))d?.openEncounter?.(scope,id,history);
     let answer=await fieldAnswer(id,text,ctx);
+    // the last pass: a sad turn takes no cheer, a bare nod asks for the next piece
+    if(answer?.text&&!answer.policy&&!answer.safety)answer=window.KkulEveryday?.settle?.(id,text,history,answer)||answer;
+    // a "what" question about its own craft that would only get the same doing line again is answered from the craft table
+    if(answer?.text&&!answer.policy&&!answer.safety&&!answer.memoryId&&!answer.references?.length){
+      const again=window.KkulEveryday?.craft?.(id,text,history,{repeat:answer.text});
+      if(again?.text)answer={...answer,...again};
+    }
     // "금 간 거울": a story line takes the place of the usual answer only when that answer is not a safety or policy reply.
     const told=answer?.safety||answer?.policy?null:storyTurn(id,text);
     if(told)answer={...told,story:true};

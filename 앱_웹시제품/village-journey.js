@@ -240,7 +240,10 @@
     const signature=signatures.join('|');
     if(view.signature!==signature){
       const ctx=ground.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,ground.width,ground.height);
-      for(const place of visible){const p=global(place,0,0);ctx.drawImage(view.tiles.get(place).ground,p.x*2-left,p.y*2-top,W*2,height*2);}
+      for(const place of visible){
+        const p=global(place,0,0),tile=view.tiles.get(place);
+        ctx.drawImage(KkulWorld.sceneryFor?.(tile.actors)||tile.ground,p.x*2-left,p.y*2-top,W*2,height*2);
+      }
       // object-fit crops fractional raster rows; extend the last painted texel at
       // hard island limits as well so a fractional device scale cannot show a fringe.
       const start=Math.max(0,-top),end=Math.max(0,top+ground.height-(outside?bounds.height:H)*2);

@@ -69,7 +69,7 @@
   const forgot={mugi:'어, 그게 기억이 안 나. 입에서 맴도는데.',bami:'…기억이 안 나.',nabi:'그건 까먹었음. 기억 안 나.',
     dori:'어어, 뭐였더라! 하나도 안 떠올라.',tori:'음, 그건 기억이 안 나네.',nunu:'기억이 안 나아. 까먹었어어.',
     bibi:'기억 안 나.',dot:'거기까진 못 봤어. 기억이 안 나.',podo:'그건 기억나지 않아.',sori:'음… 그건 기억이 안 나.',miyu:'그건 기억에 없어. 미안.',jadu:'음, 그건 기억이 안 나. 미안해.'};
-  const farewells={mugi:'응, 잘 가.',bami:'응. 편히 쉬어.',nabi:'엉. 잘 들어가.',dori:'응응, 다음에 봐!',tori:'오늘 수다는 여기까지. 잘 가!',nunu:'나도 눈 좀 감을래. 잘 자아.',bibi:'그래. 잘 가.',dot:'응, 조심히 들어가.',podo:'여기 책갈피. 다음에 봐.',sori:'으응. 잘 가.',miyu:'응, 잘 가. 문은 열어 둘게.',jadu:'응, 잘 가. 다음에 또 와.'};
+  const farewells={mugi:'응, 잘 가.',bami:'응. 편히 쉬어.',nabi:'엉. 잘 들어가.',dori:'응응, 다음에 봐!',tori:'어, 잘 가!',nunu:'나도 눈 좀 감을래. 잘 자아.',bibi:'그래. 잘 가.',dot:'응, 조심히 들어가.',podo:'응, 다음에 봐.',sori:'으응. 잘 가.',miyu:'응. 푹 쉬어.',jadu:'응, 잘 가. 다음에 또 와.'};
   // Stand-ins when a model answer is dropped. None of them can read as a yes or
   // a permission to a question the player asked.
   const soft={
@@ -80,7 +80,7 @@
     miyu:['듣고 있어. 끝까지 들을게.','잠깐, 맞는 말 좀 골라 볼게.']
   ,
     jadu:['나 여기서 듣고 있어.','음, 잠깐 생각해 볼게.']};
-  const farewellAlt={mugi:'응, 푹 쉬어.',bami:'응. 잘 자.',nabi:'엉. 이불 잘 덮고 자.',dori:'응응, 푹 자!',tori:'그래, 잘 자.',nunu:'응, 나도 곧 잘게. 잘 자아.',bibi:'그래. 쉬어.',dot:'응, 잘 쉬어.',podo:'책은 덮어 둘게. 잘 자.',sori:'으응. 푹 쉬어.',miyu:'응, 잘 자. 베개는 반듯하게 베고.',jadu:'응, 잘 자. 포근하게 쉬어.'};
+  const farewellAlt={mugi:'응, 푹 쉬어.',bami:'응. 잘 자.',nabi:'엉. 이불 잘 덮고 자.',dori:'응응, 푹 자!',tori:'그래, 잘 자.',nunu:'응, 나도 곧 잘게. 잘 자아.',bibi:'그래. 쉬어.',dot:'응, 잘 쉬어.',podo:'푹 쉬어. 잘 자.',sori:'으응. 푹 쉬어.',miyu:'응, 너도 잘 자.',jadu:'응, 잘 자. 포근하게 쉬어.'};
   // A new request right after a goodbye gets a light deferral, never a made up promise.
   const defer={mugi:'그건 다음에 얘기하자. 지금은 쉬어.',bami:'그건 다음에. 지금은 쉬어.',nabi:'그 얘기는 접어 두자. 오늘은 푹 쉬어.',
     dori:'그건 다음에 신나게 얘기하자! 오늘은 쉬어.',tori:'그건 다음에 하자. 오늘은 쉬어.',nunu:'그건 다음에 천천히 하자. 지금은 자자.',

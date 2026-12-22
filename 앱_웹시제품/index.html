@@ -183,7 +183,7 @@ details .ev{margin-top:10px}
   <main id="villagePorch" aria-labelledby="villageHeading">
     <button type="button" id="worldEntry" aria-label="마을 둘러보기">
       <img id="porchPhoto" alt="" hidden decoding="async">
-      <canvas id="porchScene" width="192" height="112" aria-hidden="true"></canvas>
+      <canvas id="porchScene" width="384" height="224" aria-hidden="true"></canvas>
       <span class="porch-sign">마을 둘러보기</span>
     </button>
     <div class="porch-heading"><h2 id="villageHeading">마을 어귀</h2><div class="porch-calendar"><time class="room-time" id="roomDate"></time><span id="villageWeather"></span></div></div>
@@ -404,42 +404,45 @@ window.KkulText=(function(){
 <script src="motion.js?v=1218a"></script>
 <script src="sleep.js?v=1218a"></script>
 <script src="collection.js?v=1218a"></script>
-<script src="village-rhythm.js?v=1218a"></script>
+<script src="village-rhythm.js?v=hi1222"></script>
 <script src="village-expression.js?v=1218a"></script>
-<script src="village-craft.js?v=1218a"></script>
-<script src="village-things.js?v=1218a"></script>
+<script src="village-orchard.js?v=hi1222"></script>
+<script src="village-craft.js?v=hi1222"></script>
+<script src="village-things.js?v=hi1222"></script>
 <script src="village-island.js?v=1218a"></script>
 <script src="village-grove.js?v=1218a"></script>
-<script src="village-interiors.js?v=1218a"></script>
-<script src="village-art.js?v=1218a"></script>
-<script src="village-light.js?v=1218a"></script>
-<script src="village-world.js?v=1218a"></script>
-<script src="village-journey.js?v=1218a"></script>
+<script src="art/dew-sheets.js?v=hi1222"></script>
+<script src="village-dew.js?v=hi1222"></script>
+<script src="village-interiors.js?v=hi1222"></script>
+<script src="village-art.js?v=hi1222"></script>
+<script src="village-light.js?v=hi1222"></script>
+<script src="village-world.js?v=hi1222"></script>
+<script src="village-journey.js?v=hi1222"></script>
 <script src="village-memory.js?v=1218a"></script>
 <script src="village-life.js?v=1218a"></script>
-<script src="village-joint.js?v=1218a"></script>
-<script src="village-voices.js?v=1218a"></script>
+<script src="village-joint.js?v=hi1222"></script>
+<script src="village-voices.js?v=hi1222"></script>
 <script src="resident-day.js?v=1218a"></script>
-<script src="village-social.js?v=1218a"></script>
-<script src="neighbor-talk.js?v=1218a"></script>
-<script src="pocket-guide.js?v=1218a"></script>
-<script src="pocket-art.js?v=1218a"></script>
+<script src="village-social.js?v=hi1222"></script>
+<script src="neighbor-talk.js?v=hi1222"></script>
+<script src="pocket-guide.js?v=hi1222"></script>
+<script src="pocket-art.js?v=hi1222"></script>
 <script src="pocket.js?v=1218a"></script>
 <script src="sfx.js?v=1218a"></script>
 <script src="today.js?v=1218a"></script>
 <script src="health-link.js?v=1218a"></script>
-<script src="village-view.js?v=1218a"></script>
+<script src="village-view.js?v=hi1222"></script>
 <link rel="stylesheet" href="three-village/scene.css?v=1218a">
 <script src="three-village/client.js?v=1218a"></script>
 <script src="friends.js?v=1218a"></script>
-<script src="dm-voice.js?v=1218a"></script>
-<script src="conversation.js?v=1218a"></script>
-<script src="talk-turn.js?v=1218a"></script>
-<script src="everyday-lines.js?v=1218a"></script>
-<script src="everyday-talk.js?v=1218a"></script>
-<script src="village-dialogue.js?v=1218a"></script>
+<script src="dm-voice.js?v=hi1222"></script>
+<script src="conversation.js?v=hi1222"></script>
+<script src="talk-turn.js?v=hi1222"></script>
+<script src="everyday-lines.js?v=hi1222"></script>
+<script src="everyday-talk.js?v=hi1222"></script>
+<script src="village-dialogue.js?v=hi1222"></script>
 <script src="group-chat.js?v=1218a"></script>
-<script src="dm-store.js?v=1218a"></script>
+<script src="dm-store.js?v=hi1222"></script>
 <script src="dm-camera.js?v=1218a"></script>
 <script src="dm-view.js?v=1218a"></script>
 <script src="village-board.js?v=1218a"></script>
@@ -779,6 +782,7 @@ function drawBase(){
     R(c,0,y,W,1,P.floor[1]);lineTo(c,joint[1],y,joint[1]+3,end,P.floor[1]);
   });
   [[6,145,7],[103,130,8],[78,117,4],[17,134,3],[108,142,5]].forEach(function(mark){R(c,mark[0],mark[1],mark[2],1,P.floor[3])});
+  window.KkulDew?.wood(c,0,BY,W,H-BY,false,.31);
   /* back wall */
   R(c,BX0,0,BX1-BX0+1,BY,P.wall[2]);
   R(c,BX0,79,BX1-BX0+1,11,'#dedcbb');
@@ -789,6 +793,7 @@ function drawBase(){
   for(var x3=BX1+1;x3<W;x3++){var lim2=BY+(x3-BX1)*(H-BY)/(W-1-BX1);R(c,x3,0,1,Math.ceil(lim2),P.side[3]);R(c,x3,lim2-12,1,11,P.side[2])}
   R(c,BX0,0,1,BY,P.wall[0]);R(c,BX1,0,1,BY,P.wall[0]);
   lineTo(c,BX0,BY,0,H-1,P.floor[1]);lineTo(c,BX1,BY,W-1,H-1,P.floor[1]);
+  window.KkulOrchard?.skin(c,homeLook?.orchard,true);
   /* window + curtains */
   R(c,22,12,40,42,P.linen[3]);R(c,22,12,40,1,P.linen[4]);R(c,22,53,40,1,P.linen[1]);
   R(c,25,15,34,36,'#000');
@@ -796,6 +801,7 @@ function drawBase(){
   R(c,19,54,46,3,P.linen[3]);R(c,19,54,46,1,P.linen[4]);R(c,19,56,46,1,P.linen[1]);
   R(c,15,8,54,2,P.wood[1]);R(c,15,7,2,4,P.wood[3]);R(c,67,7,2,4,P.wood[3]);
   curtain(c,16,10,9,52,false);curtain(c,59,10,9,52,true);
+  window.KkulOrchard?.drapes(c,homeLook?.orchard,true);
   /* memo pinned */
   R(c,70,34,8,9,'#e5d27a');R(c,70,34,8,1,'#f4e6a3');R(c,71,42,7,1,'#b39b55');R(c,71,37,5,1,'#b39b55');R(c,71,39,6,1,'#b39b55');px(c,73,34,'#c0485a');px(c,74,34,'#de6878');
   /* music sheet frame */
@@ -807,22 +813,26 @@ function drawBase(){
     px(c,nx,ny,'#526b58');px(c,nx,ny+1,'#526b58');
   }
   /* wall shelf with books */
-  R(c,78,50,26,2,P.wood[3]);R(c,78,50,26,1,P.wood[4]);R(c,78,52,26,1,P.wood[0]);R(c,80,53,2,3,P.wood[1]);R(c,100,53,2,3,P.wood[1]);
-  var cols=['#8bbfa6','#7cb2dc','#e3a0b4','#efbf69','#a998d4'];
-  var bks=[[0,3,11],[0,2,9],[1,3,12],[2,3,10],[3,2,12],[4,3,9]],bx=80;
-  bks.forEach(function(bk){var col=cols[bk[0]],h=bk[2],w=bk[1];R(c,bx,50-h,w,h,col);R(c,bx,50-h,1,h,'rgba(255,255,255,.3)');R(c,bx+w-1,50-h,1,h,'rgba(0,0,0,.25)');R(c,bx,50-h+2,w,1,'rgba(255,255,255,.28)');bx+=w});
-  R(c,bx+1,44,3,6,cols[1]);R(c,bx+4,45,3,5,cols[2]);           /* leaning */
-  R(c,96,44,6,6,'#a2624d');R(c,96,44,6,1,'#c4826a');R(c,97,49,4,1,'#7a4436');  /* pot */
-  plant(c,99,43,5);
+  if(!window.KkulDew?.accent(c,'bedside2',76,33,29,24)){
+    R(c,78,50,26,2,P.wood[3]);R(c,78,50,26,1,P.wood[4]);R(c,78,52,26,1,P.wood[0]);R(c,80,53,2,3,P.wood[1]);R(c,100,53,2,3,P.wood[1]);
+    var cols=['#8bbfa6','#7cb2dc','#e3a0b4','#efbf69','#a998d4'];
+    var bks=[[0,3,11],[0,2,9],[1,3,12],[2,3,10],[3,2,12],[4,3,9]],bx=80;
+    bks.forEach(function(bk){var col=cols[bk[0]],h=bk[2],w=bk[1];R(c,bx,50-h,w,h,col);R(c,bx,50-h,1,h,'rgba(255,255,255,.3)');R(c,bx+w-1,50-h,1,h,'rgba(0,0,0,.25)');R(c,bx,50-h+2,w,1,'rgba(255,255,255,.28)');bx+=w});
+    R(c,bx+1,44,3,6,cols[1]);R(c,bx+4,45,3,5,cols[2]);           /* leaning */
+    R(c,96,44,6,6,'#a2624d');R(c,96,44,6,1,'#c4826a');R(c,97,49,4,1,'#7a4436');  /* pot */
+    plant(c,99,43,5);
+  }
   /* Low shelf for the souvenir brought home from the window. */
   R(c,86,76,18,2,P.wood[3]);R(c,86,76,18,1,P.wood[4]);
   R(c,88,78,2,2,P.wood[1]);R(c,100,78,2,2,P.wood[1]);
   KkulCollection.drawKeepsake(c,89,64);
   /* bed: headboard, mattress top (perspective), blanket, front */
-  R(c,16,69,50,22,P.wood[1]);R(c,18,66,46,25,P.wood[2]);R(c,22,64,38,26,P.wood[2]);
-  R(c,28,62,26,27,P.wood[2]);R(c,28,62,26,1,P.wood[4]);R(c,22,64,6,1,P.wood[4]);R(c,54,64,6,1,P.wood[3]);
-  R(c,18,67,4,1,P.wood[3]);R(c,16,70,2,21,P.wood[3]);R(c,23,74,1,11,P.wood[3]);R(c,58,74,1,11,P.wood[1]);
-  R(c,29,65,24,1,P.wood[3]);R(c,21,72,3,1,P.wood[3]);R(c,60,79,3,1,P.wood[1]);
+  if(!window.KkulDew?.accent(c,'bedside0',15,59,52,32)){
+    R(c,16,69,50,22,P.wood[1]);R(c,18,66,46,25,P.wood[2]);R(c,22,64,38,26,P.wood[2]);
+    R(c,28,62,26,27,P.wood[2]);R(c,28,62,26,1,P.wood[4]);R(c,22,64,6,1,P.wood[4]);R(c,54,64,6,1,P.wood[3]);
+    R(c,18,67,4,1,P.wood[3]);R(c,16,70,2,21,P.wood[3]);R(c,23,74,1,11,P.wood[3]);R(c,58,74,1,11,P.wood[1]);
+    R(c,29,65,24,1,P.wood[3]);R(c,21,72,3,1,P.wood[3]);R(c,60,79,3,1,P.wood[1]);
+  }
   trap(c,90,116,16,65,10,71,function(x,y,xl,xr){return x===xl?P.linen[2]:x===xr?P.linen[1]:P.linen[3]});
   R(c,24,84,34,11,P.linen[3]);R(c,25,84,32,1,P.linen[4]);R(c,24,85,1,9,P.linen[2]);R(c,57,85,1,9,P.linen[1]);R(c,24,94,34,1,P.linen[1]);R(c,27,86,8,2,P.linen[4]);
   drawSleepingHost(c);
@@ -830,8 +840,10 @@ function drawBase(){
   R(c,12,126,3,5,P.wood[1]);R(c,67,126,3,5,P.wood[1]);
   R(c,11,129,60,2,'rgba(89,69,53,.15)');
   /* nightstand */
-  R(c,72,94,22,4,P.wood[4]);R(c,72,97,22,1,P.wood[3]);R(c,73,98,20,17,P.wood[2]);R(c,73,98,1,17,P.wood[3]);R(c,92,98,1,17,P.wood[1]);
-  R(c,73,106,20,1,P.wood[1]);R(c,82,101,2,1,P.linen[4]);R(c,82,110,2,1,P.linen[4]);R(c,74,115,2,4,P.wood[1]);R(c,90,115,2,4,P.wood[1]);
+  if(!window.KkulDew?.accent(c,'bedside1',71,93,24,27)){
+    R(c,72,94,22,4,P.wood[4]);R(c,72,97,22,1,P.wood[3]);R(c,73,98,20,17,P.wood[2]);R(c,73,98,1,17,P.wood[3]);R(c,92,98,1,17,P.wood[1]);
+    R(c,73,106,20,1,P.wood[1]);R(c,82,101,2,1,P.linen[4]);R(c,82,110,2,1,P.linen[4]);R(c,74,115,2,4,P.wood[1]);R(c,90,115,2,4,P.wood[1]);
+  }
   R(c,73,118,20,2,'rgba(89,69,53,.14)');
   /* lamp */
   R(c,78,86,4,8,P.wood[0]);R(c,76,92,8,2,P.wood[1]);
@@ -840,16 +852,21 @@ function drawBase(){
   R(c,86,88,7,6,'#c9606e');R(c,87,89,5,4,P.linen[4]);px(c,86,87,'#c9606e');px(c,92,87,'#c9606e');R(c,87,94,1,1,P.wood[0]);R(c,91,94,1,1,P.wood[0]);
   R(c,89,89,1,2,'#737866');R(c,89,91,2,1,'#737866');
   /* rug */
-  for(var ry=-6;ry<=6;ry++)for(var rx=-27;rx<=27;rx++){
-    var e=rx*rx/729+ry*ry/36;
-    if(e<=1)px(c,62+rx,139+ry,e>.8?'#b6967d':e>.56?'#d7b698':'#ead1aa');
+  if(!window.KkulDew?.accent(c,'bedside4',35,132,55,15)){
+    for(var ry=-6;ry<=6;ry++)for(var rx=-27;rx<=27;rx++){
+      var e=rx*rx/729+ry*ry/36;
+      if(e<=1)px(c,62+rx,139+ry,e>.8?'#b6967d':e>.56?'#d7b698':'#ead1aa');
   }
   [[-12,0],[-6,1],[0,0],[6,-1],[12,0]].forEach(function(stitch){R(c,61+stitch[0],139+stitch[1],2,1,'#c4a185')});
+  }
   /* slippers */
-  [[30,132],[37,133]].forEach(function(pair){
-    var x=pair[0],y=pair[1];R(c,x+1,y,4,4,'#b68373');R(c,x,y+1,6,2,'#d4a38e');
-    R(c,x+1,y,2,1,'#f0c5ab');px(c,x+4,y+1,'#986e62');
-  });
+  if(!window.KkulDew?.accent(c,'bedside5',24,130,14,11)){
+    [[30,132],[37,133]].forEach(function(pair){
+      var x=pair[0],y=pair[1];R(c,x+1,y,4,4,'#b68373');R(c,x,y+1,6,2,'#d4a38e');
+      R(c,x+1,y,2,1,'#f0c5ab');px(c,x+4,y+1,'#986e62');
+    });
+  }
+  window.KkulOrchard?.bedside(c,homeLook);
   /* phone charging on floor */
   R(c,99,138,10,5,'#231e3c');R(c,100,139,8,3,'#36488a');px(c,101,139,'#6b82c6');R(c,109,140,6,1,'#231e3c');lineTo(c,114,140,118,132,'#231e3c');
 }
@@ -859,6 +876,8 @@ function drawSleepingHost(c){
   R(c,32,94,18,5,P.teal[3]);R(c,29,96,24,3,P.teal[3]);R(c,34,94,14,1,P.teal[4]);
 }
 function curtain(c,x,y,w,h,right){
+  if(homeLook?.orchard?.drape&&homeLook.orchard.drape!=='plain')return;
+  if(window.KkulDew?.accent(c,'bedside3',right?x-1:x-2,y-2,w+3,h+2,!right))return;
   for(var row=0;row<h;row++){
     var width=Math.round(row<25?w-4*row/25:5+3*(row-25)/(h-25));
     var edge=right?x+w-width:x;
@@ -1581,6 +1600,7 @@ if('IntersectionObserver' in window)new IntersectionObserver(function(entries){
   porchVisible=entries[0].isIntersecting;schedulePorchMotion();
 }).observe(document.getElementById('porchScene'));
 document.addEventListener('visibilitychange',schedulePorchMotion);
+window.KkulDew?.ready.then(function(){refreshScene(false);requestSceneFrame()});
 window.addEventListener('kkul-art-ready',function(){if(porchPaint && !document.hidden)porchPaint(porchFrame)});
 motionPreference?.addEventListener('change',schedulePorchMotion);
 function refreshPorch(){

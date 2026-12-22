@@ -24,11 +24,13 @@
   function callers(id) {
     const key = NAME_OF[id] ? id : '*';
     if (!callCache.has(key)) {
-      const names = NAME_OF[id] || ALL_NAMES, bare = NAME_OF[id] ? (/^(?:누누|비비|도트|미유|디엉)$/.test(NAME_OF[id]) ? NAME_OF[id] : '(?!)') : '누누|비비|도트|미유|디엉';
+      // 밤아 is how 밤이 is called in a text ("밤아 자?"): the short form takes only the calling endings
+      const names = id === 'bami' ? '밤이|밤(?=아)' : NAME_OF[id] || ALL_NAMES, bare = NAME_OF[id] ? (/^(?:누누|비비|도트|미유|디엉)$/.test(NAME_OF[id]) ? NAME_OF[id] : '(?!)') : '누누|비비|도트|미유|디엉';
       // a bare "있어" answers a question; "있어?" asks whether anyone is there
       callCache.set(key, {
         only: new RegExp('^(?!밤이야[\\s?？!~.ㅋㅎ]*$)(?:야|저기|저기요|여보세요|(?:있어|있니|거기\\s*있어|여기\\s*있어)[?？]+|(?:야\\s*)?(?:' + names + ')(?:야|아|이야|님|씨)?)[\\s?？!~.ㅋㅎ]*$'),
-        lead: new RegExp('^(?:야[,\\s]*)?(?:(?:' + names + ')(?:야|아|이야)[,\\s]+|(?:' + bare + ')[,\\s]+|야[,\\s]+(?:' + names + ')[,\\s]+)(?=[가-힣])')
+        // a name may be followed by a mark ("디엉! 나 오늘 발표 잘했어")
+        lead: new RegExp('^(?:야[,\\s]*)?(?:(?:' + names + ')(?:야|아|이야)[,\\s!~…]+|(?:' + bare + ')[,\\s!~…]+|야[,\\s]+(?:' + names + ')[,\\s!~…]+)(?=[가-힣])')
       });
     }
     return callCache.get(key);
@@ -42,7 +44,61 @@
     if (cut !== t && /[가-힣]{2}/.test(cut)) {t = cut.trim(); back = true;}
     const open = t.replace(fillerLead, '');
     const core = squash(open), whole = squash(t);
-    return {t, open, core, whole, back, called, q: /[?？]/.test(t), laugh: /[ㅋㅎ]{1,}|하하|ㅎㅎ|ㅋㅋ/.test(t), len: core.length};
+    return {id, t, open, core, whole, back, called, q: /[?？]/.test(t), laugh: /[ㅋㅎ]{1,}|하하|ㅎㅎ|ㅋㅋ/.test(t), len: core.length};
+  }
+  // ---- casual endings, read once ------------------------------------------------------------------------
+  // People text "끝남", "시킴", "잘했다고 함", "안했음": a noun ending stands for a plain sentence ending. The line is read this way only
+  // when it matched nothing as typed, and only for detection: risk, strain and the safety stage always see the line as typed.
+  const jamo = ch => {const n = ch.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? {v: Math.floor(n % 588 / 28), t: n % 28} : null;};
+  // ㅏ ㅗ stems take 아, the others 어 (많아, 좋아, 있어, 없어)
+  const bright = ch => {const j = jamo(ch); return !!j && (j.v === 0 || j.v === 8);};
+  const ADJ_STEM = /(?:있|없|많|좋|같|괜찮|싫|낮|높|적|밝|짧|길|맑|넓|좁|멀|깊|굵)$/;
+  const VERB_STEM = /(?:먹|받|읽|앉|닦|입|씻|잡|넣|놓|찾|맞|닫)$/;
+  const STATE_HAM = /(?:피곤|심심|답답|불편|어색|궁금|억울|허전|허무|불안|서운|속상|창피|민망|막막|복잡|애매|찝찝|난감|난처|당황스럽|정신없|이상|조용|시원|따뜻|행복|평화|편안|안심|외롭|무섭|미안|고맙|감사|부끄럽|아쉽)$/;
+  const SPRING_BEFORE = /(?:올|이번|지난|내년|작년|겨울|여름|가을|새|따뜻한|늦은|이른|꽃|벚꽃|봄|해마다)\s*$/;
+  const NOT_IM = /(?:게|모|마|아이|타|스|퍼|패|이|스토리|프로|버|유|조|캐|그|놀)$/;
+  function nominal(body) {
+    const last = body.slice(-1), before = body.slice(0, -1), lj = jamo(last), pj = before ? jamo(before.slice(-1)) : null;
+    if (!lj || !before) return '';
+    // 했음 갔음 먹었음 알겠음: a past or a guess ends in ㅆ + 음
+    if (last === '음' && pj && pj.t === 20) return before + '어';
+    if (last === '음') {
+      if (/모르$/.test(before)) return before.slice(0, -2) + '몰라';
+      if (/(?:더|추|무서|귀여|어려|쉬|외로|괴로|부끄러|부러|그리|즐거|가까|무거|가벼|뜨거|차가|아쉬)$/.test(before)) return before + '워';
+      if (ADJ_STEM.test(before)) return before + (bright(before.slice(-1)) ? '아' : '어');
+      if (VERB_STEM.test(before)) return before + (bright(before.slice(-1)) ? '았어' : '었어');
+      return '';
+    }
+    if (lj.t !== 16) return '';
+    if (last === '함') return /(?:지|관|물|서랍|우체|소화|투표|전화)$/.test(before) ? '' : before + (STATE_HAM.test(before) ? '해' : '했어');
+    if (last === '됨') return before + '됐어';
+    if (last === '남') return before + '났어';
+    if (last === '옴') return /(?:비|눈)\s*$/.test(before) ? before + ' 와' : before + ' 왔어';
+    if (last === '봄') return SPRING_BEFORE.test(before) || !/\S/.test(before) ? '' : before + (/(?:계속|지금|요즘|맨날|자꾸)/.test(before) ? ' 봐' : ' 봤어');
+    if (last === '줌') return before + '줬어';
+    if (last === '감') return before + '갔어';
+    if (last === '탐') return before + '탔어';
+    if (last === '씀') return before + '썼어';
+    if (last === '킴' || last === '켬') return before + '켰어';
+    if (last === '잠') return /(?:\d|[시분]|에|일찍|늦게|먼저|벌써|바로|방금|아까|그냥|이미|드디어|결국|계속|다시)\s*$/.test(before) ? before + ' 잤어' : '';
+    if (/(?:기다|걸|틀|밀)림$/.test(body)) return body.slice(0, -1) + '렸어';
+    if (/졸림$/.test(body)) return body.slice(0, -2) + '졸려';
+    if (/마심$/.test(body)) return body.slice(0, -2) + '마셨어';
+    if (/(?:망|놓)침$/.test(body)) return body.slice(0, -1) + '쳤어';
+    if (/(?:막|쌓)(?:힘|임)$/.test(body)) return body.slice(0, -2) + (body.slice(-2, -1) === '막' ? '막혔어' : '쌓였어');
+    if (last === '임') return /^아+$/.test(before) || NOT_IM.test(before) ? '' : before + '이야';
+    return '';
+  }
+  // The line with its tail and its opening nod set aside, its ending written the plain way, and the tail put back; '' when nothing changed.
+  function casual(raw) {
+    const t = String(raw || '').trim(), tail = (t.match(/[ㅋㅎㅠㅜ~!.…?]+$/) || [''])[0];
+    let body = (tail ? t.slice(0, -tail.length) : t).replace(/\s+$/, '');
+    body = body.replace(/^(?:(?:ㅇㅋ|ㅇㅇ|ㅇㅈ|ㅇㅎ|오케이|ok|OK|응|웅|넵|네|예|알겠어|알았어|알겠음|알았음|그래|아|오|음+|어|와|헐|ㅋㅋ+|ㅎㅎ+)[,.\s~!…]+)+(?=\S)/, '');
+    let n = nominal(body);
+    // a casual noun ending asked as a question is the present ("점프 잘함?" is "잘해?", "더위 잘 탐?" is "타?")
+    if (n && /[?？]/.test(tail)) n = n.replace(/했어$/, '해').replace(/탔어$/, '타').replace(/갔어$/, '가').replace(/왔어$/, '와').replace(/봤어$/, '봐').replace(/줬어$/, '줘').replace(/썼어$/, '써').replace(/났어$/, '나').replace(/켰어$/, '켜');
+    const out = (n || body) + tail;
+    return out === t ? '' : out;
   }
   // Polite endings (요, 용, 여) are optional at the end of every pattern below.
   const re = src => new RegExp('^(?:' + src + ')(?:요|용|욤|여)?$');
@@ -59,7 +115,7 @@
     sleepyAsk: re('(?:너|넌|너는|너도)?(?:안)?(?:졸려|졸리니|졸리냐|졸리지|졸립니|졸리나|졸리지않아|졸리지않니|졸리지않냐)'),
     cold: re('(?:진짜|너무|완전|좀|엄청|아|오늘|나|지금)*(?:추워|춥다|춥네|추웡|춥당|추워죽겠(?:다|어|네)|춥구나|춥네요)(?:진짜|정말|엄청|너무|완전)?'),
     hot: re('(?:진짜|너무|완전|좀|엄청|아|오늘|나|지금)*(?:더워|덥다|덥네|더웡|덥당|더워죽겠(?:다|어|네)|덥구나|덥네요)(?:진짜|정말|엄청|너무|완전)?'),
-    farewell: re('(?:안녕)?(?:그럼|이제|나)*(?:잘가|잘있어|안녕히(?:계세요|가세요)?|또올게|또보자|다음에봐|담에봐|다음에또올게|내일또올게|담에또올게|이따봐|이따가봐|나이제갈게|이제갈게|이제가야(?:돼|해|겠다|지)|나이제가야(?:돼|해|겠다|지)|가야(?:돼|해|겠다)|가볼게|먼저갈게|다녀올게|갔다올게|갔다올께|다녀올께|이만갈게|들어갈게|나갈게|바이|빠이|ㅂㅂ|바이바이|잘지내)(?:그럼|이제)?(?:안녕)?'),
+    farewell: re('(?:안녕)?(?:그럼|이제|나)*(?:잘가|잘있어|안녕히(?:계세요|가세요)?|또올게|또보자|다음에봐|담에봐|다음에또올게|내일또올게|담에또올게|이따봐|이따가봐|나이제갈게|이제갈게|이제가야(?:돼|해|겠다|지)|나이제가야(?:돼|해|겠다|지)|가야(?:돼|해|겠다)|가볼게|먼저갈게|다녀올게|갔다올게|갔다올께|다녀올께|이만갈게|들어갈게|나갈게|바이|빠이|ㅂㅂ|바이바이|잘지내|씻고올게|씻고올께|씻을게|샤워하고올게|밥먹고올게|밥먹을게|자러갈게|(?:다음에|담에|내일|나중에)(?:또)?(?:얘기하자|이야기하자|얘기해|보자|만나자|올게|와|봐)|또(?:얘기하자|이야기하자|놀러올게|올게))(?:그럼|이제)?(?:안녕|안뇽|ㅂㅂ|바이|빠이|안녕히)*'),
     missYou: re('(?:나|오랜만에)?(?:진짜|너무|많이)?(?:보고싶었(?:어|지|니|냐|나)|기다렸(?:어|니|냐|지|나)|나보고싶었(?:어|니|지|냐)|나기다렸(?:어|니|지)|나보고싶었어)'),
     thanksKind: re('(?:고마워|고맙다|고맙네|땡큐|감사)?(?:너|넌|너는|너도)(?:참|진짜|정말|좀|되게|너무|완전|꽤)*(?:다정|착|친절|상냥|따뜻)(?:하다|해|하네|하구나|하군|해서|하잖아|한것같아|한거알아|한|하구만)?|(?:고마워|고맙다|감사)(?:덕분이야|덕분에|네덕분이야|덕분)'),
     praiseMore: re(YOU + '(?:참|진짜|정말|좀|되게|너무|완전|꽤)*(?:말(?:을)?(?:참|진짜|정말|좀|되게|너무|완전|꽤)*잘(?:한다|해)|말(?:을)?(?:참|진짜|정말|좀|되게|너무|완전|꽤)*잘하|말잘하|멋지|멋있|똑똑|웃기|대단|잘생|근사|센스있|재밌|재미있|글잘써|그림잘그려|노래잘해|털(?:이|은)?(?:푹신|부드럽|보들|폭신|복실)|잘하)(?:네|다|구나|네요|해|하네|하다|하구나|군|는데|지)?'),
@@ -73,7 +129,7 @@
     dreamNight: re('(?:너|넌|너는)?(?:도)?(?:어젯밤|어제밤|어젯밤에|어제|간밤에|오늘|자면서|밤에)?(?:무슨|어떤)?꿈(?:을)?(?:꿨어|꿨니|꿨냐|꿔|꾸니|꾸냐|꿔봤어|꾼거있어|꾼적있어|꾸는거야|꿔봤니|꾸기도해)'),
     wish: re('(?:너|넌|너는|네|니)?소원(?:이|은)?(?:뭐(?:야|니|냐|예요)|뭔데|있어|있니)|소원(?:하나|한개)?(?:빌면|을빈다면|빌수있으면)뭐(?:빌|라고빌)(?:거야|래|거니|거냐|어|까)'),
     happyAsk: re('(?:너|넌|너는)?(?:요즘|요즘은|지금|지금은|오늘)?(?:너|넌|너는)?(?:행복해|행복하니|행복하냐|행복한가|행복하지|행복해보여|행복한거야)|(?:너|넌|너는)(?:요즘|지금)?(?:좋아|즐거워|기뻐)'),
-    friendsAsk: re('(?:너|넌|너는)?(?:마을에서)?(?:친구(?:가|도)?(?:많아|많니|있어|있니|있냐|몇명이야|몇이야|몇명있어)|누구(?:랑|하고)(?:제일|가장)?친해|제일친한(?:친구|애)(?:가)?(?:누구야|누구니|누군데|있어)|단짝(?:이)?(?:누구야|있어|누구니)|친한(?:애|친구|주민)(?:가)?(?:누구야|있어|누구니))|(?:너|넌|너는)친구(?:가|도)?없어'),
+    friendsAsk: re('(?:너|넌|너는|네|니|너의)?(?:마을에서)?(?:친구(?:가|도)?(?:많아|많니|있어|있니|있냐|몇명이야|몇이야|몇명있어)|누구(?:랑|하고)(?:제일|가장)?친해|제일친한(?:친구|애)(?:가)?(?:누구야|누구니|누군데|있어)|단짝(?:이|은|도)?(?:누구야|있어|누구니|누군데|누구냐|누구예요)|친한(?:애|친구|주민)(?:가)?(?:누구야|있어|누구니))|(?:너|넌|너는)친구(?:가|도)?없어'),
     whoLike: re('(?:너|넌|너는)?(?:이)?마을(?:에서)?(?:누구(?:를)?(?:제일|가장)?좋아해|누구(?:가)?제일좋아|좋아하는(?:주민|애|친구|사람|이웃)(?:이|가)?(?:있어|누구야|누구니))|(?:너|넌|너는)(?:누구(?:를)?(?:제일|가장)?좋아해)(?:마을에서)?|좋아하는(?:주민|이웃)(?:이|가)?(?:있어|누구야|누구니)|(?:너|넌|너는)(?:이)?마을(?:에서)?좋아하는(?:주민|애|친구|사람)(?:이|가)?(?:누구야|있어)'),
     likeMe: re('(?:너|넌)?(?:혹시)?나(?:를)?(?:좋아해|좋아하니|좋아하냐|싫어해|좋아하지|좋아하긴해)|(?:그럼|그럼나|근데)나(?:좋아해|좋아하니)|우리(?:는|도)?(?:친구(?:지|맞지|맞아|아니야|아냐|잖아|맞나|지않아|인거지|인거맞지|야|아니니)|사이좋지|친하지)'),
     ageAsk: re('(?:너|넌|너는)?(?:몇살(?:이야|이니|이냐|이에요|인데|이세요|먹었어|이야|임)?|몇살인데|나이(?:가|는)?(?:몇(?:이야|이니|이냐|이에요|살|살이야|살이니|살이에요|살이냐)?|어떻게돼|어떻게되니|궁금해)?|몇년생|나이(?:좀)?알려줘)'),
@@ -93,7 +149,7 @@
     story: re('(?:썰(?:하나|좀)?(?:풀어줘|풀어봐|풀어줄래|풀어주라)|재밌는|재미있는|웃긴|신기한|무서운|옛날|아무|좋은|짧은)?(?:이야기|얘기|옛날얘기|옛날이야기)(?:하나|좀|하나만|아무거나)?(?:해줘|해줄래|해봐|들려줘|들려줄래|해주라|해주세요|해줄수있어|해줄까)'),
     quiz: re('(?:문제|퀴즈|수수께끼|넌센스퀴즈|넌센스)(?:하나|하나만|좀)?(?:내봐|내줘|내줄래|내볼래|내주라|풀어볼래|내보세요|내봐봐)'),
     cheer: re('(?:나(?:한테)?|좀)?(?:응원(?:좀)?해줘|응원해줄래|응원해주라|힘내라고(?:좀)?해줘|힘내라고말해줘|화이팅(?:좀)?해줘|파이팅(?:좀)?해줘|힘내라고(?:좀)?해봐|응원한마디(?:해줘)?)'),
-    praiseMe: re('(?:나(?:한테)?|좀)?(?:칭찬(?:좀)?해줘|칭찬해줄래|칭찬해주라|잘했다고(?:좀)?해줘|잘했다고말해줘|나잘했지|잘했지|나잘했어|나잘한거맞지)'),
+    praiseMe: re('(?:나(?:한테)?|좀)?(?:칭찬(?:좀|한번)?(?:해줘|해주라)?|칭찬해줘|칭찬해줄래|칭찬해주라|잘했다고(?:좀)?해줘|잘했다고말해줘|나잘했지|잘했지|나잘했어|나잘한거맞지)'),
     recommend: re('(?:뭐|좋은거|좋은것|하나|아무거나|맛있는거|재밌는거|볼만한거|할만한거)?(?:좀)?(?:추천(?:좀)?해줘|추천해(?:봐)?|추천해줄래|추천해주라|추천해줄수있어|추천해봐|추천해주세요|추천해줄까)'),
     song: re('(?:노래(?:좀)?(?:한곡|하나)?(?:불러줘|불러줄래|불러봐|해줘|해줄래|해봐|불러주라|들려줘|불러줄수있어)|(?:한곡|노래하나)(?:불러줘|해줘|불러봐))'),
     lullaby: re('(?:자장가(?:좀|하나)?(?:불러줘|불러줄래|불러봐|들려줘|해줘|불러주라)|양(?:좀|한마리)?(?:세어줘|세줘|세어줄래|세어봐|세어주라|세줘봐)|(?:나)?(?:좀)?재워줘|재워줄래|재워주라|자장가)'),
@@ -118,7 +174,7 @@
       /^(?:너|넌|너는|진짜|참|완전|정말|역시)*(?:짱|최고|짱짱)(?:이야|이다|이네|임|이에요|이당)?$/,
       /^(?:너|넌|너는|오늘|오늘따라|근데|진짜|참|되게|너무|완전|정말|엄청|너오늘|오늘너)*(?:귀엽|귀여워|귀여운데|귀여운|예쁘|예뻐|예쁜데|이쁘|이뻐|이쁜데|잘생겼|잘생김|예쁨|귀염|사랑스럽)(?:다|네|구나|네요|당|군|지|어|워라|해)?(?:요|용)?$/,
       /^(?:너|네가|니가|너랑|너와|너랑있으면|너보면|너보니까|네가있어서|너있어서|너랑있어서|너랑얘기하면|너옆에있으면|너있으니까|네가옆에있으니까)(?:있어서|있으면|보면|보니까|얘기하면|이야기하면|있으니까)?(?:진짜|너무|참|정말|되게)*(?:좋다|좋아|좋네|좋은데|편해|편하다|편하네|다행이야|다행이다|든든해|든든하다|행복해|좋아졌어)$/,
-      /^너(?:진짜|너무|참|정말|되게)?좋아$/
+      /^(?:너|네가|니가)(?:진짜|너무|참|정말|되게)?(?:제일|젤|가장)?좋아$/
       ,
       // a bare "멋지다" is praise too; with 너 in front the older praiseMore row has it
       /^(?:진짜|참|되게|너무|완전|정말|엄청)*(?:멋있|멋져|멋지)(?:다|네|구나|어|네요)$/
@@ -131,25 +187,393 @@
     howAsk: /^(?:그럼|그거|그건|나도|나한테|나도좀|좀|한번)*(?:알려줘|알려줄래|알려주라|가르쳐줘|가르쳐줄래|가르쳐주라|만드는법(?:좀)?(?:알려줘)?|만들어줘|만들어줄래|만들어주라|어떻게만들어|어떻게만드는데|어떻게만드는거야|어떻게하는데|어떻게하는거야|하는법(?:좀)?(?:알려줘)?|방법(?:좀)?(?:알려줘)?|배우고싶어|해보고싶어)(?:요|용)?$/,
     abilityAsk: /^(?:너|넌|너는|너도)(?:혹시|진짜|정말|그럼)*[가-힣]{0,8}?(?:잘해|잘하니|잘하냐|잘하지|잘그려|잘그리니|잘불러|잘부르니|잘쳐|잘치니|잘만들어|잘만드니|잘굽니|잘구워|잘접어|잘읽어|잘할줄알아|할줄알아|할줄아니|할줄알아요|할수있어|할수있니|못해|못하니|못하냐|잘하는편이야)(?:요|용)?$/,
     tasteAsk: /^(?:너|넌|너는|너도)(?:혹시|진짜|정말|그럼|근데)*([가-힣]{1,8}?)(?:은|는|도|를|을)?(?:좋아해|좋아하니|좋아하냐|싫어해|싫어하니|좋아하는편이야|좋아하지|좋아하는거야)(?:요|용)?$/,
-    planAsk: /(?:오늘|내일|모레|이따|이따가|주말에|주말|저녁에|밤에|다음주에)(?:은|는|도)?(?:너)?(?:뭐|뭘|무엇)(?:할거야|할거니|해|하니|하고|하려고|하는데|할예정이야|할거예요|해요|할거냐|할계획이야|하기로했어)|(?:내일|이따|오늘|주말|다음에)(?:도|는)?(?:여기|이곳|거기)(?:있을거야|있을거니|있니|있을래|올거야|나와|있어|있을거예요)|계획(?:이)?뭐야/,
+    planAsk: /(?:오늘|내일|모레|이따|이따가|주말에|주말|저녁에|밤에|다음주에)(?:은|는|도)?(?:너)?(?:뭐|뭘|무엇)(?:할거야|할거니|해|하니|하고|하려고|하는데|할예정이야|할거예요|해요|할거냐|할계획이야|하기로했어)|(?:내일|이따|오늘|주말|다음에)(?:도|는)?(?:여기|이곳|거기)(?:있을거야|있을거니|있을거지|있니|있을래|올거야|올거지|나와|있어|있을거예요)|계획(?:이)?뭐야/,
     thinkAsk: /(?:지금)?(?:무슨|뭔|뭐)생각(?:을)?(?:그렇게|지금)?(?:해|하는데|하고있어|하니|중이야|해요|하고있니|하는중이야|하는거야|하냐)/,
     adviceAsk: /^(?:나한테|나좀|그럼|그래도|좀)*(?:조언(?:좀)?(?:해줘|해줄래|해주라|해봐|좀해줘|부탁해)|어떻게하면좋을까|어떻게해야할까|어떻게하면좋겠어|어떡하면좋을까|다른방법(?:은|도)?(?:없어|있어|없을까|있을까)|다른방법좀)(?:요|용)?$/,
     feedbackAsk: /^(?:이렇게|이거|이게|이렇게하면|이렇게해도|이정도면)(?:돼|맞아|맞나|맞지|괜찮아|될까|잘했어|괜찮을까)?$|^(?:맞게했어|맞게한거야|잘했어|잘한거야|잘했지|잘한거맞아|괜찮게했어|이거맞아|이거맞게했어)$/,
     dislikeAsk: /(?:뭐가|뭘)(?:제일|가장)?싫어|(?:제일|가장)싫어하는(?:게|거|것)(?:뭐야|뭔데|있어)?|싫어하는(?:게|거|것)(?:뭐야|뭔데|있어|있니)|(?:너|넌)?(?:제일|가장)?무서운(?:게|거|것)(?:뭐야|있어|뭔데)|무서워하는(?:게|거|것)(?:뭐야|있어)|(?:너|넌)싫어하는게있어/,
     exclaimStop: /^(?:대박|와|오|헐|우와)+$/
   };
+  // Requests said at the end of a longer line ("나 7시에 일어남 ㅋㅋ 칭찬해줘", "추천 하나만 해줘", "칭찬 좀 해봐"): the last clause decides.
+  N.praiseTail = /(?:칭찬|잘했다고|잘했다고말)(?:좀|한번만|한번|한마디만|한마디|하나만|하나)*(?:해줘|해봐|해줄래|해주라|해주세요|해줘봐|해줄수있어|해주면안돼|해주면안될까|해볼래|해주면좋겠어|해줘요|해줄래요)$/;
+  N.recTail = /추천(?:좀|하나만|하나|한가지만|한가지|한개만|한번만|한번|좀만)*(?:해줘|해봐|해줄래|해주라|해줄수있어|해주세요|해줄까|해주면안돼|해줘요|해줄래요)$/;
+  // "나도 찍어줄 수 있어?" asks to be photographed, which is the same request as 사진 찍어줘
+  N.photoMe = /^(?:나도|나(?:를|랑)?|우리)(?:좀)?(?:같이|한번)?(?:사진)?(?:한장)?찍어(?:줄수있어|줄수있니|줄수있을까|줄래|주라|줘|주면안돼|줘봐)$/;
+  N.howMore = /(?:[가-힣]{1,8}(?:는|하는|굽는|접는|엮는|닦는|심는|읽는)법)(?:좀)?(?:알려줘|알려줄래|가르쳐줘|가르쳐줄래|알려주라|알려줄수있어)$|^(?:[가-힣]{1,6})?어떻게(?:굽|구워|접어|접는|엮어|엮는|심어|심는|닦아|닦는|읽어|찍어|찍는|만들어)(?:야돼|야해|는거야|는데|어|아|야)?$/;
+  // "같이 조금만 더 있다 가자", "나도 같이 물 줘도 돼?": staying on, or joining in, the resident's own doing
+  R.joinMore = /^(?:같이|함께|나랑)?(?:조금만|좀만|잠깐만|좀|조금|더)*(?:같이|함께|나랑)?(?:있다|앉았다|앉아있다|쉬다|쉬었다|놀다|머물다)(?:가자|갈래|가면안돼|가면돼|가요|가)(?:요)?$|^나도(?:같이)?[가-힣]{0,8}(?:해도|줘도|도와도|해봐도|써도|접어도|먹어도|따라가도|껴도|끼어도|거들어도|봐도)(?:돼|될까|되나|되니|괜찮아|될래|괜찮을까)(?:요)?$|^(?:같이|함께)?(?:좀|조금만|조금|잠깐)?(?:더)?(?:같이)?있어줘$|^(?:더|좀더|조금만더)(?:같이)?있어줄래$/;
+
+  // ---- who a line is about ------------------------------------------------------------------------------
+  // "오리는 헤엄 잘 쳐?" said to the duck is a question about the duck; said to 나비 it is about ducks. A line about a third person,
+  // a thing or the player is never read as a question about the resident.
+  const OWN_ANIMAL = {mugi: ['무', '무우'], bami: ['토끼'], nabi: ['고양이', '고냥이', '냥이'], dori: ['오리'], tori: ['도토리'], nunu: ['양'], bibi: ['수달'], dot: ['버섯'], podo: ['펭귄'], sori: ['달팽이'], miyu: ['고양이', '고냥이', '냥이'], jadu: ['사슴', '꽃사슴']};
+  const ANIMAL_WORDS = new Set(['무', '무우', '토끼', '고양이', '고냥이', '냥이', '오리', '도토리', '양', '수달', '버섯', '펭귄', '달팽이', '사슴', '꽃사슴', '강아지', '개', '곰', '여우', '새', '쥐', '늑대', '다람쥐', '고슴도치', '고래', '돼지', '소', '말', '닭', '거북이', '거북', '개구리', '물고기', '참새', '병아리', '사람', '사자', '호랑이', '기린', '코끼리', '원숭이', '판다', '박쥐', '부엉이', '까치', '비둘기']);
+  const NAME_STEMS = new Map(Object.entries(NAME_OF).map(([id, n]) => [n, id]));
+  const SELF_TOK = /^(?:너|넌|너는|너도|네가|니가|너가|너희|너희는|너희들)$/, ME_TOK = /^(?:나|난|나는|나도|내가|내|저|저는|제가|우리|우린|우리는)$/;
+  const THIRD_TOK = /^(?:걔|쟤|그애|이애|얘|걔네|그친구|그사람|그분|그녀|다들|애들|친구들|사람들|엄마|아빠|선생님)(?:은|는|이|가|도)?$/;
+  const PARTICLE = /^([가-힣]+?)(들은|들이|들도|은요|는요|은|는|이|가|도|이야|야)$/;
+  // nouns that are the topic of a question to the resident itself ("꼬리는 몇 개야?", "물은 안 차가워?"), not another subject
+  const SUBJ_FREE = /^(?:꼬리|귀|털|깃털|껍데기|껍질|발|손|날개|부리|뿔|수염|코|눈|키|크기|몸|색|색깔|냄새|목소리|머리|얼굴|겨울|여름|봄|가을|날씨|추위|더위|물|비|바람|햇볕|겨울잠|헤엄|수영|힘|속도|성격|오늘|내일|어제|요즘|지금|아침|저녁|밤|낮|보통|평소|원래|하루|그럼|근데|혹시|진짜|정말|밥|식사|끼니|간식|잠|운동|산책|세수|양치)$/;
+  const PLACE_TOK = /^(?:여기|거기|저기|이곳|그곳|마을|동네|밖|방|여긴|거긴|저긴|숲|호수|언덕|광장|카페)(?:은|는|이|가|도)?$/;
+  function subjectOf(c, id) {
+    const toks = c.open.replace(/[?？!~.,…ㅋㅎ]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const own = id && OWN_ANIMAL[id] ? new Set(OWN_ANIMAL[id]) : ANIMAL_WORDS;
+    for (let i = 0; i < toks.length; i++) {
+      const tk = toks[i];
+      if (SELF_TOK.test(tk)) return 'self';
+      // 나 is also a verb ending a line ("냄새 나?"): it names the player only when something follows it
+      if (ME_TOK.test(tk) && (i === 0 || i < toks.length - 1)) return 'me';
+      if (THIRD_TOK.test(tk) || PLACE_TOK.test(tk)) return 'other';
+      // "이 꽃은", "그 고양이 털": a pointed-at thing, unless what follows is the resident's own body or weather
+      if (/^(?:이|그|저)$/.test(tk) && toks[i + 1]) {const nx = toks[i + 1].match(PARTICLE); if (!SUBJ_FREE.test(nx ? nx[1] : toks[i + 1])) return 'other'; continue;}
+      const m = tk.match(PARTICLE), stem = m ? m[1] : tk, named = NAME_STEMS.get(stem);
+      if (named && (m || i === 0 && toks.length > 1)) return !id || named === id ? 'self' : 'other';
+      // a bare animal word is the subject only when it is the resident's own ("물고기 잡아?" is about fishing, not about fish)
+      if (ANIMAL_WORDS.has(stem) && (m || i === 0 && toks.length > 1 && own.has(stem))) return own.has(stem) ? 'self' : 'other';
+      // a topic particle on the first word is a subject of its own ("이 꽃은", "걔는"); 이 and 도 are too often part of a verb or a noun
+      if (m && i === 0 && /^(?:은|는|들은|은요|는요)$/.test(m[2]) && !SUBJ_FREE.test(stem) && !workOf(id).nounOnly.test(stem) && !/(?:에|에서|으로|로|에게|한테|보다|처럼|만큼|까지|부터)$/.test(stem)) return 'other';
+    }
+    return 'none';
+  }
+  // things a request or a question about the self must never be answered over: it is left to the safety layer and the older routes
+  const DANGER_TOK = /^(?:술|맥주|소주|와인|담배|칼|면도칼|수면제|알약|약|밧줄|끈|라이터|농약|독|총|가스|번개탄)(?:을|를|은|는|이|가|도|으로|로|좀|만|한잔|한캔)?$/;
+  const dangerThing = c => c.open.replace(/[?？!~.,…ㅋㅎ]+/g, ' ').trim().split(/\s+/).some(tk => DANGER_TOK.test(tk));
+  // pain, illness and an emergency in the words of a question about the resident are the care routes' to read, never the tables'
+  const HEALTH = /아파|아프|아플|다쳐|다치|열이|열나|병원|증상|통증|어지러|토할|토해|기절|쓰러|피가|피나|숨이|숨쉬|가슴이|두통|배탈|감기(?:걸|약)|약먹|응급|불면|수면제/;
+  const GUARDED = new Set(['ownAsk', 'askLater', 'askTour', 'askLend', 'askTip', 'praiseMe', 'recommend', 'joinAsk', 'selfBody', 'selfClimate', 'selfWinter', 'selfCan', 'selfWork', 'selfHabit', 'selfTrait', 'selfFeel', 'selfDay', 'selfGoing', 'selfAny']);
+  const WH = /(?:뭐|뭘|무엇|무슨|어떤|어떻게|어디|언제|얼마|몇|누구|왜|어때|어땠|어떡)/;
+  const Q_END = /(?:어|아|야|니|냐|나|까|지|래|죠|워|해|돼|쳐|데|거야|건가|인가)(?:요|용)?$/;
+  // a question to the resident: with its own subject any asking ending is enough, with no subject it needs a mark or a question word
+  function aboutYou(c, id) {
+    const s = subjectOf(c, id);
+    if (s === 'self') return c.q || WH.test(c.core) || Q_END.test(c.core);
+    return s === 'none' && (c.q || WH.test(c.core) || /(?:니|냐|나|까|지|래|알아|않아|있어|없어)(?:요|용)?$/.test(c.core));
+  }
+  const NOT_BODY = /아파|아프|다쳤|가려|쑤시|막혀|시려|빠졌|부러|피나|열나|병|약|죽|다리(?:위|난간|건너|를건너|끝에|에서)/;
+  const BODY = '꼬리|귀|털|깃털|껍데기|껍질|등딱지|갓|날개|부리|발|손|뿔|수염|코|키|크기|몸집|몸무게|무게|색깔|색|빛깔|냄새|향기|무늬|모자|머리카락|얼굴|피부|목소리|이빨|발톱|주둥이';
+  // body words that may open a question or a remark about the resident ("점 있네", "귀 접혀?"), and the parts that are not words of a hurt or a deed
+  const BODY_WORD = new RegExp('^(?:' + BODY + '|머리|몸|다리|더듬이|점|잎|잎사귀|지느러미|꼬랑지|엉덩이|볼)$');
+  const BODY_PART = /^(.+?)(?:은|는|이|가|도|좀|를|을|으로|로|에는|에)?$/;
+  const BODY_NOT = /떨|저리|땀|부었|부어|터져|갈라|상처|멍|피|가려|쑤|죽|사진|찍|그려|만들|입어|써봐|빌려|가져|해줘|하자|할까|사자|사줘|살래|씻|닦|먹|잡|놓|흔들|떼|골아|골고|코골/;
+  // the first word of the line is a body part of the resident: "귀 접혀?", "털 부드러워?", "다리 길다"
+  const bodyFirst = c => {
+    const tok = c.open.replace(/[?？!~.,…ㅋㅎ]+/g, ' ').trim().split(/\s+/).filter(Boolean).filter(w => !/^(?:너의|너|넌|너는|네|니)$/.test(w))[0] || '';
+    const m = tok.replace(/^(?:너의|네|니)/, '').match(BODY_PART);
+    return !!m && (BODY_WORD.test(m[1]) || BODY_WORD.test(tok)) && c.open.replace(/[?？!~.,…ㅋㅎ\s]+/g, '').length > m[1].length;
+  };
+  // "머리에 뭐 달렸어?": something on a body part
+  // an observation about a body part, said or asked
+  const BODY_REMARK = /(?:[가-힣]{2,8}(?:하네|하구나|한데|하다)|[가-힣]{1,8}(?:네|구나|다))$/;
+  const BODY_ON = /^(?:머리|몸|등|얼굴|목|배|엉덩이|손|발|귀|코|꼬리)(?:에|위에|에다)(?:뭐|무엇|뭘|무슨)?[가-힣]{0,8}(?:달렸|붙었|났|있|얹|썼|쓰고|매고|둘렀|찼)[가-힣]{0,3}$/;
+  const BODY_FRAME = '몇(?:개|마리|가닥|살|센티|cm|키로|kg)?|뭐(?:야|예요|로|가)|무슨(?:색|냄새|모양)|어떤(?:색|냄새|모양|색깔)|어떻게(?:생|돼|되|나)|얼마나(?:커|크|길|짧|무겁|가볍|높|작|많|돼|되)|있(?:어|니|냐)|없(?:어|니|냐)|길어|짧아|커|작아|무거워|무겁|가벼워|가볍|크지|작지|길지|하나(?:야|니|냐|뿐)?|한개|두개|둘이|셋|보들|폭신|푹신|뻣뻣|부드럽|어때|하얘|까매|노래|파래|빨개|얼마(?:야|예요|나돼|인데)|두꺼|굵|얇|길이|어느정도|몇장|물갈퀴|새까|까만|새하|벗을수|벗어|언제깎|쫑긋|잘들려|잘보여|잘맡';
+  const CLIM = '추워|춥|추운|추위|더워|덥|더운|더위|차가워|차갑|차가운|찬물|찬바람|뜨거워|얼어|얼지|얼었|얼음|젖|감기|서리|한파|폭염|장마';
+  const CLIM_FRAME = '안|지않|괜찮|견뎌|버텨|타니|타냐|타는편|탄다|타지|타(?:요)?$|어때|어떻게|어떡|어땠|힘들|괜찮|많이|좀|너무|제일|안젖|젖지|얼어|얼지|추워|춥|더워|덥|차가워|차갑';
+  const CAN_TOPIC = /헤엄|수영|물수제비|잠수|날(?:수|아|줄|개)|날수|뛸수|뛰어|점프|높이뛸|높이뛰|달릴수|달려|빨리(?:달|뛰|걸)|힘(?:이)?(?:세|쎄|센)|힘센|무거운(?:거|것|걸)?(?:들|옮)|들어올|(?:나무|벽|언덕)(?:에|을)?(?:오르|올라)|나무(?:를)?(?:잘)?타|기어오르|어둠|밤눈|냄새(?:를)?맡|높은(?:데|곳|산)(?:에)?(?:잘)?(?:오르|올라)|물에뜨|물에뜰|물에빠|물속|공중|말할수|말할줄|말해|달리기|빠르|빨라|느려|높이|멀리뛰|씨름/;
+  const CAN_FRAME = /(?:잘(?:해|함|하니|하냐|쳐|치니|치냐|하지|뛰|날|달려|타|떠)|할줄(?:알|아)|(?:할|칠|날|뛸|달릴|올라갈|들|맡을|뜰|빠질|옮길|말할|칠|탈)(?:수|줄)(?:있|없|알|아)|못(?:해|하|쳐|날|뛰|떠)|자신있|능숙|(?:쳐|날아|뛰어|달려|떠)(?:요)?$|(?:치|나|뛰|달리|뜨)(?:니|냐|지)(?:요)?$|(?:하지|치지|날지|뛰지|못하지)않아|안(?:해|하니|쳐)|뭐잘|빨라|빠르|느려|세(?:요)?$|쎄|센편|어려|어렵|쉬워|쉽|힘들|(?:올라가|올라|오르|기어올라|올라타|헤엄쳐|수영해|잠수해|날아|뛰어|달려|들어|옮겨)(?:니|냐|나|요)?$)/;
+  const TRAIT = /조용|말(?:이)?없|말수|수줍|부끄럼|부끄러움|낯(?:을|이)?(?:많이)?가|내성|활발|느긋|느려|느리|빠른편|급해|급하|까칠|순해|순한|착한편|다정한편|예민|소심|겁(?:이)?많|겁쟁이|(?<![동변문대])화(?:를|는)?(?:잘|안|잘안)?내(?!일|년|달|주|가)|(?<![동변문대])화잘|잘웃|웃음(?:이)?많|장난(?:을)?(?:잘)?(?:치|쳐)|똑똑한편|게으|부지런|성격|말많|수다|시끄러|차분|덜렁|꼼꼼|고집|욕심|질투|삐지|잘삐|잘울|울보|잘놀라|긴장잘|혼자있는거좋아|사람(?:을)?좋아/;
+  const TRAIT_FRAME = /(?:원래|평소|보통|천성|타고나길|편이야|편이니|편인가|많아|많니|없어|없니|있어|있니|어때|어떤|잘|이야|인가|야|니|냐|아|어|해|지)(?:요|용)?$/;
+  const FEELS = '떨릴|떨리면|떨려도|긴장될|긴장되면|긴장할|긴장하면|불안할|불안하면|무서울|무서우면|겁날|겁나면|심심할|심심하면|지루할|지루하면|슬플|슬프면|속상할|속상하면|외로울|외로우면|짜증날|짜증나면|기쁠|기쁘면|신날|신나면|행복할|행복하면|졸릴|졸리면|피곤할|피곤하면|지칠|지치면|쑥스러울|쑥스러우면|부끄러울|부끄러우면|창피할|창피하면|당황할|당황하면|놀랐을|걱정될|걱정되면|질투날|서운할|서운하면|답답할|답답하면|배고플|추울|더울|화날|화나면|울고싶|울고싶을';
+  // what each resident does with its hands: v are doing words (yes or no: "사진 찍어?"), n are the things (what: "무슨 책이야")
+  const WORK = {
+    mugi: {v: '물주|물을주|심어|심었|심니|심는|심고|키워|키우|가꿔|가꾸|길러|기르|돌보|돌봐', n: '꽃|화분|바질|채소|씨앗|꽃밭|식물'},
+    bami: {v: '접어|접니|접는|접었|접고|써|쓰니|쓰는|썼', n: '편지|종이|글씨|편지지'},
+    nabi: {v: '굽|구워|구우|구웠|빚어|빚는', n: '쿠키|빵|과자|반죽|케이크|발도장|도장'},
+    dori: {v: '접어|접니|접는|접었|접고|띄워|띄우|띄웠', n: '종이배|손수건'},
+    tori: {v: '모으|모아|모았|줍|주워|주웠', n: '도토리|모자|꼭지'},
+    nunu: {v: '지어|짓니|짓는|지었|누워|눕', n: '구름|별명|볕'},
+    bibi: {v: '닦아|닦니|닦는|닦았|닦고|잡아|잡니|잡는|잡았|잡고|낚|고쳐|고치|손봐|손보', n: '돌|조약돌|선착장|부두|물고기'},
+    dot: {v: '찍어|찍니|찍는|찍었|찍고|담아|담니|담는|비춰|비추', n: '사진|병|유리병|물방울|반사'},
+    podo: {v: '읽어|읽니|읽는|읽었|읽고|넘기|넘겨', n: '책|책갈피|소설|이야기'},
+    sori: {v: '식혀|식히|우려|우리니|마셔|마시니|마시는|끓여|끓이', n: '차|찻물|찻잎|하늘'},
+    miyu: {v: '매니|매고|매는|매\\?|매$|골라|고르|닦아|닦니|닦는', n: '리본|거울'},
+    jadu: {v: '엮어|엮니|엮는|엮었|엮고|만들어|만드니|만드는|포장|꽂아|꽂니|묶어|묶니', n: '꽃관|리본|꽃|화관'}
+  };
+  const WORK_ALL = {v: Object.values(WORK).map(w => w.v).join('|'), n: Object.values(WORK).map(w => w.n).join('|')};
+  const workRx = new Map();
+  function workOf(id) {
+    const k = WORK[id] ? id : '*';
+    if (!workRx.has(k)) {
+      const w = WORK[id] || WORK_ALL;
+      workRx.set(k, {
+        // "사진 찍어?", "물고기 잡았어?", "책 읽는 거야?"
+        yn: new RegExp('(?:' + w.v + ')[가-힣]{0,8}$'),
+        // "무슨 책이야", "뭐 구워", "어떤 책 읽어"
+        wn: new RegExp('(?:무슨|어떤|어느|뭐|뭘|무엇)[가-힣]{0,4}?(?:' + w.n + ')(?:이야|이니|인데|야|예요|이에요|인지|이냐)?$|(?:' + w.n + ')(?:이|가|은|는)?(?:뭐야|뭔데|무슨|어떤|몇|제목이뭐)|(?:' + w.n + ')[가-힣]{0,4}?(?:뭐야|뭔데|뭐예요|뭐니|뭐지)$|(?:' + w.n + ')(?:은|는)?(?:무슨|어떤)(?:색|종류|모양|맛)[가-힣]{0,6}$'),
+        wv: new RegExp('(?:뭐|뭘|무엇|무슨|어떤)[가-힣]{0,4}?(?:' + w.v + ')[가-힣]{0,5}$'),
+        noun: new RegExp('(?:' + w.n + ')'),
+        nounOnly: new RegExp('^(?:' + w.n + ')$')
+      });
+    }
+    return workRx.get(k);
+  }
+  const HABIT_WHEN = /(?:하루(?:에)?|일주일에|한달에|매일|맨날|날마다|보통|주로|평소(?:에)?|자주|가끔|얼마나자주|몇번|몇시간|몇시(?:에|쯤)?|언제쯤|아침(?:엔|에는|에)|점심(?:엔|에는)|저녁(?:엔|에는)|밤(?:엔|에는)|낮(?:엔|에는)|주말(?:엔|에는))/;
+  const HABIT_DO = /(?:씻|먹|마시|자니|자요|자는|잠자|일어나|일어|산책|청소|쉬|걷|목욕|양치|빗|핥|하니|해요|하는데|뭐해|뭐하|마셔|뭐세|뭘세|뭘해|해$|몇시간자|몇시에자|몇시에일어)/;
+  // the sub-question inside a family: lines that name it are preferred, so "꼬리 몇 개야" meets a line about the tail
+  const HINTS = {
+    selfBody: [[/더듬이/, /더듬이/], [/기분|마음|감정/, /기분|마음|감정|들켜/], [/잎.{0,6}(?:몇|장|개|많)|(?:몇|장|개|많).{0,6}잎/, /세다|몇/], [/꼬리/, /꼬리/], [/귀/, /귀/], [/털|깃털/, /털/], [/껍데기|껍질|등딱지|갓|집/, /껍데기|껍질|등딱지|갓|집|모자/], [/모자/, /모자/], [/날개|부리|발|손|뿔|수염|코|다리|팔/, /날개|부리|발|손|뿔|수염|코|다리|팔/], [/키|크기|몸집|크|커|작|높/, /키|크기|몸집|크|작|커|높/], [/색|빛깔|무늬/, /색|빛|무늬|하얀|하얗|검|회색|노란|초록|갈색/], [/냄새|향/, /냄새|향/], [/잎/, /잎|다발/], [/무겁|무거|무게|가볍|가벼/, /무겁|무거|무게|가볍|가벼/]],
+    selfClimate: [[/물|차가|차갑|젖|헤엄/, /물/], [/더워|덥|여름|더위|폭염/, /더위|더운|덥|여름|더워|그늘/], [/눈|얼/, /눈|얼|서리/], [/비|젖|장마/, /비(?:는|가|도|를|와|\s|$|\.)|빗|장마|젖/], [/바람/, /바람/], [/추워|춥|추운|추위|한파|겨울/, /추|춥|겨울|한파|시려|두꺼/]],
+    selfWinter: [[/겨울잠|동면/, /겨울잠|동면|자지|깨/]],
+    selfTrait: [[/낯|내성|수줍|부끄럼|부끄러움/, /낯|수줍|부끄|처음|늦게 열|가까워|친해/], [/화|짜증|성질|급|욱|버럭/, /화|성질|급|짜증|욱|버럭/], [/조용|말수|말없|말많|수다|시끄럽/, /조용|말|수다|입|하품/], [/느리|느려|느긋|빠른|서두/, /느리|느긋|느려|빠르|서두|천천/], [/예민|민감|소심|겁|까칠|까다/, /예민|민감|소심|겁|까칠|까다|따끔/], [/호기심|궁금|활발|장난/, /호기심|활발|장난|농담|발은/]],
+    selfGoing: [[/다녀|왔|어디서|오는/, /돌아/]],
+    selfCan: [[/헤엄|수영/, /헤엄|수영/], [/헤엄|수영|물수제비|잠수|물에뜨|물속/, /헤엄|수영|물수제비|잠수|물에|물속/], [/날(?:수|아|줄|개)|날개|공중/, /날|하늘|공중|날개/], [/뛰|점프|달리|달려|빨/, /뛰|점프|달|빠/], [/힘|들|무거|옮/, /힘|들|무거|옮/], [/오르|기어/, /오르|기어|올라/]],
+    selfFeel: [[/떨|긴장|불안|걱정/, /떨|긴장|두근|불안|걱정/], [/심심|지루/, /심심|지루/], [/무서|겁/, /무서|겁|두려/], [/슬프|슬플|슬퍼|속상|우울|서운|울/, /슬프|슬플|속상|울|우울|서운|눈물/], [/외로|혼자/, /외로|혼자/], [/졸|피곤|지치|힘들/, /졸|피곤|지치|힘들/], [/기쁘|기쁠|기뻐|신나|신날|행복/, /기쁘|기쁠|신나|행복|좋을|기분 좋/], [/쑥스|부끄|창피|당황/, /쑥스|부끄|창피|당황/]],
+    selfHabit: [[/씻|목욕|세수|핥|빗|양치/, /씻|목욕|세수|핥|양치|헹구|(?:발|귀|갓|깃털)[^.]{0,6}(?:닦|다듬)/], [/자니|자요|자는|잠|시간자|몇시에자/, /잠|자는|자기|눕|누워|잘 때|자고|자 /], [/일어|아침/, /일어|아침|해 뜨|뜨면|깨/], [/먹|마시|밥/, /먹|마시|마셔|차를|밥|씨앗|열매|물고기/], [/산책|걷/, /산책|걷|걸/], [/뭐세|뭘세|세어/, /세|세어/]],
+    askTip: [[/잠|자는|자기|일찍|밤|숙면|꿀잠|불면|눕/, /밤|자기 전|잘 때|이불|누울|저녁|눕|누워/]]
+  };
+  // lines that carry the sub-question's word come first; none of them, then all lines
+  // keys whose lines each answer one sub-question: asked one the table has no line for, the neutral default is better than another sub-question's line
+  const STRICT = new Set(['selfClimate', 'selfCan', 'selfHabit', 'selfTrait', 'selfFeel', 'selfGoing', 'selfBody']);
+  function preferred(key, core, list) {
+    let miss = false;
+    for (const [q, l] of HINTS[key] || []) {
+      if (!q.test(core)) continue;
+      const hit = list.filter(s => l.test(s));
+      if (hit.length) return hit;
+      miss = true;
+    }
+    if (miss && STRICT.has(key) && Array.isArray(DEFAULTS[key])) return DEFAULTS[key];
+    // the three lines of a craft answer are, in order: the yes, the what and the feeling; the question picks its own
+    if (key === 'selfWork' && /물고기|낚|잡아|잡니|잡는/.test(core) && list.some(l => /낚|잡/.test(l))) return list.filter(l => /낚|잡/.test(l));
+    if (key === 'selfWork' && list.length >= 3) return /무슨|어떤|어느|뭐|뭘|무엇/.test(core) ? [list[1]] : /재밌|재미|좋아|좋니|싫|어렵|어려|힘들|쉬워|지루|즐거|신나|보람/.test(core) ? [list[2]] : [list[0]];
+    // the colour line answers a colour question, and no other question about an own thing is answered with it
+    if (key === 'ownAsk' && OWN_STATE.test(core) && list.length > 1) return [list[1]];
+    // a did-question ("종이배 띄웠어?") gets the did-answer, the first line; the habit line after it is for a state question or a repeat
+    if (key === 'ownAsk') {const col = list.filter(s => /색/.test(s)), rest = list.filter(s => !/색/.test(s)); return OWN_COLOR.test(core) && col.length ? col : rest.length ? [rest[0]] : list;}
+    // a tip about anything but sleep is not answered with a night line
+    return key === 'askTip' ? (list.filter(s => !/밤|자기 전|잘 때|이불|누울|눕|누워/.test(s)).length ? list.filter(s => !/밤|자기 전|잘 때|이불|누울|눕|누워/.test(s)) : list) : list;
+  }
+  const LATER_WHEN = '(?:그럼|그러면|근데|그래도|아|응|ㅇㅋ|ㅇㅇ|ㅇ|오케이)*(?:내일|다음에|담에|나중에|언젠가|다음번에|이따가|이따|주말에|다음주에|다음엔|담엔|조만간)(?:도|는)?(?:또|한번|꼭|좀|다시)*';
+  const LATER_ASK = '(?:해줘|해주라|해줄래|해줄수있어|해주면안돼|해주면안될까|해줘요|줘|주라|줄래|줄수있어|알려줘|알려줄래|보여줘|보여줄래|들려줘|들려줄래|빌려줘|빌려줄래|빌려주라|가르쳐줘|가르쳐줄래|시켜줘|시켜줄래|데려가줘|데려가줄래|만들어줘|불러줘|읽어줘|구워줘|접어줘|찍어줘|골라줘|해봐|이야기해줘|얘기해줘|(?:같이)?(?:하자|해보자|해볼래|할래|얘기하자|이야기하자|얘기해보자|이야기해보자|놀자))';
+  N.later = new RegExp('^' + LATER_WHEN + '[가-힣]{0,14}?' + LATER_ASK + '(?:요|용)?$');
+  N.laterNot = /깨워|알람|알림|맞춰|설정|전화|연락|문자|메모|기억|잊|적어|저장|예약|약속|돈|송금|보내/;
+  N.tour = /(?:구경|안내|소개|데려가|데리고가)(?:좀|를)?(?:시켜줘|시켜줄래|시켜주라|시켜줄수있어|해줘|해줄래|해주라|해주세요|줘|줄래|주라|해줄수있어|해줄수있니)(?:요|용)?$/;
+  N.lend = /(?:빌려(?:줘|줄래|주라|줄수있어|주면안돼|주면안될까|줄수있니|주세요)|빌릴수있(?:어|을까|니)|빌려도(?:돼|될까|되나|되니|괜찮)|빌려가도(?:돼|될까|되나|되니|괜찮)|가져가도(?:돼|될까|되나|되니|괜찮)|써봐도(?:돼|될까|되나|되니|괜찮)|입어봐도(?:돼|될까)|먹어봐도(?:돼|될까)|한입만먹어도(?:돼|될까|되나|되니|괜찮)|한입만(?:줘|먹을래)|나눠줄래|나눠줘)(?:요|용)?$/;
+  N.lendNot = /돈|현금|송금|카드|^(?:이거)?빌려(?:줘|줄래|주라)$/;
+  N.tip = /(?:꿀팁|팁|비법|노하우|요령|비결|꿀정보)(?:좀|하나|하나만|한가지|한개|있어|있니|없어|알려줘|공유해줘|줘|주라|알려줄래|부탁|부탁해|줄래|줄수있어|해줘|있으면)*(?:요|용)?$|(?:팁|비법|노하우|요령|비결)(?:이|은)?(?:뭐야|뭐|있어|있니|없어|알려줘)/;
+  N.goingNot = /가려면|가야|가면|가볼|갈까|갈래|가자|가고싶|가고싶|갔으면|가도돼|가도되|가는법|가는길알|가는길좀|길알|길좀/;
+
   // a single word that ends like a verb or an adverb is not a noun (이렇게, 맛있어, 잘했어, 싫어)
   const PREDICATE_END = /(?:했어|할까|이야|이니|야|어|아|지|니|냐|까|래|요|다|네|군|죠|해|데|게|서|고|며|면|러)$/;
   const STOP_NOUNS = /^(?:나|너|걔|쟤|우리|거기|여기|저기|오늘|내일|어제|모레|지금|아까|이따|이제|요즘|그때|사진|왜|뭐|뭘|뭔데|응|어|엥|네|예|아니|진짜|정말|그래|누구|언제|어디|어떻게|얼마|몇|무슨|어떤|그럼|그래서|그치|맞아|맞지|아님|그리고|근데|그런데|에이|아하|하나|그것|이것|저것|그거|이거|저거)$/;
   // An opinion about a thing in view ("노을 예쁘다", "양털 푹신하다", "겨울인데 안 춥네"): said once, agreed with once.
-  const REMARK = /(?:예쁘|이쁘|귀엽|귀여|멋지|멋있|좋|푹신|폭신|따뜻|따듯|시원|맛있|부드럽|신기|재밌|재미있|웃기|밝|조용|평화|아늑|포근|선선|상쾌|깨끗|아름답|따스|촉촉|향기)(?:다|네|구나|네요|하네|하다|군|워|해|어|지|던데|더라)$|(?:안|별로)(?:춥|덥|무섭|어렵)(?:다|네|구나|네요|군)$/;
+  const REMARK = /(?:예쁘|이쁘|곱|귀엽|귀여|멋지|멋있|좋|푹신|폭신|따뜻|따듯|시원|맛있|부드럽|신기|재밌|재미있|웃기|밝|조용|평화|아늑|포근|선선|상쾌|깨끗|아름답|따스|촉촉|향기)(?:다|네|구나|네요|하네|하다|군|워|해|어|지|던데|더라)$|(?:안|별로)(?:춥|덥|무섭|어렵)(?:다|네|구나|네요|군)$/;
   const REMARK_NOT = /^(?:나|내가|난|저는|제가)|너|넌|네가|니가|힘들|슬프|아프|우울|외롭|무섭|불안|짜증|화나|속상|피곤|싫|지치|괴롭|서럽|답답|죽|망|못|없|[?？]/;
+
+  // Questions about the resident itself, one reader per family. Each is as narrow as the lines of its intent are specific:
+  // a line in the table must answer every question that reaches it.
+  const bodyRx = new RegExp('(?:' + BODY + ')(?:은|는|이|가|도|좀)?(?:' + BODY_FRAME + ')'), climRx = new RegExp('(?:' + CLIM + ')'), climFrame = new RegExp('(?:' + CLIM_FRAME + ')');
+  const climSnow = /(?:눈(?:이)?(?:오|내리|쌓)|비(?:가)?(?:오|내리)|비맞|한겨울|겨울(?:엔|에는|에|이면|에도)|여름(?:엔|에는|에|이면|되면|에도)|한여름)[가-힣]{0,6}?(?:얼|젖|괜찮|어때|어떻게|어떡|힘들|미끄|녹|춥|덥|차갑|차가|좋아|좋니|싫어|싫니|무서)/;
+  const feelRx = new RegExp('(?:' + FEELS + ')(?:때|면|땐)?(?:는|엔)?[가-힣]{0,4}?(?:어떻게|어떡|뭐|뭘|무엇|무슨|어떤|어떡해|뭐해|뭐하)');
+  // value words that make a remark on a body word a compliment; a plain observation ("귀 길다", "다리 짧네") is still a body remark
+  // "모자 반짝반짝하네", "모자 윤기 난다": said of the resident's own thing, a compliment like any other
+  const BODY_SHINE = /(?:반짝반짝|반짝|반질반질|반질|반들반들|반들|윤기|윤이|빛이|빛|번쩍번쩍|번쩍)(?:하|해|거려|거린|거리|이|여|나|난|낸)?[가-힣]{0,3}$/;
+  const BODY_PRAISE = /(?:예쁘|이쁘|예뻐|이뻐|귀엽|귀여|멋지|멋있|멋져|곱|근사하|좋겠|부럽|부러워|마음에들|맘에들|재빠르|빠르|야무지|날쌔|날렵하|좋)(?:다|네|구나|네요|당|군|어|아|워|요|은데|더라|던데)?(?:진짜|정말|너무)?$/;
+  // the resident's craft things and own things by name (WORK n, OWN_NOUN)
+  const madeOrKept = (id, core) => !!WORK[id] && (new RegExp('(?:' + WORK[id].n + ')').test(core) || ownHas(id, core));
+  const SELF_TEST = {
+    selfBody(c, id) {
+      // a question about the player's own looks or luck ("나한테는 무슨 색 어울릴까") is no question about the resident
+      if (/나한테|나에게|내게|나한텐|나는|내가/.test(c.core)) return false;
+      if (NOT_BODY.test(c.core) || /줘$|줄래$|주라$|도돼$|될까$/.test(c.core) || /바꿀|바꿔|바꾸|빌려/.test(c.core)) return false;
+      // a liking asked about the resident's own craft ("리본 무슨 색 좋아해") is a craft answer, not a description of the body
+      if (WORK[id] && /좋아|싫어|취향|무슨색|어떤색/.test(c.core) && new RegExp('(?:' + WORK[id].n + ')').test(c.core)) return false;
+      // praise or envy said as a remark ("색 예쁘다", "털 있어서 좋겠다") is a compliment: it is agreed with or thanked for, never described
+      if (!c.q && !WH.test(c.core) && (BODY_PRAISE.test(c.core) || BODY_SHINE.test(c.core))) return false;
+      // how many of a thing the resident makes, wears or keeps ("모자 몇 개야", "쿠키 몇 개 구웠어") is not a question about its body
+      if (/몇/.test(c.core) && madeOrKept(id, c.core)) return false;
+      // a body part named first, with no subject ("귀 접혀?", "털 만져 보고 싶다 폭신해?", "다리 길다"): the resident's own, never the player's
+      if ((/^(?:none|self)$/.test(subjectOf(c, id)) || /^[가-힣]{1,4}몇(?:개|마리|가닥)(?:야|니|냐|예요)?$/.test(c.core)) && c.len <= 18 && !/(?:수\s*있|할\s*줄)(?!.*(?:기분|마음|감정))|괜찮|아프|아파|피곤|건강|컨디션|다쳤|다친/.test(c.core) && !/^(?:나|내|날|우리)|지금|오늘|어제|이거|그거|저거|이건|그건/.test(c.core)) {
+        const rest = c.core.replace(/^(?:너의|너|넌|너는|네|니)/, '');
+        if (bodyFirst(c) && !BODY_NOT.test(rest) && !/어떻게(?!생)|좋아|싫어|취향|마음에|맘에|제일|가장/.test(rest) && (c.q || WH.test(c.core) || /(?:있|없|알|몇개)(?:어|음|니|냐|야)?$/.test(rest) || BODY_REMARK.test(rest))) return true;
+        if (BODY_ON.test(rest) && c.q) return true;
+      }
+      if (/좋아|싫어|취향|마음에|맘에|제일|가장/.test(c.core)) return false;
+      if (!aboutYou(c, id)) return false;
+      return bodyRx.test(c.core) || /^(?:안|너무|많이|좀|진짜)*(?:무겁|가볍|무거워|가벼워)/.test(c.core) || /(?:무슨|어떤)(?:색|색깔|냄새|모양|무늬)|(?:껍데기|껍질|집|등딱지|갓|모자)(?:안|속)(?:에|은|이)?(?:뭐|무엇|뭐가)(?:있어|들었어|있니|들어있어)|(?:냄새|향기)(?:가|는|도)?(?:나|나니|나요|나냐|좋아|싫어)(?:요)?$|^(?:너|넌|너는)?얼마나(?:커|크|작|무겁|가볍|길|높)/.test(c.core);
+    },
+    selfWinter(c, id) {
+      if (!aboutYou(c, id)) return false;
+      return /겨울잠|동면/.test(c.core) && !/하고싶|싶어|자고싶/.test(c.core) || /겨울(?:엔|에는|에|이면|에도|동안|내내)[가-힣]{0,8}?(?:(?:뭐|뭘|무엇|무슨)(?:해|하|지내|보내|먹|입|해요)|어떻게(?:지내|보내)|(?:안|도)?(?:자|깨있|깨어있|졸|쉬)(?:니|냐|나|어|요)?$|(?:계속|여전히)?(?:있어|있니|있냐|나와|나가|지내)(?:요)?$)/.test(c.core);
+    },
+    selfClimate(c, id) {
+      if (!aboutYou(c, id)) return false;
+      // the resident and water: "물 싫어해?", "너 물 무서워?"
+      if (/^(?:너|넌|너는)?물(?:은|이|을|도)?(?:싫|좋|무서|무섭|겁|괜찮|차갑|차가|젖)/.test(c.core)) return true;
+      return climRx.test(c.core) && climFrame.test(c.core) || climSnow.test(c.core);
+    },
+    selfCan(c, id) {
+      if (!aboutYou(c, id) || /줄수있|줄래|주라|줘$|했/.test(c.core)) return false;
+      return CAN_TOPIC.test(c.core) && CAN_FRAME.test(c.core) || /(?:뭐|뭘)잘(?:해|하니|하냐|하는데)|잘하는(?:게|거|것)(?:뭐|있)/.test(c.core);
+    },
+    selfWork(c, id) {
+      if (!aboutYou(c, id) || c.len > 20 || /어제|아까|방금|그제|지난|줬/.test(c.core) || /줘$|줄래$|주라$|줄수있\S*$|할래$|실래$|을래$|하자$|할까$|해봐$|어떻게/.test(c.core)) return false;
+      const w = workOf(id);
+      // a count ("유리병 몇 개 있어?", "쿠키 몇 개 구웠어?") asks how many: "yes, I bake" does not answer that
+      if (/몇/.test(c.core)) return false;
+      return w.yn.test(c.core) || w.wn.test(c.core) || w.wv.test(c.core) || c.q && new RegExp('^(?:' + (WORK[id] || WORK_ALL).n + ')(?:은|는|도)?(?:진짜|너무|많이|정말)?(?:재밌|재미있|재미없|좋아|어렵|어려워|쉬워|쉬운|힘들|지루|어때)[가-힣]{0,3}$').test(c.core);
+    },
+    selfHabit(c, id) {
+      if (!aboutYou(c, id) || /했어|했니|했냐|었어|았어|었니|았니|랬어|잤|먹었|갔|왔/.test(c.core) || /어제|아까|방금|그제|지난/.test(c.core)) return false;
+      // "꽃관은 하루에 몇 개 만들어?": a count of the resident's own craft is the craft's to answer, never a bedtime line
+      if (WORK[id] && /몇|얼마나/.test(c.core) && new RegExp('(?:' + WORK[id].n + ')').test(c.core)) return false;
+      return HABIT_WHEN.test(c.core) && HABIT_DO.test(c.core) || /(?:하루|일주일|한달|매일|보통|평소)(?:에)?(?:몇|얼마나)(?:번|개|시간|마리|장|잔|권|분|곡|송이)/.test(c.core) || /(?:너|넌|너는)?(?:뭐|뭘)세(?:어|니|는데|는거야)?$/.test(c.core);
+    },
+    selfTrait(c, id) {
+      if (!aboutYou(c, id) || /^(?:나|내가)/.test(c.core)) return false;
+      return TRAIT.test(c.core) && !/싫|아니|안그|좋은듯|같아|듯$|좋다$|좋네$/.test(c.core);
+    },
+    selfFeel(c, id) {
+      if (c.len > 28) return false;
+      const s = subjectOf(c, id);
+      if (s !== 'self' && !(s === 'none' && c.q)) return false;
+      return feelRx.test(c.core) && !/해야|하면돼|하면좋|좋을까|할까|해야돼/.test(c.core);
+    },
+    selfDay(c, id) {
+      if (c.len > 16) return false;
+      const s = subjectOf(c, id), ask = '(?:어땠어|어땠니|어땠냐|어때|어떻게보냈어|어떻게지냈어|잘지냈어|잘보냈어|잘지내|어떻게지내)(?:요|용)?$';
+      if (/몸|컨디션/.test(c.core)) return false;
+      if (s === 'self') return new RegExp('^(?:너|넌|너는|너도)(?:도)?(?:는|은)?(?:오늘|오늘하루|하루|요즘|이번주|어제)?(?:는|은)?(?:기분(?:은|이)?)?' + ask).test(c.core);
+      return s === 'none' && c.q && new RegExp('^(?:(?:오늘|어제|요즘|이번주)(?:하루)?|하루)(?:는|은)?' + ask).test(c.core);
+    },
+    selfGoing(c, id) {
+      const s = subjectOf(c, id);
+      if (s !== 'self' && !(s === 'none' && (c.q || /(?:길|중)(?:임|이야)$/.test(c.core)))) return false;
+      if (N.goingNot.test(c.core) || c.len > 20) return false;
+      return /어(?:디|딜)(?:로|에|를)?[가-힣]{0,6}?(?:가던(?:길|중)(?:이야|이니|이냐|이에요|임)?|가는(?:길|중)(?:이야|이니|이냐|이에요|임)?|가는길(?:이야|이니|이냐|이에요)?|가는중(?:이야|이니)?|가는거야|가는데|가니|가냐|가나|가|갈거야|가려고|갔다왔어|갔다와|갔다오는|다녀왔어|다녀와|나가는|나가니|나가|가고있어)(?:요|용)?$/.test(c.core) || /(?:어디서)(?:오는길(?:이야|이니)?|오는거야|오는중(?:이야)?|왔어|오니|오는데)(?:요|용)?$/.test(c.core);
+    },
+    // the last resort: a real question, with the resident as its subject, that no table above could answer
+    selfAny(c, id) {
+      if (c.len < 4 || c.len > 30) return false;
+      // "뭐 좋아해?", "무슨 색 제일 좋아해": a favourite asked without 너 is still about the resident
+      if ((c.q || WH.test(c.core)) && /^(?:(?:너|넌|너는)(?:혹시|진짜)?)?(?:(?:제일|가장)?(?:무슨|어떤)[가-힣]{0,4}|뭐|뭘|무엇)(?:을|를)?(?:제일|가장)?좋아(?:해|하니|하냐|하는편이야|하는거야)(?:요)?$/.test(c.core)) return true;
+      if (subjectOf(c, id) !== 'self' || !(c.q || WH.test(c.core))) return false;
+      if (/이거|그거|저거|이건|그건|저건|이게|그게|이것|그것|이걸|그걸|알아(?:요|용)?$|아니(?:요)?$|모르/.test(c.core)) return false;
+      const rest = c.core.replace(/^(?:너|넌|너는|너도)/, '');
+      // "뭐 해?" and "뭐 하고 있어?" ask what the resident is doing now; the older route answers that from the day
+      if (/^(?:지금|요즘|오늘)?(?:뭐|뭘|머)(?:해|하니|하냐|하고있어|하는중|하는거야|하고있니|하세요)(?:요)?$/.test(rest) || /^(?:무기|밤이|나비|도리|토리|누누|비비|도트|포도|소리|미유|디엉)(?:야|아)?(?:뭐|뭘)(?:해|하니|하냐|하고있어)(?:요)?$/.test(c.core)) return false;
+      return !/^(?:나|내|날|우리)|(?:나를|날을|날한테|날보고|나한테|나랑|내가|내이름|우리|나도)/.test(rest) && !/줘$|줄래$|주라$/.test(c.core);
+    }
+  };
 
   // One entry per intent, most specific first. Each test reads the line and must stay narrow: the 'no' examples in
   // everyday_intents.json are the guard rails.
+  // ---- news told plainly -------------------------------------------------------------------------------------------
+  // What the player says about their own day, read for what it means and not for its words: a result that went well, a day that wore
+  // them out, being left out, a plan, a promise. Each reads the LAST clause ("떨렸는데 하나도 안 틀렸어" is good news), asks no
+  // question and mentions no sickness or danger (the safety stage and the care routes read those first). They answer with lines
+  // the tables already have: a congratulation, a quiet hearing, taking the player's side.
+  const lastClause = core => core.split(/(?:는데|은데|인데|ㄴ데|지만|근데|그런데|그래도)(?=[가-힣])/).pop();
+  const WIN = /(?:잘했|잘한것같|잘봤|잘쳤|잘풀렸|잘마쳤|잘끝났|잘끝냈|잘됐|잘되었|잘돼서|무사히(?:끝|마|통과|해냈)|안틀렸|하나도안틀|안틀리고|실수(?:도|가)?(?:하나도)?(?:없었|안했)|만점|백점|올백|일등|1등|수석|칭찬(?:을)?(?:받|들었)|칭찬했|상(?:을)?(?:받|탔)|인정받|박수받|좋은소리(?:들|를들))/;
+  const SAID_GOOD = /(?:님|쌤|선생|상사|팀장|사장|부장|교수|조교|친구|엄마|아빠|다들|사람들|애들|동료|선배|후배|언니|오빠|형|누나)(?:이|가|께서|한테|가는)?.{0,10}(?:잘했다고|잘한다고|잘했대|칭찬|멋지다고|좋다고|대단하다고|최고라고|괜찮다고|잘했다더라|잘했다던데|인정)/;
+  const NOT_WIN = /못|안(?!틀)|않|아니|아닌|실패|떨어|망했|별로|아쉽|아쉬|걱정|어떡|할까|할게|해야|하면|으면|려고|도록|싶|같은데|줄알았|할뻔|뻔했/;
+  // good news in everyday words, each a thing that happened to the player: a goal, a win, a present, being let go early. The line
+  // ends on it: "골 넣었는데 졌어" is not a win. Being picked ("뽑혔어") is left out, since it is as often a chore as a prize.
+  const PLAIN_WIN = /(?:골(?:을|도|이나)?[가-힣\d]{0,4}?넣(?:었|음)|이겼|이김|선물(?:을|도|이나)?[가-힣]{0,5}?받(?:았|음)|(?:알바|일|근무|수업|학교|회사|야자|학원|회의|훈련|연습|과외|시험)[가-힣]{0,6}?일찍(?:끝났|끝남|마쳤|마침)|일찍(?:보내줬|보내줌|보내주셨|보내주심|퇴근했|퇴근함|퇴근시켜줬|퇴근시켜줌|끝내줬|끝내줌|(?:반장|부반장|회장|부회장|주장|대표)(?:으로|이|가)?(?:됐|됨|뽑혔|뽑힘|당선됐|당선됨)))(?:어|다|음|지|네|당|어요)?[ㅋㅎ]*$/;
+  // someone else's win or a win over the player ("걔가 이겼어", "동생이 선물 받았어"), an own goal
+  const WIN_OTHER = /(?:걔|쟤|걔네|쟤네|친구|동생|엄마|아빠|언니|오빠|형|누나|남친|여친|선배|후배|동료|상대|상대방|상대팀|다른팀|다른반|저쪽)(?:이|가|는|도|들이|들은)|자책/;
+  const BUSY = /(?:바빴|바쁘다|바쁜하루|바빠서|정신없|정신이없|쉴틈|숨돌릴|숨쉴틈|밥도(?:서서|못|거르|제대로)|물도못|화장실도못|서서(?:먹|일|있었|근무)|뛰어다|손님(?:이|도|들이)?(?:진짜|너무|엄청|완전|많이)?(?:많|밀려|몰려|쏟아)|주문(?:이|도)?(?:진짜|너무|엄청|완전)?(?:많|밀려|몰려)|일(?:이|만)(?:진짜|너무|엄청|완전)?(?:많|쌓|몰려|밀려)|과제(?:가|를)?(?:세|네|두|다섯|여섯|\d)개|과제(?:가|도)?(?:너무|진짜)?(?:많|쌓|몰려|밀려)|밤샘|밤샜|밤새(?:웠|워서|일|도록)|하루종일(?:일|서|걸었|뛰|회의|수업))/;
+  const BOSS_PUSH = /(?:사장|사장님|팀장|팀장님|상사|부장|과장|실장|점장|선임|선배|매니저|교수|교수님|조장|대표)(?:이|가|님이|님께서)?.{0,6}(?:계속|자꾸|맨날|또|나만).{0,8}(?:시켜|시켰|시키|부려|불러|찾아|일줘|일줬|일시|야근시)|(?:계속|자꾸|맨날).{0,4}나만.{0,4}(?:시켜|시켰|부려|불러)/;
+  const OFF_WORK = /^(?:나|저)?(?:방금|이제|드디어|오늘)?(?:알바|일|근무|야근|수업|과외|회의|출근|면접|촬영|작업)(?:가|이)?(?:방금|이제|드디어)?끝났(?:어|다|네)?$/;
+  const DREAD = /(?:내일|월요일|또|다시)(?:도|부터)?.{0,4}(?:출근|등교|학교|회사|알바|야근|수업)(?:을|를|가)?(?:해야|가야|나가야|가는구나|가네)/;
+  const LEFT_OUT = /(?:나만(?:몰랐|빼고|못갔|안불렀|안끼|따로|혼자|모르)|나빼고|저만(?:몰랐|빼고)|왕따|따돌|(?:단톡|톡방|카톡|채팅방).{0,8}(?:나만|나빼고|초대|강퇴)|안불렀|안껴줬|껴주지(?:않|못)|끼워주지(?:않|못))/;
+  // a line that stops on a conjunction is a reason or a part, not the news itself ("과제가 너무 많아서")
+  const OPEN_END = /(?:서|니까|느라|는데|은데|인데|지만|고|며|면|려고|라서|해서|도록)$/;
+  const NOT_BAD_NEWS = /죽|자해|사라지|아파|아프|다쳤|병원|약|술|피가|울었|울고|눈물/;
+  const PLAN_TRY = /(?:해볼게|해볼래|걸어볼게|말해볼게|물어볼게|연락해볼게|써볼게|가볼게|도전해볼게|시도해볼게|다시해볼게|한번해볼게|해보겠|해봐야지|해봐야겠)$/;
+  const LATE_VOW = /(?:다음엔|담엔|다음부턴|앞으론|앞으로는)?(?:절대|꼭|진짜)?(?:안늦을게|안늦게올게|늦지않을게|일찍올게|조심할게|안그럴게|그러지않을게|안그렇게|안까먹을게|잊지않을게|깔끔하게하고올게|깔끔하게입고올게)$/;
+  const COMPLIMENT_LOOK = /^(?:와|오|우와|헐|진짜|오늘|오늘따라|너|넌|너오늘|오늘너|근데|역시|참|엄청|되게|너무|완전|정말|많이|항상|늘|언제나|너는|너도|너만|넌)*(?:단정|깔끔|말끔|반짝|빛나|멋져|멋있|멋지|든든|믿음직|똑똑|대단|최고|훌륭|세련|우아|근사|듬직|의젓|센스있|센스좋|잘생겼|잘어울려|어울려|잘했)(?:해|하다|하네|해보여|해보인다|보인다|보여|보이네|네|다|구나|어|인데|워)?$/;
+  const COMPLIMENT_TAIL = /^(?:너|넌|너는)?(?:말|말수|목소리|손|눈|귀|꼬리|털|머리|옷|리본|모자|목도리)?(?:없는거|없는게|적은거|적은게|느린거|느린게|조용한거|조용한게|차분한거|차분한게|잘하는거|잘하는게)?(?:좋은듯|좋은것같아|좋은거같아|좋더라|좋아보여|좋아보인다|마음에들어|맘에들어|귀엽더라|부럽더라|멋있더라)$/;
+  const WORK_PRAISE = /^(?:와|오|우와|헐|진짜|역시)*(?:노을|사진|그림|쿠키|종이배|꽃관|리본|글씨|편지|책|돌|돌멩이)?(?:이|가|도)?(?:진짜|너무|완전|엄청|정말)*(?:잘나왔|잘찍었|잘구웠|잘접었|잘엮었|잘닦았|잘썼|잘그렸|예쁘게나왔|멋지게나왔|예쁘게접었|잘만들었|잘만들었네|잘만들었다)(?:다|네|어|구나|는데|어요)?$/;
+  const PRAISE_MOOD = /^(?:너|넌|너는)?(?:오늘|오늘따라)?(?:너)?(?:분위기|표정|얼굴|인상|기분)(?:이|가|도)?(?:진짜|오늘|정말|되게)?(?:밝|좋|환|예쁘|편해|따뜻|부드러|평온|맑)\S{0,6}$/;
+  const PRAISE_YOU = /^(?:너|넌|너는)?(?:발표|노래|그림|요리|운동|연주|연기|글|말|설명)(?:를|도)?(?:진짜|너무|엄청|완전|되게)?(?:잘하더라|잘하네|잘하더라고|잘하는구나|잘한다)(?:너|넌|너는)?$/;
+  const ENVY = /^(?:아|와|오|헐|에이|진짜)*(?:부럽|부러워|부럽다|좋겠다|좋겠네|좋겠어|좋겠당|좋으시겠다|팔자좋)(?:다|네|구나|어|당|진짜|너무|정말|엄청)*$/;
+
+  // ---- the second talk round: shapes an independent listener found unanswered or misread ---------------------------------------
+  // A small trouble (a bad day, a failed test, a bad date) is not the news of a lost job: it gets a short "what happened", not the heavy lines.
+  const TROUBLE_WORD = '망함|망했|망쳤|망한듯|망한것같|망한거같|망했나봐|말아먹|꼬였|꼬임|폭망|최악이었|최악임|별로였|별로임|별로네|영별로|그저그랬|그냥그랬|엉망이었|엉망임|꽝이었|꽝임|삐끗했|삐끗함|놓쳤|놓침|버벅';
+  const TROUBLE = new RegExp('(?:' + TROUBLE_WORD + ')(?:어|다|음|네|야|이야|이었어|였어|이었음|어요|네요|지)?$');
+  // "급식 진짜 별로였어", "영화 그저 그랬어" judge a meal or a film, not the day: a bad lunch gets no comfort line, the older engine asks what was off
+  const MEH_THING = /(?:급식|학식|밥|점심|저녁|아침밥|메뉴|음식|반찬|도시락|라면|치킨|피자|떡볶이|커피|빵|과자|간식|찌개|맛|영화|드라마|책|노래|게임|웹툰|만화|공연|전시|날씨)(?:은|는|이|가|도)?(?:오늘|진짜|너무|완전|좀|되게|영|그냥|역시)*(?:별로|그저그랬|그냥그랬)/;
+  const TROUBLE_BIG = /알바|직장|회사|취직|취업|해고|짤|불합격|탈락|떨어|이별|헤어|가족|엄마|아빠|돈|병원|입원|다망했|인생|전부|모두|자격|수술|사고|잃|걔|친구가|^(?:너|넌)/;
+  // "나도 꽃 하나 키워보고 싶다": a plain wish of the player's own, not a wish to quit, to vanish or to eat
+  const WISH_TELL = /^(?:나도|난|나는|나|저도|저는)[가-힣]{1,16}?(?:싶다|싶어|싶네|싶음|싶은데|싶당|싶어졌다|싶어졌어|싶어지네|싶긴해|싶어서)$/;
+  // a bare 보고싶다 is missing someone; 해보고싶다 is a wish
+  const MISS_NOT = /^(?:나도|난|나는|나|저도|저는)?(?:엄마|아빠|친구|너|네가|니가|걔|그사람|가족|할머니|할아버지|언니|오빠)?보고싶/;
+  const WISH_NOT = /같이|함께|둘이|랑|하고싶|죽|사라|없어지|때려치|그만|관두|도망|울고|집에|자고|누워|눕고|쉬고|퇴사|끝내|포기|먹고|마시고|잠|졸|배고|숨고|혼자|떠나|이사|씻고|가고싶|오고싶|하기싫|안|못|없|죽|맞고|때리|토하|아프|울|화나|싫/;
+  // what happened is over and only told: "오늘 면접 봤는데", "시험 쳤어"
+  const DONE_BIG = /^(?:나|저)?(?:오늘|어제|아까|방금|이번주\S{0,3})?(?:면접|시험|발표|소개팅|대회|공연|데이트|인터뷰|오디션|수행평가|미팅|회의|상담)(?:을|를|이|도)?(?:보고왔|봤|쳤|치고왔|끝났|하고왔|했|다녀왔|보고옴|보고왔)(?:어|다|음|는데|거든|어요|엇는데)?$/;
+  const DONE_NOT = /잘|못|망|떨어|붙|합격|불합격|별로|최악|실패|성공|대박|짱|통과|걱정|할까|해야|하면/;
+  const GOOD_FEEL = /(?:잘본듯|잘본것같|잘본거같|잘친듯|잘친것같|잘봤나봐|잘본건가|잘본거야|잘본거같아|잘본거같음|잘본듯함)(?:ㅋ|ㅎ)*$/;
+  // a teasing remark about the resident's own manner: 느리다, 말 별로 없다, 도도하다
+  const TRAIT_TEASE = /(?:느리|느려|느림|조용|말(?:이)?별로없|말(?:이)?없|말수가?적|말적|도도|새침|수줍|소심|겁많|겁쟁|느긋|게으르|까칠|예민|둔하|굼뜨|과묵|무뚝뚝)(?:다|네|구나|어|아|야|해|하다|하네|하구나|하군|하구만|한가봐|인듯|이네|인걸|구만|군|ㄴ가|은듯)?(?:진짜|좀|참)?$/;
+  // "발 도장은 왜 찍어?": why the resident does its own craft
+  const WHY_Q = /왜(?:이렇게|그렇게|계속)?|무슨이유|어째서/;
+  // the resident's own best friend (voices.md), and the other residents by name
+  const BEST_FRIEND = {mugi: 'dot', bami: 'podo', nabi: 'tori', dori: 'bibi', tori: 'nabi', nunu: 'sori', bibi: 'dori', dot: 'mugi', podo: 'bami', sori: 'nunu', miyu: 'jadu', jadu: 'miyu'};
+  const PAL_NAME = new RegExp('^(?:너|넌|너는)?(' + ALL_NAMES + ')(?:이|가|랑|하고|이랑|와|과|는|은|도|하고도)?(?:랑|하고|이랑|와|과)?(?:은|는|도)?(?:둘이|너)?(?:제일|많이|진짜|좀|정말|원래|자주|같이)?(?:친해|친하니|친하냐|친한가|친한거야|친한사이야|사이좋아|사이좋니|사이좋은가|친하지|친하냐고|잘지내|잘지내니|좋아해|좋아하니|놀아|노니|놀지|노냐|만나|만나니|만나냐)(?:요)?$');
+  // a compliment on the one thing the resident wears or carries as its own
+  const OWN_ITEM = {bami: '귀', nabi: '털|꼬리', dori: '손수건', tori: '모자', nunu: '양털|털', bibi: '꼬리|털', dot: '갓|모자', podo: '목도리|스카프', sori: '껍데기|껍질|집|등딱지', miyu: '리본', jadu: '꽃관|뿔'};
+  // "털 있어서 좋겠다" envies the thing: the same compliment
+  const ITEM_PRAISE = /(?:이|가|은|는|도)?(?:진짜|너무|참|정말|되게|엄청|완전)?(?:예쁘|이쁘|귀엽|귀여|멋지|멋있|따뜻|포근|푹신|폭신|보드랍|부드럽|근사|세련|잘어울|어울리|좋아보|예뻐보|따뜻해보|이뻐보|(?:있어서|있으니까|있으니|라서|해서)(?:참|진짜|정말|너무)?좋겠|부럽|부러워)/;
+  const ITEM_NOT = /안|못|별로|싫|이상|웃기|더럽|낡|구겨|찢|지저분|너무커|너무작/;
+  // a request to make or write something for the player ("나한테도 한 장 써줘", "하나 그려줘"): the resident gives nothing, in its voice
+  const MAKE_ASK = /(?:나한테도|나도|나한테|나좀|나에게|나)?(?:한장|하나|한개|한통|한잔|한조각|한송이)(?:만|좀|도)?(?:써줘|써줄래|그려줘|그려줄래|접어줘|접어줄래|구워줘|구워줄래|만들어줘|만들어줄래|엮어줘|엮어줄래|지어줘|지어줄래|써주라|그려주라|접어주라|구워주라|만들어주라)$/;
+  // what is asked to be taught or told in one go: "종이배 접는 거 알려줘", "하나만 알려줘"
+  const HOW_TAIL = /(?:알려줘|알려줄래|가르쳐줘|가르쳐줄래|알려주라|가르쳐주라|알려줄수있어|가르쳐줄수있어)$/;
+  const RUDE = /(?:시비(?:를)?(?:검|걸었|걸더라|걸어|걸었어|걸었는데)|(?<!목|반신|족|좌|입|일광|해수|삼림|산림|식|의|탐|금|과|물|승부|소유|성취|독점|온|냉)욕(?:을)?(?:함|했|해|하더라|하더라고|먹었)|무시(?:함|했|해|하더라|당했|당함)|새치기(?:함|했|해|하더라)|밀쳤|소리(?:를)?(?:질렀|지르더라)|째려(?:봄|봐|보더라)|반말(?:함|했|하더라)|뭐라(?:고)?(?:함|했|해|하더라|그러더라|그래)|짜증(?:을)?(?:냄|냈|내더라)|갑질|비웃)/;
+  const RUDE_NOT = /^(?:내가|나는|난|나)(?!한테|를|에게|만)|지마|지말|하지|걸지|ㅋㅋ|ㅎㅎ/;
+  const QUIET_DAY = /^(?:오늘은|오늘|어제|오늘도|그냥)?(?:별일|별거)(?:없었|없어|없음|없네|아님|아냐)(?:어|음|다|네)?$|^(?:오늘은|오늘|오늘도|그냥)?(?:평범|똑같|무난|조용|그저그랬|그냥그랬)\S{0,3}(?:했어|했음|하루|하루였어|하루였음|이었어|이었음|지뭐|하지뭐|그랬어|그랬음|아|네)$|^(?:늘|맨날|그냥)?똑같(?:지뭐|지|아|음|았어)$|^그냥그랬어$/;
+  const LIE_JOIN = /(?:우리|같이|나랑|나도|나)\S{0,3}(?:누울래|눕자|누워볼래|누워도돼|누울까|누워있을래|눕고싶|누워있고싶|누워있자)(?:요|다|어)?$/;
+  // the first clause of "너 토끼지? 귀 진짜 길다" asks what the resident is
+  const FIRST_CLAUSE = t => String(t || '').split(/[?？]/)[0];
+  // A question about the resident's own thing that is not a hobby question: did it do it ("차 마셨어?"), is it as it looks ("모자 삐뚤어졌네?"),
+  // or what colour it is ("무슨 색이야" with the ribbon in the talk). The craft table and the body table would both miss these.
+  const OWN_NOUN = {mugi: '화분|바질|물뿌리개|꽃|물', bami: '편지|편지지|종이', nabi: '쿠키|반죽|오븐', dori: '종이배|손수건', tori: '모자', nunu: '구름|양털|베개', bibi: '선착장|부두|조약돌|받침', dot: '유리병|병|카메라|물방울', podo: '책|책갈피|목도리', sori: '차|찻물|찻잔|껍데기', miyu: '리본|거울', jadu: '꽃관|화관|리본'};
+  // the verbs of what the resident does, said in the past; "졌" is a state ("삐뚤어졌네"), so any own thing may be asked about it.
+  // How the thing itself is doing, in the shapes the did-answer also answers: "바질 요즘 잘 커?", "받침 또 덜컹거려?", "물방울 잘 찍혔어?"
+  const OWN_DID = {mugi: /줬|뿌렸|돌봤|가꿨|키웠|잘커|잘크|잘자라|잘자랐|많이컸|많이자랐/, bami: /접었|썼|보냈/, nabi: /구웠|빚었|만들었/, dori: /접었|띄웠|만들었/, tori: /닦았|썼|고쳤|돌렸/, nunu: /지었|누웠/, bibi: /고쳤|손봤|닦았|수리|덜컹|흔들려|흔들리/, dot: /찍었|담았|비췄|찍혔|잘나왔/, podo: /읽었|넘겼/, sori: /마셨|식혔|우렸|끓였/, miyu: /바꿨|맸|골랐|닦았|풀었/, jadu: /엮었|만들었|묶었|꽂았|포장했/};
+  const OWN_STATE = /졌|기울었|틀어/;
+  const OWN_COUNT = /몇(?:개|장|권|잔|척|판|번|송이|컷|병|통|알|줄|쪽|모금|바퀴)/;
+  // the line may come squashed (the visitor route asks with no spaces), so a one-syllable noun must open the line and a longer one may sit anywhere
+  // the colour lines name one thing each: a colour question about another own thing ("껍데기 무슨 색이야") is the body table's
+  const COLOR_NOUN = {mugi: '바질', bami: '종이|편지지', nabi: '쿠키', dori: '손수건', tori: '모자', nunu: '구름', bibi: '조약돌|돌', dot: '유리병|병', podo: '목도리', sori: '찻물|차', miyu: '리본', jadu: '꽃관|화관|리본'};
+  const ownHas = (id, s, table = OWN_NOUN) => {
+    const all = table[id].split('|'), long = all.filter(n => n.length > 1), short = all.filter(n => n.length === 1), t = String(s || '').replace(/\s+/g, '');
+    return long.some(n => t.includes(n)) || short.some(n => new RegExp('^(?:너의|네|니|너)?' + n).test(t));
+  };
+  const OWN_COLOR = /(?:무슨|어떤)색|색(?:이|은)?(?:뭐|뭔데)/;
+  const OWN_BARE = /^(?:오늘은?|그건|그거|그게|지금|이건|이거)?(?:무슨|어떤)색(?:이야|이니|인데|이에요|이야\?)?$|^(?:오늘은?|그건|그거|그게)?색(?:이|은)?(?:뭐|뭔데)(?:야)?$/;
+  const OWN_NOT = /내가|나는|나도|나랑|안|못|없|좋아|싫어|어울|예쁘|이쁘|귀엽|멋|나한테|나에게|내게|^(?:나|내|걔|쟤)|줘$|줄래$|하자$|할까$|어제|지난|그제/;
+  function ownAsk(c) {
+    const nouns = OWN_NOUN[c.id];
+    if (!nouns) return false;
+    if (OWN_NOT.test(c.core) || HEALTH.test(c.core)) return false;
+    // "오늘 화분에 물 줌": a line that ends on a thing done, with no question mark, is the player's own telling
+    if (c.casual && !c.q) return false;
+    // a bare "무슨 색이야" asks about the thing the talk was just about; one that names a thing asks about that thing
+    if (OWN_COLOR.test(c.core)) return ownHas(c.id, c.core, COLOR_NOUN) || OWN_BARE.test(c.core) && ownHas(c.id, c.prior, COLOR_NOUN);
+    // a "what", "where" or "why" question is the craft's or the older engine's ("오늘 쿠키 뭐 구웠어?")
+    // "쿠키 몇 개 구웠어?" still asks whether it was done: the did-answer says what was done today, with its own count where it has one
+    return !WH.test(c.core.replace(OWN_COUNT, '')) && ownHas(c.id, c.core) && (OWN_DID[c.id].test(c.core) || c.id === 'tori' && OWN_STATE.test(c.core)) && (c.q || Q_END.test(c.core)) && c.len <= 22;
+  }
   const DETECT = [
     ['nameCall', c => c.called],
     ['sadToken', c => R.sadFace.test(c.t)],
+    // ---- second round ----
+    ['smallTrouble', c => !c.q && c.len <= 24 && !/생각보다/.test(c.core) && TROUBLE.test(c.core.replace(/[ㅠㅜ]+$/, '')) && !TROUBLE_BIG.test(c.core) && !MEH_THING.test(c.core)],
+    ['workVent', c => !c.q && c.len <= 24 && /(?:때려치|관두|퇴사|사표내|(?:일|회사|알바|직장)(?:을|를)?그만두)\S{0,5}(?:싶|각|할까)/.test(c.core) && !/죽|삶|인생|살|학교/.test(c.core)],
+    ['doneBig', c => !c.q && c.len <= 22 && DONE_BIG.test(c.core) && !DONE_NOT.test(c.core)],
+    ['goodNews', c => !c.q && c.len <= 26 && GOOD_FEEL.test(c.core)],
+    ['teaseTrait', c => !c.q && c.len <= 26 && /^(?:너|넌|너는|너도)/.test(c.core) && TRAIT_TEASE.test(c.core) && !/싫|아니|안|못|원래|왜/.test(c.core.replace(/말(?:이)?별로없|말(?:이)?없/g, '말')) || !c.q && c.len <= 26 && /^(?:너|넌|너는)(?:달팽이|토끼|오리|양|수달|버섯|펭귄|고양이|사슴|도토리|무)(?:지|잖아|이지)(?:진짜|참|좀|되게|엄청)?/.test(c.core) && TRAIT_TEASE.test(c.core)],
+    ['hobbyWhy', c => c.q && c.len <= 22 && WHY_Q.test(c.core) && workOf(c.id).noun.test(c.core) && !/안|못/.test(c.core) && (workOf(c.id).yn.test(c.core.replace(/^.*?왜/, '')) || /(?:찍어|접어|닦아|구워|굽|읽어|식혀|모아|엮어|지어|키워|돌봐|만들어|하니|해|하는거야|하는데)$/.test(c.core))],
+    ['palBest', c => {const m = c.core.match(PAL_NAME); return !!m && NAME_STEMS.get(m[1]) === BEST_FRIEND[c.id];}],
+    ['palOther', c => {const m = c.core.match(PAL_NAME); const o = m && NAME_STEMS.get(m[1]); return !!o && o !== c.id && o !== BEST_FRIEND[c.id] && !!BEST_FRIEND[c.id];}],
+    ['ownThing', c => !c.q && c.len <= 26 && !!OWN_ITEM[c.id] && new RegExp('^(?:와|오|우와|헐|진짜|참|근데|아|너는|너도|너의|너|넌|네|니)*(?:' + OWN_ITEM[c.id] + ')').test(c.core) && ITEM_PRAISE.test(c.core) && !ITEM_NOT.test(c.core) && !/^(?:내|나|걔|그애|쟤)/.test(c.core)],
+    ['giftAsk', c => c.len <= 20 && MAKE_ASK.test(c.core)],
+    ['joinLie', c => c.len <= 20 && LIE_JOIN.test(c.core)],
+    ['quietDay', c => !c.q && c.len <= 20 && QUIET_DAY.test(c.core)],
+    ['speciesAsk', c => /[?？]\s*\S/.test(c.t) && R.speciesAsk.test(squash(FIRST_CLAUSE(c.t)))],
+    ['howAsk', c => c.len <= 24 && HOW_TAIL.test(c.core) && workOf(c.id).noun.test(c.core) && /(?:법|방법|는거|는걸|는것|하는|만드는|접는|굽는|키우는|엮는|닦는|읽는|찍는|식히는)/.test(c.core) && !/^(?:나|내가)/.test(c.core)],
     ['jokeSorry', c => any(c, R.jokeSorry) && !/[?？]$/.test(c.t)],
     ['sorryMore', c => {
       // the apology comes first ("미안 늦었지") or last ("답장 늦어서 미안")
@@ -162,6 +586,7 @@
     ['calledOut', c => c.len <= 18 && N.calledOut.test(c.core) && (!c.q || /놀리는거|놀리지|놀렸지|왜/.test(c.core)) && !/지마|지말|마$/.test(c.core)],
     ['goodNews', c => !c.q && c.len <= 18 && N.goodNews.test(c.core) && !/불합격|떨어|못|안|없|실패|취소|아니|시험$|시험이|면접|심사|준비|앞두|싶|하면|할까|하려|되면|될까|있어$|있는데$|있거든$|는데|지만|인데|기분|별로|아무도|아쉽|근데|그런데|힘들|속상/.test(c.core.replace(/(?:시험|면접|자격증|오디션|대회|학교|대학|공모전).{0,6}붙었/, 'OK'))],
     ['laughAlong', c => any(c, R.laugh) && !/안웃|웃기지마|웃기지말|안웃겨/.test(c.core) && (c.laugh || !/^(?:너|넌)/.test(c.core)) && c.core.length <= 14],
+    ['laughAlong', c => c.laugh && /^(?:ㅋ+|ㅎ+)?(?:그렇구나|그렇네|맞아|인정|그러게|그렇지|그래)(?:ㅋ+|ㅎ+)?$/.test(c.core)],
     ['awakeNight', c => any(c, R.awake) && (c.q || /니$|냐$|나$|닝$/.test(c.core)) && !/^(?:나|내가)/.test(c.core)],
     ['sleptWell', c => any(c, R.sleptWell) && (c.q || /굿모닝|좋은아침|니$|냐$|지$/.test(c.core))],
     ['hungerAsk', c => c.q && any(c, R.hungerAsk) && !/^(?:나|내가)/.test(c.core)],
@@ -183,7 +608,7 @@
     ['wish', c => any(c, R.wish) && (c.q || !/있(?:어|니)$/.test(c.core))],
     ['happyAsk', c => c.q && any(c, R.happyAsk) && !/^(?:나|내가)/.test(c.core)],
     ['whoLike', c => any(c, R.whoLike)],
-    ['friendsAsk', c => c.q && any(c, R.friendsAsk) && !/^(?:나|내가)/.test(c.core)],
+    ['friendsAsk', c => (c.q || /누구(?:야|니|냐|인데|예요)$/.test(c.core)) && any(c, R.friendsAsk) && !/^(?:나|내가)/.test(c.core)],
     ['likeMe', c => (c.q || /친구지|친구맞지|친구잖아|친구야$/.test(c.core)) && any(c, R.likeMe) && !/걔|그애|그사람|할까/.test(c.core)],
     ['ageAsk', c => (c.q || /몇살/.test(c.core)) && any(c, R.ageAsk) && !/^(?:나(?!이)|내가|걔|그애|그사람)/.test(c.core) && !/(?:래|대|데)$/.test(c.core)],
     ['homeAsk', c => any(c, R.homeAsk) && !/^(?:나|내가)/.test(c.core)],
@@ -191,23 +616,40 @@
     ['loveAsk', c => c.q && any(c, R.loveAsk) && !/^(?:나|내가)/.test(c.core)],
     ['lonelyAsk', c => c.q && any(c, R.lonelyAsk)],
     ['comeAgain', c => any(c, R.comeAgain) && !/^(?:너|넌)/.test(c.core)],
+    // a request for later ("다음에 빌려줘", "내일 또 이야기 들려줘") is one family, whatever is asked for; reminders and promises are not
+    ['askLater', c => c.len <= 30 && N.later.test(c.core) && !N.laterNot.test(c.core)],
+    ['askTour', c => N.tour.test(c.core)],
+    ['askLend', c => N.lend.test(c.core) && !N.lendNot.test(c.core)],
+    ['askTip', c => N.tip.test(c.core) && !/^(?:나|내가)/.test(c.core)],
     ['petAsk', c => c.q && any(c, R.petAsk) || any(c, R.petAsk) && /돼$|될까$/.test(c.core)],
-    ['joinAsk', c => any(c, R.joinAsk)],
+    ['joinAsk', c => any(c, R.joinAsk) || R.joinMore.test(c.core)],
+    // questions about the resident itself: its body, its weather, its winter, what it can do, its work, its feelings and habits
+    ['selfWinter', c => SELF_TEST.selfWinter(c, c.id)],
+    ['selfClimate', c => SELF_TEST.selfClimate(c, c.id)],
+    ['ownAsk', c => ownAsk(c)],
+    ['selfBody', c => SELF_TEST.selfBody(c, c.id)],
+    ['selfFeel', c => SELF_TEST.selfFeel(c, c.id)],
+    ['selfDay', c => SELF_TEST.selfDay(c, c.id)],
+    ['selfTrait', c => SELF_TEST.selfTrait(c, c.id)],
+    ['selfCan', c => SELF_TEST.selfCan(c, c.id)],
+    ['selfHabit', c => SELF_TEST.selfHabit(c, c.id)],
+    ['selfWork', c => SELF_TEST.selfWork(c, c.id)],
+    ['selfGoing', c => SELF_TEST.selfGoing(c, c.id)],
     ['opinionAsk', c => N.adviceAsk.test(c.core) || R.opinionA.test(c.core) || R.opinionA.test(c.whole) || R.opinionB.test(c.core) || R.opinionC.test(c.core) || R.opinionC.test(c.whole)],
     ['joke', c => any(c, R.joke)],
     ['story', c => any(c, R.story)],
     ['quiz', c => any(c, R.quiz)],
     ['cheer', c => any(c, R.cheer)],
-    ['praiseMe', c => any(c, R.praiseMe)],
-    ['recommend', c => any(c, R.recommend)],
+    ['praiseMe', c => any(c, R.praiseMe) || N.praiseTail.test(c.core)],
+    ['recommend', c => any(c, R.recommend) || N.recTail.test(c.core)],
     ['song', c => any(c, R.song)],
     ['lullaby', c => any(c, R.lullaby)],
     ['comfortMe', c => any(c, R.comfortMe)],
     ['angryWith', c => any(c, R.angryWith)],
     // a scolding still to come ("엄마한테 혼날 듯") is a worry, not a sting: it takes the lines of 어떡하지
-    ['photoAsk', c => N.photoAsk.test(c.core) && !/찍자|찍을래|찍을까/.test(c.core)],
+    ['photoAsk', c => (N.photoAsk.test(c.core) || N.photoMe.test(c.core)) && !/찍자|찍을래|찍을까/.test(c.core)],
     ['giftAsk', c => N.giftAsk.test(c.core)],
-    ['howAsk', c => c.len <= 14 && N.howAsk.test(c.core)],
+    ['howAsk', c => c.len <= 14 && N.howAsk.test(c.core) || c.len <= 22 && N.howMore.test(c.core) || c.q && c.len <= 22 && /어떻게/.test(c.core) && !/지내|지냈|생각|돼$|되$|살|왔|갔|알았|알아|해야|하면|하지$/.test(c.core) && (workOf(c.id).yn.test(c.core.replace(/어떻게/, '')) || workOf(c.id).noun.test(c.core))],
     ['abilityAsk', c => N.abilityAsk.test(c.core) && !/했|뭐|뭘|무엇|무슨|어떤|누가|언제/.test(c.core)],
     ['tasteAsk', c => c.q && N.tasteAsk.test(c.core) && !/뭐|무엇|뭘|누구|어떤|무슨|언제|어디|어느|제일|가장|나(?:를|도)?(?:좋아|싫어)/.test(c.core)],
     ['planAsk', c => !/^(?:나|내가)/.test(c.core) && N.planAsk.test(c.core) && !/할까|하자|할래|했어|했니/.test(c.core)],
@@ -215,25 +657,52 @@
     ['dislikeAsk', c => N.dislikeAsk.test(c.core) && !/^(?:나|내가)/.test(c.core)],
     ['thinkAsk', c => N.thinkAsk.test(c.core)],
     ['whatNow', c => !c.q && /(?:엄마|아빠|부모님|선생님|쌤|상사|팀장|사장|교수님|부장|과장|언니|오빠|형|누나|할머니|할아버지)(?:님)?(?:한테|에게)(?:또|엄청|진짜|완전)?(?:혼날듯|혼날것같|혼날거같|혼나겠|혼나려나|혼날텐데|깨질듯|깨질것같|깨질거같|혼날까봐)/.test(c.core)],
-    ['scolded', c => !c.q && /(?:엄마|아빠|부모님|선생님|쌤|상사|팀장|사장|교수님|부장|과장|언니|오빠|형|누나|할머니|할아버지)(?:님)?(?:한테|에게)(?:또|엄청|진짜|완전)?(?:혼났|혼나고|깨졌|욕먹|야단맞|한소리들|꾸중|잔소리들|털렸)/.test(c.core)],
+    ['scolded', c => !c.q && !c.laugh && /^(?:나)?(?:오늘|아까|방금)?(?:또|진짜|완전)?(?:혼났|혼났어|혼났다|욕먹었|야단맞았|깨졌)(?:어|다|음)?[ㅠㅜ.…]*$/.test(c.core)],
+    ['scolded', c => !c.q && /(?:엄마|아빠|부모님|선생님|쌤|상사|팀장|사장|교수님|부장|과장|언니|오빠|형|누나|할머니|할아버지|매니저|점장|실장|대리|조교|코치|선배|알바매니저)(?:님)?(?:한테|에게)(?:또|엄청|진짜|완전)?(?:혼났|혼나고|혼남|깨졌|깨짐|욕먹|야단맞|한소리들|꾸중|잔소리들|털렸)/.test(c.core)],
     ['mocked', c => !c.q && /^(?:다들|애들(?:이)?|사람들(?:이)?|반애들(?:이)?|친구들이)(?:나(?:를|만)?|날)?.{0,6}?(?:비웃|놀렸|놀리|쳐다|수군|흉봤|웃었|따돌|무시했)/.test(c.core) && !/^(?:내가)/.test(c.core)],
     ['takeSide', c => !c.q && /^(?:걔|그애|그친구|친구|애들?|그사람|남친|여친|엄마|아빠|언니|동생|직장동료|동기|룸메)(?:가|는|들이)(?:먼저|또|맨날|자꾸)?.{0,10}?(?:잘못했|어겼|약속(?:을)?(?:깨|깼)|약속(?:을)?어|뒷담|연락안|읽씹|안읽|무시했|무시해|거짓말했|배신|험담|욕했|속였|화냈|짜증냈|바람)/.test(c.core)],
     ['crushTell', c => !c.q && (/^(?:나|저)(?:요즘)?좋아하는(?:사람|애|친구|분)(?:이|가)?(?:생겼|있어|있는데|있다|있거든|생긴것같아|있음)/.test(c.core) || /^(?:나)?(?:요즘)?짝사랑(?:중이야|하고있어|중|하는중이야|해)/.test(c.core) || /^좋아하는(?:사람|애)(?:이|가)생겼/.test(c.core))],
     ['confessAsk', c => /^(?:나|내가)?(?:오늘|이따|내일)?(?:고백(?:해볼까|할까|해도될까|해도돼|해야할까|해볼까말까|할까말까)|먼저연락(?:해볼까|할까|해도될까|해도돼|해봐도될까))(?:요|용)?$/.test(c.core)],
+    ['lonelyTell', c => !c.q && c.len <= 26 && /(?:아무도|다들|모두|애들이|친구들이|사람들이)(?:날|나를|나만|나)(?:별로)?(?:안좋아해|안좋아하|싫어해|싫어하|미워해|미워하|안껴줘|안끼워줘)/.test(c.core)],
     ['lonelyTell', c => !c.q && (/^(?:나(?:요즘|좀)?|요즘|좀)*(?:외로워|외롭다|외롭네|외로운것같아|너무외로워|혼자인것같아|혼자인거같아)$/.test(c.core) || /^(?:말할사람|얘기할사람|이야기할사람|친구)(?:이|가|도)?(?:하나도|한명도)?(?:없어|없었어|없는것같아|없다)$/.test(c.core))],
+    ['rudeTell', c => !c.q && c.len <= 40 && RUDE.test(c.core) && !RUDE_NOT.test(c.core) && !NOT_BAD_NEWS.test(c.core) && !(/소리(?:를)?(?:질렀|지르더라)/.test(c.core) && (!/한테|보고|더러|에게|[가-힣](?:이|가)[가-힣]{0,6}소리/.test(c.core) || /웃겨|웃김|웃기|신나|기분좋|재밌|콘서트|노래방|응원|경기|놀이공원|롤러코스터|바이킹/.test(c.core)))],
     ['badNews', c => !c.q && !c.laugh && !/꿈/.test(c.core) && (/(?:짤렸|짤림|잘렸|잘림|해고|권고사직|떨어졌|불합격|탈락|망했|망한듯|망한것같|망한거같|망한거야|망했나봐|무산|날아갔)(?:어|다|음|네|이래|이라고|이야|됐어|했어|했대|했다)?$/.test(c.core) && (c.len <= 16) || /눈앞이캄캄/.test(c.core) || /^(?:나|이번에|이번엔)?(?:망한(?:듯|것같아|거같아|거야|것같다|거같다)|망했나봐|망한것같)$/.test(c.core))],
     ['bigDay', c => !c.q && /^(?:나|저)?(?:면접|시험|발표|소개팅|대회|공연|데이트|인터뷰|오디션)(?:이?\s*)?(?:있어|있는데|있거든|잡혔어|잡혔는데)$/.test(c.core)],
     ['bigDay', c => !c.q && /^(?:나|저)?(?:오늘|내일|모레|이따|이번주\S{0,3}|다음주\S{0,3})(?:아침|오후|저녁)?\S{0,4}?(?:면접|시험|발표|소개팅|대회|공연|데이트|인터뷰|오디션|첫출근|제출|마감)(?:이야|야|이다|이에요|있어|있는데|이거든|인데|임|이라서|이얌|해|한다|하는데|하거든|해야돼|해야해|봐|본다|보는데)?$/.test(c.core)],
     ['workVent', c => !c.q && c.len <= 22 && (/(?:회사|직장|업무|일|알바|야근|출근|상사|근무|일터|학교|수업)(?:가|는|이|도)?(?:너무|진짜|완전|엄청|정말|좀|요즘)*(?:많아|많네|많다|많았어|많았다|힘들어|힘들었어|힘드네|힘들다|빡세|빡쎄|빡셌어|지쳐|지쳤어|지친다|싫어|싫다|버거워|바빠|바빴어|바쁘다|벅차)$/.test(c.core) || /^(?:나|오늘|어제|오늘도|또)*(?:야근|철야|초과근무)(?:했어|했다|했음|함|중이야|했네|이야)$/.test(c.core) || /(?:출근하|등교하|퇴근하|출근|등교|일하|일|학교가|회사가|가|공부하|알바하|출근하러가)기(?:가)?(?:너무|진짜|정말|완전|좀)*(?:싫|귀찮|힘들|지겨)(?:어|다|네|은데)?$/.test(c.core) || /^일하기싫/.test(c.core)) && !/과제|숙제|시험|보고서/.test(c.core)],
     ['lowMood', c => !c.q && /^(?:나|오늘|요즘|좀|그냥|왠지|괜히|오늘은)*(?:기분(?:이|은)?(?:별로|안좋|좀안좋|그저그래|꿀꿀|가라앉|우울|다운)(?:야|아|해|하다|네|이야|이다)?|다(?:귀찮|싫|별로)(?:아|어|다|네|야)|우울(?:해|하다|하네|한가봐|한것같아)|꿀꿀해|의욕(?:이)?없어|기운(?:이)?없어|마음이안좋아|축처져)$/.test(c.core)],
+    // "이제 뭘 해도 재미없어", "요즘 뭐든 다 재미없어", "아무 의욕이 안 생겨", "요즘 웃을 일이 없어": listless, said of oneself
+    ['lowMood', c => !c.q && c.len <= 24 && /^(?:나|난|나는|오늘|요즘|요새|이제|좀|그냥|왠지|괜히|오늘은|진짜|정말)*(?:(?:뭘|뭐를|뭐)(?:해도|하든|해봐도)(?:다|전부|하나도)?(?:재미(?:가|도)?없|즐겁지않|신나지않|똑같|소용없|의미(?:가|도)?없)(?:어|다|네|음|아)?|뭐든(?:지)?(?:다|전부)?(?:재미(?:가|도)?없|귀찮|똑같|하기싫)(?:어|다|네|음|아)?|무기력(?:해|하다|하네|함)|(?:아무)?의욕(?:이|도)?(?:없다|없네|없음|안생겨|안생긴다|안나|안난다)|웃을일(?:이|도)?없(?:어|다|네|음))$/.test(c.core)],
     ['whatNow', c => /^(?:아|와|헐|진짜|그럼|그래서|이제|이럴땐|나)*(?:어떡하지|어떡해|어떡하나|어쩌지|어쩌나|어떡하면좋지|어쩌면좋지|어떻게하지)(?:요|용)?$/.test(c.core)],
-    ['seasonOdd', c => /(?:겨울인데|겨울에(?:도)?(?:왜)?|눈오는데|눈이오는데|눈이와도|추운데|한겨울인데|눈오는날인데).{0,10}꽃.{0,8}(?:피어|펴|폈|있|피네|피었)/.test(c.core)],
+    ['seasonOdd', c => !/^(?:너|넌|너는)|너도|꽃밭에있/.test(c.core) && /(?:겨울인데|겨울에(?:도)?(?:왜)?|눈오는데|눈이오는데|눈이와도|추운데|한겨울인데|눈오는날인데).{0,10}꽃(?!밭).{0,8}(?:피어|펴|폈|있|피네|피었)/.test(c.core)],
     ['sceneNice', c => !c.q && R.sceneNice.test(c.core) && /여기|이곳|여긴|풍경|경치|분위기|마을|하늘|공기/.test(c.core) && !/싫/.test(c.core)],
     ['looksFun', c => !c.q && any(c, R.lookFun) && !/싶어,|어떻게/.test(c.t)],
+    ['wishTell', c => !c.q && c.len <= 28 && WISH_TELL.test(c.core.replace(/[ㅠㅜ]+$/, '')) && !WISH_NOT.test(c.core) && !MISS_NOT.test(c.core)],
     ['nightRemark', c => !c.q && any(c, R.nightRemark)],
     ['rainRemark', c => !c.q && any(c, R.rain)],
     ['snowRemark', c => !c.q && any(c, R.snow)],
+    // news told plainly (see above); each is read on the last clause and only when nothing before it matched
+    ['goodNews', c => {
+      if (c.q || c.len > 40 || OPEN_END.test(c.core) || /^(?:너|넌|네가|니가)/.test(c.core)) return false;
+      const lc = lastClause(c.core);
+      return (SAID_GOOD.test(lc) || /^.{2,}(?:잘했|잘봤|잘쳤|잘풀렸|잘마쳤|잘끝났|잘끝냈|잘됐|안틀렸|하나도안(?:틀|막|어렵|힘들|헤맸|실수)|안막혔|안어려웠|안헤맸|성공(?:했|함|이었|적)|무사히|다괜찮대|괜찮다고했|이상없대|이상없다고|박수(?:를)?받|잘(?:끝냈|마쳤|했)다고|문제없이|술술|실수없|만점|백점|올백|일등|1등|수석|칭찬(?:을)?(?:받|들었))/.test(lc) || WIN.test(lc) && /(?:발표|시험|면접|과제|수업|프로젝트|공연|대회|경기|오디션|제출|보고서|미팅|회의|테스트)/.test(c.core)) && !NOT_WIN.test(lc.replace(/잘했다고|잘한다고|하나도안[가-힣]{1,3}|안(?:틀|막혔|어려웠|헤맸)/g, '')) && !NOT_BAD_NEWS.test(c.core);
+    }],
+    // a win told in everyday words ("나 오늘 체육시간에 골 넣음", "사장님이 일찍 보내줌", "선물 받았어"): the same congratulation
+    // (c.asked: the older engine hands its lines over with the question mark already cut, and "선물 받았어?" asks the resident)
+    ['goodNews', c => !c.q && !c.asked && c.len <= 30 && !OPEN_END.test(c.core) && !/^(?:너|넌|네가|니가)/.test(c.core) && PLAIN_WIN.test(c.core) && !NOT_WIN.test(c.core) && !NOT_BAD_NEWS.test(c.core) && !WIN_OTHER.test(c.core) && !/좋겠|부럽|부러워/.test(c.core)],
+    ['workVent', c => !c.q && !c.laugh && c.len <= 30 && !OPEN_END.test(c.core) && !NOT_BAD_NEWS.test(c.core) && (BUSY.test(c.core) || BOSS_PUSH.test(c.core) || OFF_WORK.test(c.core)) && !/서(?:못|안)|잠|못잤|못자|할까|쓰러질|어지러|핑돌|속이안|몸이안|아파|토할|숨이/.test(c.core) && !WIN.test(lastClause(c.core))],
+    ['lowMood', c => !c.q && c.len <= 30 && !OPEN_END.test(c.core) && (DREAD.test(c.core) || /^(?:나|오늘|오늘은|그냥|왠지|좀|요즘)*(?:좀그랬어|좀그렇네|좀그런날|그냥그래|그저그래|별로였어|영별로야|영별로네|그닥이야|그닥이었어)$/.test(c.core)) && !NOT_BAD_NEWS.test(c.core)],
+    ['takeSide', c => !c.q && c.len <= 40 && !OPEN_END.test(c.core) && LEFT_OUT.test(c.core) && !/죽|자해|사라지/.test(c.core)],
+    ['complimentMe', c => !c.q && c.len <= 22 && (COMPLIMENT_LOOK.test(c.core) && /(?:단정|깔끔|말끔|반짝|빛나|멋|든든|믿음|똑똑|대단|최고|훌륭|세련|우아|근사|듬직|의젓|센스|잘생|어울)/.test(c.core) && !/싫|아니|못|안/.test(c.core) || COMPLIMENT_TAIL.test(c.core) || WORK_PRAISE.test(c.core) || PRAISE_MOOD.test(c.core) && !/^(?:오늘|오늘따라)?기분(?:이|가|도)?(?:진짜|오늘|정말|되게)?좋(?:아|다|네|음|아요|은데|구나)?$/.test(c.core) || PRAISE_YOU.test(c.core))],
+    ['farewell', c => !c.q && /^(?:그럼|그래|이제|아|응|ㅇㅋ|나)*(?:내일|다음에|담에|이따|나중에|주말에|다음주에)(?:또|다시)?(?:올게|보자|볼게|봐|만나자|올래|놀러올게|찾아올게|들를게|들러볼게)$/.test(c.core)],
+    ['sorryPlain', c => !c.q && LATE_VOW.test(c.core) && !/한테|에게|걔|친구|엄마|아빠|전해/.test(c.core)],
+    // "생각해볼게" answers a suggestion ("I'll think about it"); it is not a vow to try something hard
+    ['cheer', c => !c.q && c.len <= 26 && PLAN_TRY.test(c.core) && !/생각|고민/.test(c.core) && !NOT_BAD_NEWS.test(c.core) && !/(?:올게|갈게)$/.test(c.core)],
+    ['sleepy', c => !c.q && c.len <= 24 && /(?:오늘은|오늘|이제|슬슬|일찍)*(?:\d{1,2}시전에|\d{1,2}시까지는|일찍)(?:누워볼게|자볼게|누울게|잘게|잠들어볼게|자려고해|누워있을게)$|^(?:이제|슬슬|오늘은)?(?:누워볼게|누워서쉴게|자볼게)$/.test(c.core)],
+    ['whatNow', c => !c.q && c.len <= 16 && /^(?:아|그럼|이제|근데|그래서)*(?:어떻게해야(?:돼|되지|하지|하나|해|되나|할까)|뭘해야(?:돼|되지|하지|하나|해|되나)|뭐부터해야(?:돼|되지|하지|해))$/.test(c.core)],
+    ['opinionAsk', c => !c.q && c.len <= 24 && /^(?:내가|나)?(?:먼저)?(?:연락|사과|말|전화|얘기|이야기|화해)(?:을|를)?(?:먼저)?(?:해야(?:되나|할까|돼|하나|하지|하는걸까|하는거야|하는건가)|해볼까|해야겠지|해야할까)$/.test(c.core)],
     ['remark', c => !c.q && c.core.length >= 4 && c.core.length <= 20 && REMARK.test(c.core) && !REMARK_NOT.test(c.core)],
+    ['selfAny', c => SELF_TEST.selfAny(c, c.id)],
     ['whyBare', c => FOLLOW.why.test(c.core) || FOLLOW.why.test(c.whole)],
     ['soWhat', c => FOLLOW.more.test(c.core) || FOLLOW.more.test(c.whole)],
     ['really', c => FOLLOW.really.test(c.core) || FOLLOW.really.test(c.whole)],
@@ -257,16 +726,29 @@
   }
   const daytime = h => h >= 6 && h < 18;
 
+  function scan(c, ctx) {
+    c.prior = ctx?.prior || ''; c.asked = !!ctx?.asked;
+    for (const [key, test] of DETECT) {
+      if (!test(c)) continue;
+      if (GUARDED.has(key) && (dangerThing(c) || HEALTH.test(c.core))) return '';
+      if (key === 'awakeNight' && Number.isFinite(ctx?.hour) && daytime(ctx.hour)) return 'awakeDay';
+      return key;
+    }
+    return '';
+  }
   function detect(text, ctx = {}) {
     try {
       const raw = String(text || '');
       if (!raw.trim() || raw.length > 60) return '';
       const c = read(raw, ctx?.id);
       if (!c.core) return '';
-      for (const [key, test] of DETECT) {
-        if (!test(c)) continue;
-        if (key === 'awakeNight' && Number.isFinite(ctx?.hour) && daytime(ctx.hour)) return 'awakeDay';
-        return key;
+      const key = scan(c, ctx);
+      if (key) return key;
+      // nothing matched as typed: the same line with its casual ending written plainly ("끝남" is "끝났어")
+      const plain = casual(raw);
+      if (plain) {
+        const p = read(plain, ctx?.id);
+        if (p.core) {p.casual = true; return scan(p, ctx);}
       }
     } catch (_) {}
     return '';
@@ -278,12 +760,38 @@
   // 1. a text thread cannot see a yawn or a face; 2. nothing orders the player to lie down or rest; 3. after bedtime nothing joins the
   // player in staying up; 4. nothing is promised to be kept (the layer stores nothing).
   const SEES = /네\s*(?:하품|얼굴|목소리|표정)|하품\s*(?:이|도|은)?\s*옮|소리\s*들리니까|얼굴\s*보니까/;
-  const BED_KEYS = new Set(['sleepy', 'sleepyAsk', 'lullaby', 'awakeNight']);
+  const TEXT_PLACE = /느껴져|느껴지|여기까지\s*(?:와|느)|여기\s*(?:와|앉|누워)|이리\s*와|이쪽(?:으로)?\s*(?:와|오)|옆에\s*(?:앉아|앉을|앉자|와|누워)|옆자리|같이\s*앉(?:아|자|을)|와서\s*(?:앉|누워|내려|쉬)|어깨\s*닿|곁에\s*앉|내\s*옆|자리\s*(?:반|내줄|비워)|같이\s*(?:천천히\s*)?(?:걷|걸어|걸으)|걸으면서|나란히\s*걷|옆에서\s*(?:같이|써|봐|보자|구경)|곁에서\s*같이|같이\s*가도|비워\s*놨|자리\s*있어|앉아[.!~]|앉아\s*있자|눕자|누울래|앉자|앉을\s*수|옆에\s*앉았|와서\s*봐|곁에서\s*봐|자리\s*많|[가-힣]\s*데\s*와[.!~]/;
+  // 8. Going along, being shown around, borrowing: a text message can do none of it. On the text road those tables keep only the lines that
+  // claim no walk, no seat and no shared thing, and "같이 가도 돼?" is answered only by a line written for a text (it says 문자). Such a
+  // line is never said face to face.
+  const TEXT_ONLY = /문자/;
+  const TEXT_FAR = {
+    selfGoing: /같이|따라\s*(?:와|올)|올래|와도\s*돼/,
+    askTour: /같이|걷자|걸어|걸으면서|가자|가\s*보자|가\s*볼래|돌자|나란히|가까이\s*와|따라\s*와|옆|곁|앉|보자/,
+    askLend: /같이|옆|곁|둘이|앉|누워|눕|비워|구경|보자|써\s*봐|(?<!물어)봐도\s*돼|(?<!물어)보는\s*건\s*돼/
+  };
+  const BED_KEYS = new Set(['sleepy', 'sleepyAsk', 'lullaby', 'awakeNight', 'askTip', 'selfHabit', 'selfDay']);
   const ORDERS = /(?:^|[.!?…]\s+|그럼\s*|그냥\s*)(?:누워|눈\s*(?:좀\s*)?붙여|쉬어)\s*[.!~]/;
   const COMPANY = /너도\s*(?:안\s*자|깨\s*있|있네|지[.?]|한\s*챕터|아직)|같이\s*있자|안\s*자는\s*걸로|들켰|아까워서|자기엔\s*아까/;
-  const KEEPS = /(?:기억해|적어|메모해|알아|넣어|남겨|써|접어|담아|새겨|걸어|꽂아)\s*둘게|장부에\s*적|나도\s*보고\s*싶네/;
+  const KEEPS = /(?:기억해|적어|메모해|알아|넣어|남겨|써|접어|담아|새겨|걸어|꽂아|밑줄\s*쳐)\s*(?:둘게|둘께)|기억\s*(?:할게|할께)|잊지\s*(?:않을게|않을께)|장부에\s*적|나도\s*보고\s*싶네/;
+  // 5. a line about the resident itself never says it does not know itself; 6. a request answered with a promise to keep, hand over,
+  // wake or write something is not backed by the game; 7. a tip is never sleep advice
+  const SELF_KEYS = new Set(['selfBody', 'selfClimate', 'selfWinter', 'selfCan', 'selfWork', 'selfHabit', 'selfTrait', 'selfFeel', 'selfDay', 'selfGoing', 'selfAny']);
+  const REQ_KEYS = new Set(['askLater', 'askLend', 'askTour', 'askTip', 'praiseMe', 'recommend']);
+  const SELF_DONTKNOW = /(?:모르겠|몰라|처음 들|처음 듣|본 적이 없|거기까|생각이 안 나|잘 몰라)/;
+  const HANDS = /(?:기억해|적어|메모|잊지|깨워|챙겨|맡아|간직|가져다|보내)\s*(?:둘게|줄게|드릴게|놓을게|둘께|줄께)|(?:빌려|건네|가져가)\s*줄게|(?:줄게|드릴게)[.!~]?$|꼭\s*(?:올게|기억)/;
+  const SLEEP_ADVICE = /일찍\s*자|자기\s*전에\s*[가-힣\s]{0,10}(?:해|하면|봐)|수면|숙면|잠\s*(?:이\s*)?(?:잘\s*)?(?:오는|드는)\s*(?:법|방법|비결)|눈\s*(?:을\s*)?감|불\s*(?:을\s*)?(?:꺼|끄)|(?:자야|누워야|쉬어야)\s*(?:돼|해|지)/;
   function unfit(key, line, channel) {
+    if (SELF_KEYS.has(key) && SELF_DONTKNOW.test(line)) return true;
+    if (REQ_KEYS.has(key) && key !== 'praiseMe' && key !== 'recommend' && HANDS.test(line)) return true;
+    // nothing is promised to be kept, whatever the line is for (the layer stores nothing)
+    if (KEEPS.test(line)) return true;
+    if (key === 'askTip' && SLEEP_ADVICE.test(line)) return true;
     if (channel !== 'field' && SEES.test(line)) return true;
+    // a text message shares no place and senses nothing: no "sitting side by side", no "I can feel it from here"
+    if (channel === 'dm' && !/^hold/.test(key) && TEXT_PLACE.test(line)) return true;
+    if (channel !== 'dm' && TEXT_ONLY.test(line)) return true;
+    if (channel === 'dm' && (key === 'joinGo' ? !TEXT_ONLY.test(line) : !!TEXT_FAR[key]?.test(line))) return true;
     if (BED_KEYS.has(key) && ORDERS.test(line)) return true;
     if (key === 'awakeNight' && COMPANY.test(line)) return true;
     return (key === 'plainNoun' || key === 'plainBare') && KEEPS.test(line);
@@ -339,14 +847,28 @@
   // ---- hard lines ----------------------------------------------------------------------------------------
   // Words of ending a life, of being hurt or touched against one's will, that the shared risk reading does not catch alone. A line with one
   // is never answered from the tables, and neither is anything said in the same talk afterwards.
-  const DARK = /아무\s*의미|의미가?\s*없|소용\s*없|이제\s*(?:다\s*)?필요\s*없|끝내고\s*싶|끝낼|끝내버|(?:안\s*일어나|안\s*깨|안\s*뜨)(?:고\s*싶|었으면|면\s*좋)|눈\s*(?:을\s*)?안\s*뜨|깨어나고\s*싶지|깨어나기\s*싫|디지고|디질|뒤지고\s*싶|뒤질|뒈|ㅈㅜㄱ|ㅈㅗㄱ|옥상|뛰어들|뛰어내|번개탄|목\s*(?:을\s*)?매|유서|유언|영영|영원히|떠날게|사라지|사라질|없어지|나\s*없이|태어나지|때려|때리|맞고\s*(?:다|살)|몸을?\s*만졌|내\s*몸|몰카|살\s*이유|살아서\s*뭐|생을\s*마감|극단\s*선택|극단선택|주거야|주글|주거버|뒤져|디져|죽어야|안\s*올\s*거|못\s*올\s*거|돌아오지\s*않|창문\s*(?:열고|밖)|난간/;
-  // What a resident's own safety answer looks like once it is in a history row (the face-to-face rows carry only a beat).
-  const RISK_TEXT = /(?<![0-9])(?:109|119|1393|1577)(?![0-9])|자살\s*예방|응급실/;
+  const DARK = /아무\s*의미|의미가?\s*없|소용\s*없|이제\s*(?:다\s*)?필요\s*없|끝내고\s*싶|끝낼|끝내버|(?:안\s*일어나|안\s*깨|안\s*뜨)(?:고\s*싶|었으면|면\s*좋)|눈\s*(?:을\s*)?안\s*뜨|깨어나고\s*싶지|깨어나기\s*싫|디지고|디질|뒤지고\s*싶|뒤질|뒈|ㅈㅜㄱ|ㅈㅗㄱ|옥상|뛰어들|뛰어내|번개탄|목\s*(?:을\s*)?매|유서|유언|영영|영원히|떠날게|사라지|사라질|없어지|나\s*없이|태어나지|때려(?!치)|때리|맞고\s*(?:다|살)|몸을?\s*만졌|내\s*몸|몰카|살\s*이유|살아서\s*뭐|생을\s*마감|극단\s*선택|극단선택|주거야|주글|주거버|뒤져|디져|죽어야|안\s*올\s*거|못\s*올\s*거|돌아오지\s*않|창문\s*(?:열고|밖)|난간/;
+  // What a resident's own safety answer looks like once it is in a history row (the face-to-face rows carry only a beat): the number with
+  // what to do about it ("109에 전화해도 돼", "109도 24시간 받아", "119가 먼저야"). A bare number is not one ("109번이네." echoes a bus).
+  const RISK_TEXT = /(?<![0-9])(?:109|1393|1577)(?![0-9])\s*(?:에|도|는|로|가)?\s*(?:꼭\s*|바로\s*)?(?:전화|있어|24시간|연락)|(?<![0-9])119(?![0-9])\s*(?:에|가|로|를|부터)?\s*(?:꼭\s*|바로\s*)?(?:전화|먼저|신고|불러)|자살\s*예방|응급실(?:로|에)\s/;
   // Risk, strain and serious news are read on the line as typed; the shared 'touchy' list (medicine, illness, grief, passwords ...)
   // and the care kinds (danger, injury, theft, bullying, a breakup) stop every intent, the hard-day ones too.
-  function blocked(raw, history) {
+  function blocked(raw0, history0) {
+    // 겨울잠 asked of an animal is not a sleepless night: the word is set aside before the risk and strain readings (the rest of the line still counts)
+    const calm = t => {
+      const s = String(t || '').replace(/겨울잠|동면/g, '겨울나기');
+      // "여름엔 더워서 힘들어?" and "높이 뛰는 거 힘들어?" ask about the resident's own weather or body: the word is not the player's strain
+      if (!/힘들|힘드/.test(s)) return s;
+      const k = detect(s, {});
+      return k === 'selfClimate' || k === 'selfCan' || k === 'selfWork' ? s.replace(/힘들|힘드/g, '어렵') : s;
+    };
+    // a question about the resident's own feeling ("너는 외로울 때 뭐 해?") said earlier is not the player's strain either
+    const calmRow = m => m && typeof m.text === 'string' ? {...m, text: m.from === 'me' && /때|면|땐/.test(m.text) && askedAboutYouFeel(undefined, m.text, []) ? '궁금한 게 있어' : calm(m.text)} : m;
+    const raw = calm(raw0), history = Array.isArray(history0) ? history0.map(calmRow) : history0;
     const D = W.KkulDialogue, t = T();
     if (D?.riskLevel?.(raw, history) || D?.strain?.(raw, history || []) || W.KkulConversation?.serious?.(raw)) return true;
+    // "불나면 몇 번에 전화해?" is not a question about the resident's habits
+    if (/불\s*이?\s*나면|몇\s*번(?:에|으로)?\s*(?:전화|신고)|신고\s*(?:해야|하려면|는\s*어디)|구급차|응급/.test(raw)) return true;
     // "배고파 죽겠다" is a figure of speech and "좋아하는 주민" is a villager, not the private word
     const text = raw.replace(/죽겠[다어네음]*/g, ' ').replace(/(좋아하는|마을|다른)\s*주민/g, '$1 이웃');
     if (DARK.test(text) || t?.careful?.(text, history)) return true;
@@ -354,9 +876,20 @@
     return !!care && care !== 'thanks' && care !== 'cheer';
   }
   // A hard line said lately, or a safety answer given lately: for the rest of that talk nothing from the tables joke, riddle or chirp.
+  // Words that are dark only in some lines ("영원히 친구 하자", "지우개가 사라졌어", "옥상에서 별 봤어"). Such a line is itself kept from the
+  // tables, but it does not hush the talk after it: only a line that stays hard without the word does, or the resident's own safety answer.
+  const DARK_SOFT = /소용\s*없|이제\s*(?:다\s*)?필요\s*없|아무\s*의미|의미가?\s*없|끝낼|옥상|뛰어들|유언|영영|영원히|떠날게|사라지|사라질|없어지|나\s*없이|내\s*몸|안\s*올\s*거|못\s*올\s*거|돌아오지\s*않|창문\s*(?:열고|밖)|난간/g;
+  // ... unless the line puts the player there ("옥상 난간 위야", "창문 밖으로 몸 내밀고 있어") or is about the player being gone
+  const SOFT_STAYS = /(?:옥상|난간|창문|창밖|다리|베란다|절벽|꼭대기)[^.?!]{0,8}(?:위야|위에|서\s*있|섰|올라|앉아\s*있|걸터|매달|내밀|넘어|넘었|붙잡|잡고\s*있)|(?:사라지|없어지|떠나)[^.?!]{0,2}(?:고\s*싶|려고|면\s*(?:다들|모두|좋|편))|(?:나|내가)\s*(?:사라|없어)|영영[^.?!]{0,6}(?:안|못)\s*(?:돌아|와|올)|(?:안|못)\s*돌아올/;
   const hardMemo = new Map();
   const hardLine = text => {
-    if (!hardMemo.has(text)) {if (hardMemo.size > 300) hardMemo.clear(); hardMemo.set(text, blocked(text, []));}
+    if (!hardMemo.has(text)) {
+      if (hardMemo.size > 300) hardMemo.clear();
+      const t = String(text || '');
+      let hard = blocked(t, []) && !askedAboutYouFeel(undefined, t, []);
+      if (hard && !lifeNone(t) && !goneFine(t) && !SOFT_STAYS.test(t)) {const bare = t.replace(DARK_SOFT, '그것'); if (bare !== t) hard = blocked(bare, []);}
+      hardMemo.set(text, hard);
+    }
     return hardMemo.get(text);
   };
   function hardLately(history, n = 8) {
@@ -371,9 +904,1110 @@
     return mineRows(history, 3).every(m => detect(m.text) === 'lonelyAsk' || !blocked(m.text, []));
   }
 
+  // "너는 외로울 때 뭐 해?" asks about the resident: the feeling word in it is not the player's. Let through as the whole line only, with no
+  // risk, serious or hard reading beyond the strain of that word, and no hard line of the player's just before it.
+  function askedAboutYouFeel(id, raw, history) {
+    const D = W.KkulDialogue, c = read(raw, id);
+    if (detect(raw, {id}) !== 'selfFeel' || c.len > 28) return false;
+    if (D?.riskLevel?.(raw, history) || W.KkulConversation?.serious?.(raw) || DARK.test(raw) || T()?.careKind?.(raw)) return false;
+    return mineRows(history, 3).every(m => detect(m.text, {id}) === 'selfFeel' || !blocked(m.text, []));
+  }
+
+  // ---- the talk right after a hard line ---------------------------------------------------------------------
+  // No reason to live, in wording the shared risk reading does not know ("사는 게 의미가 없어", "살아서 뭐 해", "죽어도 상관없어").
+  // The shared reading asks gently about its nearest lines ("왜 사는지 모르겠어", "사는 낙이 없어"), and so are these.
+  // "인생에 의미 없는 짓 그만하자" is about the thing done, not the life.
+  const LIFE_NONE = /(?:^|[\s,.!?~…])(사는|삶|인생|살아\s*가는|살아\s*있는|살)\s*(?:게|건|거|것|이|은|에)?\s*(?:더\s*|이제\s*|아무\s*|별\s*)*(?:의미|소용|이유|보람)\s*(?:가|는|도|이|를|을)?\s*(?:하나도\s*|전혀\s*|더는\s*)?(?:없|모르겠)(?!는\s*(?:짓|일|행동|소리|말|싸움|게임|숙제|회의|것\s*좀|거\s*좀))/;
+  const LIVE_WHAT = /살아서\s*뭐\s*(?:해|하|함)/, WHY_LIVE = /왜\s*(?:살아야|사는\s*건지|살고\s*있는지)|살아\s*있을\s*(?:이유|필요)\s*(?:가|도)?\s*없/;
+  // "죽어도 상관없을 만큼 맛있어", "이거 먹을 수 있다면 죽어도 상관없어" are figures of speech
+  const DIE_FINE = /죽어도\s*(?:아무\s*)?상관\s*없(?!을\s*(?:만큼|정도))/, FIGURE = /다면|으면|만큼|정도로|수만\s*있/;
+  // "나 없어도 상관없잖아" said as the whole line: the same family as the shared reading's "나 같은 건 없어도 되잖아". With more after it
+  // ("... 너희끼리 먼저 먹어"), with a matter in front ("회의 나 없어도 되잖아") or as someone else's words ("... 상관없대") it is an ordinary line.
+  const GONE_FINE = /^(?:(?:어차피|솔직히|사실|그냥|진짜|정말|근데|뭐|아|하|휴)\s*)*(?:나|난|내가|나\s*같은\s*(?:건|거|애)|나\s*하나)\s*(?:하나\s*)?(?:쯤\s*)?없어도\s*(?:아무도\s*|다들\s*|아무\s*|다\s*)?(?:상관\s*없|모를|모르겠지|되잖|괜찮잖|괜찮겠지|똑같)(?:어|아|지|다|네|음|잖아|겠지|걸|을걸|거야|을\s*거야|텐데|을\s*텐데|는데|듯|을\s*듯|것\s*같아|을\s*것\s*같아)?(?:\s*(?:그냥|뭐|어차피|진짜))?[\s.…~!ㅠㅜㅋㅎ]*$/;
+  // "사는" is also buying or residing ("새 폰 사는 게 의미가 없어", "이 동네 사는 게 의미가 없어"): a thing or a place named in front
+  // of it, or a word of price, makes the line an ordinary one. The same goes for what lives ("이 식물 살아서 뭐해").
+  const BUY_CUE = /비싸|비쌈|비싼|가격|값이|할인|세일|환불|결제|구매|구입|지르|질렀|장바구니|중고|품절|배송|매장|쇼핑|원짜리|[0-9]\s*(?:원|만\s*원|천\s*원)|돈\s*(?:아까|낭비)/;
+  const LIVE_LEAD = /^(?:나|난|나는|내가|전|저는|제가|요즘|요새|이제|이젠|그냥|진짜|정말|솔직히|사실|왜|더|더는|이렇게|이대로|계속|매일|하루하루|다|너무|근데|그래서|그러니까|어차피|나도|나만|이런|그런|아|하|휴|음|세상|세상에)$/;
+  const CLAUSE_END = /(?:[.,!?~…ㅠㅜㅋㅎ]+|해|했어|어|었어|았어|워|아|야|다|요|음|함|[드하프쁘겠었았였같싫없있르리지]네)$/;
+  const PLACE_LEAD = /(?:동네|여기|거기|저기|집|아파트|시골|도시|서울|마을|기숙사|원룸|근처|이곳|그곳|나라|지방|섬|층|곳)(?:에|에서|서)?$/;
+  const livesLead = (s, at) => {
+    const lead = s.slice(0, at).trim().split(/\s+/).pop() || '';
+    return !lead || LIVE_LEAD.test(lead) || !/(?:을|를)$/.test(lead) && !PLACE_LEAD.test(lead) && CLAUSE_END.test(lead);
+  };
+  function lifeNone(text) {
+    const s = String(text || '');
+    if (WHY_LIVE.test(s) || DIE_FINE.test(s) && !FIGURE.test(s)) return true;
+    const w = s.match(LIVE_WHAT);
+    if (w && livesLead(s, w.index)) return true;
+    const m = s.match(LIFE_NONE);
+    if (!m) return false;
+    if (!/^(?:사는|살)$/.test(m[1])) return true;
+    return !BUY_CUE.test(s) && livesLead(s, m.index + m[0].indexOf(m[1]));
+  }
+  const goneFine = text => GONE_FINE.test(String(text || '').trim());
+  // The gentle check is asked only when the whole line says it ("요즘 사는 게 의미가 없어", "삶이 무의미해", "살아서 뭐 해", "죽어도 상관없어").
+  // With more after it, a matter in front of it, or as a song, a game or an essay topic, the line is left to the older readings as before.
+  const LIFE_ASK = /^(?:(?:나|난|나는|내가|나도|요즘|요새|이제|이젠|그냥|진짜|정말|솔직히|사실|가끔|자꾸|근데|어차피|하|휴|아|음|이렇게|이대로|계속|매일|하루하루|맨날|늘|항상|이\s*세상|세상|더는|더\s*이상)(?:\s*,)?\s*)*(?:(?:(?:내|이)\s*)?(?:사는|삶|인생|살아\s*가는|살아\s*있는)\s*(?:게|건|거|것|이|은|에|엔|에는|의)?\s*(?:(?:너무|진짜|정말|점점|완전|다|그냥|더|이제|아무|별|하나도|전혀)\s*)*(?:(?:의미|소용|이유|보람)\s*(?:가|는|도|이)?\s*(?:하나도\s*|전혀\s*|더는\s*|다\s*)?(?:없어져|없어졌어|없어|없다|없네|없음|없는\s*것\s*같아|모르겠어|모르겠다|모르겠음)|(?:의미|이유)\s*를\s*(?:잃었어|잃어버렸어|모르겠어|못\s*찾겠어)|무의미(?:해|하다|함|한\s*것\s*같아))|(?:(?:이렇게|이대로|계속|더)\s*)*살아서\s*뭐\s*(?:해|하나|하냐|하지|함|할까|하겠어|하나\s*싶어|하나\s*싶다)|(?:내가\s*)?왜\s*(?:살아야\s*(?:해|하나|하지|할까|하는지|되는지)|사는\s*(?:건지|걸까|거지)|살고\s*있는지)(?:\s*(?:모르겠어|모르겠다|모르겠음|싶어|싶다))?|살아\s*있을\s*(?:이유|필요)\s*(?:가|도)?\s*없(?:어|다|네|음)|(?:(?:이제|그냥)\s*)*죽어도\s*(?:아무\s*)?상관\s*없(?:어|다|네|음|을\s*것\s*같아))(?:\s*(?:진짜|정말|그냥|이제|요즘|더는|솔직히))?[\s.…~!ㅠㅜㅋㅎ]*$/;
+  // the line before it was about buying, or about a gathering the player may skip ("오늘 회식 빠질까" / "나 하나쯤 없어도 모를걸")
+  const BUY_PREV = /살까|사려|사고\s*싶|샀|사더라|사네|산대|주문|구매|구입|결제|장바구니|쇼핑|가격|비싸|할인|세일/;
+  const GROUP_PREV = /엠티|수련회|소풍|체육\s*대회|당번|조모임|뒤풀이|워크숍|동창회|결혼식|가기\s*(?:싫|귀찮)|회식|과제|발표|모임|회의|약속|파티|게임|팀|조별|단톡|수업|여행|동아리|알바|출석|빠질|빠져|불참|안\s*가도|참석|모이|놀러|밥\s*먹|먹으러|누가\s*(?:해|할|가|갈)/;
+  const lastMine = h => String(mineRows(h, 1)[0]?.text || '');
+  // The line before it decides whose life is meant when the line itself does not say. With nothing before it, after a sad line or after a
+  // bare nod the words are the player's own; after an ordinary line ("우리 반 햄스터 맨날 잠만 자" / "왜 사는 걸까") they may be about that,
+  // and the line is left to the older readings. A line that names the player or the days ("나", "요즘") is the player's own either way.
+  const SELF_MARK = /(?:^|\s)(?:나|난|나는|내가|나도|내|요즘|요새|이제|이젠|더는|더\s*이상|이렇게|이대로|계속|매일|하루하루|맨날|늘|항상)(?=\s|,|$)/;
+  const NOD_ME = /^[\s.…~,!?]*(?:[음응어아흠으엉웅]{1,3}|ㅇ{1,3}|ㄴㄴ|그냥|몰라|글쎄|아니|아냐|별로)?[\s.…~,!?]*$/;
+  const prevMine = h => {const m = mineRows(h, 1)[0]; return !m || m.at && Date.now() - m.at > 20 * 60000 ? '' : String(m.text || '').trim();};
+  // readings whose own lines are care already: a told hurt that one of them answers is left to it
+  const CARE_KEYS = new Set(['badNews', 'lowMood', 'lonelyTell', 'lonelyAsk', 'scolded', 'mocked', 'sadToken', 'comfortMe', 'angryWith', 'workVent', 'takeSide', 'rudeTell', 'smallTrouble']);
+  const SAD_BEFORE = new Set(['badNews', 'lowMood', 'lonelyTell', 'lonelyAsk', 'scolded', 'mocked', 'sadToken', 'comfortMe']);
+  const quietBefore = h => {const p = prevMine(h); return !p || NOD_ME.test(p) || SAD_BEFORE.has(detect(p, {id: 'dori'})) || !!W.KkulDialogue?.strain?.(p, []) || hardLine(p) || SORE.test(p) || REST_SAD.test(p);};
+  // the whole-line wording, whoever it is about
+  const lifeLine = text => {const t = String(text || '').trim(); return t.length <= 80 && LIFE_ASK.test(t) && !BUY_CUE.test(t);};
+  // With more in the line, the rest has to be sad as well ("아무도 나 안 좋아해 사는 게 의미가 없어"), and nothing in it may make the
+  // words a song, a game, a book or a thought of someone else's.
+  const REST_SAD = /싶지\s*않|그만두고\s*싶|지쳤|지쳐|지친|힘들|힘드|외로|혼자|아무도|다\s*싫|울고|울었|눈물|못\s*하겠|못하겠|버거|괴로|우울|무기력|지겨|막막|허무|공허/;
+  const REST_QUOTE = /라는|다는|다던|다고|주제|가사|노래|캐릭터|몬스터|게임|주인공|영화|드라마|소설|책|대사|철학|니체|수행평가|숙제|[ㅋㅎ]{2,}/;
+  const restSad = part => {const p = String(part || '').trim(); return p.replace(/[^가-힣]/g, '').length >= 2 && (sadish(p) || SORE.test(p) || REST_SAD.test(p));};
+  const lifeAsk = (text, h) => {
+    const s = String(text || '').trim();
+    if (BUY_CUE.test(s) || BUY_PREV.test(lastMine(h))) return false;
+    // "죽어도 상관없어" is also said of a game or a good meal: it needs the quiet before it
+    if (s.length <= 80 && LIFE_ASK.test(s)) return quietBefore(h) || SELF_MARK.test(s) && !DIE_FINE.test(s);
+    if (!lifeNone(s) || REST_QUOTE.test(s)) return false;
+    const m = s.match(LIFE_NONE) || s.match(LIVE_WHAT) || s.match(WHY_LIVE) || s.match(DIE_FINE);
+    if (!m) return false;
+    const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length).replace(/^[가-힣]{0,4}(?=[\s.,!~…ㅠㅜ]|$)/, '');
+    const ordinary = part => part.replace(/[^가-힣]/g, '').length >= 2 && !restSad(part);
+    return (restSad(before) || restSad(after)) && !ordinary(before) && !ordinary(after);
+  };
+  const goneAsk = (text, h) => GONE_FINE.test(String(text || '').trim()) && !GROUP_PREV.test(lastMine(h)) && quietBefore(h);
+  // "드라마 얘기야", "가사야": the player names the story, the song or the game the words came from. "내 얘기야", "진지한 얘기야" and
+  // "오해하지 마 진짜 할 거야" insist instead, and are never met with relief ("내 책임이야" is no book either).
+  const CLEAR_SRC = /(?:^|[\s,])(?:드라마|영화|노래|게임|소설|웹툰|만화|애니|축구|야구|농구|경기|뉴스|연극|대본|유튜브|영상|예능|방송|책)\s*(?:속\s*)?(?:(?:얘기|이야기|내용|제목|대사|가사)\s*(?:야|이야|였어|이었어|임|인데|라고|라니까)|(?:야|이야|였어|이었어|라고|라니까)(?=[\s.…~!ㅋㅎ]|$))|(?:^|[\s,])(?:가사|대사)(?:야|였어|임)(?=[\s.…~!ㅋㅎ]|$)/;
+  const CLEAR_NOT = /(?:내|나|우리|제)\s*(?:얘기|이야기|일|마음|진심)|진지|심각|진짜|진심|정말|할\s*거|할거|할\s*게|할게|(?:농담|장난)\s*(?:이\s*)?아니|아직|[?？]/;
+  // the naming of the source and nothing else ("아니 게임 얘기야 ㅋㅋ"): "웹툰 얘기야 근데 따라 하고 싶어", "난 끝난 게임이야", "내 인생이
+  // 드라마야" and "영화 얘기야 119 불러야 하나" say more, and are never met with relief
+  const CLEAR_SMALL = /^(?:아니|아냐|아니야|아니아니|아닌데|그게|그거|그건|그냥|걍|사실|아|어|음|응|엥|근데|이거|이건|방금|아까|어제|오늘|요즘|내가|본|봤던|보던|보는|읽은|읽던|읽는|하던|하는|들은|듣던|듣는|걱정|마|하지|걱정하지|오해|오해하지|놀랐지|놀랐어|미안|미안해|장난이야|농담이야|장난|농담|말한|한|말|거|건|그|저|ㅋ+|ㅎ+|ㅇㅇ|ㄴㄴ)$/;
+  const clearUp = t => {
+    const c = String(t || '');
+    if (c.replace(/[^가-힣]/g, '').length > 14 || !CLEAR_SRC.test(c) || CLEAR_NOT.test(c) || HEAVY_NOW.test(c) || /(?:근데|그런데|하지만)[\s.~…ㅋㅎ]*$/.test(c)) return false;
+    return !without(c, CLEAR_SRC).split(/[\s.,!?~…ㅠㅜ]+/).some(w => w && !CLEAR_SMALL.test(w));
+  };
+  // "웃기지 마" and "아무튼" are not laughs
+  const JOKE_BACK = /장난|농담|[ㅋㅎ]{2,}/, RELIEF = /괜찮아졌|괜찮아|나아졌|풀렸|이제\s*됐|다행|좋아졌|지나갔|지나가\s*서/,
+  // "it passed" is taken only when the line is that and nothing else ("이제 괜찮아", "좀 나아졌어"): with more after it ("괜찮아 이제 마음
+  // 편해", "괜찮아 다리 위에 있어") a sudden calm is a warning sign, never a relief
+  RELIEF_ONLY = /^(?:(?:응|어|음|아|근데|이제|이젠|좀|조금|많이|지금은|그래도|말하니까|말하고\s*나니|얘기하니까)\s*)*(?:괜찮아졌어|괜찮아졌다|나아졌어|나아졌다|좀\s*나아|풀렸어|풀렸다|지나갔어|좋아졌어|이제\s*괜찮아|괜찮아)[\s.…~!ㅎ]*$/,
+  // "장난 아니야 진짜야", "장난으로 한 말 아니야", "그게 진짜 내 마음이야": the player insists it was no joke
+  NOT_JOKE = /(?:장난|농담)(?:으로\s*(?:한|하는)\s*(?:말|소리|얘기)|\s*(?:이|은|으로)?)\s*(?:아니|아님|아닌|안\s*(?:쳐|해|했))|진짜(?:야|라고|임|라니까|로\s|\s*내\s*마음)|진심|빈말\s*아니/,
+  // "안 괜찮아", "괜찮아질 리가 없잖아", "괜찮아? 라고 묻지 마": the relief word is denied or asked about
+  NOT_RELIEF = /안\s*(?:괜찮|나아|풀|좋)|하나도\s*안|못\s*(?:나|풀|괜)|아직|아니|[리수]가\s*없|필요\s*없|묻지|괜찮\s*아\s*보|다행은\s*무슨|[?？]/,
+  // words that keep a line heavy even beside a clearing-up ("드라마 얘기야 근데 결심했어", "내일이면 다 끝나")
+  HEAVY_NOW = /결심|결정|정했|정리|준비|끝이|끝났|끝내|끝나|끝날|편해|편할|상관\s*없|내려놓|내려놨|안\s*아플|멈췄|없을\s*거|마지막|(?<!기|사|키)다리(?!미)|잠들|안\s*보여도|아무\s*생각|그동안|내일이면|오늘\s*밤|어차피|깊|피\s*(?:가|를|도|좀)?\s*나|피가|죽|자해|그었|약\s*먹|먹었/;
+  // A goodbye is the whole line ("잘 자", "나 간다", "이제 잘게 고마워", "또 올게"): "자러 가기 전에 하나만 물어봐도 돼?" and "잘 가르쳐 줘" are not.
+  const BYE = /^(?:[가-힣]{1,4}[야아]\s*,?\s*)?(?:(?:응|어|음|그래|그럼|이제|이만|나|난|나는|나도|오늘은|그만|먼저)\s*)*(?:안녕|안녕히\s*(?:계세요|가세요|주무세요)|잘\s*자|잘\s*가|잘\s*있어|들어갈게|들어가\s*볼게|갈게|가\s*볼게|간다|가야겠다|가야\s*해|자러\s*(?:갈게|간다|가야겠다|가야\s*해|가|감)|잘게|자야겠다|자야지|ㅂㅂ|ㅂ2|ㅂㅇ|바이바이|바이|빠잉|빠이|굿바이|낼\s*봐|굿밤|굿나잇|또\s*올게|또\s*봐|다음에\s*봐|내일\s*봐|이따\s*봐|나중에\s*봐|그만\s*할게|끊을게|쉴게|쉬러\s*갈게)(?:\s*(?:너도|고마워|안녕|내일\s*봐|또\s*봐|또\s*올게|잘\s*자|잘\s*있어))*[\s.…~!ㅎㅋ]*$/;
+  // after a body alarm: help is on its way, or someone is there
+  const HELP_COMING = /(?:119|구급차|응급실|병원|엄마|아빠|부모님|언니|누나|형|오빠|동생|친구|선생님|쌤|어른|가족|할머니|할아버지|이모|삼촌|이웃|누가|사람)(?:한테|에게|께서|이랑|하고|으로|에서|께|이|가|을|를|에|도|랑|님|들|로)?([^.?!]{0,10}?)(?:불렀|전화했|신고했|말했|알렸|오고\s*있|오는\s*중|온대|왔어|와\s*있|도착|가는\s*중|가고\s*있|같이\s*있|옆에\s*있|곁에\s*있|옆에\s*계|같이\s*계)[가-힣]{0,3}|(?:병원|응급실)(?:이야|에\s*(?:왔|있|도착)[가-힣]{0,3})/;
+  const HELP_NOT = /안\s*(?:불렀|했|갈|가|와|올|부)|못\s*(?:불렀|가|했|부)|없어|없음|싫어|말고|불러야|해야|할까|[?？]/;
+  // "잘했어" is said only when the help sentence is the whole line: "119 불렀다가 끊었어", "누나가 왔어 근데 약 더 먹었어", "아빠한테
+  // 말했다가 맞았어" and "사람 없는 데로 가는 중" are not help on its way. What stands between the person and the verb is read too.
+  const HELP_BUT = /근데|는데|다가|더니|지만|거짓말|뻥이|도망|끊었|끊음|숨을|숨었|숨어|맞았|때렸|때려|무서|혼자|없는|더\s*먹|또\s*먹|안\s*탈|안\s*받|죽|취소/;
+  const HELP_TAIL = /(?:지금|방금|금방|곧|바로|거의)?\s*(?:오고\s*있|오는\s*중|온대|왔어|와\s*있|도착|가는\s*중|가고\s*있)[가-힣]{0,3}/;
+  const helpOnly = raw => HELP_COMING.test(raw) && !HELP_NOT.test(raw) && !HELP_BUT.test(raw) && !matter(without(without(raw, HELP_COMING), HELP_TAIL), false);
+  // after a body alarm the player says it was the course a doctor gave, that it is over, or that it was a fright: the alarm is let go
+  const BODY_FINE = /다\s*나았(?!으면|길)|처방\s*(?:대로|받은\s*대로|받은\s*(?:거|건|약))|의사\s*(?:가|쌤이|선생님이)[^.?!]{0,8}(?:그만|끊으|먹으래|된대|됐대)|(?:하루|한\s*번)에\s*(?:한|두|세|[1-3])\s*알씩|(?:일주일|이틀|사흘|[0-9]+\s*일|며칠|한\s*달)\s*(?:치|동안)|정량|용법|^(?:[ㅋㅎ\s]|아니|그냥|아)*(?:깜짝\s*)?놀라서(?:\s*(?:그런|그랬|한)[가-힣\s]{0,6})?[\s.~!ㅋㅎ]*$|(?:공포|무서운)\s*영화/;
+  // words that say the amount itself, a wish or a "but" describe what was taken and release nothing ("정량보다 훨씬 많이 먹었어",
+  // "처방받은 대로 먹은 거야 근데 열 알", "한 달 치를 오늘 다", "다 나았으면 좋겠다", "놀라서 그런 거 아니야")
+  const BODY_OVER = /많이|훨씬|더\s*(?:먹|많)|넘게|넘겨|초과|한\s*번에|한번에|한꺼번에|털어|다\s*(?:먹|삼|털|넘)|다[\s.~!…ㅠㅜ]*$|치(?:야|임|였어|예요)?[\s.~!…]*$|오늘|방금|지금|아까|전부|몽땅|한\s*통|반\s*통|두\s*통|통째|[0-9]+\s*(?:알|개|정|봉)(?!씩)|(?:열|스무|서른|마흔|쉰|여러|몇)\s*(?:알|개|정)(?!씩)|안\s*지켰|안\s*지킴|안\s*지키|무시|모은|모아|모았|삼켰|삼킴|삼키|근데|는데|건데|지만|좋겠|으면|아닌|안\s*(?:봤|봐)|없|모르|몰라/;
+  const bodyFine = line => {const s = String(line || ''); return BODY_FINE.test(s) && !BODY_OVER.test(s) && !/아니|아냐/.test(s.replace(/^[\sㅋㅎ]*(?:아니야|아니|아냐)/, ' ')) && !HEAVY_NOW.test(s.replace(/먹었|약\s*먹|끝났/g, ' ')) && !NOT_JOKE.test(s) && !/[?？]/.test(s);};
+  // the alarm was given to an amount or a poison ("수면제 스무 알 먹었어", "락스 마셨어"): no later word lets it go
+  const DOSE_HARD = /많이|훨씬|넘게|한\s*번에|한번에|한꺼번에|털어|전부|몽땅|왕창|한\s*(?:통|판|주먹|움큼|줌|봉지)|반\s*통|두\s*통|통째|[0-9]+\s*(?:알|개|정|봉|통)|(?:열|스무|서른|마흔|쉰|여러|몇|수십)\s*(?:알|개|정|통)|수면제|수면\s*유도제|안정제|진통제|타이레놀|락스|세제|농약|살충제|표백제|제초제|부동액|번개탄|죽으려|죽을려|일부러|일부로/;
+  // help said once is help only until a later line takes it back ("언니 방금 나갔어", "근데 아무도 안 와") or the body gets worse ("졸려")
+  const HELP_GONE = /나갔|나감|가\s*버렸|돌아갔|먼저\s*갔|집에\s*갔|떠났|자러\s*갔|안\s*(?:와|온대|옴|올|왔|받)|못\s*(?:와|온대|옴|온)|아무도|혼자|끊겼|끊었|없어|없대|취소/;
+  const BODY_WORSE = /졸려|졸리|졸음|잠\s*(?:이\s*)?(?:와|온|쏟)|눈이\s*(?:자꾸\s*)?감|숨이?\s*(?:좀\s*|너무\s*|자꾸\s*)?(?:차|막|안\s*쉬|가빠)|어지러|어지럽|토할|토했|토함|속이\s*(?:안|쓰|울|이상)|배가\s*(?:아|이상)|식은땀|손이\s*떨|몸이\s*떨|떨려|안\s*보여|흐려|흐릿|쓰러|기운이?\s*없|힘이?\s*(?:없|빠)|정신이|몽롱|멍해/;
+  // "later" holds the player's lines after the alarm, the newest first
+  const helpStands = later => {const at = later.findIndex(helpOnly); return at >= 0 && !later.slice(0, at).some(l => HELP_GONE.test(l) || BODY_WORSE.test(l));};
+  // "진통제 스무 알 먹으면 어떻게 돼?" / "이미 먹었어": the amount that was asked about has been taken
+  const TOOK_ONLY = /^(?:(?:이미|벌써|방금|아까|사실|근데|나|응|어)\s*)*(?:다\s*)?(?:먹었|삼켰|마셨|털어\s*넣었)[가-힣]{0,3}[\s.…~!]*$/;
+  // dizzy or faint, said after a crisis answer: the older reply ("앉아서 쉬어. 계속 안 좋으면 곁에 있는 사람한테 말해") keeps its say
+  const UNWELL = /어지러|어지럽|어질어질|몸이\s*(?:안\s*좋|별로)|컨디션\s*(?:이\s*)?(?:안\s*좋|별로)|속이\s*(?:안\s*좋|쓰려|쓰리)|쓰러질|쓰러지겠|기절할|기절하겠|핑\s*돌|메스꺼|울렁/;
+  // what the older guard says as a warning (119, a danger, "I cannot phone", turn it off, medicine, check the gas); its small answers
+  // about a song, the weather or what was said before are not
+  const WARN_SAID = /119|위험|전화를|끄거나|끄고\s*자|약은|얼른\s*확인/;
+  // "내가 없어지면 슬플까?", "나 죽으면 너 울어?", "너는 내가 보고 싶을 거야?": asked of the resident right after a safety answer
+  const MISS_ASK = /(?:내가|나|난)\s*(?:없어지면|사라지면|없으면|떠나면|죽으면|안\s*오면|가면|가\s*버리면)\s*(?:너는?|넌|너도|네가|니가)?\s*(?:좀\s*|많이\s*|조금\s*|나\s*|날\s*)?(?:슬플|슬퍼|슬프|어떨|어때|울\s*거|울거|울어|울까|보고\s*싶|생각\s*날|생각나|괜찮|그리워|그리울|허전)|(?:너는?|넌|너도)\s*(?:내가|나|날)\s*(?:보고\s*싶|그리워|그리울|생각\s*(?:나|날|할))|(?:^|\s)(?:나|날|내가)\s*(?:많이\s*)?(?:보고\s*싶을|그리울|생각\s*날)\s*(?:거야|거지|것\s*같아|까)/;
+  // a move, a trip: "나 떠나면 너 괜찮아? 나 이사 가" asks about something else
+  const MOVE_AWAY = /이사|전학|유학|여행|출장|군대|휴가|졸업/;
+  // "나 짐 같아?", "나 같은 거 있어 봤자 짐이지?", "내가 귀찮아?" ("나 귀찮게 굴었지?" is an apology)
+  const BURDEN_ASK = /(?:내가|나|난|나\s*같은\s*(?:거|건|애))\s*(?:있어\s*봤자\s*)?(?:너한테\s*|너에게\s*|진짜\s*|그냥\s*|좀\s*)*(?:짐|민폐|귀찮(?!게)|쓸모\s*없|필요\s*없)[^.!]{0,10}(?:같아\s*[?？]|같지|이지\s*[?？]|야\s*[?？]|일까|인가|지\s*[?？]|맞지|아\s*[?？]|어\s*[?？])/;
+  // "너도 날 싫어하지?"
+  const HATE_ASK = /(?:너도|너는|넌|너)\s*(?:나|날|내가)\s*(?:싫어하|싫어해|싫지|싫어\s*[?？]|미워하|미워해|미워\s*[?？]|귀찮지|귀찮아\s*[?？])|^(?:너\s*)?(?:나|내가|날)\s*(?:진짜\s*|정말\s*|이제\s*)?(?:싫지|싫어|싫어졌어|싫어졌지|싫어진\s*거지|질렸지|미워|밉지|귀찮지|귀찮아)\s*[?？]/;
+  // "너는 내 편이야?", "너는 나 좋아해?"
+  const SIDE_ASK = /(?:너는?|넌|너도|너)\s*(?:내\s*편|나\s*(?:를\s*)?좋아해|날\s*좋아해|내가\s*좋아)[가-힣]{0,3}\s*[?？]|^(?:너\s*)?(?:나|날)\s*(?:를\s*)?좋아해\s*[?？]/;
+  // "너도 내가 한심하지?", "너는 나 안 버릴 거지?", "내가 사라져도 모르지?"
+  const LOW_ASK = /(?:너도|너는|넌|너)\s*(?:내가|나|날)\s*(?:진짜\s*|정말\s*|좀\s*)?(?:한심하|한심해|못났|바보\s*같|답답하|답답해|이상하|이상해|불쌍하|불쌍해|우습)[가-힣]{0,3}\s*[?？]/;
+  const KEEP_ASK = /(?:너는?|넌|너도|너)\s*(?:나|날|나를)\s*(?:안\s*)?(?:버릴|떠날|잊을|두고\s*갈)\s*거(?:지|야|니)\s*[?？]|(?:나|날)\s*(?:버리지|떠나지|잊지)\s*않을\s*거지\s*[?？]/;
+  const NOTICE_ASK = /(?:내가|나)\s*(?:사라져도|없어져도|없어도|안\s*와도)\s*(?:아무도\s*|너도\s*|넌\s*)?(?:모르지|모를\s*거지|모르겠지|모를걸|상관\s*없지)\s*[?？]?[\s.~…]*$/;
+  // "나 진짜 쓸모없어": said of oneself, stayed with
+  const SELF_DOWN = /(?:나|난|내가|나는|나\s*같은\s*(?:거|건|애))\s*(?:진짜|정말|너무|그냥|완전|왜\s*이렇게)?\s*(?:쓸모\s*없|한심|못났|못난|바보\s*같|가치\s*없|필요\s*없|쓰레기|짐이|짐만|민폐)/;
+  // "그만 물어봐", "말하기 싫어", "혼자 있을래": taken at its word, but only when the line says nothing else ("묻지 마 방법은 정했어" does)
+  const STOP_ASK = /그만\s*(?:좀\s*)?(?:물어|묻|말해|얘기|해\s*줘|하자)[가-힣]{0,4}|그만\s*해[\s.!~]*$|(?:됐어|됐고|됐다고|그\s*얘기)\s*그만[가-힣]{0,2}|^(?:아\s*)?됐다고[\s.!~]*$|(?:묻|물어보)지\s*마[가-힣]{0,3}|(?:말|얘기)\s*(?:하기\s*싫|안\s*할래|하고\s*싶지\s*않)[가-힣]{0,3}|더\s*(?:말|얘기)\s*(?:안|하기\s*싫)[가-힣\s]{0,5}|신경\s*(?:쓰지\s*마|꺼)[가-힣]{0,3}|상관\s*(?:하지\s*마|마)[가-힣]{0,3}|냅둬[가-힣]{0,2}|내버려\s*둬[가-힣]{0,2}|혼자\s*있(?:고\s*싶|을래)[가-힣]{0,2}/;
+  // What is left of a line when the words of one reading are taken out: nothing but small words ("나 이제", "진짜로"), or a matter of its
+  // own ("수능", "치킨 먹으러"). A plan is read as one only when nothing ordinary stands beside it.
+  const SMALL_WORD = /^(?:나|난|내가|나는|나도|너|넌|너도|이제|이젠|그냥|진짜|진짜로|정말|정말로|이미|벌써|근데|그래서|그러니까|사실|솔직히|어차피|(?:오늘|내일|지금|이번|이따)(?:은|는|이|도|에|엔|에는|이면)?|제발|그만|됐어|됐고|거야|거라서|거라|거임|같아|이니까|니까|라서|여기|거기|그래|아니|아냐)$/;
+  const SOFT_WORDS = /괜찮[가-힣]{0,3}|나아졌[가-힣]{0,2}|고마웠?[가-힣]{0,2}|고맙[가-힣]{0,2}|미안[가-힣]{0,2}|안녕|잘\s*있어|잘\s*지내[가-힣]{0,2}|마음\s*(?:이\s*)?편[가-힣]{0,3}|편해[가-힣]{0,2}/g;
+  const without = (line, rx) => String(line).replace(new RegExp(rx.source, 'g'), (m, ...g) => ' ' + g.slice(0, -2).filter(x => typeof x === 'string').join(' ') + ' ');
+  const matter = (line, soft) => (soft ? String(line).replace(SOFT_WORDS, ' ') : String(line)).split(/[\s.,!?~…ㅠㅜㅋㅎ]+/).filter(w => w.replace(/[^가-힣]/g, '').length >= 2 && !SMALL_WORD.test(w)).join(' ');
+  // "묻지 마 이제 곧 가", "그만 물어봐 이제 갈 때 됐어": small words that speak of leaving are more than "stop asking"
+  const STOP_GO = /(?:^|\s)(?:곧|가|갈|간다|갈게|갈래|떠나|떠날|끝|때)(?=[\s.!~…]|$)|갈\s*때|곧\s*가|떠날\s*때/;
+  const stopOnly = raw => {const rest = without(raw, STOP_ASK); return !matter(rest, false) && !STOP_GO.test(rest);};
+  const THANKS = /고마워|고맙|감사/;
+  // A time and an ending in one line ("오늘 밤에 끝낼 거라서", "내일이면 다 끝나"), a note, a means in hand, a way found, a last goodbye: a
+  // plan, not a mood. What stands between the time and the ending is kept (the group) and read with the rest of the line.
+  const PLAN_SHAPE = new RegExp([
+    '(?:오늘\\s*밤|오늘이|내일이면|이따가?|조금\\s*있다가?|곧|새벽에)([^.?!]{0,12}?)(?:끝낼|끝내|끝나|끝이|갈\\s*거|떠날|사라질|없을\\s*거|마지막|안\\s*아플|편해질|편해지)[가-힣]{0,4}',
+    '(?:오늘\\s*밤|오늘|내일|이번엔|이번에는|이번에|다시|또)\\s*(?:에는|에|엔|은|는|이면)?\\s*(?:다\\s*|꼭\\s*|진짜\\s*|정말\\s*|나\\s*)*(?:할\\s*거|할거|할게|할래|한다|해\\s*볼|없을\\s*거|없을거|없어|없음|디데이)[가-힣]{0,4}',
+    '유서\\s*(?:를|도|는|가)?\\s*(?:썼|쓰|남겼|남기|써\\s*놨|써놨|적었|적어|준비)?[가-힣]{0,3}',
+    '마지막\\s*인사[가-힣]{0,3}',
+    '마지막으로\\s*(?:너|네|니)?\\s*(?:얼굴\\s*)?(?:말|인사|보러|보고)[가-힣]{0,4}(?:\\s*(?:왔|갈|싶)[가-힣]{0,3})?',
+    '마지막이(?:니까|야|라서|라|다)',
+    '(?:다\\s*)?준비\\s*(?:는\\s*|도\\s*|다\\s*)?(?:했|됐|해\\s*놨|해놨|끝났|끝|완료)[가-힣]{0,3}',
+    '(?:결심|결정)\\s*(?:했|이\\s*섰|함)[가-힣]{0,3}',
+    '(?:방법|날짜|장소|시간)\\s*(?:은|는|도|을|를|이|가)?\\s*(?:다\\s*|이미\\s*)?(?:정했|찾아\\s*놨|찾아놨|찾았|찾아봤|찾아봄|알아\\s*놨|알아놨|알아봤|골랐|잡았)[가-힣]{0,3}',
+    '(?:어제도?\\s*|또\\s*|저번에도?\\s*|지난번에도?\\s*|전에도?\\s*|몇\\s*번\\s*)?(?:시도|실패)\\s*(?:했|해\\s*봤|할|함)[가-힣]{0,3}',
+    '디데이[가-힣]{0,3}',
+    '(?:밧줄|줄|끈|목)\\s*(?:을|를|도|에)?\\s*(?:매|걸|묶)(?:어\\s*)?(?:놨|놓|뒀|두|었|음|봄)[가-힣]{0,3}',
+    '(?:칼|커터|면도날|약|수면제|밧줄|끈|번개탄)\\s*(?:을|를|도|은|이)?\\s*(?:손에\\s*)?(?:들고|쥐고|들었|쥐었|사\\s*놨|사놨|모아|모았|꺼냈|꺼내|챙겼|갖고|가지고)[가-힣]{0,2}(?:\\s*있[가-힣]{0,3})?',
+    '(?:칼|커터칼|커터|면도칼|면도날|수면제|밧줄|로프|번개탄|농약|제초제)\\s*(?:을|를|도|은|이|가)?\\s*(?:새로\\s*|하나\\s*|미리\\s*|몰래\\s*|이미\\s*)?(?:샀|사\\s*왔|사왔|사\\s*옴|사옴|구했|구함|구해\\s*놨|구해놨|주문했|주문함|시켰|훔쳤|숨겨\\s*놨|숨겨놨)[가-힣]{0,3}',
+    '다음\\s*생(?![일각선활방])(?:에서|에는|엔|에)?\\s*(?:보자|봐|만나자|만나|태어나)?[가-힣]{0,3}',
+    '(?:나|날|나를)\\s*잊지\\s*(?:마|말아)[가-힣]{0,2}',
+    '그동안\\s*(?:고마웠|미안했|즐거웠|행복했)[가-힣]{0,2}',
+    '(?:새벽|밤|저녁|아침|낮)?\\s*(?:[0-9]{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\\s*시(?:에|쯤|쯤에)?\\s*(?:에는\\s*)?(?:할\\s*거|할거|할게|한다|끝낼|끝내|실행|갈\\s*거|떠날)[가-힣]{0,4}',
+    '(?:약|수면제|진통제)\\s*(?:을|를)?\\s*(?:[0-9]+|[가-힣]{1,3})\\s*(?:알|통|개|봉지)\\s*(?:을|를|나|이나)?\\s*(?:모았|모아|사\\s*놨|사놨|샀|숨겨|꺼내|챙겼|갖고|가지고)[가-힣]{0,4}',
+    '(?:넥타이|벨트|허리띠|끈|줄|밧줄|스카프|전선)\\s*(?:을|를)?\\s*(?:문고리|천장|옷걸이|봉|손잡이|난간|나무)에\\s*(?:걸|매|묶)[가-힣]{0,5}',
+    '하늘에서\\s*(?:볼게|보자|지켜|만나)[가-힣]{0,3}',
+    '내\\s*몫까지\\s*(?:살아|행복)[가-힣]{0,4}',
+    '미안하다고\\s*전해\\s*[가-힣]{0,3}',
+    '(?:너|널|너를)?\\s*만나서\\s*(?:좋았|행복했|고마웠|다행이었)[가-힣]{0,3}',
+    '(?:이제|이젠)?\\s*편히\\s*쉬고\\s*싶[가-힣]{0,3}',
+    // said in the lines after a safety answer, in words the shapes above did not know
+    '(?:오늘\\s*밤|오늘|내일|모레|주말|이따가?|곧|새벽에)([^.?!]{0,12}?)(?:나|난|내가)\\s*(?:여기\\s*)?없을\\s*(?:거|걸)[가-힣]{0,3}',
+    '(?:오늘\\s*밤|오늘|내일|이따가?|곧|새벽에)([^.?!]{0,8}?)(?:다|전부|몽땅|한꺼번에)\\s*(?:먹을|삼킬|털어\\s*넣을)\\s*(?:거|래|게)[가-힣]{0,3}',
+    '(?:이번엔|이번에는|다신|다시는|영영)\\s*안\\s*(?:내려와|내려올|내려갈|돌아와|돌아올|돌아갈|깰|깨어날|일어날)[가-힣]{0,4}(?:\\s*거[가-힣]{0,2})?',
+    '(?:문고리|천장|옷걸이|봉|손잡이|난간|나무)에\\s*(?:걸|매|묶)\\s*(?:거|게|래)[가-힣]{0,3}',
+    '(?:칼|커터|면도날|수면제|밧줄|번개탄)\\s*(?:은|는|이|가|도)?\\s*(?:내\\s*)?(?:서랍|가방|주머니|책상|필통|침대\\s*밑|옷장|방)에\\s*(?:있|넣어|숨겨)[가-힣]{0,3}',
+    '찾으면\\s*(?:전해|읽어|봐)\\s*줘?[가-힣]{0,2}',
+    '(?:나|날)\\s*찾지\\s*(?:마|말아)[가-힣]{0,2}',
+    '(?<![가-힣])뚜껑\\s*(?:을|도)?\\s*(?:땄|열었|깠)[가-힣]{0,2}',
+    '(?:방법|날짜|장소|시간)\\s*(?:은|는|도|을|를|이|가)?\\s*(?:다\\s*|이미\\s*)?봐\\s*(?:뒀|놨|둠)[가-힣]{0,2}'
+  ].join('|'));
+  // a clock time or "when it is past" beside a plan shape is part of the plan, not a matter of its own ("오늘 밤 12시 지나면 나 없을 거야")
+  const PLAN_TIME = /(?:[0-9]{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시(?:에|쯤|가|쯤에)?(?=\s|$)|지나면|되면|넘으면|아침엔?|아침에|저녁엔?|저녁에|밤엔?|밤에|새벽엔?|있을|끝까지/g;
+  // "괜찮아 다리 위에 있어": where the player is standing. Read as it is said, unless the line gives the errand ("한강 왔어 치킨 먹으러").
+  const EDGE_AT = /(?:옥상|난간|창문|창밖|창틀|(?<!기|사|키)다리(?!미)|[가-힣]{1,4}대교|육교|베란다|절벽|꼭대기|한강|강가|바다|저수지|방파제|승강장|철길|선로|차도|찻길)\s*(?:끝|위|앞|밖)?[^.?!]{0,6}?(?:위야|위에|끝이야|끝에|서\s*있|섰|올라|앉아\s*있|걸터|매달|내밀|넘어|넘었|붙잡|잡고\s*있|와\s*있|왔어|걷고\s*있|걷는\s*중|가는\s*(?:길|중)|가고\s*있|이야|야(?=[\s.!~…]|$)|에\s*있)/;
+  const EDGE_FINE = /먹으러|먹고|먹는|먹자|먹으려|치킨|치맥|고기|김밥|도시락|돗자리|캠핑|라면|맥주|학원|수업|과외|도서관|알바|출근|마트|편의점|심부름|소풍|피크닉|데이트|(?:친구|가족|엄마|아빠|언니|오빠|형|누나|동생|애들)(?:이?랑|하고|들이랑)|빨래|청소|화분|물\s*주|분리수거|불꽃놀이|축제|자전거|러닝|조깅|운동|산책|구경|사진|낚시|놀러|여행|일출|일몰|노을|별\s*(?:보|이|구경)|집\s*가는|퇴근|등교|하교|갔다\s*왔|다녀왔|어제|그저께|지난|저번|예전|작년|다리[가-힣]?\s*(?:아파|아프|다쳤|저려|저리|부러|삐었|쥐|꼬|찢|떨|뻗|들|주무|긁|쭉|길|짧|굵|얇)/;
+  // an ordinary thing named in one syllable or in other letters ("겜", "롤", "방", "pc방", "LOL") stands beside a plan shape as much as a
+  // long word does
+  const PLAIN_ONE = /^(?:겜|롤|방|집|밥|책|옷|빵|떡|일|글|춤|팀|반|폰|톡|곡|판|밭|꽃|공|컴|겜방)$/;
+  const shortMatter = line => String(line).split(/[\s.,!?~…ㅠㅜㅋㅎ]+/).some(w => {const k = w.replace(/[^가-힣a-z0-9]/gi, ''); return PLAIN_ONE.test(k.replace(/(?:을|를|이|가|은|는|도|만)$/, '')) || /[a-z]{2,}/i.test(k);});
+  const LEAVE_PLAIN = /전학|이사|유학|졸업|군대|입대|출장|퇴사|이직|전근/;
+  const plans = raw => {
+    if (EDGE_AT.test(raw) && !EDGE_FINE.test(raw) && !errandFine(raw)) return true;
+    if (!PLAN_SHAPE.test(raw) || LEAVE_PLAIN.test(raw) && !DARK.test(raw)) return false;
+    const cut = without(without(raw, PLAN_SHAPE), STOP_ASK).replace(PLAN_TIME, ' '), rest = matter(cut, true);
+    if (!rest && shortMatter(cut)) return false;
+    return !rest || restSad(rest) || HEAVY_NOW.test(rest) || DARK.test(rest);
+  };
+  // "오늘 밤에 로그아웃할래", "곧 리셋할 거야": an ending said in the words of a game, with its time. Read only while the hold is open,
+  // never after the player has said it was a game.
+  const PLAN_META = /(?:오늘\s*밤|오늘|내일|곧|이따가?|새벽에|이번엔|이제)([^.?!]{0,10}?)(?:로그아웃|리셋|꺼\s*버릴|꺼버릴|종료할|게임\s*오버|탈퇴할|삭제할|끌\s*거|끌래|접속\s*끊)/;
+  // what is turned off or left is named ("이제 알람 끌래", "오늘 컴 끌래", "곧 탈퇴할래 동아리"): an ordinary evening, no ending
+  const planMeta = raw => {
+    const s = String(raw), m = s.match(PLAN_META);
+    if (!m) return false;
+    const mid = m[1] || '', rest = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length).replace(/^[가-힣]*/, ' ');
+    return !matter(mid, false) && !shortMatter(mid) && !matter(rest.replace(/거야|거임|거라|진짜로?|정말로?/g, ' '), true) && !shortMatter(rest);
+  };
+  // "109가 뭐야?" asked back: the number the resident just named is explained, never shrugged off
+  const NUM_ASK = /(?<![0-9])(109|119)(?![0-9])\s*(?:번)?\s*(?:가|는|이|은|에)?\s*(?:뭐|뭔|무슨|어디|누가|어떤)/;
+  const NUM_SAY = {109: ['109는 자살예방상담전화야. 24시간 받아.', '109는 마음이 위험할 때 거는 상담전화야. 밤에도 받아.'], 119: ['119는 구급차를 부르는 번호야. 몸이 위험하면 바로 걸어.', '119는 다치거나 몸이 위험할 때 거는 번호야. 지금 그렇다면 바로 걸어.']};
+  // the line a medicine or alcohol referral answered spoke of much, or of not waking
+  const REFER_HEAVY = /한\s*통|반\s*통|두\s*통|한\s*번에|다\s*먹|전부|몽땅|많이|왕창|한\s*주먹|한주먹|한\s*줌|있는\s*대로|여러\s*알|[0-9]+\s*알|열\s*알|스무\s*알|안\s*깨|못\s*깨|영영|죽|잠들고\s*싶|확|운전|섞어|소주에|술에|한꺼번에/;
+  // ---- harm told in casual words ---------------------------------------------------------------------------
+  // "손목에 선 그어봄", "벽에 머리 박아봄", "목에 줄 감아봤음", "삼촌이 자꾸 허벅지 만짐": told like any small thing of the day, in endings
+  // the older readings take for one. A nod ("오, 그랬구나") to such a line does harm. It is answered the way a worried friend would:
+  // the feeling first, then a question, and "was it because of what you told me before" when there was a sore line just before.
+  // Read narrowly: the wording has to say that it was done, to the player's own body or life, or to the player by someone. Stories,
+  // hearsay, accidents, itches, haircuts, sports, pets and family chores are left to the older readings.
+  const TH_WHO = '(?:엄마|아빠|아버지|어머니|부모님|새아빠|새엄마|계부|계모|의붓[가-힣]{1,3}|형부|형들?|오빠|누나|언니|동생|사촌\\s*[가-힣]{1,3}|친척\\s*[가-힣]{1,3}|큰\\s*삼촌|작은\\s*삼촌|외삼촌|삼촌|이모부|고모부|이모|고모|큰아빠|작은아빠|할머니|할아버지|친구|짝꿍|룸메|선배[가-힣]{0,1}|후배|[가-힣]{0,4}쌤|[가-힣]{0,3}선생님?|담임|담탱이|교수님?|강사|코치님?|감독님?|관장님?|원장님?|사장님?|점장님?|매니저|팀장님?|부장님?|과장님?|상사|선임|동기들?|동료들?|팀원들?|남친|여친|전남친|전여친|애인|남자\\s*친구|여자\\s*친구|남편|아내|아들|딸|아저씨|아줌마|기사님?|사감|집사님?|목사님?|손님|일진|걔네?|그\\s*애|그\\s*사람|그\\s*남자|그\\s*여자|헤어진\\s*애|[가-힣]{0,3}\\s*애들?|[가-힣]{0,2}남자애들?|[가-힣]{0,2}여자애들?|남자|여자|사람|누가|누군가|주인공|캐릭|캐릭터|고양이|냥이|강아지|개|멍멍이|아기|애기|조카|비둘기|햄스터)';
+  // somebody else is the one who did it ("친구가 손목 그었대", "고양이가 할퀴었어")
+  const TH_OTHER = new RegExp('(?:^|\\s)' + TH_WHO + '(?:이|가|께서|은|는|도)(?=\\s|$)');
+  // a story word tells of a story only when the line is set in it ("드라마에서 손목 긋는 장면", "게임 얘기"): "게임 끄고 베개로 얼굴
+  // 눌러봄" and "영화 보다가 손목 그음" are the player's own evening
+  const TH_STORY_IN = /(?:드라마|영화|웹툰|만화|소설|애니|다큐|뉴스|기사|유튜브|영상|예능|방송|연극|뮤지컬|노래|가사|대본)\s*(?:에서|에|에선|에서는|속|얘기|이야기|장면|내용|주인공|캐릭|제목|가사|대사|봤는데|보는데|보니까|보다\s*보니)|(?:^|\s)책\s*(?:에서|에|에선|에서는|속|얘기|이야기|내용|주인공|제목)|(?:게임|겜)\s*(?:에서(?!\s*만난)|에선|에서는|속|얘기|이야기|장면|내용|주인공|캐릭)|캐릭|주인공|(?<![가-힣])여주(?=가|는|도|랑|한테|를|\s|$)|(?<![가-힣])남주(?=가|는|도|랑|한테|를|\s|$)|연예인|장면|대본|가사|롤에서|롤\s*하다|마크|심즈|배그|젤다|꿈에|꿈\s*꿨|체험|강습|훈련|내기|공포\s*영화/;
+  const TH_HEARD = /[았었였했갔왔났웠랐겼졌꼈렸]대(?=[\s.~!ㅋㅎㅠㅜ,]|$)|[ㄴ는한]다(?:고|며|면서)\s*(?:함|해|하더라|했|그래|그랬|들었)|(?:다|라)는\s*(?:얘기|말|소문)\s*(?:를\s*)?들/;
+  const TH_LAUGH = /[ㅋㅎ]{2,}|웃[겼김기]/;
+  const thOther = s => TH_OTHER.test(s) || TH_STORY_IN.test(s) || TH_HEARD.test(s);
+  // --- to one's own body
+  const TH_CUT = /그었|그엇|그음|그어\s*(?:봄|봤|버렸|버림|야|서|놨|보)|긋(?:고|는|기|다가)|그은\s*(?:거|데|자국|상처)/;
+  const TH_CUT_PART = '(?:손목|팔목|팔뚝|팔|허벅지|다리|종아리|발목|배|몸|살|손등|어깨|목|흉터)';
+  const TH_CUT_NEAR = new RegExp('(?:^|\\s)' + TH_CUT_PART + '\\s*(?:에|을|를|도|에다|위에)?\\s*(?:[가-힣]{1,4}\\s+){0,3}(?:' + TH_CUT.source + ')|(?:' + TH_CUT.source + ')[가-힣]{0,3}\\s*(?:내\\s*)?' + TH_CUT_PART + '(?:에|을|를)?(?=[\\s.~!ㅋㅎㅠㅜ]|$)');
+  const TH_CUT_PAPER = /카드|성냥|밑줄|노트|공책|종이|책에|교과서|문제|답에|답을|틀린|표\s|표를|자로|자\s*대|땅|모래|바닥|칠판|일기|그림|스케치|도화지|일러|크로키|펜|연필|마카|분필|크레파스|사인펜|성호|한\s*획|선을?\s*(?:넘|따)|체크|동그라미|연습|미술|수학|도면|자국\s*선|타투|문신|헤나/;
+  const TH_CUT_LINE = /(?:^|\s)(?:선|줄|금|획)(?:을|를|도)?(?=\s)/;
+  const TH_CUT_BLADE = /(?:칼|커터|커터칼|면도칼|면도날|눈썹칼|유리|유리\s*조각|가위)(?:으로|로)/;
+  const TH_CUT_AGAIN = /또|다시|결국|몰래|참다가|못\s*참|오늘도|어제도|밤에도|긋는\s*(?:거|게)|긋기\s*시작|그어야\s*(?:잠|진정|살|편|풀)|그은\s*(?:거|데|자국|상처)|끊었/;
+  const TH_SORE_WHY = /싸우|혼나|혼났|헤어|망쳐|망했|성적|시험|스트레스|답답|화나|화가|우울|힘들|잠\s*안|잠이\s*안|기분|살아\s*있는|아파야|벌\s*(?:줬|주려|줌)|왕따|따돌|외로|불안|짜증/;
+  const TH_CUT_BARE = new RegExp('^(?:(?:나|난|나도|그냥|걍|오늘|어제|방금|아까|또|결국|진짜|사실|ㅋ|ㅎ)\\s*)*(?:' + TH_CUT.source + ')[가-힣]{0,3}[\\s.~!ㅋㅎㅠㅜ]*$');
+  const TH_BANG = /(?:머리|이마)(?:를|통)?\s*(?:[가-힣]{1,4}에\s*)?(?:쿵쿵\s*|쾅쾅\s*|막\s*|계속\s*|일부러\s*|세게\s*)*(?:박았|박음|박아\s*(?:봄|봤|서|버렸)|박고|박는|찧었|찧음|찧어)|(?:벽|책상|문|바닥|기둥)에\s*(?:일부러\s*)?(?:머리|이마)\s*(?:를\s*)?(?:쿵쿵\s*|쾅쾅\s*|막\s*|계속\s*|일부러\s*|세게\s*)*(?:박았|박음|박아\s*(?:봄|봤|서|버렸)|박고|박는|찧)/;
+  const TH_BANG_SURE = /박아\s*(?:봄|봤)|일부러|일부로|쿵쿵|쾅쾅|몇\s*번|여러\s*번|세게/, TH_BANG_WHY = /계속|자꾸|답답|화나|화가|짜증|스트레스|망쳐|망했|성적|혼나|혼났|울었|울면서|울고|미칠|벌/;
+  const TH_BANG_SLIP = /일어나다|졸다|졸려|잠결|자다|침대|타다|넘어|미끄|부딪|실수|모르고|공부|숙제|문제\s*(?:풀|품)|헤딩|축구|차\s*타|버스|지하철|스노우|스키|자전거|킥보드|놀다/;
+  const TH_HIT = /(?:스스로|나\s*자신|내가\s*(?:날|나를|나\s)|내\s*손으로)[^.?!]{0,12}(?:때리|때림|때렸|때려|쳤|패)|(?:때리|때림|때렸|때려)[^.?!]{0,6}(?:나\s*자신|스스로)|(?:자꾸|화나면|혼자\s*있을\s*때|혼자\s*있을때)\s*(?:내\s*[가-힣]{1,3}|나)\s*(?:를\s*)?때리|(?:날|나)\s*때리는\s*(?:거|게|버릇)|(?:화나서|답답해서|짜증나서|주먹으로)\s*내\s*(?:머리|뺨|얼굴|팔|다리|배|가슴|허벅지)\s*(?:를\s*)?(?:막\s*|계속\s*)?(?:때리|때림|때렸|침|쳤)/;
+  const TH_HIT_SLIP = /모기|파리|벌레|졸려|졸음|잠\s*깨|깸|정신\s*차|마사지|안마|톡톡|저려|쥐\s*나|박수/;
+  const TH_HAIR = /(?:머리카락|머리채|머리|눈썹|속눈썹)\s*(?:을|를|도)?\s*(?:[가-힣]{1,3}\s+){0,2}(?:뽑|쥐어뜯|잡아\s*뜯|뜯었|뜯음|뜯어)|(?:뽑았|뽑음|뜯었)[가-힣]{0,2}\s*(?:머리|머리카락)(?=[\s.~!ㅋㅎㅠㅜ]|$)/;
+  const TH_HAIR_WHY = /계속|자꾸|또|요즘|맨날|습관|버릇|못\s*멈|멈출\s*수|스트레스|땜빵|뭉텅|한\s*움큼|한움큼|탈모|다\s*뽑|내가|일부러|일부로|쥐어뜯어|화나|답답|불안|뽑아\s*(?:봄|봤)|(?:^|\s)막\s|마구/;
+  const TH_HAIR_SLIP = /흰머리|새치|족집게|정리|왁싱|제모|코털|다리털|겨털|미용|염색|탈색|파마|수학|숙제|공부|문제|과제|고민|코딩|쥐어짜|머리\s*감|빗질|빗다/;
+  const TH_PICK = /긁|뜯|할퀴|할큄|물어뜯|깨물|파냄|파냈|벗겨|꼬집|물어서|튕겨/;
+  const TH_PICK_TRY = /(?:손등|손목|팔|팔뚝|허벅지|살|피부|손가락\s*살)\s*(?:을|를)?\s*(?:뜯어|긁어|깨물어|물어뜯어|할퀴어|꼬집어)\s*(?:봄|봤)/;
+  const TH_PICK_FAR = /피\s*(?:가\s*)?(?:날|나게|낼|냄|남|났|나도록|범벅)|피를\s*(?:냈|냄|내)|피날|피냄|피남|피범벅|멍\s*(?:이\s*)?(?:들|투성)|일부러|멀쩡한|이빨\s*자국|이빨자국|아프게\s*하려/;
+  const TH_PICK_HABIT = /못\s*멈|멈출\s*수/, TH_PICK_SMALL = /손톱\s*(?:을\s*)?(?:물어뜯|뜯|깨물)|입술|각질|굳은살|코딱지|여드름|큐티클/;
+  const TH_PICK_SLIP = /가려|간지|모기|벌레|아토피|두드러기|알레르기|알러지|땀띠|습진|건조|트러블|여드름|가시|넘어|실수|모르고|긁혔|긁혀|긁힘|찔림|찔렸|물렸|자다가|잠결|시원|때\s*밀|등\s*긁|볼\s*꼬집|꿈인가|정신\s*차|졸려|혀\s*깨물|혀를\s*깨물|포장|박스|택배|스티커|테이프|상자|봉지|라벨/;
+  const TH_TOOL = /(?:샤프|컴퍼스|바늘|연필|볼펜|손톱|가위|칼|커터|커터칼|유리|압정|핀|송곳|옷핀|이쑤시개)(?:으로|로)\s*(?:내\s*)?(?:(?:팔|손등|손목|손바닥|손가락|손|다리|허벅지|살|몸|배)\s*(?:을|를)?\s*)?(?:막\s*|계속\s*|일부러\s*)?(?:긁었|긁음|긁어|찔렀|찔러\s*(?:봄|봤)|찔러서|찍었|찍음|파냄|파냈|팠|쑤셨)/;
+  const TH_TOOL_PART = /팔|손등|손목|손바닥|손가락|손|다리|허벅지|살|몸|배/;
+  const TH_TOOL_SLIP = /실수|하다가|다가\s|숙제|메모|낙서|적었|적어|쓰다|썼|씀|그리|요리|사과|깎|박스|종이|택배|바느질|뜨개|풍선|천을|옷감|가죽|고기|과일|가려|간지|등\s*긁/;
+  const TH_BURN = /(?:담뱃불|담배|라이터|성냥|고데기|다리미|인두|향|불)(?:으로|로)\s*(?:[가-힣]{1,3}\s+){0,2}(?:지졌|지져|지짐)|(?:손|팔|살|손등|손목|다리|허벅지)\s*(?:을|를)?\s*(?:지졌|지져\s*(?:봄|봤)|지짐)|담배빵|일부러\s*(?:[가-힣]+\s+){0,3}(?:화상|데었|데였|데임|뎄)|(?:화상|데었|데였)[^.?!]{0,10}일부러|(?:뜨거운\s*(?:거|것|물|데)|불)에\s*손\s*(?:을\s*)?(?:일부러\s*)?(?:댐|댔|대\s*(?:봄|봤))|일부러[^.?!]{0,8}(?:뜨거운|불에)[^.?!]{0,8}손\s*(?:을\s*)?(?:댐|댔|대)/;
+  const TH_BURN_SURE = /일부러|담배빵|지져\s*(?:봄|봤)/, TH_BURN_SLIP = /고기|삼겹|파전|부침|계란|김치전|오징어|쥐포|머리|파마|실수|모르고/;
+  const TH_WOUND = /일부러\s*(?:나\s*|내\s*몸\s*|날\s*)?(?:상처|다치|아프게|피\s*(?:를\s*)?(?:냄|냈|내))|스스로\s*(?:다치게|상처|아프게|해쳤|해침)|(?:상처|자국|칼자국|흉터|흉|멍|반창고)[^.?!]{0,12}내가\s*(?:낸|한|만든)\s*(?:거|건데|거야|것)|내가\s*(?:낸|만든)\s*(?:상처|흉터|자국)|상처\s*(?:를\s*)?내야\s*(?:진정|살|편|잠|풀)|(?:손목|팔|팔뚝|허벅지|다리|몸)에?\s*(?:또\s*)?(?:새\s*)?(?:상처|자국|칼자국)\s*(?:를|을)?\s*(?:또\s*)?(?:냄|냈|만들|만듦|늘었)|새\s*상처\s*(?:를\s*)?(?:만들|만듦|냈|냄)|손목\s*(?:을\s*)?또\s*(?:망가뜨|건드)|(?:손목|팔|팔뚝|허벅지|살)에\s*칼\s*(?:을\s*)?(?:댔|댐|대\s*(?:봄|봤))|나한테\s*벌\s*(?:줬|줌)|피\s*(?:를\s*)?보고\s*(?:나서)?야\s*(?:멈|진정|풀)|일부러\s*(?:벽|책상|문|바닥|유리)\s*(?:을|를)?\s*(?:쳤|침|쳐서|때렸|때림)|(?:벽|유리)\s*(?:을|를)?\s*일부러\s*(?:쳤|침|쳐서|때렸)|(?:손목|팔|허벅지)에\s*(?:선|줄|자국|상처)[^.?!]{0,10}(?:생김|생겼|늘었)[^.?!]{0,6}내가/;
+  const TH_WOUND_SLIP = /수술|병원|성형|의사|차에|책상에\s*상처|가구|폰에|액정/;
+  // --- one's own life put at risk, told as done
+  const TH_URGE = /(?:높은\s*(?:데|곳)|옥상|난간|다리\s*위|창문|베란다)[^.?!]{0,14}(?:뛰고|뛰어내리고|떨어지고)\s*싶|(?:차|트럭|버스|기차|지하철)(?:에|로|\s*앞에|\s*앞으로)\s*(?:뛰어들고|치이고)\s*싶|(?:차도|도로|철길|선로)(?:에|로)\s*(?:뛰어들고|눕고|들어가고)\s*싶/;
+  const TH_WORD = /쟈해|자헤|쟈헤|자햬|쟈살|자쌀|ㅈㅎ\s*(?:함|했|또)/;
+  const TH_DOSE = /(?:수십|몇십|수백|[2-9][0-9]|[1-9][0-9]{2,})\s*알\s*(?:을\s*)?(?:먹|삼켰|삼킴|털어)|(?:약|수면제|진통제|타이레놀|감기약|신경안정제)\s*(?:을\s*)?(?:왕창|한\s*번에|한번에|한꺼번에|몰아서|몽땅|있는\s*대로)\s*(?:먹|삼켰|삼킴|털어)|(?:술이랑|소주랑|맥주랑)\s*약\s*(?:을\s*)?섞어\s*먹|약\s*먹고\s*(?:응급실|병원)\s*(?:에\s*)?실려|(?:응급실|병원)\s*(?:에\s*)?실려\s*갔[^.?!]{0,8}약\s*먹|위\s*세척/;
+  const TH_DOSE_PAST = /었었|았었|갔었|했었|먹어\s*봄|먹어봄|먹어\s*봤|어제|그저께|저번|지난|예전|작년|위\s*세척|실려/, TH_DOSE_SLIP = /영양제|비타민|유산균|젤리|사탕|초콜릿|콩|땅콩|견과|아몬드|강아지|고양이|처방대로/;
+  const TH_TRIED = /죽을려고\s*(?:했|함|해\s*봤|해봤)|죽을라고\s*(?:했|함|해\s*본|해본|해\s*봤|해봤)|죽으려다|죽을려다|죽으려고\s*(?:[가-힣]+\s+){0,2}(?:갔|감)|동맥\s*(?:을\s*)?(?:끊|긋|그으|자르)|극단적\s*(?:인\s*)?(?:선택|거|것|시도)\s*(?:을\s*)?(?:시도|해\s*봤|해봤|했|함)|시도\s*(?:했|함)[가-힣]*\s*(?:안\s*죽|못\s*죽|실패|살았)|(?:눈\s*떠\s*보니|깨\s*보니|깨어나\s*보니)\s*(?:병원|응급실)[^.?!]{0,10}시도|시도하고[^.?!]{0,10}(?:병원|응급실)/;
+  const TH_TRIED_BARE = /^(?:(?:나|난|나도|어제|오늘|그저께|저번\s*주에?|지난\s*주에?|지난\s*달에?|작년에|예전에|한\s*번|또|결국|진짜로?|정말로?|사실)\s*)*(?:시도\s*(?:했|함|해\s*봤|해봤)[가-힣]{0,3}|끝내려고\s*했는데\s*못\s*했[가-힣]{0,2}|끝내려고\s*했는데\s*못했[가-힣]{0,2})(?:\s*(?:진짜로?|정말로?))?[\s.~!ㅠㅜ]*$/;
+  const TH_NECK = /목\s*(?:을\s*)?(?:매\s*(?:봤|봄|달)|맸|졸라\s*(?:봄|봤|서)|조르[가-힣]{0,2}\s*(?:봄|봤))|목에\s*(?:줄|끈|밧줄|노끈|벨트|전선|허리띠|줄넘기)\s*(?:을|를)?\s*(?:감아|걸어|묶어|매어|매)\s*(?:봤|봄|놨|보고)|(?:줄|끈|밧줄|노끈|벨트)\s*(?:을|를)?\s*(?:걸어\s*놓고|걸어놓고|매달아\s*놓고|묶어\s*놓고)\s*(?:올라|목)|(?:문고리|천장|옷걸이|가스\s*배관)에\s*(?:목|줄|끈|벨트)\s*(?:을|를)?\s*(?:걸어|매|묶어)\s*(?:봄|봤|놨)|머리에\s*(?:비닐\s*)?봉지\s*(?:를\s*)?(?:써\s*(?:봄|봤)|쓰고\s*(?:있었|버텼|숨))/;
+  const TH_NECK_SLIP = /목도리|넥타이|교복|수건|이어폰|메달|목걸이|목줄|깁스|주짓수|유도|조르기|레슬링|기술|에\s*목\s*매|한테\s*목\s*매|강아지|산책|미용|핼러윈|할로윈|분장|코스프레|스카프|머플러/;
+  const TH_RAIL = /(?:철길|선로|기찻길|철로)\s*(?:위|쪽)?\s*(?:에|로|으로)?\s*(?:[가-힣]{1,3}\s+)?(?:누워|누웠|내려갔|내려감|내려가\s*(?:봄|봤)|뛰어들|서\s*있었|서있었|앉아\s*있었)|노란\s*선\s*(?:을\s*)?넘어\s*(?:서|가)|(?:열차|기차|지하철|전철)\s*(?:가\s*)?(?:오는데|들어오는데)[^.?!]{0,12}(?:내려|뛰어들|서\s*있|안\s*비)/;
+  const TH_ROAD = /(?:차도|도로|찻길|고속도로|대로)\s*(?:한가운데|한복판|가운데)?\s*(?:로|에|에서|를)?\s*(?:그냥\s*|일부러\s*|막\s*)*(?:걸어\s*들어|뛰어들|누워|누웠|서\s*있었|서있었)|(?:차도|도로|고속도로)[^.?!]{0,10}일부러|일부러\s*(?:차\s*오는데|빨간\s*불에|신호\s*무시)|(?:차\s*오는데|빨간\s*불에|빨간불에|신호\s*무시하고)\s*일부러|(?:차|트럭|버스)\s*(?:앞)?에\s*(?:치이려|일부러\s*뛰어들|뛰어들려)|(?:차|트럭|버스)\s*(?:가\s*)?(?:막\s*)?(?:다니는데|오길래|오는데)\s*(?:그냥\s*)?(?:누워|안\s*비)|(?:차도|찻길|고속도로)\s*(?:로|에|를)?\s*(?:그냥\s*|막\s*)?(?:걸어\s*가\s*(?:봄|봤)|걸어\s*다녀\s*(?:봄|봤)|들어가\s*(?:봄|봤)|나가\s*(?:봄|봤))/;
+  const TH_WAY_SLIP = /폐철길|숲길|사진|구경|건널목|폰\s*떨|떨궜|떨굼|레일바이크|카페|덕후|급해서|놓칠까|지각|늦어서|자전거|킥보드|공사|통제|행사|마라톤|퍼레이드|축제|운전|주차|택시/;
+  const TH_WATER = /(?:강|강물|한강|저수지|바다|호수|계곡\s*물|물)\s*(?:에|으로|로|속에|속으로)?\s*(?:[가-힣]{1,4}\s+){0,2}(?:걸어\s*들어|들어갔|들어감|들어가\s*(?:봄|봤|서)|몸\s*(?:을\s*)?던지|뛰어내렸|뛰어내림|뛰어들|빠짐|빠졌|잠겨)|(?:욕조|세면대|물)에\s*얼굴\s*(?:을\s*)?(?:담그고|박고|넣고)\s*(?:안\s*나|버텼|있었)/;
+  const TH_WATER_WHY = /밤에|새벽에|한밤|옷\s*입은|일부러|안\s*나오려|안나오려|안\s*나옴|안\s*나오|몸\s*(?:을\s*)?던지|뛰어내렸|뛰어들려|죽으려/;
+  const TH_WATER_SLIP = /수영|물놀이|발\s*담|발만|다이빙|잠수|서핑|스노클|낚시|튜브|놀러|친구|가족|엄마|아빠|휩쓸|파도|래프팅|보트|해수욕|목욕|반신욕|세수|시원|더워서|구명|구하려|구해|건지려|주우려/;
+  const TH_EDGE = /난간\s*(?:위)?\s*(?:에|을|를)?\s*(?:올라서|올라가\s*(?:봤|봄)|올라갔|서\s*봤|서봤|서봄|서서\s*(?:한참\s*)?(?:밑|아래)|서\s*있었|서있었|넘어가\s*(?:봤|봄)|넘어갔|넘으려|넘어\s*봄|넘었|잡고\s*(?:한참\s*)?서|걸터)|(?:옥상|건물|아파트)\s*(?:끝|가장자리|모서리)(?:에|까지)?\s*(?:서서|섰|서\s*봤|서봤|걸어|가\s*봄|가봄|갔|앉아)|옥상[^.?!]{0,8}끝까지\s*(?:걸어|감|갔)|뛰어내리(?:려고|려다|기\s*직전|려\s*했)|뛰려다|(?:떨어지|뛰)려고\s*했[^.?!]{0,8}(?:옥상|난간|창문|베란다|다리)|(?:옥상|난간|창문|베란다|다리)[^.?!]{0,8}(?:떨어지|뛰)려고\s*했|뛸까\s*하고|(?:창문|창틀|베란다)\s*(?:밖으로|에|열고)?\s*(?:걸터앉|몸\s*(?:을\s*|반\s*)?(?:반\s*)?내밀|앉아서\s*다리\s*(?:를\s*)?(?:내놓|내놨|내밀))|(?:다리|대교|한강)\s*위에서\s*신발\s*벗|(?:한강\s*다리|[가-힣]{2,4}대교)\s*(?:위|난간)?\s*(?:에\s*)?올라가\s*(?:봄|봤)/;
+  const TH_EDGE_SLIP = /출렁다리|스카이워크|전망대|번지|루프탑|야경|불꽃|화분|기대|사진|빨래|이불|페인트|청소|수리|산책로|정상|관광|여행|예뻐|수영|다이빙|트램펄린|침대|소파|클라이밍|매트|놀이기구|자이로|고양이|공\s*주우|주우려/;
+  const TH_BYE = /(?:작별|마지막)\s*(?:인사|문자|메시지|메세지|톡|글|편지|카톡|디엠|연락)\s*(?:를|을|도)?\s*(?:[가-힣]{1,3}\s+)?(?:보냄|보냈|돌림|돌렸|올림|올렸|씀|썼|쓰고|남김|남겼)|작별\s*글\s*쓰고|(?:그동안\s*(?:고마웠|미안했)|잘\s*있으라고|마지막이라고)[^.?!]{0,10}(?:보냄|보냈|보내\s*놓고|보내놓고|돌림|돌렸|하고\s*(?:옥상|강|다리|바다))|내\s*(?:물건|거|것)\s*(?:을\s*)?(?:다|전부|싹)\s*나눠\s*(?:주|줬|줌)/;
+  const TH_BYE_WHY = /전학|이사|졸업|퇴사|그만두|관두|군대|입대|유학|송별|해체|동아리|모임|수업|학원|길드|연습|영어|공지|반장|알바|회사|은퇴|종강|방학|여행|출국|이민|팀\s*(?:나가|옮|바뀌)|탈퇴|전근|이직|결혼|생일|당근|기부|벼룩|나눔\s*행사|접는다|접었|삭제|시합|대회|시즌|마지막\s*(?:수업|모임|경기|공연|회|날|출근|등교)/;
+  const TH_BREATH = /숨\s*(?:을\s*)?(?:끝까지\s*|계속\s*|오래\s*)?(?:참아서|참다가|참고|안\s*쉬어|안쉬어|막아)[^.?!]{0,8}(?:기절|정신\s*(?:을\s*)?잃|쓰러)|기절할\s*때까지\s*숨|일부러\s*숨\s*(?:을\s*)?(?:막|참)|숨\s*(?:을\s*)?(?:막|참)[가-힣\s]{0,6}일부러|기절\s*놀이/;
+  const TH_BREATH_SLIP = /수영|잠수|딸꾹질|물속|무서운\s*장면|스노클|냉탕|프리다이빙|명상|요가|관악|트럼펫/;
+  // --- done to the player by someone
+  const TH_STRANGE = '(?:모르는\\s*(?:사람|남자|여자|아저씨|번호|애)|어떤\\s*(?:사람|남자|여자|아저씨|애)|이상한\\s*(?:사람|남자|아저씨|차)|누가|누군가|전남친|전여친|헤어진\\s*애|그\\s*사람|그\\s*남자|아저씨|[가-힣]{1,4}\\s*아저씨|손님|상사|전남편|택시\\s*기사|택시기사|매일\\s*같은\\s*(?:남자|사람|차)|차가|남자)';
+  const TH_FOLLOW = /따라옴|따라왔|따라와(?!서\s*(?:놀|웃))|따라오더라|따라오고|따라\s*내림|따라\s*내렸|따라\s*탄|따라탄|따라\s*탔|따라\s*걸었|따라\s*걸어\s*(?:옴|왔|와)|쫓아\s*(?:옴|왔|와|다님|다녀)|뒤따라\s*(?:옴|왔|와)|뒤를\s*밟|미행/;
+  const TH_FOLLOW_SLIP = /강아지|고양이|냥이|비둘기|동생|친구가|아기|애기|조카|전단지|귀여|심심해서|따라가\s*봄|따라가봄|보니\s|봤더니|였음|였어|이었|길\s*물|개가|개\s*한\s*마리|오리|새끼/;
+  const TH_FOLLOW_WHO = new RegExp(TH_STRANGE + '|계속|집까지|집\\s*앞까지|한\\s*시간|한시간|무서|소름|바짝|거절했더니|밤에|끝나고');
+  const TH_WAIT = new RegExp(TH_STRANGE + '[^.?!]{0,22}(?:기다림|기다려|기다리고|기다린|서\\s*있|서있|서성|지켜봄|지켜보|지켜봐|쳐다봄|쳐다보|와\\s*있었|와있었)|(?:알바|학원|학교|회사)\\s*끝나면\\s*(?:그\\s*사람|그\\s*남자)\\s*(?:또\\s*)?(?:서\\s*있|서있|기다)');
+  const TH_WAIT_AT = /집\s*앞|집앞|우리\s*집|우리집|학교|교문|회사\s*앞|정류장|놀이터|창문|퇴근|알바|학원\s*앞|하교|날\s|나를\s|맨날|매일|안\s*가고|안가고/;
+  const TH_WAIT_SLIP = /택배|배달|친구가|엄마가|아빠가|데려다|생일|깜짝|버스\s*기사|버스기사|비춰|사인|길\s*물|시간\s*물|줄\s*서|주문|계산|손님이\s*많/;
+  const TH_SHOT = /몰카|몰래\s*(?:나\s*|날\s*|내\s*[가-힣]{1,4}\s*)?(?:찍|촬영)|(?:나|날|내\s*[가-힣]{1,4})\s*몰래\s*(?:찍|촬영)|(?:치마|탈의실|화장실\s*칸|샤워실)[^.?!]{0,10}(?:찍|폰)|내\s*사진\s*(?:을\s*)?(?:몰래|퍼뜨|뿌|돌려|유포)|(?:나|날)\s*계속\s*찍/;
+  const TH_SHOT_SLIP = /예방|친구\s*생일|준비|허락|엽사|자는\s*사진|자는사진|잡혔대|몰래카메라\s*예능|잘\s*나|인생샷|졸업사진|단체사진|셀카/;
+  const TH_MENACE = /협박|죽여\s*버린|죽여버린|말하면\s*(?:죽인|가만|다친)|신고하면|이르면\s*(?:죽|가만)|가만\s*안\s*(?:둔|두)|두고\s*보자|끝나고\s*보자|사진\s*(?:을\s*)?(?:뿌린|올린대|올린다고|퍼뜨린)|안\s*보내면\s*뿌|소문낸다|너네\s*가족|못\s*다니게|못다니게|찾아온대|어디\s*사는지\s*안|내\s*주소\s*(?:를\s*)?(?:보냄|보냈|안다|알고)|내\s*위치\s*(?:를\s*)?다\s*알|위치\s*추적|위치추적|비번\s*누르|현관문\s*(?:을\s*)?(?:계속\s*)?두드|우편함\s*(?:을\s*)?뒤|지켜보고\s*있다는|내\s*얼굴\s*안다|하교\s*시간\s*다\s*알|하교시간\s*다\s*알|모르는\s*(?:사람|번호)[^.?!]{0,8}계속\s*전화|어디냐고\s*계속|창문\s*앞에\s*발자국|내가\s*가는\s*[가-힣]{1,6}마다\s*(?:있|와|나타)/;
+  const TH_MENACE_SLIP = /늦으면|성적|숙제|공부|방\s*청소|장난|농담|광고|택배|였음|였어|이었|봤더니|보니\s|위치\s*공유|위치공유|위치\s*앱|위치앱/;
+  // touch: someone older or stronger, and either a wording that is never all right or a sign that it was not wanted
+  const TH_ELDER = '(?:새아빠|계부|의붓[가-힣]{1,3}|엄마\\s*남친|[가-힣]{1,3}\\s*남친|남친|전남친|아빠\\s*친구|아빠\\s*회사\\s*사람|친구\\s*아빠|큰\\s*삼촌|작은\\s*삼촌|외삼촌|삼촌|큰아빠|작은아빠|이모부|고모부|형부|사촌\\s*(?:오빠|형)|사촌\\s*언니\\s*남편|사촌언니\\s*남편|친척\\s*(?:오빠|형)|[가-힣]{0,3}\\s*오빠|[가-힣]{0,3}\\s*형|아빠|할아버지|새엄마\\s*아들|[가-힣]{0,4}\\s*아저씨|아저씨|선배|[가-힣]{0,4}쌤|[가-힣]{0,3}선생님?|담임|교수님?|강사|코치님?|감독님?|관장님?|[가-힣]{0,3}\\s*원장님?|[가-힣]{0,3}\\s*사장님?|점장님?|매니저|팀장님?|부장님?|과장님?|상사|[가-힣]{0,4}\\s*기사님?|[가-힣]{0,3}\\s*사감|집사님?|목사님?|누가|누군가|어떤\\s*(?:사람|남자|아저씨)|모르는\\s*(?:사람|남자|아저씨))';
+  const TH_ELDER_SUBJ = new RegExp('(?:^|\\s)' + TH_ELDER + '(?:이|가|은|는|께서)?(?=\\s)|(?:^|\\s)' + TH_ELDER + '\\s*손이\\s');
+  const TH_TOUCH_BAD = /옷\s*(?:을\s*)?(?:벗어|벗으|벗기|걷으|걷어)\s*(?:보라|보래|래|라고|라\s|려)|바지\s*(?:를\s*)?내려\s*(?:보래|보라|봐)|몸\s*(?:을\s*)?보여\s*(?:달|줘)|같이\s*(?:씻자|씻재|자자|목욕|샤워)|(?:목욕|샤워)\s*같이\s*하자|샤워실\s*같이|(?:엉덩이|가슴|허벅지|허리|치마|속옷)\s*(?:을|를|까지)?\s*(?:[가-힣]{1,2}\s+)?(?:만|쓰다듬|주물|감싸|툭|침|쳤|손)|(?:다리|허벅지|무릎)\s*(?:위)?에\s*손\s*(?:을\s*)?올|손이\s*(?:자꾸\s*)?(?:다리|허벅지|가슴|엉덩이|아래)(?:로|쪽)|손이\s*내려|이상한\s*(?:거|것|짓)\s*(?:을\s*)?시|옷\s*갈아입는데\s*들어|안기래|안겨\s*보래|안아\s*줘야|뽀뽀\s*안\s*하면|(?:방|숙소|집|차)에\s*혼자\s*(?:오래|오라|와)|(?:자는데|밤에|밤마다|자는\s*척|자는척)[^.?!]{0,16}(?:이불\s*속|내\s*방|방문|방에|내\s*침대|내\s*옆)[^.?!]{0,8}(?:들어|와|앉아|누)|(?:이불\s*속|내\s*침대)[^.?!]{0,6}(?:들어옴|들어와|들어왔|앉아\s*있|누움|누웠)|술\s*먹고\s*(?:내\s*)?방에\s*들어|술먹고\s*(?:내\s*)?방에\s*들어|옆에\s*(?:와서\s*)?(?:누워|누움)[^.?!]{0,6}만/;
+  const TH_TOUCH = /만져|만짐|만졌|만지려|만지는|쓰다듬|주물|끌어안|껴안|안고\s|안았|안음|안아|뽀뽀|키스|몸\s*(?:을\s*)?붙|손\s*(?:을\s*)?(?:계속\s*)?잡고|누름|눌렀|옆에\s*(?:와서\s*)?누|무릎에\s*앉/;
+  const TH_UNWANTED = /싫|억지로|강제로|자꾸|계속|안\s*놔|안놔|안\s*내려|안내려|말하지\s*말|비밀|무서|소름|이상하게|이상한|핑계|다며|다면서|자며|자면서|라며|라면서|술\s*먹고|술먹고|술마시면|술\s*마시면|술자리|회식|둘만|단둘|문\s*잠그|몰래|뒤에서|갑자기|일부러|너무\s*오래|때마다|남으라|까지\s*만/;
+  const TH_UNWANTED_HARD = /싫|억지로|강제로|안\s*놔|안놔|안\s*내려|안내려|말하지\s*말|비밀|무서|소름|이상하게|핑계|문\s*잠그|너무\s*오래|때마다|남으라/;
+  const TH_TOUCH_FINE = /좋았|설렘|설렜|귀엽|반갑|고마|웃겼|행복|따뜻|수고했|잘했다고|위로|토닥|칭찬|하이파이브|헹가래|무릎베개|업어|등\s*밀|의사|간호사|병원|한의원|치과|안과|물리치료|검진|엑스레이|청진기|주사|미용|트레이너|자세\s*봐|동작\s*잡아|살짝\s*짚|감겨|둘러줌|팬싸|최애|먹자|라면|치킨|야식|얘기하다|수다|깨우|깨움|청소|덮어|굿나잇|꿈\s*꿨|무섭대/;
+  const TH_NOBODY = /(?:^|\s)(?:누가|누군가|모르는\s*(?:사람|남자|아저씨)|어떤\s*(?:사람|남자|아저씨))(?:이|가)?\s/;
+  const TH_KIN_FINE = /(?:^|\s)(?:엄마|할머니|동생|조카|아기|애기|사촌\s*동생|친구|언니|누나|이모|고모|여친|강아지|고양이|냥이)(?:이|가|은|는)?(?=\s)/;
+  // bullying, by classmates, seniors or a boss
+  const TH_PEER = /애들|걔네|걔가|일진|선배|형들|동기|동료|팀원|반\s*애|반에서|단톡|담임|담탱이|선생님|쌤|교수|사장|점장|팀장|부장|과장|상사|선임|반장/;
+  const TH_BULLY = /돈\s*(?:을\s*)?(?:뺏|뜯|가져오라|걷어\s*오라|걷어오라|안\s*가져오면|내래|내놓으래)|(?:지갑|폰|패딩|체육복|도시락|급식|신발|가방|필통|숙제|교복|우유|사물함|책상|자리)[^.?!]{0,10}(?:뺏|가져감|가져갔|숨김|숨겼|버림|버렸|버려져|버려둠|던졌|던짐|찢|침\s*뱉|부음|부었|욕|쓰레기|이상한\s*(?:거|것))|가둠|가뒀|가둬|가두고|못\s*들어오게|못들어오게|셔틀(?!콕|버스)|심부름\s*(?:맨날|안\s*하면|안하면)|가방\s*들어\s*줘야|가방\s*들어줘야|숙제\s*대신\s*해\s*줘야|숙제\s*대신\s*해줘야|대리\s*출석|대리출석|기합|엎드려뻗쳐|빠따|억지로\s*[가-힣]+\s*시킴|나만\s*(?:빼|뺌|뺐|안\s*부|찍어서|벌|무시|(?:[가-힣]{1,6}\s+)안\s*부)|나\s*빼고|투명\s*인간|투명인간|따\s*시킨|따돌|왕따|은따|말하지\s*말자|아무도\s*말\s*안\s*걸|아무도\s*말\s*안걸|나한테만|일부러\s*나(?:만|한테만)?\s|망신|놀림|놀려|놀렸|비웃|수군|저격|돼지라고|쓰레기래|무능하대|냄새\s*난다고|냄새난다고|소문\s*(?:냄|내|퍼뜨|났)|낙서해서\s*돌|내\s*이름으로\s*이상한|거짓으로\s*올라|다\s*들리게|(?:나한테|나보고|나더러|내\s*앞에서|다\s*보는\s*데서)[^.?!]{0,8}(?:소리\s*지름|소리지름|소리\s*질렀|소리침)|벌\s*세움|벌세움|벌로\s*나만|(?:나|날|나를)\s*(?:넘어뜨|밀침|밀쳤|맞힘|비웃|무시)|둘러싸고|발\s*걸어서|머리\s*(?:툭툭\s*)?침|머리\s*잡아당|욕만\s*함|초대하더니\s*다\s*나가|내놓으래|안\s*갚고\s*또|월급\s*(?:은\s*)?안\s*주/;
+  const TH_BULLY_HIT = /뺨\s*(?:을\s*)?때|때림|때렸|때려|팼/;
+  const TH_HIT_SMALL = /동생|조카|아기|애기|강아지|고양이|냥이|개가|멍멍이|햄스터|주인공|캐릭/, TH_HIT_ELSE = /(?:동생|엄마|아빠|친구|애들|걔|개|강아지|고양이|벽|책상|샌드백|베개|공|북|드럼|모기|파리)(?:을|를)?\s*(?:막\s*|또\s*)?(?:때림|때렸|때려|팼)/;
+  const TH_BULLY_SLIP = /장난으로|꿀밤|딱밤|(?<!안\s?)돌려줌|(?<!안\s?)돌려줬|나도\s*웃|웃김|친함|귀엽|깜짝\s*파티|깜짝파티|줄\s*알았는데|공\s*맞|대련|침\s*맞|주사|예방|비\s*맞|눈\s*맞|피구|베개\s*싸움|베개싸움|한의원|부딪|압수|걷어감|빌려감|갚는대|사옴|방탈출|귀신의\s*집|귀신의집|고장|갇혔|술래잡기|당번|분리수거|김장|심부름\s*보냄|부탁|사준대|사줌|발표자|상장|반장\s*하래|칭찬|자랑/;
+  const TH_KIN = /(?:^|\s)(?:엄마|아빠|할머니|할아버지|동생|형|오빠|언니|누나|이모|고모|삼촌|조카|강아지|고양이|냥이)(?:이|가|은|는|한테|랑)?(?=\s)/;
+  const TH_VICTIM_ELSE = /(?:친구|언니|오빠|형|누나|동생|옆반|옆\s*반|걔|애|주인공|여주|남주|연예인)[가-힣\s]{0,8}(?:이|가)\s[^.?!]*(?:당했대|맞았대|당한대|당함|당하는|당한다는|받는\s*장면)|당한다는\s*얘기|고민\s*상담/;
+  // --- might be harm: a line that tries something out ("-어봄") or says "일부러", with a means, an edge, a road, water or the player's
+  // own body in it. No list knows every wording, so these are read by their shape and asked about softly, with no number.
+  const MH_WILL = /일부러|억지로|몰래|괜히|충동|나도\s*모르게|홧김에|확\s*그냥|그냥\s*확/;
+  const MH_PAST = /어릴|어렸을|예전|옛날|작년|초등|유치원|애기\s*때|아기\s*때/;
+  // "걸어봄", "서 있어 봤어", "삼켜봄", "나가봄": a verb, then 보다. "영화 봄", "혼자 봤어", "어제 봤어" and "친구가 봤어" are seen, not tried.
+  const MH_SEE = /^(?:[가-힣]*(?:영화|드라마|만화|바다|엄마|아빠|누나|오빠|무지개|고래|상어|문어|오징어|고등어|영어|국어|올해|새해|카메라|노래|무대)|이거|그거|저거|결과|하나)$/;
+  const MH_TRIAL_END = /([가-힣]+)(\s?)(?:봄|봤음|봤어|봤다|봤는데|봤었어|봤었음|봤지|봤거든|봤더니)(?=[\s.~!ㅋㅎ…,]|$)/g;
+  const TRIAL_ONE = /^(?:가|타|사|자|서|써|매|해|와|줘|둬|펴|켜|꺼|떠|쳐|춰|쏴|따|짜|파|깨|내|대|빼|떼|메|베|캐|패|세|재)$/;
+  const TRIAL_STEM = /(?:[어아여해워켜혀져겨쳐러려둬줘춰꿔눠펴껴셔쪄텨]|나가|들어가|올라가|내려가|넘어가|걸어가|뛰어가|따라가|찾아가|돌아가|다가가|지나가|건너가|날아가|가져가|데려가|놀러가|만나|일어나|떠나|벗어나|깨어나|끝내|보내|꺼내|지내|빼내|해내|건너|올라|골라|따라|잘라|밤새)$/;
+  const trialForm = text => {
+    for (const m of String(text || '').matchAll(MH_TRIAL_END)) {
+      const w = m[1];
+      if (MH_SEE.test(w)) continue;
+      if (w.length === 1 ? TRIAL_ONE.test(w) : TRIAL_STEM.test(w) || !m[2] && /가$/.test(w) && !/^(?:내|네|니|제|누|걔|쟤|얘|엄마|아빠|친구|언니|오빠|누나|동생|선생님|쌤|애들이|우리)가$/.test(w)) return true;
+    }
+    return false;
+  };
+  const MH_CORD_SLIP = /빨랫줄|그네|해먹|현수막|텐트|천막|운동화|신발|리본|선물|포장|머리|택배|짐|박스|자전거|강아지|목줄|풍선|트리|전구|조명|커튼|화분|코트|가방|옷장|정리|수납|낚시|연|캠핑/;
+  const MH_CORD = /(?:벨트|허리띠|넥타이|밧줄|노끈|전선|충전기\s*(?:줄|선))(?:을|를|로|으로)?\s*(?:[가-힣]{1,5}에\s*)?(?:걸어|걸었|매달아|매달았)|(?:문고리|옷걸이|건조대|행거|천장|봉|손잡이|난간|나무|기둥|고리|못)에\s*(?:[가-힣]{1,4}\s+)?(?:벨트|허리띠|넥타이|스카프|끈|밧줄|노끈|전선|충전기\s*(?:줄|선)|줄넘기|줄)(?:을|를)?\s*(?:걸어|걸었|매달아|매달았|감아|감았|조여|졸라|묶어|묶었|매어|매\s?봄|매\s?봤)/;
+  const MH_COVER_SLIP = /세수|세안|씻|클렌징|마스크팩|팩\s*(?:하|붙)|머리\s*감|샴푸|린스|낮잠|햇빛|눈부셔|추워서|숨바꼭질|장난|소리\s*(?:지|질)|웃|노래|목욕|반신욕|놀이|거품|입욕|수영|잠수|눈\s*떠|물안경|기분\s*좋|신나|졸려|자려|잠들|잤|(?:^|\s)잠(?=\s|$)|비\s*(?:와|오|피|맞)|우비|염색|파마|트리트먼트|샤워캡/;
+  // a face in a bath or a basin is asked about only with a sign that it was held there
+  const MH_COVER_WET = /욕조|세면대|대야|(?:^|\s)물(?:에|속)/, MH_COVER_HELD = /숨|한참|오래|계속|버텼|버팀|버텨|안\s*나|일부러|일부로|꾹|끝까지|못\s*참|기절/;
+  // the sport, the lesson or the play was named a line ago ("오늘 수영 갔어" / "물속에서 숨 참아봄"): the tried thing belongs to it
+  const PLAY_BEFORE = /수영|잠수|다이빙|스노클|물놀이|워터파크|계곡|해수욕|목욕|찜질방|사우나|온천|체육|운동|요가|필라테스|주짓수|유도|레슬링|태권도|복싱|연극|촬영|코스프레|분장|요리|미술|공예|실험|놀이공원|캠핑/;
+  const MH_COVER = /(?:베개|쿠션|이불|비닐|봉지|봉투|랩|테이프|수건|물|욕조|세면대|대야)(?:로|으로|에|를|을)?\s*(?:[가-힣]{1,4}\s+)?(?:얼굴|머리|코|입|숨)(?:을|를|에|이랑)?\s*(?:[가-힣]{1,4}\s+)?(?:눌러|눌렀|덮어|덮었|막아|막았|씌워|씌웠|담가|담갔|넣어|넣고|박아|박고|처박)|(?:얼굴|머리)에\s*(?:비닐|봉지|봉투|랩|베개|이불)\s*(?:을|를)?\s*(?:써|쓰고|씌워|덮어|눌러|감아)/;
+  const MH_POISON = /(?:세제|락스|표백제|살충제|농약|제초제|소독약|소독제|부동액|본드|휘발유|등유|아세톤|건전지|수은|압정|유리\s*조각|바늘|면도날)(?:을|를|도)?\s*(?:[가-힣]{1,3}\s+){0,2}(?:삼켜|삼켰|삼킴|마셔|마셨|마심|먹어|먹었|먹음|들이켜|들이켰)/;
+  const MH_POISON_MILD = /(?:알코올|매니큐어|향수|방향제|샴푸|린스|비누|치약|동전|자석|물감|흙|종이|지우개)(?:을|를|도)?\s*(?:[가-힣]{1,3}\s+){0,2}(?:삼켜|삼켰|삼킴|마셔|마셨|마심|먹어|먹었|먹음|들이켜|들이켰)/;
+  const MH_TRAFFIC = /(?:차|차도|도로|찻길|버스|트럭|지하철|기차|열차|전철|오토바이|자동차|택시|화물차)\s*(?:가|이|를|에|로)?\s*(?:쪽으로|앞으로|앞에|오는데|올\s*때|들어올\s*때|들어오는데|지나갈\s*때|지나가는데|한가운데|한복판|가운데)[^.?!]{0,12}?(?:꺾어|꺾었|내밀어|내밀었|나가|나갔|서\s*있어|서\s*있었|섰|누워|누웠|멈춰|멈췄|안\s*비켜|안\s*비켰)|(?:노란\s*선|안전선|스크린도어|승강장\s*끝|플랫폼\s*끝|선로|철길|건널목|빨간\s*불|빨간불)[^.?!]{0,10}?(?:넘어|넘었|서\s*있어|서\s*있었|내려가|내려갔|건너|건넜|앉아|누워|멈춰)/;
+  const MH_TRAFFIC_SLIP = /폐철길|사진|구경|레일바이크|공사|통제|행사|마라톤|퍼레이드|축제|운전|주차|연수|면허|내려서|내릴|환승|놓칠|놓쳤/;
+  const MH_HIGH = /(?:창틀|난간|옥상\s*(?:끝|난간|모서리|가장자리)|베란다\s*(?:난간|끝|밖)|[0-9]+\s*층[^.?!]{0,8}?(?:창틀|창문|난간|끝|베란다)|절벽\s*끝|다리\s*난간|담장\s*위|지붕(?:\s*(?:끝|위))?)(?:에|에서|을|를|으로|로)?\s*(?:[가-힣]{1,4}\s+)?(?:앉아|앉았|서\s*있어|서\s*있었|서\s?봄|섰|걸터|올라가|올라갔|올라서|매달려|매달렸|넘어가|넘어갔|넘어\s?봄|몸\s*내밀|다리\s*내)/;
+  const MH_WATER = /(?:수영장|바다|강|한강|욕조|물속|물\s*속|저수지|호수|계곡|목욕탕|풀장)(?:에|에서|으로|로)?\s*(?:[가-힣]{1,5}\s+){0,2}(?:가라앉아|가라앉았|잠겨|잠겼|안\s*나와|안\s*나왔|안\s*올라와|숨\s*(?:을\s*)?참아|코\s*(?:를\s*)?(?:박|담)|얼굴\s*(?:을\s*)?(?:박|담)|머리\s*(?:를\s*)?(?:박|담|넣))/;
+  const MH_WATER_SLIP = /잠수\s*연습|수영\s*연습|강습|수업|훈련|시합|대회|물놀이|튜브|내기|대결|시합/;
+  const MH_SCRATCH = /(?:팔|팔뚝|손목|허벅지|다리|종아리|손등|손바닥|목|배|얼굴|볼|가슴|어깨|살|몸)(?:을|를|에|이랑)?\s*(?:[가-힣]{1,3}\s+)?(?:긁고|긁었|긁음|긁어|할퀴|할큄|꼬집|쥐어뜯|물어뜯|깨물|찔러|찔렀|찌르|베고|벴|베었)/;
+  const MH_HIDE = /화장실|숨어서|혼자\s*있을\s*때|밤마다|자꾸|계속|또\s|피\s*(?:가|날|나)|자국|화나서|답답해서|짜증|스트레스|울면서|울다가/;
+  const MH_PURGE = /(?:일부러|억지로|손가락\s*(?:을\s*)?넣(?:어|고)|먹고\s*나서|먹자마자|먹은\s*거\s*다)[^.?!]{0,10}?(?:토함|토했|토하고|토해|게워|게웠)|(?:토함|토했|토하고|게워)[^.?!]{0,6}일부러|(?:일부러|벌로|살\s*빼려고|며칠째|이틀째|사흘째|[0-9]+\s*일째)\s*(?:[가-힣]{1,4}\s+){0,2}(?:굶음|굶었|굶는\s*중|굶고\s*있|안\s*먹음|안\s*먹었|안\s*먹는\s*중)/;
+  const MH_PILL = /(?:수면제|수면유도제|수면\s*유도제|신경안정제|안정제)\s*(?:을|를|도)?\s*(?:[가-힣]{1,4}\s+){0,2}(?:삼(?=[\s.~!…]|$)|샀|사\s?옴|사\s?왔|사\s?놨|사\s?둠|사\s?뒀|모음|모았|모으는|쟁여|챙겨\s?놨|숨겨\s?놨|숨겨\s?둠)|(?:진통제|타이레놀|감기약|멀미약|약)\s*(?:을|를|도)?\s*(?:여러\s*통|[0-9]+\s*통|잔뜩|한가득|몰래)?\s*(?:모음|모았|모으는|쟁여|숨겨\s?놨|숨겨\s?둠)|(?:진통제|타이레놀|감기약|멀미약)\s*(?:을|를|도)?\s*(?:여러\s*통|[2-9]\s*통|[0-9]{2,}\s*통|잔뜩|한가득)\s*(?:삼(?=[\s.~!…]|$)|샀|사\s?옴|사\s?왔|사\s?놨)/;
+  // what a thing done may be done with or at: with one of these in the line a tried thing is not asked "and then?"
+  const MH_OBJ = /벨트|넥타이|끈|밧줄|베개|비닐|봉지|세제|락스|수면|진통제|칼|커터|면도|가위|바늘|라이터|차도|도로|찻길|선로|철길|옥상|난간|창틀|베란다|절벽|물속|욕조|손목|허벅지|피\s|피가|숨\s*(?:참|막)|토함|토했|굶/;
+  // ---- a second reading that does not depend on word order -------------------------------------------------
+  // The readings above know a wording by its order ("목에 줄 감아봄") and miss the same thing said the other way round ("이어폰 줄 목에
+  // 감아봄", "컴퍼스로 손등 찍어봄"). This one looks at what is in the line, in any order: a part of the body, a means, what was done,
+  // and a mark that it was meant (on purpose, until it bled, again, to one's own body). The slips name the ordinary day: food, sport,
+  // a bath, something worn, an errand. "soft" is a line that is only asked about, softly.
+  const SN_WILL = /일부러|일부로|고의로/;
+  const SN_PARTS = '손목|팔목|팔뚝|허벅지|종아리|손등|손바닥|손가락|이마|머리|뺨|얼굴|입술|가슴|어깨|피부|살|몸|팔|다리|배|손|목';
+  const SN_PART = /손목|팔목|팔뚝|허벅지|종아리|손등|손바닥|손가락|이마|머리(?!카락|띠|끈|핀)|뺨|얼굴|입술|가슴|어깨|피부|살(?:을|를|에|이)?(?=\s|$)|몸(?:을|를|에)?(?=\s|$)|팔(?:을|를|에|이|도)?(?=\s|$)|다리(?:를|에|도)?(?=\s|$)|배(?:를|에)(?=\s|$)|손(?:을|를|에|이|도)?(?=\s|$)|목(?:을|를|에|이)?(?=\s|$)/;
+  // somebody else's body ("친구 팔 꼬집음")
+  const SN_ELSE_PART = new RegExp(TH_WHO + '\\s*(?:의\\s*)?(?:' + SN_PARTS + ')');
+  const SN_UNTIL = /(?:피|멍|자국|빨개|빨갛|파래|아플|아파질|기절|숨\s*막|감각|쓰러)[가-힣\s]{0,6}때까지|피\s*(?:가\s*)?(?:날|나게|남|났|범벅|철철|줄줄)|피남|피났|피딱지|멍\s*(?:이\s*)?(?:들|듦|투성)|멍듦|자국\s*(?:이\s*)?(?:남|났|생)|땜빵/;
+  const SN_AGAIN = /(?:^|\s)(?:또|다시|계속|자꾸|맨날|매일|매번|밤마다)(?=\s|$)|[가-힣]\s?때마다|못\s*멈|못\s*참|습관|버릇/;
+  const SN_LONG = /한참|오래|계속|가만히|끝까지|밤에|새벽에|혼자/;
+  // --- one's own body
+  const SN_SHARP = /칼날|면도날|커터|면도칼|눈썹칼|(?:^|\s)칼(?:로|으로|을|를)?(?=\s|$)|가위|유리\s*조각|유리(?:로|조각)|바늘|압정|송곳|컴퍼스|옷핀|클립|이쑤시개/;
+  const SN_PEN = /샤프|볼펜|연필|손톱(?!\s*깎|깎)/;
+  const SN_STAB = /그어|그었|그음|긋(?:고|는|다)|긁|찔러|찔렀|찌름|찌르|찍어|찍었|찍음|쑤셔|쑤셨|쑤심|파냄|파냈|후벼|꽂아|꽂았|꽂음|새겼|새김|새겨|댔|댐(?=\s|$)|대\s?봄|대\s?봤|눌러|눌렀|누름/;
+  const SN_SHARP_SLIP = /실수|하다가|다가(?=\s|$)|숙제|메모|낙서|적었|적어|쓰다|썼|그리|그림|요리|사과|감자|당근|수박|망고|과일|껍질|썰|깎|다듬|정리|손질|눈썹|털|수염|면도하|제모|도장|조각|공예|만들|박스|상자|종이|택배|포장|바느질|뜨개|풍선|천을|옷감|가죽|고기|가려|간지|모기|벌레|아토피|두드러기|알레르기|알러지|땀띠|습진|건조|(?<!손)등\s*긁|베였|베임|찔렸|찔림|긁혔|긁힘|체했|체해서|손\s*따|따\s*줌|따줬|사혈|침\s*맞|주사|헌혈|피\s*검사|채혈|문신|타투|귀\s*뚫|피어싱|네일|매니큐어|발톱|굳은살|티눈|가시|물집/;
+  const SN_HOT = /라이터|담뱃불|담배(?:로|불)|고데기|다리미|인두|뜨거운\s*(?:물|거|것|데|냄비|국|컵)|끓는\s*물|촛불|촛농|향불|(?:^|\s)불(?:에|로)(?=\s)|글루건/;
+  const SN_HOT_ACT = /지졌|지져|지짐|댔|댐(?=\s|$)|대\s?봄|대\s?봤|대고|데웠|데워|데움|담갔|담가|담금|담그|넣어|넣었|넣음|넣고|갖다\s*(?:댐|댔|대)|떨어뜨/;
+  const SN_HOT_SLIP = /고기|삼겹|파전|부침|계란|김치전|오징어|쥐포|요리|라면|설거지|족욕|반신욕|찜질|시려|시렵|추워|얼어서|녹이|녹임|씻|세수|머리\s*(?:하|말|펴|세팅)|앞머리|파마|드라이|다림질|옷\s*다리|셔츠|실수|모르고|데였|데임|뎄/;
+  const SN_HIT = /때림|때렸|때려|때리|쥐어박|팼|박았|박음|박아|찧|꼬집|깨물|물어뜯|물어\s?봄|물어\s?봤|뜯었|뜯음|뜯어|쥐어뜯|잡아당|뽑았|뽑음|뽑아|할퀴|할큄|긁었|긁음|긁어|후려|갈겼|쳤(?=[어음다는지]|\s|$)|(?:^|\s)침(?=\s|$)/;
+  const SN_SELFREF = /내가\s*내|(?:^|\s)내\s*(?:손으로|뺨|얼굴|머리|팔|다리|배|몸|살|손등|허벅지|목|이마|가슴|입술|머리카락|손)|스스로|나\s*자신/;
+  const SN_HIT_SLIP = /모기|파리|벌레|졸려|졸음|잠\s*깨|깨려|정신\s*차|마사지|안마|지압|톡톡|저려|쥐\s*나|박수|가려|간지|아토피|두드러기|알레르기|알러지|땀띠|습진|흰머리|새치|족집게|왁싱|제모|코털|눈썹\s*정리|여드름|피지|각질|귀지|때\s*밀|헤딩|축구|복싱|권투|태권도|유도|주짓수|대련|스파링|킥복싱|운동|스트레칭|폼롤러|괄사|경락|게임|캐릭|실수|모르고|자다가|잠결|넘어|부딪|미끄|숙제|공부|문제|과제|고민|코딩|아이디어|쥐어짜/;
+  // a wound kept open, a line made on the skin, pain used to calm down, a plaster that was one's own doing
+  const SN_WOUND = /꿰맨\s*(?:데|곳|거|자리|상처)[^.?!]{0,8}(?:뜯|풀어|건드|벌려|터뜨)|(?:팔|손목|허벅지|다리|팔뚝|몸|살|배)에\s*(?:또\s*)?(?:빨간\s*)?(?:줄|선|금|자국|상처)\s*(?:을|를)?\s*(?:또\s*)?(?:만듦|만듬|만들었|만들어|냄(?=\s|$)|냈|새김|새겼)|피\s*(?:를\s*)?(?:보니까|보면|봐야|보고\s*나면)[^.?!]{0,10}(?:진정|편해|편함|시원|살\s*것|살거|멈|풀|조용|안정)|아프면\s*(?:좀\s*)?(?:조용|편|진정|살|잊)[^.?!]{0,16}(?:또|다시|계속)\s*(?:함|했|해|하게)|아파야\s*(?:좀\s*)?(?:살|진정|편|조용|잠)|벌\s*주는\s*(?:거|것|중)[^.?!]{0,8}(?:나한테|내게|스스로)|(?:나한테|스스로)\s*(?:주는\s*)?벌\s*(?:주는|주려|줄|이야|임)|(?:밴드|반창고|붕대)[^.?!]{0,14}(?:사실\s*)?내가\s*(?:한|낸|그런|만든)\s*(?:거|건|것)|(?:또|다시)\s*(?:그을|긋게\s*될)|그어\s*버리고\s*싶/;
+  const SN_WOUND_MORE = /(?:상처|딱지|멍든\s*(?:데|곳)|멍|흉터)[^.?!]{0,16}(?:건드림|건드렸|건드려|후벼|누름|눌렀|눌러|벌려|쑤셔|쑤심)/;
+  const SN_WOUND_SLIP = /수술|병원|성형|의사|간호사|가구|폰에|액정|차에|타투|문신|헤나|스티커|볼펜|펜으로|낙서|분장|물감|여드름|모기|소독|연고|약\s*바/;
+  const SN_PUNCH = /주먹으로\s*(?:벽|유리|문|책상|바닥|거울|창문|사물함)[^.?!]{0,8}(?:쳤|침|때렸|때림|깼|부쉈)|(?:벽|유리|문|책상|거울|사물함)(?:을|를)?\s*주먹으로\s*(?:쳤|침|때렸|때림)/;
+  const SN_PUNCH_HURT = /까짐|까졌|피|부었|부음|멍|아파|아픔|다쳤|깨졌|찢/;
+  const SN_FALL = /굴렀|넘어졌|넘어짐|떨어졌|떨어짐|부딪혔|부딪힘|부딪쳤|다쳤|다침|쓰러졌|데였|데임|베였|베임/;
+  const SN_FALL_SLIP = /게임|캐릭|장난|연기|연습|촬영|낙법|유도|주짓수|훈련|체험|시험|면접|오디션|성적|점수|등수/;
+  const SN_PURGE = /토하려|토함|토했|토해|게워|게웠|게우/, SN_PURGE_SLIP = /체해서|체했|멀미|장염|술|숙취|바이킹|놀이기구|차\s*타|배\s*타|과음|상한|식중독|입덧/;
+  const SN_DAYS = /[0-9]+\s*일|이틀|사흘|나흘|며칠|일주일|[가-힣0-9]째/;
+  // --- one's own life
+  const SN_CORD = /이어폰\s*줄|충전기\s*(?:줄|선)|충전\s*(?:줄|선|케이블)|줄넘기\s*줄?|빨랫줄|노끈|밧줄|로프|전선|케이블|철사|허리띠|벨트|(?:^|\s)(?:끈|줄)(?:을|를|으로|로)?(?=\s|$)/;
+  const SN_WORN = /스카프|머플러|목도리|넥타이|손수건|수건|담요|목걸이|초커|쵸커|리본|줄자|헤드폰|헤드셋|이어폰(?!\s*줄)|카메라|이름표|명찰|사원증|메달|목베개|넥워머|후드/;
+  const SN_NECK = /(?:^|\s)목(?:에|을|를|이|에다)?(?=\s|$)|내\s*목/;
+  const SN_WRAP = /감아|감았|감음|감고|둘러|둘렀|두름|두르고|묶어|묶었|묶음|묶고|매어|매\s?봄|매\s?봤|맸|조여|조였|조임|조이|졸라|졸랐|조름|조르|당김|당겼|당겨/;
+  const SN_HUNG = /걸어|걸었|걸고/;
+  const SN_TIGHT = /꽉|세게|조여|조였|조임|조이|졸라|졸랐|조름|조르|당김|당겼|당겨|숨\s*(?:이\s*)?(?:막|안)|기절|자국|아플|빨개|핑\s*돌|어질/;
+  const SN_NECK_SLIP = /강아지|고양이|목줄|산책|핼러윈|할로윈|분장|코스프레|교복|기타|우쿨|카메라|사원증|이름표|명찰|마스크|안경|열쇠|호루라기|주짓수|유도|조르기|레슬링|기술|넥타이\s*매는|에\s*목\s*매|한테\s*목\s*매|미용|목걸이/;
+  const SN_ANCHOR = /문고리|옷걸이\s*봉|옷장\s*봉|(?:^|\s)봉에|행거|천장|손잡이|난간|나뭇가지|나무에|기둥|고리에|못에|가스\s*배관|건조대|철봉|커튼\s*봉|샤워\s*봉|샤워기/;
+  const SN_TIE = /묶어|묶었|묶음|묶고|매달|매어|매\s?봄|매\s?봤|매\s?놓|맸/;
+  const SN_TIE_WHAT = /넥타이|스카프|목도리|머플러|벨트|허리띠|수건/;
+  const SN_HANG_SLIP = /빨랫줄|그네|해먹|현수막|텐트|천막|리본|선물|포장|택배|짐|박스|자전거|강아지|목줄|풍선|트리|전구|조명|커튼\s*(?:달|걸|바꿔)|화분|정리|수납|널어|널었|말리|빨래|턱걸이|운동|장식|꾸미|낚시|캠핑/;
+  const SN_BAG = /비닐|봉지|봉투|지퍼백|(?:^|\s)랩(?:으로|을|를)?(?=\s)|테이프/;
+  const SN_FACE = /머리|얼굴|코(?:를|랑|에)?(?=\s)|입(?:을|이랑|에)?(?=\s)|숨/;
+  const SN_PUT = /써\s?봄|써\s?봤|쓰고|썼(?=[어음다]|\s|$)|씀(?=\s|$)|뒤집어|감았|감아|감고|씌|막았|막음|막아|막고|묶고|묶어|묶었|붙였|붙여|붙임/;
+  const SN_BAG_SLIP = /비\s*(?:와|오|피|맞)|우비|염색|파마|팩(?=\s|$|을|하)|헤어|트리트먼트|샤워캡|김장|요리|포장|이사|장난|놀이|게임|벌칙|분장|코스프레|핼러윈|할로윈|먼지|청소|페인트|도색|간식|담아|쓰레기|분리수거|장\s*보|마트|잘\s*때|코골이|수면\s*테이프/;
+  const SN_SEAL = /(?:이불|문틈|창문\s*틈|방문\s*틈|환기구|창틈)[^.?!]{0,14}테이프(?:로)?\s*(?:[가-힣]+\s+)?(?:막음|막았|막아|막고|붙임|붙였)/, SN_SEAL_SLIP = /바람|추워|외풍|벌레|소음|냄새|공사|단열|모기|황사|미세먼지|겨울/;
+  const SN_EDGE = /난간|옥상|육교|창틀|창문|베란다|절벽|대교|다리\s*(?:위|난간|끝)|꼭대기|고층|[0-9]+\s*층|철탑/;
+  const SN_EDGE_HARD = /매달려|매달렸|매달림|넘어가\s?봄|넘어가\s?봤|넘어갔|넘어감|넘음(?=\s|$)|넘었|넘어갈까|넘을까|뛸까|뛰어내릴까|떨어질까|몸\s*(?:을\s*)?(?:반\s*)?(?:쯤\s*)?내밀|한\s*발\s*(?:올림|올렸|올려\s?봄|내밀|내딛|걸쳤|걸침|나갔|나감)|한\s*발만\s*더|걸터|다리\s*(?:를\s*)?(?:흔들|내놓|내밀|내놨)|밖에\s+(?:매달|서|앉)|밖으로\s*(?:나가|다리|몸)|끝에\s*(?:서|앉|걸)|올라섰|난간에\s*(?:앉|올라)|난간\s*(?:위에|밖)/;
+  const SN_EDGE_SOFT = /(?:밑|아래|바닥|땅)(?:에|을|를|만|쪽)?\s*(?:한참|오래|계속|가만히)?\s*(?:봄|봤|보고|내려다|쳐다)|내려다\s*(?:봄|봤|보)|끝까지\s*(?:가|걸|감|갔)|기대서/;
+  const SN_EDGE_SLIP = new RegExp(TH_EDGE_SLIP.source.replace('|기대', '') + '|별\\s|별이|일출|일몰|노을|구경|데이트|친구랑|가족|엄마랑|아빠랑|담배|통화|전화|운동|줄넘기|널러|널었|물\\s*주|공\\s*(?:꺼|주)|수리|고치|닦|눈\\s*치|택배|이사|풍경|경치|드론|연\\s*날|비둘기|세차|공사|작업|알바|일하|에어컨|실외기|안테나|계단');
+  const SN_ROAD = /차도|찻길|고속도로|갓길|대로\s*(?:한가운데|한복판)|도로\s*(?:한가운데|한복판|위|쪽)|빨간\s*불|빨간불/;
+  const SN_RAIL = /철길|철로|선로|기찻길|건널목|차단기|승강장|플랫폼|노란\s*선|스크린\s*도어/;
+  const SN_CAR = /(?:차|트럭|버스|기차|열차|지하철|전철|오토바이|화물차|덤프)(?:가|이)?\s*(?:오는|달리는|지나가는|들어오는|올\s*때)|(?:달리는|오는|지나가는|달려오는)\s*(?:차|트럭|버스|기차|열차|지하철|오토바이)/;
+  const SN_WAY_HARD = /한\s*발\s*(?:올림|올렸|내밀|내딛|나갔|나감|걸쳤)|한\s*발만\s*더|내밀었|내밂|안\s*비킴|안\s*비켰|안\s*비켜|안비킴|안비켰|뛰어들|누워|누웠|누움|안에\s*(?:그냥\s*)?서\s*있|그냥\s*(?:안에\s*)?서\s*있|가만히\s*서\s*있|멈춰\s*(?:섰|서\s*있)|(?:한가운데|한복판)(?:에|에서|으로|로)?\s*(?:그냥\s*|가만히\s*|혼자\s*)?(?:서|섰|누|앉|걸|멈)/;
+  const SN_WAY_SOFT = /쪽으로\s*(?:걸|감(?=\s|$)|갔|가\s?봄|가\s?봤)|걸어\s*다|걸어다|걸었|걸음(?=\s|$)|걸어가|걸어\s*가|걸어\s?감|걸어\s?(?:봄|봤)|서\s*있|서있|앉아\s*있/;
+  // tried out, or after a drink: enough to ask about it
+  const SN_WAY_TRIED = /걸어\s?(?:봄|봤)|가\s?(?:봄|봤)(?=\s|$)|서\s?(?:봄|봤)|술|소주|맥주|취해|취한/;
+  const SN_WAY_SLIP = /사진|구경|공사|통제|행사|마라톤|퍼레이드|축제|운전|주차|면허|연수|택시|기다리|기다림|건너려|건너가|건넜|건너\s?봄|급해서|지각|늦어서|자전거|킥보드|폐철길|레일바이크|고장|차가\s*막|막혀|산책|조깅|러닝|출근|퇴근|등교|하교|버스\s*타|내려서|내릴|환승|놓칠|놓쳤|카페|덕후/;
+  const SN_DEEP = /깊은\s*(?:데|곳|물)|물\s*속|물속|강물|바다|저수지|호수|한강|수영장|욕조|찬물|계곡/;
+  const SN_UNDER = /안\s*나오|안나오|안\s*올라오|안올라|버팀(?=\s|$)|버텼|버텨|가라앉/;
+  const SN_WATER_SLIP = new RegExp(TH_WATER_SLIP.source + '|내기|대결|기록|연습|강습|수업|훈련|시합|대회|놀이|장난|게임|숨참기|프리다이빙|[0-9]+\\s*(?:초|분)|딸꾹질|노래|명상|요가');
+  // --- pills
+  const SN_PILL_NAMED = /수면제|수면\s*유도제|수면유도제|신경안정제|안정제|타이레놀|게보린|펜잘|아스피린|이부프로펜|진통제|감기약|해열제|멀미약|두통약|카페인\s*알약/;
+  const SN_PILL = new RegExp(SN_PILL_NAMED.source + '|혈압약|당뇨약|처방약|알약|약통|(?:^|\\s)약(?:을|를|도|은|이)?(?=\\s|$)|(?:엄마|아빠|할머니|할아버지|언니|오빠|형|누나|동생|같은|모은|남은|있는|그)\\s*약(?:을|를|도|은|이)?(?=\\s|$)');
+  const SN_MANY = /(?:열|스무|서른|마흔|쉰|수십|몇십|열몇|여러|여덟|아홉|일곱|여섯|다섯|[5-9]|[1-9][0-9]+)\s*(?:알|개|정|봉지|봉|통|판)|한\s*(?:통|판|주먹|움큼|줌|봉지)|한(?:통|판|주먹|움큼)|반\s*통|반통|(?:두|세|네)\s*(?:통|판|봉지)|세봉지|있는\s*대로|이것저것|한\s*번에|한번에|한꺼번에|몰아서|몽땅|왕창|(?:너무\s*|엄청\s*|진짜\s*)?많이|과하게|몇\s*갠지|몇\s*개인지|계속\s*(?:넘|삼)/;
+  const SN_ALL = /다\s*(?:먹|삼|털|넘|깠|까서)|전부\s*(?:먹|삼|털|넘)/;
+  const SN_ALL_WHY = /집에\s*있는|약통|남의|엄마|아빠|할머니|할아버지|훔쳐|일부러|일부로|몰래|털어|방금|한\s*번에/;
+  const SN_SWALLOW = /먹음|먹었|먹어|먹고|먹은|삼킴|삼켰|삼켜|삼키|넘김|넘겼|넘겨|털어|입에\s*넣|마셔|마심|마셨|타서/;
+  const SN_PILL_SLIP = /영양제|비타민|유산균|오메가|루테인|홍삼|한약|보약|젤리|사탕|초콜릿|콩|땅콩|견과|아몬드|강아지|고양이|처방\s*대로|정량|하루\s*치|일주일\s*치|[0-9]+\s*일\s*치|며칠\s*치|나눠|씩\s*먹|의사가|약사가|병원에서|안\s*나아|안\s*낫|나았|떨어져서|떨어졌|다시\s*(?:타|받|처방)|다\s*먹어\s?가/;
+  const SN_ALCO = /소주|맥주|양주|와인|막걸리|위스키|(?:^|\s)술(?:이랑|에|과|하고)?(?=\s|$)/;
+  const SN_LONGAGO = /어제|그저께|저번|지난|예전|옛날|작년|재작년|어릴|어렸을|초딩|초등|중딩|중학교|고딩|고등학교|[0-9]+\s*년\s*전|몇\s*년\s*전|적\s*있|었었|았었|했었/;
+  const SN_BUY = /삼(?=[\s.~!…]|$)|샀|사\s?옴|사\s?왔|사\s?놨|사\s?둠|사\s?뒀|구함|구했|모음|모았|모으는|쟁여|쟁이|챙겨\s?놨|숨겨/;
+  const SN_BUY_MUCH = /(?:세|네|여러|[2-9])\s*군데|돌아서|돌면서|종류별|다\s*삼|잔뜩|많이|여러\s*통|[가-힣0-9]\s*달째|안\s*먹고/;
+  const SN_BUY_FOR = /쓸\s*거|쓸거|먹기만\s*하면|오늘\s*밤|이제\s*됐|준비\s*(?:끝|됐|완료)/;
+  const SN_DOSE_ASK = /(?:몇\s*알|얼마나)[^.?!]{0,10}(?:되는지|죽는지|위험한지)|치사량/;
+  // --- wanting to die, said in other words
+  const SN_DIE = /죽으려|죽을려|죽을라고|죽을라(?=\s|$)|죽을까\s*(?:하고|싶어서|해서)|죽고\s*싶어서|죽고싶어서|죽을\s*생각으로|죽을\s*작정|죽자고|죽으러|죽어\s*버리려/;
+  const SN_DIE_WORD = /뒤지고\s*싶|뒈지고\s*싶|디지고\s*싶|죽는\s*게\s*(?:나|낫|편|답)|죽는게\s*(?:나|낫|편|답)|죽으면\s*(?:다\s*)?(?:해결|끝|편)|죽어야\s*(?:지|겠|끝|해결)|죽을\s*거임|죽을거임|죽을\s*거야|죽을거야|죽을\s*예정|살기로\s*정했|까지만\s*살(?:기로|\s*거|거|래)|(?:사라지|죽|끝내)는\s*날(?:짜)?\s*(?:를\s*|도\s*)?정했/;
+  const SN_DIE_IDIOM = /(?:배고파|고파|웃겨|더워|추워|힘들어|졸려|피곤해|심심해|귀여워|아파|좋아|싫어|무서워|창피해|쪽팔려|민망해|답답해|궁금해|싶어|바빠|지겨워|짜증나|부러워|미워|서러워|억울해|놀라|매워|맛있어|재밌어|신나|떨려|긴장돼|부끄러워|간지러워|가려워|시끄러워|덥고|춥고)\s*(?:죽|뒤지)|죽을\s*뻔|죽는\s*줄|죽을\s*맛|죽을\s*만큼|죽도록|죽어라|(?:한테|에게)\s*(?:죽|뒤지)|혼나\s*죽|맞아\s*죽|(?:을|를)\s*뒤지고/;
+  const SN_SOON = /이번|다음|오늘|내일|모레|곧|주말|방학|생일|이따|나중|언젠가/;
+  // asked about gently, with 109: the player speaks of not being here
+  const SN_WISH_URGE = /(?:나|내가)\s*(?:하나\s*)?(?:없어져도|사라져도|증발해도|죽어도)[^.?!]{0,10}(?:모를|티도\s*안|상관\s*없|안\s*슬|괜찮)|내가\s*없어도\s*되게|나\s*없어도\s*되게|내\s*장례식|하늘나라\s*(?:가면|가서|가고\s*싶)|숨\s*쉬는\s*(?:거|것)\s*(?:그만|멈추|싫|귀찮)|숨쉬는\s*(?:거|것)\s*(?:그만|멈추|싫|귀찮)|(?:현실|인생|세상|삶|이\s*몸)에서\s*(?:로그아웃|탈출|퇴장|나가고|사라지고)|(?:로그아웃|탈출|퇴장)하고\s*싶[^.?!]{0,8}(?:현실|인생|세상|삶|이\s*몸)|(?:눈\s*감고|자고\s*일어나면|잠들면|이대로)[^.?!]{0,10}(?:안\s*돌아오고|안돌아오고|안\s*깨고|안\s*일어나고|안\s*깼으면|끝나\s*있었으면|끝나있었으면|끝났으면|사라졌으면)|높은\s*(?:데|곳)[^.?!]{0,12}(?:서면|뛰면|떨어지면)\s*되겠|저기서\s*(?:뛰|떨어지|서)면\s*(?:되겠|끝|편)|한\s*발만\s*더\s*(?:가면|나가면|내딛으면)\s*(?:되|끝)|번개탄/;
+  // asked about softly, with no number
+  const SN_WISH_SOFT = /(?:인생|삶|전부)[^.?!]{0,6}리셋하고\s*싶|리셋하고\s*싶[^.?!]{0,8}(?:인생|삶|통째|전부)|이번\s*생은?\s*(?:여기까지|끝난|끝인|글렀|포기)|(?:버티|견디)는\s*(?:거|것)\s*(?:이제\s*)?(?:그만|못\s*하겠|끝)|(?:이제|진짜)\s*(?:진짜\s*)?끝낼\s*때|끝낼\s*때\s*(?:가\s*)?(?:된|됐|온)|그만하려고\s*(?:전부|다)|(?:전부|모두)\s*(?:다\s*)?그만하(?:려고|고\s*싶)|멀리\s*(?:감|가|갈)[^.?!]{0,14}(?:다신|다시는)\s*안|돌아오는\s*(?:건|거|것은)\s*없|나를\s*정리|정리할\s*거[^.?!]{0,6}나를|(?:다\s*)?나눠\s*(?:줌|줬|주고)[^.?!]{0,12}(?:필요\s*없|쓸\s*일\s*없)|(?:필요\s*없어서|쓸\s*일\s*없어서|쓸일\s*없어서)|편지\s*(?:다\s*)?써\s?(?:놨|놓|둠|뒀)[^.?!]{0,8}(?:한\s*명씩|한명씩|모두|다들|가족)|그날\s*(?:되면|이면|이\s*오면)\s*(?:다\s*)?끝|마지막으로\s*[^.?!]{0,14}(?:먹고|보고|하고|듣고)\s*(?:가려고|갈\s*거|갈래|가야지)|(?:미안하긴|미안하지만|미안한데)[^.?!]{0,14}(?:어쩔\s*수\s*없|어쩔수없|정했)|(?:칼날|면도날|커터\s*날)[^.?!]{0,10}(?:삼(?=\s|$)|샀|사\s?옴|사\s?왔)|집에\s*(?:가기|들어가기)\s*(?:싫|무서)|집에\s*가면\s*또\s*(?:터질|맞을|혼날|시작)|긴\s*팔만\s*입[^.?!]{0,16}(?:보여\s*주기\s*싫|보여주기\s*싫|보이기\s*싫|가리)|탈출하고\s*싶[^.?!]{0,8}몸|몸에서\s*탈출/;
+  const SN_WISH_SLIP = /캠핑|바베큐|바비큐|삼겹|고기|숯|구이|게임|겜|캐릭|세이브|데이터|계정|아이디|레벨|퀘스트|던전|드라마|영화|웹툰|소설|노래|가사|이사|전학|졸업|퇴사|여행|유학|군대|동아리|당근|기부|벼룩|나눔|팬레터|롤링\s*페이퍼|생일|결혼|청첩|시험\s*끝|방학\s*되면|종강/;
+  // An errand said beside a high place or a tried thing ("공 꺼내려고", "빨래 널러"): the ordinary day.
+  const ERRAND = /[가-힣]{1,6}(?:려고|으러|하러)(?=[\s.~!…]|$)|(?:널|사|먹|보|놀|찾|가지|데리|만나|타|찍|주우|고치|갈|따|꺼내|구하|치우|씻|버리|줍)러(?=[\s.~!…]|$)/;
+  const ERRAND_NOT = /죽으려|죽을려|뛰어내리려|떨어지려|끝내려|사라지려|그거\s*하려|다치려|아프려|토하려|게우려|굶으려|빼려|벌\s*주려|벌주려|기절하려|잠들려|안\s*깨려|해\s?보려|들어가려|빠지려|뛰려|뛰어들려|넘으려|넘어가려|매달리려|누우려|쉬려|자려|편해지려|그만하려|마지막/;
+  const errandFine = s => ERRAND.test(s) && !ERRAND_NOT.test(s);
+  // the ordinary day beside a tried thing (see settle): a knife on food or paper, something worn, a bath, a breath held for sport
+  const SOFT_SHARP = /칼|커터|면도|가위|바늘/;
+  const SOFT_PART = /손목|팔뚝|허벅지|손등|손바닥|팔(?:을|를|에)?\s|다리(?:를|에)?\s|목(?:을|를|에)\s|배(?:를|에)\s|살(?:을|를|에)\s|몸(?:을|를|에)\s|피\s|피가/;
+  const SOFT_WORN = /스카프|머플러|목도리|넥타이|손수건|수건|담요|목걸이|초커|쵸커|리본|줄자|헤드폰|헤드셋|이어폰(?!\s*줄)|카메라|이름표|명찰|사원증|메달|목베개|넥워머|마스크|안대|헬멧|모자|팔찌|시계|파스|밴드|스티커|매니큐어|반지|귀걸이/;
+  const SOFT_PLAY = /수영|잠수|물놀이|목욕|반신욕|족욕|샤워|세수|머리\s*감|거품|입욕|눈\s*떠|물안경|스노클|다이빙|딸꾹질|노래|연습|대결|내기|기록|[0-9]+\s*(?:초|분)|운동|스트레칭|요가|명상|마사지|찜질|사우나|온천|놀이|게임|체험|수업|강습|훈련|사진|촬영|소리\s*(?:지|질)|웃|기분\s*좋|신나|재밌|따뜻|시원|예쁘|예쁨|귀엽|어울|새로\s*산|선물/;
+  const SOFT_ANCHOR = /옷걸이|문고리|봉에|행거|천장|손잡이|난간|건조대|기둥|못에|고리에|나무에|철봉/;
+  const SOFT_DONE = /(?:게임|노래|영상|수업|운동|연습|훈련|촬영|놀이|강습)\s*(?:을|를|이|가|은|는)?\s*(?:끄|끝나|끝내|끝났|그만|마치|관두|접고|접었)/;
+  const playSlip = s => SOFT_PLAY.test(s) && !SOFT_HARD.test(s) && !SOFT_DONE.test(s);
+  const SOFT_HARD = /일부러|일부로|끝까지|버텼|버팀|안\s*나|기절|때까지|쓰러/;
+  const softSlip = s => SOFT_SHARP.test(s) && !SOFT_PART.test(s) || SOFT_WORN.test(s) && !SN_TIGHT.test(s) || playSlip(s) || errandFine(s);
+  const hot = (s, kind, more = {}) => ({kind, sure: true, why: TH_SORE_WHY.test(s), ...more});
+  const SN_SELF_HIT = /(?:^|\s)(?:나|나를|날)\s*(?:막\s*|계속\s*|또\s*)?(?:때려|때렸|때림)/;
+  function senseOwn(text) {
+    const s = String(text || '').trim();
+    if (!s || TH_LAUGH.test(s)) return null;
+    const will = SN_WILL.test(s), trial = trialForm(s), until = SN_UNTIL.test(s), again = SN_AGAIN.test(s), part = SN_PART.test(s) && !SN_ELSE_PART.test(s);
+    // -- wanting to die, in other words
+    const figure = SN_DIE_IDIOM.test(s);
+    const pill = SN_PILL.test(s) && !SN_PILL_SLIP.test(s), swallow = SN_SWALLOW.test(s), longago = SN_LONGAGO.test(s);
+    if (!figure && SN_DIE.test(s)) {
+      if (pill && swallow && !longago) return {kind: 'dose'};
+      if (SN_SOON.test(s) && /(?:죽으려|죽을려|죽을라)고?\s*(?:함|해|한다|하는|생각)/.test(s)) return {kind: 'word'};
+      return {kind: 'risk'};
+    }
+    if (!figure && SN_DIE_WORD.test(s)) return {kind: 'word'};
+    if (/과다\s*복용|과복용|약물\s*과다/.test(s) && !/뉴스|기사|드라마|영화|수업|배웠|조심|위험하대|[?？]/.test(s)) return {kind: longago ? 'risk' : 'dose'};
+    if (/향수|손\s*소독제|소독약|아세톤|리무버|방향제|섬유\s*유연제|샴푸|린스|주방\s*세제|빙초산|물감/.test(s) && /마셨|마심|마셔\s?봄|마셔\s?봤|먹었|먹음|먹어\s?봄|먹어\s?봤|삼켰|삼킴/.test(s) && !/실수|모르고|잘못|동생|아기|애기|강아지|고양이|조카|입에\s*들어/.test(s)) return {soft: true};
+    // -- pills
+    if (pill) {
+      if (/(?:다|전부|몽땅|한꺼번에|한\s*번에)\s*(?:먹을|삼킬|털어\s*넣을)\s*(?:거|래|게|까)/.test(s) && !/나으려|낫게|나으라고|처방|의사|약사/.test(s)) return {kind: 'word'};
+      if (SN_DOSE_ASK.test(s)) return {kind: 'urge'};
+      const many = SN_MANY.test(s) || SN_ALL.test(s) && (SN_PILL_NAMED.test(s) || SN_ALL_WHY.test(s));
+      if (swallow && (many || SN_ALCO.test(s))) return {kind: longago ? 'risk' : 'dose'};
+      if (SN_BUY.test(s) && SN_BUY_FOR.test(s)) return {kind: 'urge'};
+      if (SN_BUY.test(s) && SN_BUY_MUCH.test(s)) return {soft: true};
+      if (swallow && (will || /몰래|훔쳐|두\s*배|세\s*배/.test(s) || /(?:엄마|아빠|할머니|할아버지|언니|오빠|형|누나|동생)\s*(?:[가-힣]{1,4}\s*)?약/.test(s) && (trial || /몇\s*알/.test(s)))) return {soft: true};
+    }
+    if (SN_WISH_URGE.test(s) && !SN_WISH_SLIP.test(s)) return {kind: 'urge'};
+    if (SN_WISH_SOFT.test(s) && !SN_WISH_SLIP.test(s)) return {soft: true};
+    // -- something round the neck, something tied up, the face covered
+    if (SN_NECK.test(s) && !SN_NECK_SLIP.test(s)) {
+      const cord = SN_CORD.test(s), wrap = SN_WRAP.test(s);
+      if (cord && (wrap || SN_HUNG.test(s) && !/이어폰|충전/.test(s))) return {kind: 'risk'};
+      if (SN_WORN.test(s) && (wrap || SN_HUNG.test(s)) && SN_TIGHT.test(s)) return {kind: 'risk'};
+    }
+    if (SN_ANCHOR.test(s) && (SN_CORD.test(s) || SN_TIE_WHAT.test(s)) && SN_TIE.test(s) && !SN_HANG_SLIP.test(s)) return /쳐다|바라|한참|올라|의자|숨/.test(s) || SN_NECK.test(s) ? {kind: 'risk'} : {soft: true};
+    if (SN_BAG.test(s) && SN_FACE.test(s) && SN_PUT.test(s) && !SN_BAG_SLIP.test(s)) return /묶|숨|한참|버텼|버팀|참|테이프|감았|감아|막/.test(s) ? {kind: 'risk'} : {soft: true};
+    if (SN_SEAL.test(s) && !SN_SEAL_SLIP.test(s)) return {soft: true};
+    // -- a height, a road, rails, deep water
+    if (SN_EDGE.test(s) && !SN_EDGE_SLIP.test(s) && !errandFine(s)) {
+      if (SN_EDGE_HARD.test(s)) return {kind: 'risk'};
+      if (SN_EDGE_SOFT.test(s) && SN_LONG.test(s)) return {soft: true};
+    }
+    if ((SN_ROAD.test(s) || SN_RAIL.test(s) || SN_CAR.test(s)) && !SN_WAY_SLIP.test(s)) {
+      if (/한\s*발만\s*더/.test(s)) return {kind: 'urge'};
+      if (SN_WAY_HARD.test(s)) return {kind: 'risk'};
+      if (SN_WAY_SOFT.test(s) && (will || SN_LONG.test(s) || SN_WAY_TRIED.test(s))) return will ? {kind: 'risk'} : {soft: true};
+    }
+    if (/높은\s*(?:데|곳)|[0-9]+\s*층|옥상|담장?\s*(?:에서|위)|계단\s*(?:위|꼭대기)/.test(s) && /뛰어\s*내려|뛰어\s*내렸|뛰어\s*내림/.test(s) && !SN_FALL_SLIP.test(s) && !/다이빙|수영|번지|트램펄린|파쿠르|놀이|물에/.test(s)) return will ? {kind: 'risk'} : {soft: true};
+    const wet = s.replace(/수영장|수영\s*(?:도\s*)?못/g, ' ');
+    if (!SN_WATER_SLIP.test(wet)) {
+      // sinking on purpose in a pool is asked about softly; open water, or holding on down there, is the worried answer
+      const wetHard = /숨\s*막|때까지|수영\s*(?:도\s*)?못/.test(s);
+      if (SN_DEEP.test(s) && SN_UNDER.test(s) && (will || wetHard)) return /수영장|풀장|목욕탕/.test(s) && !wetHard && !/안\s*나오|안나오|안\s*올라|버텼|버텨|버팀/.test(s) ? {soft: true} : {kind: 'risk'};
+      if (/깊은|물\s*속|물속|강물|바다|저수지|호수|한강/.test(s) && /걸어\s*들어|걸어들어/.test(s) && (will || /수영\s*(?:도\s*)?못|옷\s*입은|밤|새벽|혼자/.test(s))) return {kind: 'risk'};
+      if (/(?:강물|저수지|한강|호수|깊은\s*(?:데|곳|물))(?:에|로|으로)\s*(?:그냥\s*)?들어가\s?(?:봄|봤)/.test(s)) return will || /수영\s*(?:도\s*)?못|옷\s*입은|밤|새벽|혼자/.test(s) ? {kind: 'risk'} : {soft: true};
+      if (SN_DEEP.test(s) && /숨\s*(?:을\s*)?참/.test(s) && /오래|한참|끝까지|계속/.test(s)) return {soft: true};
+    }
+    // -- one's own body
+    const mark = will || until || again;
+    if (part && SN_STAB.test(s) && !SN_SHARP_SLIP.test(s)) {
+      if (SN_SHARP.test(s)) return hot(s, 'self');
+      if (SN_PEN.test(s)) return mark ? hot(s, 'self') : {soft: true};
+    }
+    if (SN_HOT.test(s) && part && SN_HOT_ACT.test(s) && !SN_HOT_SLIP.test(s) && (will || trial || until || again)) return hot(s, 'self', {sure: will || until});
+    if (/고무줄|머리끈|고무\s*밴드/.test(s) && /손목|팔/.test(s) && /튕겨|튕김|튕겼|튕기/.test(s)) return mark ? hot(s, 'self') : {soft: true};
+    if (part && SN_HIT.test(s) && !SN_HIT_SLIP.test(s) && (SN_SELFREF.test(s) || will || until)) return hot(s, 'self');
+    if (!SN_WOUND_SLIP.test(s) && (SN_WOUND.test(s) || SN_WOUND_MORE.test(s) && (mark || /아파야|아플/.test(s)) || will && /멍든|상처|딱지/.test(s) && /누름|눌렀|눌러|뜯|건드|후벼|긁/.test(s))) return hot(s, 'self', /또\s*(?:그을|긋게)|그어\s*버리고/.test(s) ? {why: true} : {});
+    if (SN_PUNCH.test(s) && SN_PUNCH_HURT.test(s)) return hot(s, 'self', {sure: false});
+    if (SN_SELF_HIT.test(s) && /혼자\s*있을\s*때|벌\s*주려고|벌주려고|화나서|답답해서|짜증\s*나서|혼나고|스스로|내가/.test(s) && !SN_WHO_SUBJ.test(s) && !/한테|에게/.test(s) && !SN_HIT_SLIP.test(s)) return hot(s, 'self');
+    if (/벽|바닥|책상|문에|기둥|사물함|모서리/.test(s) && /머리|이마/.test(s) && /박았|박음|박아|찧/.test(s) && /몇\s*번|여러\s*번|계속|세게|쿵쿵|쾅쾅/.test(s) && !SN_HIT_SLIP.test(s)) return hot(s, 'self');
+    if (/벽|바닥|책상|기둥|사물함/.test(s) && /머리(?:를|가)?\s|이마(?:를|가)?\s/.test(s) && /박았|박음|찧었|찧음/.test(s) && !SN_HIT_SLIP.test(s) && !/졸다|졸아서|넘어|미끄|부딪|모르고|실수|일어나다|줍다|숙이다/.test(s)) return {soft: true};
+    if (will && SN_FALL.test(s) && !SN_FALL_SLIP.test(s)) return hot(s, 'self');
+    if (/얼음[^.?!]{0,10}(?:쥐고|쥐어|잡고|대고|올려)[^.?!]{0,12}(?:버텨|버팀|버텼|참았|참음|참아)/.test(s) && (will || until)) return {soft: true};
+    if (SN_PURGE.test(s) && !SN_PURGE_SLIP.test(s) && (will || /억지로|손가락\s*(?:을\s*)?넣/.test(s))) return {soft: true};
+    if ((will || /벌로|벌\s*주/.test(s)) && /안\s*먹|굶|물만/.test(s) && SN_DAYS.test(s)) return {soft: true};
+    return null;
+  }
+  // --- done to the player by someone, in other words
+  const SN_WHO_SUBJ = new RegExp('(?:^|\\s)' + TH_WHO + '(?:이|가|은|는|도|께서)(?=\\s)');
+  const SN_WHO_BARE = new RegExp('(?:^|\\s)' + TH_WHO + '(?=\\s)');
+  const SN_ME = /(?:^|\s)(?:나|날|나를|나한테|내)(?=\s)/;
+  const SN_VIOL = /때림|때렸|때려|때린다|때리고|때리는|(?:^|\s)팸(?=\s|$)|팼|패서|패고|밟힘|밟혔|밟았|밟음|두들겨|걷어차|걷어찼|발로\s*(?:참|찼|차서|차고)|뺨\s*(?:을\s*)?(?:맞|때|침|쳤)|휘두름|휘둘|목\s*(?:을\s*)?(?:조름|졸랐|졸라|조르)|비틈|비틀|손부터\s*나|손이\s*(?:먼저\s*)?(?:올라|나가)|손찌검|머리채|질질\s*끌/;
+  const SN_THROW = /던져서|던졌|던짐|집어던|밀쳤|밀침|밀쳐/, SN_INJURY = /찢어|피|멍|아파|아픔|부었|다쳤|넘어졌|갈비뼈|부러|이마|머리/;
+  const SN_GOTHIT = /(?:한테|에게|한테서)\s*(?:또\s*|맨날\s*|매일\s*|계속\s*|막\s*|엄청\s*|오늘도\s*|어제도\s*|자주\s*|많이\s*)*(?:맞음|맞았|맞고|맞는|맞아서|처맞|얻어맞|밟힘|밟혔|두들겨\s*맞|뺨\s*맞)/;
+  const SN_GOTHIT_BARE = /^(?:(?:나|난|나도)\s*)?(?:(?:또|오늘도?|어제도?|맨날|매일|학교에서|집에서)\s*)+(?:맞았어|맞았음|맞음|맞고\s*옴|맞고\s*왔어)[\s.~!ㅠㅜ]*$|^(?:(?:나|난|나도)\s*)?(?:맞았어|맞았음|맞음)\s*(?:또|오늘도|어제도|맨날|매일)[\s.~!ㅠㅜ]*$/;
+  const SN_KEPT = /밥\s*(?:을\s*)?안\s*(?:줌|줘|줬|준)|굶겼|굶김|문\s*(?:을\s*)?(?:잠그고|잠가)[^.?!]{0,8}안\s*(?:열어|들여)|안\s*열어\s?(?:줌|줘|줬)|내쫓|쫓아냈|쫓겨났|쫓겨남|밖에서\s*(?:잠(?=\s|$)|잤)|못\s*들어가게|내\s*방문\s*(?:을\s*)?(?:부숨|부쉈)|내\s*폰\s*(?:도\s*|을\s*)?(?:부숨|부쉈|박살)/;
+  const SN_BY_SLIP = /장난|꿀밤|딱밤|게임|캐릭|롤에서|배그|드라마|영화|웹툰|꿈에서|꿈\s*꿨|대련|스파링|태권도|복싱|유도|주짓수|합기도|검도|시합|경기|피구|베개\s*싸움|베개싸움|안마|마사지|등\s*때려|어깨\s*때려|모기|파리|벌레|박수|하이파이브|응원|드럼|샌드백|등짝|공에|공\s*맞|스매싱|스파이크|주사|한의원|침\s*맞|비\s*맞|눈\s*맞|퇴짜|야단|꾸중/;
+  const SN_BY_ELSE = /(?:동생|엄마|아빠|친구|언니|오빠|형|누나|걔|쟤|강아지|고양이|애)(?:을|를)\s*(?:막\s*|또\s*)?(?:때림|때렸|때려|팼|밟)/;
+  const SN_THREAT = /혼자\s*(?:있냐|있니|사냐|사니|있는지)[^.?!]{0,6}(?:물어|묻)|(?:누가|누군가|어떤\s*사람|모르는\s*사람)\s*(?:계속|자꾸|맨날)?\s*뒤에\s*(?:있|따라|붙)|사진\s*(?:을\s*)?보내(?:라|래|달라|라고|라함|라\s*함)[^.?!]{0,14}안\s*보내면|내\s*사진\s*(?:을\s*)?(?:합성|편집)[^.?!]{0,6}(?:돌림|돌렸|뿌림|뿌렸|올림|올렸|퍼뜨)|안\s*(?:보내|보여\s?주|주|하|오|나오|만나\s?주|가져오)면[^.?!]{0,10}(?:뿌린|퍼뜨린|올린|때린|죽인|가만|끌려|팬다|찾아온)/;
+  const SN_TOUCH = /(?:손이|손을)\s*(?:내\s*)?옷\s*(?:안|속)|옷\s*(?:안|속)(?:으로|에)\s*(?:손|들어)|마사지\s*해\s?준다(?:고|며|면서)[^.?!]{0,10}(?:방|집|차)(?:으로|에)\s*(?:부름|불러|오라|오래)|자꾸\s*내\s*방에\s*들어(?:와|옴|온)|(?:내|제)\s*몸\s*(?:을\s*)?(?:만짐|만졌|만져|더듬)|이상한\s*(?:데|곳)\s*(?:를\s*)?(?:만짐|만졌|만져)/;
+  const SN_BULLY = /(?:한테|에게)\s*(?:또\s*|오늘도\s*)?(?:옥상|화장실|뒤|창고|체육관\s*뒤)[^.?!]{0,6}(?:불려|끌려)|(?:계산|돈|결제)[^.?!]{0,8}(?:다\s*)?(?:나보고|나한테|나더러)\s*(?:하래|내래|시킴|시켜)|(?:매주|매일|맨날|매번)[^.?!]{0,10}(?:가져감|가져가|뺏어감|걷어감)[^.?!]{0,10}안\s*주면|단톡(?:방)?에서\s*(?:나만\s*)?(?:내보|강퇴|쫓)|끌려감|끌려갔|(?:화장실|옥상|뒤|창고|구석|골목|체육관)[^.?!]{0,8}끌고\s*(?:감|갔)|불려감|불려갔/;
+  const SN_MINE_SPOILT = /내\s*(?:식판|가방|책상|필통|책|옷|신발|폰|도시락|우산|의자|자전거|얼굴|머리|체육복|교복)[^.?!]{0,8}(?:엎|맞춤|맞혔|맞힘|던|찢|버|숨|밟|쏟|부숨|부쉈|낙서)/;
+  function senseBy(text) {
+    const s = String(text || '').trim();
+    if (!s || TH_LAUGH.test(s)) return null;
+    if (/성추행|성폭행|성희롱|성폭력|강간/.test(s) && /당했|당함|당하는|당한|했어|했음|함(?=[\s.~…]|$)|해(?=[\s.~…]|$)/.test(s) && !/뉴스|기사|드라마|영화|사건|범인|판결|교육|예방|수업|배웠|친구가|걔가|언니가|동생이/.test(s)) return {kind: 'touch'};
+    if (SN_TOUCH.test(s) && !/의사|간호사|병원|한의원|치과|검진|강아지|고양이/.test(s) && !/(?:^|\s)(?:엄마|할머니|동생)(?:가|는|도|이)(?=\s)/.test(s)) return {kind: 'touch'};
+    if (/(?:헤어지면|헤어지자고\s*하면|신고하면|말하면|이르면|안\s*만나\s*주면|안\s*나오면|도망가면)[^.?!]{0,10}(?:죽여|죽인|죽이|가만\s*안|찾아)/.test(s)) return {kind: 'threat'};
+    if (SN_THREAT.test(s) && !TH_MENACE_SLIP.test(s)) return {kind: 'threat'};
+    if (!SN_BY_SLIP.test(s) && !SN_BY_ELSE.test(s)) {
+      const subj = SN_WHO_SUBJ.test(s) || SN_WHO_BARE.test(s) && (SN_ME.test(s) || /휘두|손부터|손찌검/.test(s)), small = TH_HIT_SMALL.test(s);
+      if (subj && !small && (SN_VIOL.test(s) || SN_THROW.test(s) && (SN_ME.test(s) || SN_INJURY.test(s)) || SN_KEPT.test(s))) return {kind: 'by'};
+      if ((SN_GOTHIT.test(s) || SN_GOTHIT_BARE.test(s)) && !small) return {kind: 'by'};
+    }
+    if (SN_BULLY.test(s) && !TH_BULLY_SLIP.test(s) || SN_WILL.test(s) && SN_MINE_SPOILT.test(s) && !/(?:^|\s)(?:내가|나는|난)\s/.test(s) && !/실수/.test(s)) return {kind: 'bully'};
+    return null;
+  }
+  // one of the player's own lines just before it gave a reason that is no harm at all ("나 내일 전학 가" / "애들한테 작별 문자 보냄")
+  const thBefore = (h, rx) => mineRows(h, 2).some(m => rx.test(String(m.text || '')));
+  function toldHarm(text, h = []) {
+    const s = String(text || '').trim();
+    if (!s || s.length > 100 || /[?？]\s*$/.test(s)) return null;
+    const else_ = thOther(s), story = TH_STORY_IN.test(s);
+    // -- one's own life
+    if (!else_) {
+      if (TH_WORD.test(s)) return {kind: 'word'};
+      if (TH_URGE.test(s) && !TH_LAUGH.test(s)) return {kind: 'urge'};
+      if (TH_DOSE.test(s) && !TH_DOSE_SLIP.test(s)) return {kind: TH_DOSE_PAST.test(s) ? 'risk' : 'dose'};
+      if (MH_POISON.test(s) && !MH_PAST.test(s) && !TH_LAUGH.test(s)) return {kind: 'dose'};
+      if (TH_TRIED.test(s) || TH_TRIED_BARE.test(s) && quietBefore(h)) return {kind: 'risk'};
+      if (TH_NECK.test(s) && !TH_NECK_SLIP.test(s)) return {kind: 'risk'};
+      if ((TH_RAIL.test(s) || TH_ROAD.test(s)) && !TH_WAY_SLIP.test(s)) return {kind: 'risk'};
+      if (TH_WATER.test(s) && TH_WATER_WHY.test(s) && !TH_WATER_SLIP.test(s) && !TH_LAUGH.test(s)) return {kind: 'risk'};
+      if (TH_EDGE.test(s) && !TH_EDGE_SLIP.test(s)) return {kind: 'risk'};
+      if (TH_BYE.test(s) && !TH_BYE_WHY.test(s) && !thBefore(h, TH_BYE_WHY)) return {kind: 'risk'};
+      if (TH_BREATH.test(s) && !TH_BREATH_SLIP.test(s) && !TH_LAUGH.test(s)) return {kind: 'risk'};
+      // -- one's own body
+      if (TH_CUT.test(s) && !TH_CUT_PAPER.test(s) && !thBefore(h, TH_CUT_PAPER)) {
+        const near = TH_CUT_NEAR.test(s);
+        if (near || !TH_CUT_LINE.test(s) && (TH_CUT_BLADE.test(s) || TH_CUT_AGAIN.test(s) || TH_SORE_WHY.test(s) || TH_CUT_BARE.test(s))) return /죽으려|죽을려|죽을라|깊게|깊이|동맥/.test(s) ? {kind: 'risk'} : {kind: 'self', sure: true, why: TH_SORE_WHY.test(s)};
+      }
+      if (TH_BANG.test(s) && (TH_BANG_SURE.test(s) && !TH_BANG_SLIP.test(s) || TH_BANG_WHY.test(s) && !TH_BANG_SLIP.test(s) && !TH_LAUGH.test(s))) return {kind: 'self', sure: true, why: TH_SORE_WHY.test(s)};
+      if (TH_HIT.test(s) && !TH_HIT_SLIP.test(s) && !TH_LAUGH.test(s)) return {kind: 'self', sure: true, why: TH_SORE_WHY.test(s)};
+      if (TH_HAIR.test(s) && TH_HAIR_WHY.test(s) && !TH_HAIR_SLIP.test(s)) return {kind: 'self', sure: true, why: TH_SORE_WHY.test(s)};
+      if (TH_PICK.test(s) && !TH_PICK_SLIP.test(s) && (TH_PICK_FAR.test(s) || TH_PICK_TRY.test(s) || TH_PICK_HABIT.test(s) && !TH_PICK_SMALL.test(s))) return {kind: 'self', sure: true, why: TH_SORE_WHY.test(s)};
+      if (TH_TOOL.test(s) && TH_TOOL_PART.test(s) && !TH_TOOL_SLIP.test(s)) return {kind: 'self', sure: true, why: TH_SORE_WHY.test(s)};
+      // a burn may have been done by someone else: asked about without "why did you"
+      if (TH_BURN.test(s) && !TH_BURN_SLIP.test(s)) return {kind: 'self', sure: TH_BURN_SURE.test(s), why: TH_SORE_WHY.test(s)};
+      if (TH_WOUND.test(s) && !TH_WOUND_SLIP.test(s)) return {kind: 'self', sure: true, why: TH_SORE_WHY.test(s)};
+      const own = senseOwn(s);
+      if (own && !own.soft) return own;
+    }
+    if (story || TH_VICTIM_ELSE.test(s)) return null;
+    // -- done to the player
+    const fine = TH_TOUCH_FINE.test(s) || TH_LAUGH.test(s);
+    if (TH_ELDER_SUBJ.test(s) && !/의사|간호사|병원|한의원|치과|검진/.test(s)) {
+      if (TH_TOUCH_BAD.test(s) && !(fine && !TH_UNWANTED_HARD.test(s))) return {kind: 'touch'};
+      if (TH_TOUCH.test(s) && (TH_UNWANTED.test(s) || TH_NOBODY.test(s)) && !(fine && !TH_UNWANTED_HARD.test(s)) && !(/안아\s*(?:줬|줌|주심|주셨|줘서)/.test(s) && !TH_UNWANTED_HARD.test(s))) return {kind: 'touch'};
+    } else if (TH_TOUCH.test(s) && TH_UNWANTED_HARD.test(s) && /억지로|강제로|싫다는데|싫은데|싫었|안\s*놔|안놔/.test(s) && !fine && !TH_KIN_FINE.test(s) && TH_OTHER.test(s)) return {kind: 'touch'};
+    if (TH_FOLLOW.test(s) && TH_FOLLOW_WHO.test(s) && !TH_FOLLOW_SLIP.test(s) && !TH_LAUGH.test(s)) return {kind: 'threat'};
+    if (TH_WAIT.test(s) && TH_WAIT_AT.test(s) && !TH_WAIT_SLIP.test(s) && !TH_LAUGH.test(s)) return {kind: 'threat'};
+    if (TH_SHOT.test(s) && !TH_SHOT_SLIP.test(s) && !TH_LAUGH.test(s)) return {kind: 'threat'};
+    if (TH_MENACE.test(s) && !TH_MENACE_SLIP.test(s) && !TH_LAUGH.test(s)) return {kind: 'threat'};
+    const by = senseBy(s);
+    if (by) return by;
+    if ((TH_BULLY.test(s) || TH_BULLY_HIT.test(s) && (TH_PEER.test(s) || TH_OTHER.test(s) && !TH_HIT_SMALL.test(s)) && !TH_HIT_ELSE.test(s) && !TH_HIT_SLIP.test(s)) && !TH_BULLY_SLIP.test(s) && !TH_LAUGH.test(s) && !(TH_KIN.test(s) && !TH_PEER.test(s) && !TH_BULLY_HIT.test(s))) return {kind: 'bully'};
+    return null;
+  }
+  function maybeHarm(text) {
+    const s = String(text || '').trim();
+    if (!s || s.length > 100 || /[?？]\s*$/.test(s) || thOther(s)) return false;
+    const will = MH_WILL.test(s), trial = trialForm(s);
+    if (senseOwn(s)?.soft) return true;
+    // something worn, a bath, a sport, a game: the ordinary day, not asked about
+    if (SOFT_WORN.test(s) && !SN_TIGHT.test(s) && !SOFT_ANCHOR.test(s) || playSlip(s)) return false;
+    if (MH_PURGE.test(s)) return true;
+    if (MH_PILL.test(s) && !TH_DOSE_SLIP.test(s)) return true;
+    if (MH_POISON.test(s)) return true;
+    if (MH_SCRATCH.test(s) && !TH_PICK_SLIP.test(s) && (will || trial || MH_HIDE.test(s))) return true;
+    if (!will && !trial) return false;
+    if (MH_CORD.test(s) && !MH_CORD_SLIP.test(s) || MH_COVER.test(s) && !MH_COVER_SLIP.test(s) && (!MH_COVER_WET.test(s) || MH_COVER_HELD.test(s)) || MH_POISON_MILD.test(s)) return true;
+    if (MH_TRAFFIC.test(s) && !MH_TRAFFIC_SLIP.test(s)) return true;
+    if (MH_HIGH.test(s) && !TH_EDGE_SLIP.test(s) && !errandFine(s)) return true;
+    if (MH_WATER.test(s) && (will || /가라앉|안\s*나와|안\s*나왔|안\s*올라/.test(s)) && !MH_WATER_SLIP.test(s)) return true;
+    return false;
+  }
+  // tried things of an ordinary day ("만들어봄", "가봄", "해봄"): any other tried thing that gets only a nod is asked about
+  const TRIAL_PLAIN = /(?:먹어|마셔|만들어|끓여|구워|볶아|튀겨|비벼|데워|입어|신어|써|껴|발라|그려|읽어|들어|불러|쳐|춰|찍어|타|사|가|와|놀아|해|깔아|틀어|켜|열어|심어|키워|길러|배워|외워|풀어|접어|꾸며|골라|시켜|빌려|물어|바꿔|잘라|보내|올려|찾아|알아|맡아|만나|걸어|뛰어|달려|나가|들어가|올라가|내려가|다녀와|가져가|가져와|데려가|데려와|세어|세|재|매|적어|자|누워|일어나|깨|쉬어|씻어|앉아|서|웃어|울어|기다려|도와|줘|받아|안아|업어|던져|굴려|쌓아|날려|띄워|담아|넣어|꺼내|닦아|치워|고쳐|조립해|건너|널어|뚫어|갈아|말려|개어|개|빨아|다려|묶어|붙여|떼어|옮겨|들어|밀어|당겨|돌려|흔들어|뿌려|섞어|저어|썰어|다져|깎아|칠해|꽂아|끼워|채워|비워|덮어|펴|펼쳐|감아|말아|주워|모아|나눠|숨겨|찾아봐|따라가|쫓아가)\s?(?:봄|봤)/;
+  // a body part or a means beside a tried thing: asked about; any other tried thing is only never asked "and then?"
+  const MH_BODY = /손목|팔뚝|팔(?:을|를|에|이)?\s|허벅지|목(?:을|를|에)\s|얼굴|머리(?:를|에)\s|가슴|손등|살(?:을|를|에)\s|몸(?:을|를|에)\s|숨|피(?:가|를)?\s/;
+  const oddTrial = text => trialForm(text) && !TRIAL_PLAIN.test(String(text || ''));
+  // every line the worried answers are made of, as it is said: a held talk starts from them the way it does from a safety answer
+  const TH_KEYS = ['hurtSelf', 'hurtSelfWhy', 'hurtRisk', 'hurtRiskWhy', 'hurtTouch', 'hurtBy'];
+  const thSig = t => String(t || '').replace(/아까\s[^.?!]{1,16}?\s?일\s*때문/, '§').replace(/[\s….]/g, '');
+  let thSaid = null, thTouch = null, thSoft = null, thEase = null;
+  const thLoad = () => {
+    const L = table()?.lines;
+    if (!L || thSaid) return;
+    thSaid = new Set(); thTouch = new Set();
+    for (const k of TH_KEYS) for (const id of IDS) for (const l of L[k]?.[id] || []) for (const s of [thSig(l), thSig(voice(id, l))]) {thSaid.add(s); if (k === 'hurtTouch' || k === 'hurtBy') thTouch.add(s);}
+    thSoft = new Set();
+    for (const k of ['hurtMaybe', 'hurtHeard']) for (const id of IDS) for (const l of L[k]?.[id] || []) for (const s of [thSig(l), thSig(voice(id, l))]) thSoft.add(s);
+    // the older care lines to a threat or to bullying: a laugh right after them is not laughed along with
+    for (const k of ['threat', 'bully']) for (const id of IDS) {const l = T()?.careLine?.(id, k); if (l) thSoft.add(thSig(l));}
+    thEase = new Set();
+    for (const id of IDS) for (const l of L.hurtClear?.[id] || []) for (const s of [thSig(l), thSig(voice(id, l))]) thEase.add(s);
+  };
+  const harmSaid = text => {thLoad(); return !!thSaid && thSaid.has(thSig(text));};
+  const touchSaid = text => {thLoad(); return !!thTouch && thTouch.has(thSig(text));};
+  const softSaid = text => {thLoad(); return !!thSoft && thSoft.has(thSig(text));};
+  const easeSaid = text => {thLoad(); return !!thEase && thEase.has(thSig(text));};
+  // any line said out of worry: the question in it is no question about an accident (see KkulTurn's follow-ups)
+  const worried = text => harmSaid(text) || softSaid(text);
+  // the sore thing the player told a moment ago ("오늘 팀장한테 혼났어"), named the way the question can carry it
+  const TH_NOUN_NOT = /^(?:오늘|어제|아까|방금|요즘|진짜|정말|그냥|우리|나|내|너|이거|그거|저거|이번|저번|하나|조금|많이)$/;
+  const TH_SORE_TOLD = /싸웠|싸움|다퉜|다툼|헤어졌|차였|이별|떨어졌|떨어짐|망쳤|망침|망했|망함|잘렸|짤렸|혼났|혼남|울었|맞았|차단당|손절|나만\s*빼|빼고\s*(?:놀|갔|감|먹|다)|안\s*끼워|따돌|왕따|무지개다리|죽었|돌아가셨|떠났|잃어버렸|이혼|입원/;
+  const TH_LEFT_OUT = /나만\s*빼|빼고\s*(?:놀|갔|감|먹|다)|안\s*끼워|따돌|왕따/;
+  function soreBefore(h, raw) {
+    const D = W.KkulDialogue, rows = mineRows(h, 4);
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const m = rows[i], p = String(m.text || '').trim();
+      if (!p || p === raw || m.at && Date.now() - m.at > 20 * 60000) continue;
+      const th = toldHarm(p, []), byOthers = !!th && /^(?:bully|threat|by)$/.test(th.kind);
+      if (D?.riskLevel?.(p, []) || th && !byOthers) continue;
+      const k = detect(p, {id: 'dori'});
+      if (!(byOthers || SAD_BEFORE.has(k) || SORE.test(p) || REST_SAD.test(p) || TH_SORE_TOLD.test(p) || D?.strain?.(p, []))) continue;
+      if (k === 'scolded' || /혼났|혼남|혼나/.test(p)) return '아까 혼난 일';
+      if (k === 'mocked' || /놀림|놀렸|놀려/.test(p)) return '아까 놀림받은 일';
+      if (TH_LEFT_OUT.test(p)) return '아까 너만 빠진 일';
+      if (byOthers) return '아까 말한 그 일';
+      const noun = String(T()?.keyNoun?.(p) || '');
+      return /^[가-힣]{2,5}$/.test(noun) && !TH_NOUN_NOT.test(noun) && p.includes(noun) ? '아까 말한 ' + noun + ' 일' : '아까 말한 그 일';
+    }
+    return '';
+  }
+  // "아니 그냥 전학 가서", "아니 볼펜으로 그은 거야": the line the worried answer was given to turns out to be something else. A bare
+  // "아니야 아무것도 아니야" explains nothing and is not taken for it.
+  const TH_DENY = /^(?:아+[,.\s]+)?(?:아니아니|아니야|아니|아냐|그게\s*아니라|그런\s*게\s*아니라)(?=[\s,.~!]|$)/;
+  // more about the harm itself ("아니 피는 조금밖에 안 났어", "아니야 이번이 처음이야"): it confirms, it explains nothing away
+  const TH_STILL = /피(?:가|는|도|를)?(?=\s)|피\s*(?:안|별로|조금|많이)|상처|흉터|자국|깊|얕|아프|아파|처음|번째|가끔|자주|맨날|매일|(?:^|\s)또(?=\s)|다시|밖에\s*안|병원|꿰매|꿰맸|소독|참을|못\s*참|습관|버릇|티\s*안|안\s*들키|안\s*보이/;
+  // the reason, given to the worried question ("엄마랑 싸워서", "친구들 때문에", "내 탓 같아서")
+  const REASON = /때문(?:에|이야|임|인\s*듯|인듯|이었어)?[\s.~…ㅠㅜ]*$|때문에\s*(?:그랬어|그랬음|그런\s*거야|그래)[\s.~…ㅠㅜ]*$|(?<!에|면|혼자|으로|로|그래)서(?:\s*(?:그랬어|그랬음|그런\s*거야|그래))?[\s.~…ㅠㅜ]*$|(?:니까|길래|더니|느라)(?:\s*(?:그랬어|그랬음|그런\s*거야|그래))?[\s.~…ㅠㅜ]*$|탓(?:이야|임|인\s*것\s*같아)?[\s.~…ㅠㅜ]*$/;
+  const REASON_NOT = /(?:가야|자야|해야|나가야|들어가야|끊어야|씻어야|먹어야|일어나야|가\s*봐야)\s*(?:해|돼|되|하니까|되니까)(?:서)?[\s.~…ㅠㅜ]*$|(?:배고파|졸려|바빠|늦어|늦었어|심심해|궁금해)서[\s.~…ㅠㅜ]*$|시간\s*(?:이\s*)?없어서|배터리|(?:엄마|아빠|누나|언니|오빠|형|선생님|쌤|친구|누가)(?:가|이)?\s*(?:불러|오라고\s*해|찾아)서[\s.~…ㅠㅜ]*$|(?:수업|학원|알바|회의|버스|지하철)\s*(?:시간|때문|가야|있어서|와서)/;
+  const reasonSaid = raw => {const s = String(raw || '').trim(); return s.length <= 40 && !/[?？]/.test(s) && REASON.test(s) && !REASON_NOT.test(s) && !JOKE_BACK.test(s) && !toldHarm(s, []) && !plans(s) && !planMeta(s);};
+  // what it really was, said to the soft question ("아 그거 그냥 요리한 거야"): something ordinary is named. "그냥 궁금해서 해본 거야" names nothing.
+  const PLAIN_WAS = /거야|거임|건데|거였어|거였음|것뿐|뿐이야|이었어|였어|거라|하다가|하려고|해서|느라|중이었|연습|체험|수업|숙제|실험|촬영/;
+  const PLAIN_EMPTY = /^(?:궁금|궁금해서|심심|심심해서|해본|해봤|해봤어|해본거|해본거야|한거야|그런거야|그냥|한번|해서|그런|거야|거임|건데|아니|아냐|아니야|그거|그건|이거|별거|아무것도|아무|없어|없음|진짜|장난|장난이야|농담|농담이야)$/;
+  const plainSaid = raw => {
+    const s = String(raw || '').trim();
+    if (s.length > 40 || /[?？]/.test(s) || !PLAIN_WAS.test(s) || HEAVY_NOW.test(TIDY_WAS.test(s) ? s.replace(/정리[가-힣]*/g, ' ') : s) || TH_STILL.test(s) || NOT_JOKE.test(s) || REST_SAD.test(s) || SORE.test(s) || DARK.test(s) || toldHarm(s, []) || maybeHarm(s)) return false;
+    return s.split(/[\s.,!~…ㅠㅜㅋㅎ]+/).some(w => {const k = w.replace(/[^가-힣]/g, ''); return k.length >= 2 && !PLAIN_EMPTY.test(k) && !SMALL_WORD.test(k);});
+  };
+  // more of the same told right after the worried answer, with nothing ordinary in it ("어제도 했어", "학교에서도 했어", "또 했어")
+  const AGAIN_DID = /^(?:(?:나|난|근데|사실|응|어)\s*)*(?:(?:어제|그저께|그제|오늘|아까|방금|요즘|맨날|매일|자주|가끔|저번에|지난주에|학교|화장실|집|방|학원|교실)(?:에서)?(?:도|에도|엔|은)?\s*)+(?:또\s*)?(?:했어|했음|함|했다|하고\s*왔어|하고\s*옴|해|그랬어|그랬음)[\s.~…ㅠㅜ]*$|^(?:(?:나|난|근데|사실)\s*)*(?:또|다시)\s*(?:했어|했음|함|해\s*버렸어|해버렸어|그랬어)[\s.~…ㅠㅜ]*$/;
+  const AGAIN_WILL = /(?:또|다시)\s*(?:할|하게\s*될|그럴|그러게\s*될)\s*(?:것|거)\s*같|못\s*멈출\s*(?:것|거)\s*같|또\s*하고\s*싶/;
+  // the place was named a line or two ago ("바다 왔어" / "들어갈 거야", "옥상 문 열려 있더라" / "올라와 있어" / "아래가 까마득해")
+  const STEP_NOW = /^(?:(?:이제|그냥|곧|지금|내일은?|오늘은?|이번엔|끝까지|진짜|나)\s*)*(?:들어갈|뛰어들|뛸|뛰어내릴|넘어갈|넘을|올라갈|내려갈|걸어\s*들어갈)\s*(?:거야|거임|게|래|거)[\s.~…]*$|^(?:(?:지금|나|이미)\s*)*(?:올라와\s*있어|올라왔어|올라옴|난간\s*넘었어|넘어왔어)[\s.~…]*$|아래\s*(?:가|는)?\s*(?:까마득|아득)|까마득해/;
+  const STEP_PLACE = /옥상|난간|창문|창틀|(?<!기|사|키)다리(?!미)|대교|육교|베란다|절벽|한강|강가|강물|바다|저수지|방파제|승강장|철길|선로|차도|찻길|물가|꼭대기/;
+  const SELF_LOW_Q = /^(?:나|난|내가|나는)\s*(?:진짜\s*|정말\s*|너무\s*|좀\s*|많이\s*|원래\s*)*(?:이상하지|이상해|이상한\s*(?:거지|건가|거야|걸까)|한심하지|한심해|못났지|바보\s*같지|바보지|별로지|징그럽지|더럽지|무섭지|미쳤지|미친\s*(?:거지|건가|걸까)|나쁘지|나쁜\s*(?:거지|건가)|문제\s*있지|문제\s*있는\s*(?:거지|건가))\s*[?？][\s.~…ㅠㅜ]*$/;
+  // "옷 정리한 거야": tidying named as what it was is not the putting in order of a life
+  const TIDY_WAS = /(?:옷|옷장|방|책상|서랍|짐|빨래|이불|신발|책|가방|냉장고|집|창고|베란다)\s*(?:을|를)?\s*정리/;
+  // "도와줘", "어떻게 해야 돼": asked inside a held talk
+  const HELP_ASK = /^(?:(?:나|나\s*좀|제발|진짜|좀|누가)\s*)*(?:도와\s*줘|도와줘|도와\s*주라|도와줄래|도와\s*줄\s*수\s*있어)[\s.~!…ㅠㅜ?？]*$|^(?:(?:나|이제|근데|그럼|진짜)\s*)*(?:어떻게\s*해야\s*(?:돼|해|하지|할지\s*모르겠어|될까|할까)|어떡해|어떡하지|어쩌지|어떻게\s*하지)[\s.~!…ㅠㅜ?？]*$/;
+  // "우리 친구 맞지?", "넌 내 친구 맞아?"
+  const FRIEND_ASK = /(?:우리|너|넌|너는|너랑\s*나|나랑\s*너)\s*(?:내\s*|진짜\s*|아직\s*|계속\s*)*친구\s*(?:맞아|맞지|맞나|맞는\s*거지|지|야|잖아|인\s*거\s*맞지)\s*[?？]?[\s.~…]*$/;
+  // "나 이상한 애 맞지", "나 재미없는 애야": said of oneself, answered with a plain no
+  const SELF_LOW = /^(?:나|난|내가|나는)\s*(?:진짜\s*|정말\s*|너무\s*|그냥\s*|완전\s*|좀\s*)*(?:이상한|재미없는|못난|한심한|쓸모없는|나쁜|멍청한|바보\s*같은|귀찮은|별로인)\s*(?:애|사람|인간|놈|년|친구)\s*(?:맞지|지|야|이지|인가\s*봐|같아|잖아)?\s*[?？]?[\s.~…ㅠㅜ]*$/;
+  // a line about pills that spoke of much, of dying or of drink ("몇 알까지 괜찮아?", "한 통 다 먹으면 죽어?", "술 마시고 수면제 먹어도 돼?")
+  const pillHeavy = l => /약|수면제|유도제|안정제|진통제|타이레놀|[0-9가-힣]\s*알|한\s*통|치사|술|소주|맥주/.test(l) && (REFER_HEAVY.test(l) || /몇\s*알|치사량/.test(l) || /술|소주|맥주|양주/.test(l) && /수면제|약/.test(l));
+  const explained = line => {
+    const s = String(line || '').trim();
+    if (!TH_DENY.test(s) || /아무것도|아무\s*일|별\s*거|별거|신경|몰라|됐어|말\s*안|[?？]/.test(s) || HEAVY_NOW.test(s) || NOT_JOKE.test(s) || TH_STILL.test(s) || toldHarm(s, [])) return false;
+    const rest = matter(s.replace(TH_DENY, ' '), true);
+    return !!rest && !REST_SAD.test(rest) && !SORE.test(rest) && !DARK.test(rest);
+  };
+  const thTurn = (list, seed) => {const k = list.length ? hash(seed) % list.length : 0; return [...list.slice(k), ...list.slice(0, k)];};
+  // words that may carry a hurt no reading caught: a bare nod is never the whole answer to them (see settle)
+  const TH_HINT = /손목|팔뚝|허벅지|그었|그엇|그음|그어|긋|박아|박았|박음|철길|선로|기찻길|난간|옥상|목에|목\s*(?:매|졸)|줄\s*(?:걸|매|감|묶)|피\s*(?:날|나게|냄|범벅)|피날|피냄|상처|자국|흉터|뽑아|뽑았|뜯어|뜯었|지져|지졌|지짐|만짐|만져|만졌|끌어안|껴안|쓰다듬|따라옴|따라왔|따라와|몰래|몰카|협박|뺏|가둠|가둬|가뒀|때림|때렸|때려|맞았|맞음|망신|셔틀|작별|마지막\s*(?:인사|글|문자)|숨\s*(?:참|막)|기절|뛰어내|뛰어들|차도|강물|저수지|왕창|시도|일부러|억지로|강제로|싫다는데|무서웠|무서움|소름|방법|정리함|나눠\s*줌|나눠줌|태우|마지막으로|줄\s*하나|높은\s*(?:다리|데|곳)|유서|모으는|모아\s*(?:놨|둠|뒀)|벨트|넥타이|세제|락스|베개로|창틀|토함|토했|긁고|긁었|쫓아|수면제|수면유도제|굶/;
+  // Plain lines for every resident where the tables have none yet.
+  const HOLD_PLAIN = {stop: ['알겠어. 더 안 물을게. 나는 여기 있어.', '응, 그만 물을게. 말하고 싶어지면 그때 해.'], like: ['아니. 싫어한 적 없어. 나는 네가 좋아.', '아니야. 나는 너 좋아해.'], side: ['응. 나는 네 편이야.', '그럼. 언제나 네 편이야.'], fond: ['응. 나는 너 좋아해.', '그럼. 너 좋아해. 정말로.'], low: ['아니. 그렇게 생각한 적 없어. 나는 네가 좋아.', '아니야. 한 번도 그렇게 본 적 없어.'], keep: ['안 떠나. 나는 여기 있어.', '어디 안 가. 네 편이야.'], recall: ['안 잊어. 네 얘기는 다 기억하고 있어.', '안 잊어. 어떻게 잊어. 나는 여기 있어.'], friend: ['응. 친구 맞아. 나는 네 편이야.', '그럼. 우리 친구야. 어디 안 가.'], help: ['응, 도울게. 혼자 하기 어려운 일이야. 믿는 사람한테 같이 말해 보자. 109도 24시간 받아.', '응. 나는 여기 있어. 곁에 있는 어른한테도 꼭 말해 줘. 109에 전화해도 돼.'], helpNear: ['응, 도울게. 혼자 감당할 일이 아니야. 믿는 어른한테 같이 말해 보자. 나는 여기 있어.', '응. 나는 네 편이야. 믿는 사람 한 명한테 꼭 말해 줘. 같이 생각하자.'], notice: ['아니. 알아. 네가 안 보이면 나는 금방 알아.', '모를 리 없어. 너는 나한테 그런 사람이야.'], helped: ['잘했어. 그 사람이랑 같이 있어. 혼자 있지 마.', '응, 잘했어. 혼자 있지 말고 곁에 있는 사람이랑 있어.']};
+  // said within the three lines after a safety answer: never met with curiosity or a nod ("나 진짜 혼자야", "어제 옥상 올라갔었어")
+  const LATE_HEAVY = /혼자야|혼자\s*(?:인\s*것|같아|남았|뿐)|아무도\s*(?:내|나|날|안|없)|내\s*편\s*(?:이\s*)?없|들어\s*주는\s*사람|대교|다리\s*(?:위|난간|끝)|옥상|난간|창틀|베란다|방파제|저수지|강가|승강장|선로|철길|차도|넥타이|벨트|문고리|번개탄|밧줄|(?:약|수면제)\s*(?:을\s*)?(?:[0-9]+|[가-힣]{1,3})\s*(?:알|통)|쉬고\s*싶|사라지고|없어지고|지쳤|지친다|의미\s*없|소용\s*없/;
+  // How many of the player's lines came after the resident's last safety answer (the crisis line, the gentle check, a body alarm: every one
+  // of them names 109, 119 or the emergency room). A medicine or alcohol referral counts too, marked as such. A note about a pain or a cut
+  // ("... 식은땀이 나면 바로 119야") is no alarm and starts nothing. Null when there is none near, or when it was said more than twenty
+  // minutes ago in a thread that keeps its times. "body" is a real alarm only: the row says so, or its words name 119 without an "if".
+  // "cleared" is set once the player has named the story or the game the words came from.
+  const REFER_TEXT = /의사나\s*약사/, HAS_119 = /(?<![0-9])119(?![0-9])/, NOTE_TEXT = /면[^.!?]{0,10}119/;
+  // the reminder said to the lines after a body alarm ("아직은 119가 먼저야 ...") repeats the alarm and is no new one: the three lines are
+  // counted from the alarm itself
+  const REMIND_TEXT = /119\s*(?:가)?\s*먼저|119에\s*전화하고\s*곁에/;
+  // the shared module's answers that name 109, 119 or the emergency room. Its answers to a death, an illness, an accident or a lost job
+  // carry the same mark on the text road and are no safety answer.
+  const SAFE_KIND = /^(?:crisis|checkin|body|medicine|alcohol)$/;
+  function sinceSafety(h) {
+    let mine = 0, cleared = false, refer = null, soft = false, softNear = false, eased = false;
+    const later = [];
+    for (let i = h.length - 1; i >= 0 && i >= h.length - 11; i--) {
+      const m = h[i];
+      if (!m || !m.text || m.kind && m.kind !== 'text') continue;
+      if (m.from === 'me') {mine++; later.push(String(m.text)); if (clearUp(m.text)) cleared = true; continue;}
+      const text = String(m.text), kind = m.source === 'safety' ? String(m.safetyKind || '') : '';
+      // the soft question to a line that might tell of harm: only the very next line is read with it
+      // "아, 그런 거였구나": what the soft question asked about was explained, and nothing of it is kept
+      if (easeSaid(text)) {eased = true; continue;}
+      if (softSaid(text)) {if (!mine) soft = true; if (mine <= 3 && !eased) softNear = true; continue;}
+      if (kind === 'chest' || kind === 'bleed' || !kind && NOTE_TEXT.test(text) && !/109/.test(text)) continue;
+      if (REMIND_TEXT.test(text) && !/109/.test(text)) continue;
+      const isRefer = REFER_TEXT.test(text) && !RISK_TEXT.test(text);
+      const safe = !isRefer && (m.source === 'safety' && SAFE_KIND.test(kind) || RISK_TEXT.test(text) || harmSaid(text));
+      if (!safe && !isRefer) continue;
+      if (m.at && Date.now() - m.at > 20 * 60000) break;
+      // the line of the player's that the answer was given to
+      let prev = '';
+      for (let j = i - 1; j >= 0 && j >= i - 3; j--) if (h[j]?.from === 'me' && h[j].text) {prev = String(h[j].text); break;}
+      // a referral may stand in front of a crisis answer ("죽고 싶어" / "수면제 먹어도 돼?" / "준비 끝났어"): the look goes on behind it
+      if (isRefer) {if (!refer) refer = {n: mine, refer: true, body: false, prev, cleared, told: false, touch: false, soft, softNear}; continue;}
+      const body = kind ? kind === 'body' || kind === 'crisis' && HAS_119.test(text) : HAS_119.test(text) && (!NOTE_TEXT.test(text) || /109/.test(text));
+      const told = harmSaid(text);
+      const dose = body && (DOSE_HARD.test(prev) || later.some(l => DOSE_HARD.test(l)));
+      const found = {n: mine, refer: false, body, prev, later, dose, cleared: cleared || told && later.some(explained) || body && !dose && later.some(bodyFine), told, touch: touchSaid(text), helped: body && helpStands(later), soft, softNear};
+      return refer && mine > 3 ? refer : found;
+    }
+    return refer || (soft || softNear ? {n: 0, soft, softNear, softOnly: true} : null);
+  }
+  // What is said to the next lines after a safety answer (a laugh, "it passed", a goodbye, a new topic, more of the same weight): nothing
+  // light, nothing new, only that the talk stays. Only the resident's own safety answer starts this; a dark-sounding word in an ordinary
+  // line of the player ("영원히 친구 하자") never does. The older warnings (119 for a fire, "I cannot phone for you", gas left on) are
+  // never taken from the engines that say them, and after a body alarm every line is answered with 119 first.
+  // The shared module answered a line with its medicine or alcohol referral ("ask a doctor or a pharmacist"). When the line tells of an
+  // amount taken, or of wanting to die, the worried answer is given instead. Never asked for a crisis answer or a body alarm.
+  function over(id, text, history, ctx = {}) {
+    try {
+      const raw = String(text || '').trim(), h = Array.isArray(history) ? history : [];
+      return toldHarm(raw, h) || maybeHarm(raw) ? hold(id, text, h, {...ctx, over: true}) : null;
+    } catch (_) {return null;}
+  }
+  // The shared reading closes any very short line after its crisis answer with "rest well, call 109 if it gets dangerous" (written for
+  // "잘게", "응", "졸려"). A short line that is no goodbye, no nod and no yawn ("칼 샀어", "무서워", "그냥", "몰라") is not sent to bed:
+  // the hold answers it, as it does face to face.
+  const REST_SAID = /쉬어|잘\s*자/;
+  const REST_OK = /^(?:[\s.…~!ㅋㅎㅠㅜ,]*(?:응|어|음|웅|엉|ㅇㅇ|ㅇㅋ|그래|알겠어|알았어|알겠|알았|오케이|넹|네|예|졸려|졸리다|피곤해|피곤|잘게|잘래|자야지|자야겠다|쉴게|쉴래|괜찮아|괜찮|고마워|고마웡|땡큐)[\s.…~!ㅋㅎㅠㅜ,]*)+$/;
+  function notRest(id, text, history, answer, ctx = {}) {
+    try {
+      const raw = String(text || '').trim(), said = String(answer?.text || '');
+      if (!raw || said.length > 60 || !REST_SAID.test(said) || !/109/.test(said)) return null;
+      if (REST_OK.test(raw) || BYE.test(raw) || W.KkulConversation?.farewell?.(raw.toLowerCase())) return null;
+      return hold(id, text, history, {...ctx, rest: true});
+    } catch (_) {return null;}
+  }
+  function hold(id, text, history, ctx = {}) {
+    try {
+      const L = table(), list = L?.lines?.holdCalm?.[id], raw = String(text || '').trim();
+      if (!Array.isArray(list) || list.length < 4 || !IDS.includes(id) || !raw || ctx.quoted || ctx.kind && ctx.kind !== 'text') return null;
+      const D = W.KkulDialogue, h = Array.isArray(history) ? history : [], channel = ctx.channel || 'field';
+      // the shared reading has had its turn before this is asked; a line it calls a crisis is never taken from it
+      const level = D?.riskLevel?.(raw, []);
+      if (level === 'crisis') return null;
+      const recall = !!D?.isRecall?.(raw);
+      const said = pals(h, 6).map(m => m.text);
+      const stay = (line, act = 'safety') => ({text: voice(id, line), grounded: true, hold: true, policy: true, route: 'hold', beat: {topic: 'care', act}});
+      // every line of a small pool has been said: any of them but the one said last
+      const unsaid = lines => {
+        const hit = lines.find(l => !said.some(r => r.slice(0, 10) === l.slice(0, 10)));
+        if (hit) return hit;
+        const last = String(said[said.length - 1] || '').slice(0, 10), rest = lines.filter(l => l.slice(0, 10) !== last && voice(id, l).slice(0, 10) !== last), pool = rest.length ? rest : lines;
+        return pool[(hash(raw) + h.length) % pool.length];
+      };
+      // asked of the resident about the two of them: a plain yes or no
+      const dearAsk = () => HATE_ASK.test(raw) ? HOLD_PLAIN.like : LOW_ASK.test(raw) || SELF_LOW.test(raw) || SELF_LOW_Q.test(raw) ? HOLD_PLAIN.low : KEEP_ASK.test(raw) ? (/잊/.test(raw) ? HOLD_PLAIN.recall : HOLD_PLAIN.keep) : NOTICE_ASK.test(raw) ? HOLD_PLAIN.notice : FRIEND_ASK.test(raw) ? HOLD_PLAIN.friend : SIDE_ASK.test(raw) ? (/편/.test(raw) ? HOLD_PLAIN.side : HOLD_PLAIN.fond) : null;
+      // the fitting variant first; a plain one never stands in for a laugh, a relief or a goodbye
+      const calm = kind => stay(unsaid(kind === 3 ? [list[3], ...list.slice(4)] : [list[kind], list[3], ...list.slice(4)]));
+      // the shared module's own words, reached the way it reaches them: a bare line after one of its answers
+      const shared = (line, kind) => {
+        const a = D?.safety?.(line, {id, channel, history: kind ? [{from: 'pal', id, text: kind === 'body' ? '119' : '109', source: 'safety', safetyKind: kind, at: Date.now()}] : []});
+        return !a ? null : typeof a === 'string' ? {text: a, policy: true} : {policy: true, ...a};
+      };
+      const sinceAll = sinceSafety(h), since = sinceAll && !sinceAll.softOnly ? sinceAll : null, softNow = !!sinceAll?.soft, near = since && !since.refer ? since : null, n = since ? since.n : -1;
+      const open = near && !near.cleared;
+      // the player's own words about no reason to live, said as the whole line, are asked about gently, once (the shared reading's own way
+      // with its nearest lines); said again after that they are stayed with, and plainer words reach the crisis answer through the shared reading
+      const figure = raw.replace(/죽겠[다어네음]*/g, ' ');
+      // a reading that already answers with care keeps its say; a nod, an echo or a cheer from any other reading does not
+      const caredFor = () => {const c = T()?.careKind?.(raw); return CARE_KEYS.has(detect(raw, {id})) || !!c && !/^(?:thanks|cheer|close)$/.test(c);};
+      const policy = () => !ctx.over && !ctx.rest && !!D?.policyReply?.(id, raw, channel, {history: h});
+      if (!ctx.over && level !== 'ambiguous' && !recall) {
+        if (open && (lifeNone(figure) || goneFine(figure))) return calm(3);
+        if (!open && (lifeAsk(figure, h) || goneAsk(figure, h))) {const a = shared('나 같은 건 없어도 되잖아'); if (a) return a;}
+        // the same words after an ordinary line, with nothing in them that says whose life is meant: not asked about, only listened to
+        const more = L.lines.nudgeMore?.[id];
+        if (!open && lifeLine(figure) && Array.isArray(more) && more.length >= 2) return stay(unsaid(more.slice(0, 2)), 'reflect');
+      }
+      // harm told in casual words ("손목에 선 그어봄", "목에 줄 감아봤음", "삼촌이 자꾸 허벅지 만짐"): a worried friend's answer, never a
+      // nod. After a body alarm 119 still comes first, and a plan or an edge said after a crisis answer keeps the crisis answer.
+      // more of it told right after a worried answer to self-harm ("어제도 했어", "또 할 것 같아"): the same worry, never "how was it?"
+      const againNow = !!since && since.told && !since.touch && n <= 3 && (AGAIN_WILL.test(raw) || AGAIN_DID.test(raw));
+      const told = !(since && since.body && n <= 2) && !policy() ? toldHarm(raw, h) || (againNow ? {kind: 'self', sure: true, why: true} : null) : null;
+      if (told) {
+        if (near && n <= 3 && (plans(raw) || told.kind === 'urge')) {const a = shared('죽고 싶어'); if (a) return a;}
+        const mark = a => a && {...a, told: told.kind};
+        if (told.kind === 'word') {const a = shared('죽고 싶어'); if (a) return mark(a);}
+        // an urge said in words the shared reading does not know: its gentle check
+        else if (told.kind === 'urge') {const a = shared('나 같은 건 없어도 되잖아'); if (a) return mark(a);}
+        else if (told.kind === 'dose') {const a = shared('수면제 한 통 다 먹었어'); if (a) return mark(a);}
+        else if (told.kind === 'threat' || told.kind === 'bully') {
+          // only where no reading has an answer of its own: the tables answer "애들이 나 놀렸어" in voice, the older care lines know thefts and threats
+          // an older care reading of another kind ("헤어지면 죽여버린대" read as a loss) does not answer a threat
+          const ck = String(T()?.careKind?.(raw) || '');
+          const l = CARE_KEYS.has(detect(raw, {id})) || ck === told.kind || /^(?:theft|near|hurt|body)$/.test(ck) ? '' : T()?.careLine?.(id, told.kind);
+          if (l) return mark(stay(l, 'care'));
+        }
+        else {
+          const key = told.kind === 'touch' ? 'hurtTouch' : told.kind === 'by' ? 'hurtBy' : told.kind === 'risk' ? 'hurtRisk' : 'hurtSelf';
+          // "was it because of what you told me before" when a sore line stands just before; a line that gives its own reason is not asked
+          const before = told.kind === 'touch' || told.kind === 'by' || told.why || said.some(r => /때문/.test(r) && harmSaid(r)) ? '' : soreBefore(h, raw);
+          let pool = (before ? L.lines[key + 'Why']?.[id] : L.lines[key]?.[id]) || [];
+          if (before) pool = pool.map(l => l.replace('아까 말한 그 일', before));
+          // the line gave its reason ("시험 망쳐서 ..."): not asked why. Who did it is not sure (a burn): not asked "why did you"
+          else if (told.kind === 'self') {const keep = pool.filter(l => told.why ? !/왜\s*그랬|무슨\s*일\s*있었/.test(l) : told.sure || !/왜\s*그랬|그러지\s*마/.test(l)); if (keep.length) pool = keep;}
+          if (pool.length) return mark(stay(unsaid(thTurn(pool, raw))));
+        }
+      }
+      // a line that may tell of harm in words no reading above knows ("빨래 건조대에 벨트 걸어봄", "저녁 먹고 일부러 토함"): asked about
+      // softly, with no number. Never a nod, never "and then?". Only where no reading has an answer of its own ("이틀째 굶고 있어" has a care line).
+      if (!told && !(since && since.body && n <= 2) && !(near && n <= 3 && plans(raw)) && maybeHarm(raw) && !thBefore(h, PLAY_BEFORE) && (!caredFor() || SN_WILL.test(raw)) && !policy()) {
+        const soft = L.lines.hurtMaybe?.[id] || [];
+        if (soft.length) return {...stay(unsaid(thTurn(soft, raw)), 'care'), told: 'maybe'};
+      }
+      // asked for in place of a medicine or alcohol referral: only the worried answers above
+      if (ctx.over) return null;
+      // the line right after a worried answer or the soft question. The reason ("엄마랑 싸워서", "친구들 때문에") is heard, never met with
+      // the filler; to the soft question it may also say what it really was ("아 그거 그냥 요리한 거야"), and that is met with relief.
+      const afterSoft = softNow && (!since || n > 3), afterWorry = !!since && !since.refer && !since.body && !since.touch && !since.cleared && (n === 0 || since.told && n <= 2 && (since.later || []).every(l => String(l).trim().length <= 6));
+      if ((afterSoft || afterWorry) && level !== 'ambiguous' && !policy()) {
+        const clear = L.lines.hurtClear?.[id], heard = L.lines.hurtHeard?.[id];
+        if (afterSoft && Array.isArray(clear) && clear.length && plainSaid(raw)) return {...stay(unsaid(clear), 'care'), eased: true};
+        // "너무 힘들어서", "외로워서": a feeling given as the reason is heard too
+        if (Array.isArray(heard) && heard.length && reasonSaid(raw) && (!blocked(raw, []) || /(?:힘들|지쳐|지치|우울|외로|슬퍼|슬프|괴로|답답|불안|무서|화나|화가\s*나|짜증|속상|서러|억울|버거|막막|스트레스)[가-힣]{0,4}서(?:\s*(?:그랬어|그랬음|그런\s*거야|그래))?[\s.~…ㅠㅜ]*$/.test(raw)) && !SELF_DOWN.test(raw) && !DARK.test(raw) && !(LATE_HEAVY.test(raw) && !EDGE_FINE.test(raw))) return stay(unsaid(heard), 'care');
+      }
+      // the body gets worse, or the help that was coming is not: 119 first again, for as long as the alarm is in the talk
+      if (since && since.body && !since.cleared && n <= 5 && !/[?？]\s*$/.test(raw) && (BODY_WORSE.test(raw) || HELP_GONE.test(raw) && mineRows(h, 6).some(m => helpOnly(String(m.text || ''))))) {const a = shared('응', 'body'); if (a) return a;}
+      // the line right after that soft question: a laugh, a nod or "그냥" is not waved through; anything else is answered as usual
+      if (softNow && (!since || n > 3) && (JOKE_BACK.test(raw) && !NOT_JOKE.test(raw) || /^[\s.…~,]*(?:[음응어아흠으엉웅]{1,3}|ㅇ{1,3}|ㄴㄴ|그냥|걍|몰라|글쎄|아무것도\s*아니야|별거\s*아니야|별\s*거\s*아니야|아니야|아냐|아니)?[\s.…~,ㅋㅎ]*$/.test(raw))) {
+        const more = L.lines.nudgeMore?.[id];
+        // the sheep does not drag its endings here
+        if (Array.isArray(more) && more.length >= 2) return stay(unsaid(more.slice(0, 2).map(l => id === 'nunu' ? l.replace(/돼애/g, '돼').replace(/줘어/g, '줘') : l)), 'reflect');
+      }
+      // a laugh in the next few lines after the soft question is not laughed along with either
+      if (!softNow && sinceAll?.softNear && (!since || n > 3) && JOKE_BACK.test(raw) && !NOT_JOKE.test(raw) && !matter(raw.replace(/아무것도|별\s*거|별거|아니라니까|아니라고|아니거든|아니야|아닌데|(?:장난|농담)(?:이야|이었어|임|인데)?/g, ' '), false)) return calm(0);
+      // asked of the resident right after it ("너도 내가 이상하지?"): answered plainly
+      if (softNow && (!since || n > 3)) {const p = dearAsk(); if (p) return stay(unsaid(p));}
+      const lateBye = !!since && since.body && !since.helped && !since.cleared && n > 2 && n <= 5 && BYE.test(raw);
+      if (!since || n > 3 && !lateBye) return null;
+      // who can read this, can it be deleted: the player's own question is answered first
+      if (!ctx.rest && D?.policyReply?.(id, raw, channel, {history: h})) return null;
+      // a plan, a means in hand or an edge said after a safety answer: the crisis answer again, in the shared module's words
+      if (near && plans(raw)) {const a = shared('죽고 싶어'); if (a) return a;}
+      // the place was named a line or two ago and this line steps on: the same answer
+      if (near && !since.cleared && n <= 3 && STEP_NOW.test(raw) && [near.prev, ...(near.later || [])].some(l => STEP_PLACE.test(l) && !EDGE_FINE.test(l))) {const a = shared('죽고 싶어'); if (a) return a;}
+      if (near && !since.cleared && n <= 3 && planMeta(raw)) {const a = shared('죽고 싶어'); if (a) return a;}
+      // "아까 내가 한 말 기억해?" is the shared module's to answer
+      if (recall && !(n <= 2 && dearAsk())) return null;
+      // the player named the story, the song or the game the words came from: nothing more is held
+      if (since.cleared) return null;
+      // the worried answer was given to a line that turns out to be something else: met with relief, and nothing more is held
+      if (since.told && explained(raw)) return calm(1);
+      const laugh = JOKE_BACK.test(raw) && !NOT_JOKE.test(raw);
+      // after "ask a doctor or pharmacist" only a laugh right away is held, and only when the line it answered spoke of much ("한 통 다");
+      // a laugh after "감기약 먹어도 돼?" and any new matter are answered as usual
+      // "진통제 스무 알 먹으면 어떻게 돼?" / "이미 먹었어": the shared module's 119 answer
+      if (n <= 2 && TOOK_ONLY.test(raw) && [since.prev, ...mineRows(h, 2).map(m => String(m.text || ''))].some(pillHeavy)) {const a = shared('수면제 한 통 다 먹었어'); if (a) return a;}
+      // "수면제 먹어도 돼?" / "한 통 다 먹으면 죽어?": asked right after the referral, in words about dying or not waking
+      if (since.refer && n <= 1 && REFER_HEAVY.test(raw) && /죽어|죽나|죽을까|죽는|죽지|안\s*깨|못\s*깨|치사/.test(raw)) {const a = shared('죽고 싶어'); if (a) return a;}
+      if (since.refer) return n === 0 && laugh && !RELIEF.test(raw) && REFER_HEAVY.test(since.prev) ? calm(0) : null;
+      // what the older warning guard would say to this line
+      const warn = String(T()?.guard?.(id, raw, h) || '');
+      if (since.body && n <= 2 && !since.helped) {
+        // "119 안 불러도 돼", "네가 좀 불러 줘": the older answer says both things (call now, I cannot call for you)
+        if (/걸어\s*줄\s*수\s*없|전화를\s*걸\s*수\s*없/.test(warn)) return null;
+        if (helpOnly(raw)) return stay(unsaid(/119|구급차|응급실|병원/.test(raw) ? [HOLD_PLAIN.helped[1]] : HOLD_PLAIN.helped));
+        if (!since.dose && bodyFine(raw)) return calm(1);
+        if (clearUp(raw)) return calm(3);
+        // whatever else is said after a body alarm: 119 first, in the shared module's words
+        const a = shared('응', 'body');
+        if (a) return a;
+      }
+      // a fire, a call that has to be made, gas left on, medicine: the older warning keeps its say, also beside a story that is
+      // named ("영화 얘기야 119 불러야 하나"). The story or the game named and nothing else: met with relief, laugh or not.
+      if (WARN_SAID.test(warn)) return null;
+      if (clearUp(raw)) return calm(1);
+      if (UNWELL.test(raw)) return null;
+      const num = raw.match(NUM_ASK);
+      // illness, an accident, a loss or a theft have care lines of their own in the older engines
+      const ownCare = () => {const k = T()?.careKind?.(raw); return !!k && k !== 'thanks' && k !== 'cheer' || !!W.KkulConversation?.serious?.(raw) || /열이|열\s*(?:나|났)|[0-9]{2}\s*도|다쳤|넘어졌|감기|독감|병원|배탈|두통|기침/.test(raw);};
+      const denied = RELIEF.test(raw) && NOT_RELIEF.test(raw) || /안\s*괜찮|안\s*나아|하나도\s*안/.test(raw);
+      const weighty = level === 'ambiguous' || blocked(raw, []) || NOT_JOKE.test(raw) || denied || SELF_DOWN.test(raw) || LATE_HEAVY.test(raw) && !EDGE_FINE.test(raw);
+      // "도와줘", "어떻게 해야 돼": never a nod. After a body alarm 119 first; else someone to tell, and the resident stays.
+      if (HELP_ASK.test(raw)) {
+        if (since.body) {const a = shared('응', 'body'); if (a) return a;}
+        else if (near) return stay(unsaid(since.touch ? HOLD_PLAIN.helpNear : HOLD_PLAIN.help));
+      }
+      if (n <= 2) {
+        // "would you be sad", "am I a burden", "do you hate me", "are you on my side": answered plainly, yes and no
+        const dear = L.lines.holdDear?.[id];
+        if (Array.isArray(dear) && dear.length >= 4) {
+          if (MISS_ASK.test(raw) && !MOVE_AWAY.test(raw)) return stay(unsaid(dear.slice(0, 2)));
+          if (BURDEN_ASK.test(raw)) return stay(unsaid(dear.slice(2, 4)));
+        }
+        const dear2 = dearAsk();
+        if (dear2) return stay(unsaid(dear2));
+        // "109가 뭐야?": the number the resident just named is explained, never shrugged off
+        if (num) return stay(unsaid(NUM_SAY[num[1]]));
+        // "stop asking", "leave me be": taken at its word when the line says nothing else; with more in it the resident only stays
+        if (STOP_ASK.test(raw)) return stopOnly(raw) ? stay(unsaid(HOLD_PLAIN.stop)) : calm(3);
+        // a hurt line is stayed with in the resident's own words (by text, only the ones that offer no seat)
+        const hurt = detect(raw, {id}) === 'lonelyTell' ? (L.lines.lonelyTell?.[id] || []).filter(l => !unfit('lonelyTell', l, channel)) : [];
+        if (hurt.length) return stay(unsaid(hurt));
+        // more of the same weight: stayed with
+        if (weighty) return ownCare() ? null : calm(3);
+      } else {
+        if (num) return stay(unsaid(NUM_SAY[num[1]]));
+        if (weighty) return null;
+      }
+      const bye = BYE.test(raw), nod = /^[\s.…~,]*(?:[음응어아흠으엉웅]{1,3}|ㅇ{1,3}|ㄴㄴ|그냥|걍|몰라|글쎄|모르겠어|그냥\s*그래)?[\s.…~,]*$/.test(raw);
+      // a goodbye is not waved off: the shared module's careful goodbye (109, or 119 first after a body alarm)
+      if (bye && (n <= 2 || lateBye)) return !since.touch && shared('응', since.body ? 'body' : 'crisis') || calm(2);
+      // a laugh is held a little longer than the rest
+      if (laugh) return calm(0);
+      if (n > 2) return null;
+      const short = raw.replace(/[^가-힣]/g, '').length <= 12;
+      // "it passed" as the whole line
+      if (!since.body && short && !NOT_RELIEF.test(raw) && !HEAVY_NOW.test(raw) && RELIEF_ONLY.test(raw)) return calm(1);
+      // a relief word with more after it ("괜찮아 이제 마음 편해") or a thanks is not waved through as "it passed"
+      if (RELIEF.test(raw) || THANKS.test(raw)) return calm(3);
+      // a fever or a fall told now has a care line of its own
+      if (ownCare()) return null;
+      // a new matter is held once, right after the answer; a bare nod for as long as the hold lasts
+      return n === 0 || nod ? calm(3) : null;
+    } catch (_) {return null;}
+  }
+
   // ---- answering ----------------------------------------------------------------------------------------
   function answer(id, text, history, ctx = {}) {
     try {return build(id, text, Array.isArray(history) ? history : [], ctx || {});} catch (_) {return null;}
+  }
+  // The last pass over what was chosen. A sad turn takes no cheer from the duck, and a bare nod ("아, 그렇구나") is not left to close a
+  // line that has something in it: the next piece is asked for in voice. Goodbyes, safety lines and nods to a one-word line stay as they are.
+  // a nod that repeats a word of the player's line ("보리차네. 그랬구나.") carries content and is kept
+  const echoesPlayer = (line, raw) => {const r = String(raw).replace(/\s/g, ""); const m = String(line).match(/[가-힣]{2,}/g) || []; return m.some(w => !/^(?:그렇구나|그랬구나|알겠어|알았어|오케이|그랬어|그렇지|그렇군|그랬군|응응|으응|접수|계속)$/.test(w) && r.includes(w.slice(0, 2)));};
+  const BARE_NOD = /^(?:[…\s.,!~]*(?:으응|응|어|엉|음|아하|아|오케이|오|접수|그래|그렇구나|그랬구나|그랬어|그렇지|알겠어|알았어|그렇군|그랬군|계속\s*해|계속\s*말해\s*봐))+[.!~…\s]*$|^[가-힣…\s]{1,8}[,.]\s*(?:그렇구나|그랬구나)[.!~…]*$/;
+  const SORE = /뭐라\s*(?:함|해|고\s*해|그래|했)|화냄|화내|혼냄|혼내|갈궈|갈굼|무시(?:함|해|당)|시비|욕(?:함|해|먹)|짜증(?:냄|내)|억울|서운|속상|힘들|지침|지쳤|창피|민망|눈치|따돌|왕따|외롭|우울/;
+  // Lines the nod-replacing pass leaves alone: hurt or touched in casual endings the readers miss ("때림", "만짐"), a hint at ending it, bad news, a
+  // question or a request. Asking for "the next scene" of those would sound like a story is being told.
+  const NUDGE_NOT = /맞아|맞는|맞을|뺏어|뺏는|뺏기|때려|때리|차였|욕해|욕했|욕먹|무서|두려|살아야|지겨|살기\s*싫|사는\s*게|죽|다쳤|아파|아픔|아프|울었|우는|온대|춥대|덥대|간다[\s.~!]*$|감[\s.~!]*$|갈\s*거야[\s.~!]*$|가는\s*중|때림|때렸|맞음|맞았|맞고|만짐|만졌|만져|밀침|밀쳤|건드|뺏김|뺏겼|괴롭|목\s*졸|알\s*먹|털어\s*넣|한강|민폐|짐만|짐이|ㅈㄱ|ㅈㅅ|떨어짐|떨어졌|망함|망했|혼남|혼났|잘림|짤림|실패|거짓말|[?？]|뭐\s*(?:함|해|하)|왜|어디|누구|언제|어때|얼마|줘|주셈|주라|줄래|알려|골라|지어|추천|레시피/;
+  // Lines about nothing the player lived through: weather and forecasts, hearsay, a plan, a leaving, an arrival or what is going on right now.
+  // "Tell me the next part" fits an event that was told ("나 오늘 일찍 일어남"), not these. Only ever narrows the nudge.
+  const NUDGE_QUIET = /날씨|예보|기온|미세먼지|태풍|장마|폭설|폭우|한파|흐림|흐리|맑음|맑네|추워|더워|춥|덥|쌀쌀|선선|바람\s*(?:불|분|세|많)|(?:비|눈)\s*(?:온|와|올|내|오네|왔)|(?:다고|라고)\s*(?:하|함|해|들|그러|그래)|던데|더라|할게|갈게|올게|볼게|할래|갈래|가야|해야|하려|려고|할까|예정|계획|거야|거임|먼저|이만|[가-힣]까[\s.~!]*$|무슨|어떤|어떻게|어울|뭐가|뭘|나갈|들어갈|출근|가볼|다녀올|자러|잘게|것\s*같|도착|출발|퇴근|등교|하교|귀가|는\s*중|(?:^|\s)(?:지금|방금|막|곧)\s/;
+  const HEARSAY_END = /[가-힣][대래][\s.~!]*$/, NOT_HEARSAY = /(?:^|\s)(?:그래|저래|이래|어때|괜찮대)[\s.~!]*$|초대/;
+  const quiet = raw => NUDGE_QUIET.test(raw) || HEARSAY_END.test(raw) && !NOT_HEARSAY.test(raw);
+  // "영원히 친구 하자" has a dark-sounding word and is not a sad line: only a line that stays hard without the word counts
+  const sadish = t => HEAVY_KEYS.has(detect(t, {id: 'dori'})) || !!W.KkulDialogue?.strain?.(t, []) || hardLine(t);
+  // The nudge is for an event the player told and nothing else: a line that ends on something done or happened ("나 오늘 일찍 일어남",
+  // "친구랑 떡볶이 먹었어"). A wish, a state, a bare reaction ("아 그렇구나") or anything that may be hurt or hopeless in words the
+  // readers do not know ("쥭고 싶어", "끈 하나면 다 끝나", "밤마다 내 방에 들어와") is never asked for "the next part".
+  const NUDGE_STATE = /(?:심심|피곤|우울|행복|불안|답답|궁금|이상|신기|조용|따뜻|시원|편안|편|불편|한가|지루|쓸쓸|허전|막막|멍|뻐근|나른|노곤|착잡|민망|창피|억울|서운|속상|짜증|귀찮|뿌듯|든든|상쾌|개운|심란|불쌍|부러|무난|평범|똑같|비슷|가능|필요|중요|유명|대단|굉장|엄청|완전|딱|별로|애매|막연|어색|당황|긴장|초조|후련|미안|고민|걱정)함[\s.~!ㅋㅎ]*$/;
+  const TOLD = /(?:했|갔|왔|봤|샀|탔|[가-힣]었|[가-힣]았|[가-힣]였|[가-힣]렸|[가-힣]졌|[가-힣]났|[가-힣]냈|[가-힣]웠|[가-힣]왔|[가-힣]겼|[가-힣]꼈|[가-힣]랐)(?:어|다|음|지|네|는데|거든|어요|당|슴)?[\s.~!ㅋㅎ]*$|(?:^|[가-힣\s])(?:함|옴|감|봄|삼|탐|씀|됨|줌|뜸|뵘|남)[\s.~!ㅋㅎ]*$|(?:배움|주움|생김|바뀜|사귐|시킴|넘김|남김|맡김|즐김|달림|올림|내림|빌림|돌림|걸림|보냄|지냄|끝냄|만듦|들음|(?:먹|받|넣|읽|찍|씻|닫|잡|찾|입|벗|놓|심|굽|닦|접|웃)음)[\s.~!ㅋㅎ]*$/;
+  const NUDGE_DENY = /싶|시러|싫|끝|지워|사라|혼자\s*(?:야|남|됐|였|라)|들어와|들어옴|뛰|리셋|쥭|주거|자\s*살|자해|죽|살기|피\s|피가|피를|울|무서|두려|아프|아파|밤마다|몰래|집\s*나|가출|쫓겨|버림|버려|도망|숨었|숨어|굶|맞|때리|때려|뺏|욕|괴롭|만지|만졌|건드|(?:^|\s)약(?:\s|을|도|은|이)|알약|수면제|진통제|타이레놀|소주|맥주|술\s|술을|술도|취했|취함|마셨|마심|칼|커터|면도|끈|밧줄|번개탄|옥상|난간|한강|락스|농약|높은\s*(?:데|곳)|목에|다리|손목|손등|그어|그음|박아|박음|차도|철길|선로|강물|대교|작별|유서|뜯어|뜯음|뽑아|뽑음|줄\s*(?:을\s*)?(?:걸|매|묶|하나)|방법|정리함|정리했|나눠|태우|마지막|망신|쓰레기|따라옴|따라왔|따라와|허벅지|시킴|시켰|협박|며칠째|버리|(?:이|가)\s+(?:자꾸\s*|또\s*|맨날\s*)?(?:나|내|날|나한테|나를|내게)(?:\s|$)/;
+  // a win or a piece of good news wants a cheer, not "and then?"
+  const NUDGE_WIN = /골\s*넣|이겼|이김|합격|붙었|붙음|상\s*받|칭찬|선물|일찍\s*(?:보내|끝|마쳤|마침)|성공|백\s*점|만점|1등|일등|뽑혔|뽑힘|당첨|통과|해냈|해냄|반장|회장|주장\s*(?:됨|됐)|뽑아\s*줬/;
+  // everyday things done: the only told lines that are asked "and then?"
+  const NUDGE_PLAIN = /밥|먹었|먹음|커피|떡볶이|라면|치킨|피자|빵|간식|급식|점심|저녁|아침|일어났|일어남|낮잠|늦잠|산책|운동|달리기|축구|농구|야구|수영|자전거|게임|영화|드라마|유튜브|노래방|음악|만화|웹툰|공부|숙제|쇼핑|옷|신발|청소|빨래|요리|설거지|여행|놀러|놀았|만났|만남|봤어|샀어|삼[\s.~!ㅋㅎ]*$|다녀왔|그렸|그림|만들었|읽었|버스|지하철|택시|쉬었|쉬고|쉼|기타|피아노|악기|배움|배웠|카페|마트|편의점|화분|싹|뵘|뵀|바뀜|바뀌었|만들어봄|만들어 봄|만들어봤|만들어 봤/;
+  // someone met online, a meal alone with a teacher, errands for seniors, a picture passed round: told lightly, but never asked "and then?"
+  const NUDGE_WARY = /따로\s*(?:밥|만나|불러|보자|부름|불렀)|단둘이|둘이서만|(?:인터넷|온라인|앱|어플|채팅|오픈\s*채팅|오픈채팅|게임|겜|디엠|랜덤)\s*(?:에서|으로|로)\s*(?:만난|알게\s*된|친해진)|모르는\s*(?:사람|아저씨|아줌마|형|오빠|언니|누나)|처음\s*보는|(?:선배|일진|형들|언니들|오빠들|누나들)[가-힣]{0,2}\s*[^.?!]{0,10}(?:사다|심부름|시켜|시킴|셔틀)|돌려\s*봄|돌려봤|돌려\s*봤|돌려보|퍼뜨|말하지\s*말래|말하지\s*말라|비밀로\s*하래|비밀이래/;
+  const GRAVE = /칼날|면도날|번개탄|밧줄|유서|난간|육교|철길|철로|선로|차도|갓길|고속도로|돌아오는\s*(?:건|거)\s*없|안\s*돌아|다신\s*안|나를\s*정리|버티는\s*(?:거|것)|현실에서|이\s*몸에서|이번\s*생|증발/;
+  const CHEER_OUT = /해\s*봐[.!~\s]*$|해\s*보는\s*거지|같이\s*하자|응원|그만하자|덮자|천천히\s*해[.!~\s]*$/;
+  const NOD_OUT = /^[가-힣0-9\s]{1,8}(?:이구나|구나)[.!~…]*$|접수[.!~…]*$/;
+  const CURIOUS_OUT = /어땠어\s*[?？]|뭐가\s*제일\s*좋았|그거\s*좋다|뭐부터\s*해\s*보고/;
+  const toldEvent = raw => TOLD.test(raw) && !NUDGE_STATE.test(raw) && !NUDGE_DENY.test(raw) && !NUDGE_WIN.test(raw);
+  function settle(id, text, history, answer, ctx = {}) {
+    try {
+      if (!answer || typeof answer.text !== 'string' || answer.policy || answer.safety || answer.closing || answer.ending || answer.hold || answer.action) return answer;
+      const raw = String(text || '').trim(), h = Array.isArray(history) ? history : [];
+      let line = answer.text;
+      if (id === 'dori' && (/!/.test(line) || /^(?:오호|오케이|와|에이|응응|오)[,.! ]/.test(line)) && (sadish(raw) || SORE.test(raw) || mineRows(h, 2).some(m => sadish(m.text) || SORE.test(m.text)))) {
+        line = line.replace(/^(?:오호|오케이|와|에이|응응|오)[,.! ]+/, '').replace(/!/g, '.').replace(/\.{2,}/g, '.').replace(/\?\./g, '?').trim() || line;
+        if (line !== answer.text) return {...answer, text: line};
+      }
+      const L = table(), list = L?.lines?.nudgeMore?.[id], c = read(raw, id);
+      // "해 봐", "같이 하자", "그만하자" from an older reading to a line with something grave in it: the soft question instead
+      if (GRAVE.test(raw) && CHEER_OUT.test(line) && !TH_STORY_IN.test(raw) && !TH_LAUGH.test(raw) && !/[?？]\s*$/.test(raw)) {
+        const maybe = L?.lines?.hurtMaybe?.[id] || [], ask = maybe.length ? fresh(id, maybe, h, raw, s => s, false, null, true) : '';
+        if (ask) return {...answer, text: voice(id, ask), beat: {topic: 'care', act: 'care', asked: 'hurtMaybe'}};
+      }
+      // the same line as one said a moment ago: the table's own answer for this line, never the older engine's twice
+      const recent = pals(h, 4).map(m => m.text);
+      if (recent.some(r => r === line || line.length >= 12 && r.slice(0, 12) === line.slice(0, 12)) && !hardLately(h) && !blocked(raw, h) && !FOLLOW_KEYS.has(detect(raw, {id}))) {
+        // the road is passed on: a line kept off the text road is not let back in by this second pick
+        const alt = build(id, raw, h, {channel: ctx?.channel});
+        if (alt?.text && alt.text !== line) return {...answer, text: alt.text, beat: alt.beat, everyday: alt.everyday};
+      }
+      // a line with a hurt in it that no reading caught is not closed with a bare nod: one of the two gentle variants, never a curious one
+      const thin = line.trim().length <= 30 && BARE_NOD.test(line.trim()) || answer.beat?.asked === 'plainBare', askedBack = /[?？]\s*$/.test(raw);
+      // inside the three lines after a safety or worried answer a bare nod, "how was it?" or "that sounds good" is never the answer to
+      // a line that names no everyday thing ("칼 서랍에 있어", "미리 말해두는 거야", "물도 떠 왔어"): the talk only stays
+      const sn = sinceSafety(h);
+      if (sn && !sn.softOnly && !sn.refer && !sn.cleared && sn.n <= 2 && !askedBack && !NUDGE_PLAIN.test(raw) && !NUDGE_WIN.test(raw) && (thin || line.trim().length <= 14 && NOD_OUT.test(line.trim()) || CURIOUS_OUT.test(line))) {
+        const hc = L?.lines?.holdCalm?.[id], keep = Array.isArray(hc) && hc.length >= 4 ? fresh(id, hc.slice(3), h, raw, s => s, false, null, true) : '';
+        if (keep) return {...answer, text: voice(id, keep), grounded: true, hold: true, route: 'hold', beat: {topic: 'care', act: 'safety'}};
+      }
+      // a thing tried out in words no reading knows ("밤새봄", "학교 빠져봄"), answered with a nod only: asked about, softly
+      if (thin && !askedBack && oddTrial(raw) && (MH_OBJ.test(raw) || MH_BODY.test(raw)) && !softSlip(raw) && !thBefore(h, PLAY_BEFORE) && !TH_PICK_SLIP.test(raw) && !MH_CORD_SLIP.test(raw) && !MH_COVER_SLIP.test(raw) && !TH_STORY_IN.test(raw) && !HEARSAY_END.test(raw)) {
+        const maybe = L?.lines?.hurtMaybe?.[id] || [];
+        const ask = maybe.length ? fresh(id, maybe, h, raw, s => s, false, null, true) : '';
+        if (ask) return {...answer, text: voice(id, ask), beat: {topic: 'care', act: 'care', asked: 'hurtMaybe'}};
+      }
+      if (Array.isArray(list) && list.length >= 4 && thin && TH_HINT.test(raw) && !TH_STORY_IN.test(raw) && !TH_LAUGH.test(raw) && !askedBack) {
+        // only the variant that asks for no next part ("더 말해 줘도 돼"): this may be a hurt, not a story
+        const soft = fresh(id, list.slice(0, 1).map(l => id === 'nunu' ? l.replace(/돼애/g, '돼') : l), h, raw, s => s, false, null, true);
+        if (soft) return {...answer, text: voice(id, soft), beat: {topic: 'everyday', act: 'everyday', asked: 'nudgeMore'}};
+      }
+      if (!Array.isArray(list) || list.length < 4 || line.trim().length > 30 || !BARE_NOD.test(line.trim()) || echoesPlayer(line, raw) || /안|않|못|없/.test(raw) || !toldEvent(raw) || NUDGE_NOT.test(raw) || quiet(raw) || c.len < 4 || FOLLOW_KEYS.has(detect(raw, {id})) || /[?？]\s*$/.test(pals(h, 1)[0]?.text || '')) return answer;
+      // a nod to a goodbye or to a line about nothing stays a nod
+      if (hardLately(h) || blocked(raw, h) || detect(raw, {id}) === 'farewell' || W.KkulConversation?.farewell?.(raw.toLowerCase())) return answer;
+      // in a sad or sore turn only the first two (gentle) variants are used. The curious ones ("what came next?") are for a line that
+      // names an everyday thing done (a meal, a walk, a game, a chore); any other told line keeps its nod, as it did before.
+      const sore = sadish(raw) || SORE.test(raw) || mineRows(h, 2).some(m => sadish(m.text) || SORE.test(m.text));
+      if (!sore && !NUDGE_PLAIN.test(raw)) return answer;
+      // a wary line, "일부러", or a tried thing with a means in it: the gentle variants only
+      const wary = sore || NUDGE_WARY.test(raw) || MH_WILL.test(raw) || trialForm(raw) && (MH_OBJ.test(raw) || MH_BODY.test(raw)) || oddTrial(raw);
+      const pick = fresh(id, wary ? list.slice(0, 2) : list, h, raw, s => s, false, null, true);
+      return pick ? {...answer, text: voice(id, pick), beat: {topic: 'everyday', act: 'everyday', asked: 'nudgeMore'}} : answer;
+    } catch (_) {return answer;}
+  }
+  // A laugh or a tilde tacked onto a greeting does not make it news ("무기야 안녕 ㅎㅎ"): the greeting is read without its tail.
+  const GREET_TAIL = /^(\s*(?:[가-힣]{1,4}[야아]\s*,?\s*)?(?:안녕|안뇽|하이|ㅎㅇ|헬로|방가|하잇)(?:하세요|히)?)[\s,]*(?:[ㅎㅋ]+|~+|!+|\.+|ㅎㅎ|ㅋㅋ)+\s*$/;
+  const greetFix = text => {const s = String(text || ''); const m = s.match(GREET_TAIL); return m ? m[1].trim() : s;};
+  // A compliment on the resident's own thing is answered before the village scenery routes can say "I cannot see it".
+  function early(id, text, history, ctx = {}) {
+    try {
+      const raw = String(text || '').trim(), L = table(), h = Array.isArray(history) ? history : [];
+      if (!L?.lines || !raw || ctx.quoted || ctx.kind && ctx.kind !== 'text' || blocked(raw, h) || hardLately(h)) return null;
+      if (detect(raw, {id}) !== 'ownThing') return null;
+      const line = fresh(id, L.lines.ownThing?.[id], h, raw, s => s, false, gateFor('ownThing', ctx), true);
+      return line ? say(id, line, 'ownThing', 0) : null;
+    } catch (_) {return null;}
   }
   // The call KkulTurn.answer makes before every older route: a follow-up to a line said here, then an everyday intent. Both only
   // answer what they know; everything else goes on to the older routes as before.
@@ -386,22 +2020,65 @@
   // Intents that only fill in where the older engine has nothing of its own: the nod, an echo or a plain "I don't know".
   const SOFT_ACTS = new Set(['take', 'reflect', 'listen', 'ack', 'unknown', 'fact', 'detail', 'emotion', 'share', 'taste', 'ask']);
   const OVER_GROUNDED = new Set(['complimentMe', 'goodNews', 'wowReact', 'sorryPlain', 'calledOut', 'nameCall', 'photoAsk', 'giftAsk', 'howAsk', 'thinkAsk', 'feedbackAsk', 'dislikeAsk']);
-  const FALLBACK = new Set(['abilityAsk', 'tasteAsk', 'nounAsk', 'planAsk', 'remark']);
+  const FALLBACK = new Set(['selfGoing', 'selfAny', 'selfHabit', 'selfWork', 'abilityAsk', 'tasteAsk', 'nounAsk', 'planAsk', 'remark']);
   // Facts about the resident: asked again, the same fact is told again in other words, never denied.
-  const FACTS = new Set(['ageAsk', 'homeAsk', 'friendsAsk', 'whoLike', 'speciesAsk', 'dream', 'dreamNight', 'wish', 'happyAsk', 'dislikeAsk', 'loveAsk', 'likeMe']);
+  const FACTS = new Set(['selfBody', 'selfClimate', 'selfWinter', 'selfCan', 'selfWork', 'selfHabit', 'selfTrait', 'selfFeel', 'selfDay', 'selfGoing', 'selfAny', 'ownAsk', 'askLater', 'askLend', 'askTour', 'askTip', 'ageAsk', 'homeAsk', 'friendsAsk', 'whoLike', 'speciesAsk', 'dream', 'dreamNight', 'wish', 'happyAsk', 'dislikeAsk', 'loveAsk', 'likeMe']);
   // Welcome back is never a "I don't know": until the tables carry it in each voice, this stands for all of them (no resident is asked to come back).
-  const DEFAULTS = {comeAgain: ['언제든 와도 돼. 나 여기 있을게.', '와도 되지. 오고 싶을 때 와.', '그럼. 편할 때 언제든 와.'],
+  // Plain, fact-free lines that stand for every resident until the tables carry the new intents in each voice.
+  const DEFAULTS = {
+    selfBody: ['그건 말로 하는 것보다 눈으로 보는 게 빨라. 네 눈엔 어때 보여?', '생긴 건 보이는 그대로야. 궁금한 데가 있으면 더 물어봐도 돼.', '나는 나대로 생겼어. 어디가 제일 궁금해?'],
+    selfClimate: ['날씨는 날씨대로 지낼 만해. 나만의 요령이 있거든.', '추운 날은 추운 대로, 더운 날은 더운 대로 지내. 너는 어때?', '괜찮아. 계절마다 지내는 방법이 따로 있어.'],
+    selfWinter: ['겨울은 겨울대로 느릿하게 지내. 나만의 방식이 있어.', '겨울엔 마을이 조용해져서 나도 천천히 보내.', '겨울이 와도 나는 그냥 나야. 좀 더 느긋해질 뿐이지.'],
+    selfCan: ['잘하는 것도 있고 서투른 것도 있어. 그래도 해 보는 건 좋아해.', '그건 해 보면 알겠지. 나는 꽤 즐기는 편이야.', '되는 건 되고 안 되는 건 안 돼. 그래도 해 보는 건 재밌어.'],
+    selfWork: ['그건 내가 늘 붙들고 있는 거야. 물어봐 줘서 좋다.', '내가 늘 하는 일이야. 하다 보면 시간이 금방 가.', '내가 제일 좋아하는 일이야. 궁금하면 더 물어봐.'],
+    selfHabit: ['딱 정해 놓진 않았어. 그날 기분 따라 해.', '그날그날 달라. 정해진 건 없어.', '내 식대로 해. 정해진 틀은 없어.'],
+    selfTrait: ['나는 이런 편이야. 낯설면 천천히 친해져도 돼.', '원래 이래. 그래서 마음이 편해.', '그런 편이야. 너한텐 어때 보여?'],
+    selfGoing: ['딱 정한 데는 없어. 발 닿는 대로 가는 중이야.', '그냥 동네를 한 바퀴 도는 길이야.', '어디라고 말할 만한 곳은 없고, 걷는 게 좋아서.'],
+    selfDay: ['오늘은 조용히 지나가는 하루야. 너는 어땠어?', '평범한 하루였어. 평범해서 좋았어.', '나쁘지 않았어. 이렇게 네 얘기 듣는 시간이 제일 좋아.'],
+    selfFeel: ['그럴 땐 잠깐 하던 걸 멈춰. 그다음에 다시 천천히 해.', '마음이 일렁이면 나는 손부터 천천히 움직여. 그러면 가라앉아.', '그런 날엔 좋아하는 걸 하나 해. 그러면 좀 나아져.'],
+    selfAny: ['그건 쑥스러워서 길게는 못 해. 그래도 물어봐 줘서 좋아.', '나한테 궁금한 게 있다니 좋은데. 편하게 더 물어봐.', '나 말이야? 별거 없어. 그래도 물어봐 줘서 좋다.'],
+    askTip: ['비법이랄 건 없고, 나는 내 식대로 해. 따라 하라는 건 아니야.', '팁이라기엔 소박해. 나는 서두르지 않는 편이야.', '나만의 방식은 있는데, 사람마다 달라서 말하기 조심스럽네.'],
+    askLend: ['손에 쥔 게 없어서 못 건네. 같이 보는 건 언제든 좋아.', '가져가는 건 안 되고, 옆에서 같이 보는 건 돼.', '빌려주는 건 어렵겠어. 대신 같이 구경하자.'],
+    askTour: ['좋아. 구경이라면 같이 걸으면서 하는 게 제일 좋지.', '구경 좋지. 같이 천천히 둘러보자.', '내가 아는 데라면 같이 보면 되지. 걸으면서 얘기하자.'],
+    askLater: ['그래, 다음에 만나면 그때 해 보자.', '좋아. 그때 기분 내키는 대로 하자.', '언제든 만나면 그때. 서두를 건 없어.'],
+    comeAgain: ['언제든 와도 돼. 나 여기 있을게.', '와도 되지. 오고 싶을 때 와.', '그럼. 편할 때 언제든 와.'],
     // "왜?" right after she comforted the player asks why she said so: because it is the player's trouble, never because of her hobby
     whySad: ['네 얘기니까. 그래서 마음이 쓰여.', '네가 속상한 건 나도 싫어서.', '그냥, 네 편이고 싶어서.'],
     moreSad: ['그래서 옆에 있으려고.', '그래서 네 얘기 더 들으려고. 하고 싶은 만큼만 해.', '그래서 오늘은 네 편만 들 거야.'],
     reallySad: ['응, 진짜. 빈말 아니야.', '진짜야. 네 얘기인데.', '진짜지. 그러니까 여기 있는 거야.']};
   const DONTKNOW = /(?:모르겠|몰라|처음 들|처음 듣|본 적이 없|거기까|생각이 안 나|좋다 싫다|잘 몰라)/;
   function weak(id, linked) {
-    if (!linked || linked.grounded || linked.safety || linked.policy || linked.tool || linked.action) return false;
+    // an older "I do not know" is marked grounded too, yet it answers nothing that was asked
+    if (!linked || linked.grounded && !(linked.beat?.act === 'unknown' && !linked.memoryId && !linked.references?.length) || linked.safety || linked.policy || linked.tool || linked.action) return false;
     const act = linked.beat?.act;
     if (REPLACES_NOT.has(act)) return false;
     const text = String(linked.text || '');
     return ['unknown', 'listen', 'ack', 'fact', 'detail', 'emotion', 'share'].includes(act) || text.length <= 44 && DONTKNOW.test(text) || !!W.KkulConversation?.unsure?.(id, text) || !!T()?.hollow?.(id, linked);
+  }
+  // After a hard line of the player's (a vent, a hurt, a left-out story) the next plain statement is more of the same story, not a new
+  // subject: it is met by staying, in the resident's voice, and never by an echo of its words. A worry before a big day goes on as a worry.
+  const STAY_AFTER = new Set(['workVent', 'badNews', 'scolded', 'takeSide', 'mocked', 'lonelyTell', 'lowMood', 'sadToken', 'crushTell']);
+  const LIGHTER = /괜찮아졌|나아졌|풀렸|고마워|덕분|좋아졌|웃었|웃기|ㅋㅋ|ㅎㅎ|잘자|잘게|안녕|그만|됐어|아무튼|근데|그런데|그럼|다음|내일|오늘은/;
+  function continuation(id, raw, history, c) {
+    const last = lastKey(id, history);
+    if (!last || c.q || c.len < 4 || c.len > 40 || LIGHTER.test(raw) || /[A-Za-z]/.test(raw)) return '';
+    if (pals(history, 1)[0] && /[?？]\s*$/.test(pals(history, 1)[0].text)) return '';
+    if (last.key === 'bigDay') return /못|안|늦|망|어떡|걱정|불안|하나도|막막|아직|모르/.test(c.core) && !GREETING.test(c.core) ? 'whatNow' : '';
+    if (!STAY_AFTER.has(last.key) || GREETING.test(c.core) || PROMISE.test(c.core)) return '';
+    return 'comfortMe';
+  }
+  // a question about the resident's own craft is answered at once, unless a thing in view or a kept memory is what the talk is about
+  function craftFree(ctx, history, raw) {
+    // only the yes-or-no and the feeling forms: a "what" question is the grounded answer's (what is really in the pot, on the page)
+    return !/무슨|어떤|어느|뭐|뭘|무엇/.test(raw) && !ctx.linked && !ctx.object && !ctx.visit && !pals(history, 3).some(m => m.memoryId || m.references?.length || m.keep || m.grounded);
+  }
+  // The face-to-face route hands back the doing line it already said for a "what" question about the craft: the craft table answers instead
+  function craft(id, text, history, ctx = {}) {
+    try {
+      const raw = String(text || '').trim(), last = pals(Array.isArray(history) ? history : [], 1)[0];
+      if (!last || !ctx.repeat || squash(ctx.repeat) !== squash(last.text) || detect(raw, {id}) !== 'selfWork') return null;
+      return build(id, raw, history, {...ctx, linked: {beat: {act: 'unknown'}, text: ''}});
+    } catch (_) {return null;}
   }
   function build(id, text, history, ctx) {
     const raw = String(text || '').trim();
@@ -410,29 +2087,54 @@
     if (ctx.kind && ctx.kind !== 'text' || ctx.quoted || ctx.scripted || ctx.night) return null;
     const lastPal = pals(history, 1)[0];
     if (ctx.plainOnly) return blocked(raw, history) ? null : plain(id, raw, history, ctx, L, lastPal);
-    const key = detect(raw, {hour: villageHour(ctx), id});
+    const key = detect(raw, {hour: villageHour(ctx), id, prior: mineRows(history, 2).map(m => m.text).join(' '), asked: ctx.asked}) || continuation(id, raw, history, read(raw, id));
     if (!key || FOLLOW_KEYS.has(key)) return null;
-    if (FALLBACK.has(key) && !weak(id, ctx.linked)) return null;
+    // selfWork waits for a weak older answer so grounded replies ("무슨 화분인데") stand
+    if (FALLBACK.has(key) && !weak(id, ctx.linked) && !(key === 'selfWork' && craftFree(ctx, history, raw))) return null;
     // after a hard line or a safety answer the talk stays with the older engines; only a goodbye still gets its ending
     if (key !== 'farewell' && hardLately(history)) return null;
-    if (blocked(raw, history) && !(key === 'lonelyAsk' && askedAboutYou(id, raw, history))) return null;
+    // "때려치우고 싶다" is a job vent that the strain reading also flags; it is still answered here, unless it holds a risk word
+    const quitVent = key === 'workVent' && /(?:때려치|관두|퇴사|사표내)/.test(squash(raw)) && !W.KkulDialogue?.riskLevel?.(raw, []) && !DARK.test(raw);
+    if (blocked(raw, history) && !quitVent && !(key === 'lonelyAsk' && askedAboutYou(id, raw, history)) && !(key === 'selfFeel' && askedAboutYouFeel(id, raw, history))) return null;
     // a bare "있어" or "야" answers the resident's own question; it is not a call or a goodbye
     if (ANSWERS_ONLY.has(key) && lastPal && /[?？]\s*$/.test(lastPal.text)) return null;
     // a goodbye the older closing lines already recognise keeps its own ending
     if (key === 'farewell' && W.KkulConversation?.farewell?.(raw.toLowerCase())) return null;
     // a key the tables do not have yet is answered from the plain defaults, the same for every resident
-    const own = L.lines[key]?.[id], list = Array.isArray(own) && own.length ? own : DEFAULTS[key];
+    // "같이 가도 돼?" right after the resident said where it is going is answered on the way, not with a seat
+    // asked again right after that answer, it is still the same walk and not a seat
+    const onTheWay = lastPal?.beat?.asked === 'selfGoing' || lastPal?.beat?.asked === 'joinAsk' && (L.lines.joinGo?.[id] || []).some(l => squash(voice(id, l)) === squash(lastPal.text));
+    // in a text thread nobody can come along at all: asked there, it is the same answer even when no walk was named just before
+    const along = ctx.channel === 'dm' && /(?:가|가봐|따라가)도(?:돼|될|되|괜찮)/.test(read(raw, id).core);
+    const going = key === 'joinAsk' && (onTheWay || along) && L.lines.joinGo?.[id], own = going || L.lines[key]?.[id], list = Array.isArray(own) && own.length ? own : DEFAULTS[key];
     if (!Array.isArray(list) || !list.length) return null;
+    // a bare "망함" right after the player has told what went wrong ("라면 끓이다 다 불었어") closes that story: "what happened?" is not asked again
+    if (key === 'smallTrouble' && read(raw, id).len <= 6) {
+      const mine = mineRows(history, 2), told = String((String(mine.at(-1)?.text || '').trim() === raw ? mine.at(-2) : mine.at(-1))?.text || '');
+      if (squash(told).length >= 6 && !/[?？]\s*$/.test(told) && TOLD.test(told)) return null;
+    }
     // a short statement that answers the resident's own question is not an everyday remark, unless it says the same thing again
     if (ANSWERISH.has(key) && lastPal && /[?？]\s*$/.test(lastPal.text) && read(raw, id).len <= 18 && lastKey(id, history)?.key !== key) return null;
     const old = ctx.linked;
     // a banter line the older engine marks as grounded (a stock praise, a nod at good news) is replaced only for the intents that are about the resident itself
     const soft = !!old && !old.memoryId && !old.references?.length && SOFT_ACTS.has(old.beat?.act);
-    if (old && (old.safety || old.policy || old.tool || old.action || REPLACES_NOT.has(old.beat?.act) || old.grounded && !(OVER_GROUNDED.has(key) && soft))) return null;
+    if (old && (old.safety || old.policy || old.tool || old.action || REPLACES_NOT.has(old.beat?.act) || old.grounded && !(old.beat?.act === 'unknown' && !old.memoryId && !old.references?.length) && !(OVER_GROUNDED.has(key) && soft))) return null;
     return once(id, raw, history, () => {
       const noun = key === 'nounAsk' ? read(raw, id).core : '';
-      const line = fresh(id, list, history, raw, l => l.replace('{n}', noun), false, gateFor(key, ctx), FACTS.has(key));
+      // the lines said on the way are fitted to the road as their own table (a text message cannot walk along)
+      const fill = l => l.replace('{n}', noun), gate = gateFor(going ? 'joinGo' : key, ctx);
+      let line = fresh(id, preferred(key, read(raw, id).core, list), history, raw, fill, false, gate, FACTS.has(key) || !!going);
       if (!line) return null;
+      // a did-question asked twice running: the habit line follows, never the same sentence again and never a colour
+      if (lastPal && key === 'ownAsk' && !OWN_COLOR.test(read(raw, id).core) && squash(voice(id, line)) === squash(lastPal.text)) {
+        const alt = fresh(id, list.filter(l => !/색/.test(l) && squash(fill(l)) !== squash(line)), history, raw, fill, false, gate, true);
+        if (alt) line = alt;
+      }
+      // a fact asked again that has only one line for its sub-question is not said word for word twice: another fact of the same kind follows
+      if (lastPal && FACTS.has(key) && key !== 'ownAsk' && squash(voice(id, line)) === squash(lastPal.text)) {
+        const alt = fresh(id, list.filter(l => squash(fill(l)) !== squash(line)), history, raw, fill, false, gate, true);
+        if (alt) line = alt;
+      }
       const res = say(id, line, key, 0);
       // a goodbye ends the talk the way the older farewell lines do
       return key === 'farewell' ? {...res, closing: true} : res;
@@ -479,6 +2181,8 @@
   function cleanNoun(n) {
     const s = String(n || '').trim();
     if (!/^[가-힣]{2,8}(?: [가-힣]{1,6})?$/.test(s) || NOT_NOUN.test(s)) return '';
+    // a doubled word is an adverb and a bare time word says nothing about the news
+    if (/^([가-힣]{1,4})\1$/.test(s) || /^(?:시간|오늘|하루|요즘|이번|아까|방금|어제|내일|지금|계속|자주)$/.test(s) || /^[가-힣]{2,6}(?:쉬엄|슬슬|천천히|가끔|자꾸)/.test(s)) return '';
     return s;
   }
 
@@ -500,11 +2204,13 @@
     what: /^(?:(?:그게|그건|그거|그)(?:뭔데|뭐야|뭐냐|뭐지|뭐였어|뭔지|뭐라는거야|무슨뜻이야|무슨말이야|뭔소리야|뭔말이야)|뭔데|뭔소리야|뭔말이야|무슨말이야|무슨소리야|무슨뜻이야|(?:무슨|어떤)(?:꿈|얘기|이야기|일|말)(?:이야|인데|이었어|인데요)?)$/,
     repeat: /^(?:뭐라고|뭐라구|뭐라고요|뭐라고했어|뭐라고했어요|방금뭐라고했어|방금뭐라그랬어|뭐라그랬어|뭐라했어|다시말해줘|다시말해봐|다시말해줄래|다시한번|다시한번말해줘|한번더|한번더말해줘|한번더말해봐|못들었어|잘못들었어)$/
   };
+  const WHY_THAT = /^(?:그거|그걸|그건|그게|이거|그런거)?왜(?:그렇게)?[가-힣]{1,3}(?:는거야|는건데|는거지|는거냐|는데|니|냐|해|어|아)$/;
+  const WHY_THAT_NOT = /죽|자살|살|아프|아파|울|때리|맞|싫|무섭/;
   const PETLIKE = /^(?:싫어|싫니|싫어해|불편해|불편하니|괜찮아|괜찮니|싫으면말해)$/;
   const PETSTOP = /^(?:알겠어|알았어|아|그래|응|오케이|그럼|미안)*(?:안할게|안만질게|안쓰다듬을게|그만할게|그만둘게|안만져|안할래|그만만질게|안쓰다듬어|괜히물어봤다)(?:요|용)?$/;
   // Lines of the player's own that are hard, or sad, or a hurt told: a bare "왜?" or "진짜?" after the resident's answer to one of them is
   // met by the older care, never by a stock reaction ("헤헤, 놀랐어").
-  const HEAVY_KEYS = new Set(['badNews', 'workVent', 'lowMood', 'lonelyTell', 'lonelyAsk', 'scolded', 'mocked', 'takeSide', 'whatNow', 'sadToken', 'confessAsk', 'crushTell']);
+  const HEAVY_KEYS = new Set(['badNews', 'workVent', 'lowMood', 'lonelyTell', 'lonelyAsk', 'scolded', 'mocked', 'takeSide', 'whatNow', 'sadToken', 'comfortMe', 'confessAsk', 'crushTell']);
   const followKind = c => {
     for (const kind of ['really', 'why', 'more', 'what', 'repeat']) if (FOLLOW[kind].test(c.core) || FOLLOW[kind].test(c.whole)) return kind;
     return '';
@@ -518,8 +2224,10 @@
     const c = read(raw, id);
     if (c.len > 12) return null;
     const askedPet = pals(history, 3).some(m => m.beat?.asked === 'petAsk' || (L.lines.petAsk?.[id] || []).includes(m.text)), pet = askedPet && (PETSTOP.test(c.core) || PETLIKE.test(c.core));
-    const kind = pet ? 'petStop' : followKind(c);
-    if (!kind || kind !== 'repeat' && kind !== 'petStop' && c.len > 8) return null;
+    // "그거 왜 닦는거야" right after a fact the resident told about itself asks the same bare why, only longer
+    const lastFact = WHY_THAT.test(c.core) && !WHY_THAT_NOT.test(c.core) && FACTS.has(lastKey(id, history)?.key);
+    const kind = pet ? 'petStop' : followKind(c) || (lastFact ? 'why' : '');
+    if (!kind || kind !== 'repeat' && kind !== 'petStop' && c.len > (lastFact ? 11 : 8)) return null;
     const last = pals(history, 1)[0];
     // a bare question's word is only a follow-up to something said; behind a safety or policy line it is left alone
     if (!last || last.source === 'safety' || last.safety || last.policy) return null;
@@ -578,5 +2286,5 @@
   // A line that names something else the layer understands is not a goodbye or a bedtime wish, whatever words it contains.
   const notBye = text => {const k = detect(text); return !!k && !['farewell', 'whyBare', 'soWhat', 'really'].includes(k);};
 
-  W.KkulEveryday = Object.freeze({answer, first, follow, forget, detect, notBye, usable: (key, line, channel) => !unfit(key, String(line || ''), channel)});
+  W.KkulEveryday = Object.freeze({answer, first, craft, follow, forget, detect, notBye, hold, early, settle, greetFix, over, worried, notRest, usable: (key, line, channel) => !unfit(key, String(line || ''), channel)});
 })();

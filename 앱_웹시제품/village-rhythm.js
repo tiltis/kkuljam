@@ -363,7 +363,9 @@
     let line='';
     if(mode==='follow')line=bring.line;
     else if(mode==='wave'||mode==='call'||mode==='approach'){
-      line=pickLine(id,mode,{...snapshotContext(id,ctx),known});
+      // At a first meeting or a passing wave, leave room for the player to just say hi.
+      const quick=!known||mode==='wave'||mode==='call'||(record.count||0)%2===0;
+      line=(quick&&window.KkulTurn?.hello?.(id,'field',record.said))||pickLine(id,mode,{...snapshotContext(id,ctx),known});
       if(line)rememberLine(id,line);
       if(mode==='call')line=[nameCall(),line.replace(/^(?:어이|어|아|앗)[,!]\s*/u,'')].join(' ');
     }

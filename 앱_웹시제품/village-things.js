@@ -17,6 +17,8 @@
   // ---- kinds ---------------------------------------------------------------------------------------------
   // group: how residents and sentences see it.
   const kinds = {
+    strawberry:{label:'밭딸기',group:'food'},jam:{label:'딸기잼',group:'food'},milk:{label:'딸기우유',group:'drink'},cake:{label:'딸기 케이크',group:'food'},
+    tinySnail:{label:'콩알달팽이',group:'bug'},cap:{label:'물방울버섯',group:'wild'},barnacle:{label:'빈 따개비 껍질',group:'wild'},
     daisy:{label:'데이지', group:'flower'}, violet:{label:'제비꽃', group:'flower'}, poppy:{label:'개양귀비', group:'flower'},
     snowflower:{label:'눈꽃송이', group:'flower'}, petal:{label:'흩날린 꽃잎', group:'flower'}, press:{label:'꽃갈피', group:'flower'},
     pebble:{label:'물결무늬 돌', group:'stone'}, weight:{label:'돌 문진', group:'stone'}, shell:{label:'조개껍데기', group:'stone'},
@@ -44,7 +46,7 @@
   const known = kind => typeof kind === 'string' && (Object.hasOwn(kinds, kind) || !!W.KkulVillageCraft?.labels?.[kind]);
   // One test for every insect: the pocket tab, the verb, wrapping and letting go all ask here.
   const isBug = kind => group(kind) === 'bug';
-  const pickVerb = kind => isBug(kind) ? '잡기' : ['berry','mint','melon','pear','clover'].includes(kind) ? '따기' :
+  const pickVerb = kind => isBug(kind) ? '잡기' : ['berry','mint','melon','pear','clover','strawberry'].includes(kind) ? '따기' :
     group(kind) === 'flower' && kind !== 'petal' ? '꺾기' : '줍기';
   const pickWord = kind => ({'잡기':'잡아','따기':'따','꺾기':'꺾어','줍기':'주워'})[pickVerb(kind)];
 
@@ -211,9 +213,9 @@
   //   halo marks the rare or gated ones with a pale one pixel edge on the ground.
   const warm = ['봄','여름'], fine = ['봄','여름','가을'], day3 = ['morning','afternoon','evening'];
   const verge = {
-    forest:[{id:'find-oak-acorn',kind:'acorn',x:82,y:144},{id:'find-berry',kind:'berry',x:91,y:145,seasons:['여름','가을','summer','autumn','fall']},
+    forest:[{id:'find-cap',kind:'cap',x:68,y:162,weather:['비'],slots:day3},{id:'find-oak-acorn',kind:'acorn',x:82,y:144},{id:'find-berry',kind:'berry',x:91,y:145,seasons:['여름','가을','summer','autumn','fall']},
       {id:'find-frost-leaf',kind:'frost-leaf',x:40,y:172,seasons:['겨울'],slots:['morning'],halo:true}],
-    shore:[{id:'find-shell',kind:'shell',x:67,y:188},
+    shore:[{id:'find-barnacle',kind:'barnacle',x:94,y:170},{id:'find-shell',kind:'shell',x:67,y:188},
       {id:'find-firefly',kind:'firefly',x:138,y:118,seasons:['여름'],slots:['evening'],halo:true},
       {id:'find-moon-pebble',kind:'moon-pebble',x:80,y:172,slots:['morning'],halo:true},
       {id:'find-sea-glass',kind:'sea-glass',x:110,y:168,slots:['morning'],odds:4,halo:true}],
@@ -223,7 +225,7 @@
     meadow:[{id:'find-clover',kind:'clover',x:70,y:150,seasons:warm,slots:['morning','afternoon'],odds:4,halo:true},
       {id:'find-dandelion',kind:'dandelion',x:110,y:160,seasons:warm,slots:['afternoon']},
       {id:'find-honeycomb',kind:'honeycomb',x:172,y:72}],
-    garden:[{id:'find-ladybug',kind:'ladybug',x:58,y:136,seasons:fine,slots:['morning']},
+    garden:[{id:'find-snail',kind:'tinySnail',x:67,y:100,weather:['비'],slots:day3},{id:'find-ladybug',kind:'ladybug',x:58,y:136,seasons:fine,slots:['morning']},
       {id:'find-dewweb',kind:'dewweb',x:66,y:131,weather:['안개'],slots:['morning'],halo:true}],
     hill:[{id:'find-star-shard',kind:'star-shard',x:60,y:170,slots:['morning'],odds:5,halo:true}],
     cafe:[{id:'find-pear',kind:'pear',x:62,y:196,seasons:['가을'],slots:['afternoon']},
@@ -354,6 +356,7 @@
     'sugar-cube':[['..ooooo', '.otttoo', 'oooooso', 'owwwoso', 'owwwoso', 'owwwoo.', 'ooooo..'], {o:'#a3957c', t:'#ffffff', w:'#f7f1e3', s:'#d5cab2'}]
   };
   function drawItem(ctx, kind, x, y) {
+    if(W.KkulOrchard?.sprite(ctx,kind,x-1,y-1,10))return;
     const b = blooms[kind];
     if (!b) {W.KkulVillageCraft?.drawItem(ctx, kind, x, y); return;}
     ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -537,6 +540,9 @@
     jadu:'이거 우리 사진이지? 액자 귀퉁이에 꽃잎 하나 달까?'
   };
   function reaction(resident, kind, how, thing) {
+    const line=W.KkulOrchard?.response(resident,kind,how);
+    if(line)return {text:line,gesture:'happy'};
+    if(kind==='tinySnail')return {text:how==='kept'?'이 잎사귀 뒷면, 조그만 길 보이지?':'앗, 더듬이가 나한테 인사했어.',gesture:'look'};
     if(kind==='print'){
       const shot=W.KkulKeepsakes?.sharedMoment?.(thing?.photoId,resident);
       if(shot?.kind==='photo'&&shot.image){

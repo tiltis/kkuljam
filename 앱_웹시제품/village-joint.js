@@ -117,7 +117,7 @@
      plan.spot: where a shared cup or a photo belongs (the front of a cart, a table, a view). */
   function start(kind,place,player,peers,placement,anchor,bystanders=[],plan=null) {
     const people=[walker({...player,id:'player'}),...peers.map(walker)];
-    const peer=people[1], lead=people[0], gap=kind==='hug'?13:kind==='photo'?21:25;
+    const peer=people[1], lead=people[0], gap=kind==='hug'?13:kind==='photo'?21:kind==='eat'&&plan?.fromHand?33:25;
     const near=peer&&peer.x<lead.x?-1:1;
     const route=(actor,goal)=>KkulWorld.walkRoute(place,actor,goal,placement);
     // Walk to the front of the seat, then step onto it. False when a route does not arrive.

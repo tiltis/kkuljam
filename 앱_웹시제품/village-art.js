@@ -119,6 +119,7 @@
   // The weather of the scene being painted: props are baked one at a time, so set it before each.
   let snowing=false;
   function sprite(ctx,key,x,y,w,h,variant='',look=''){
+    if(window.KkulDew?.object(ctx,{key,x,y,width:w,height:h,variant:look},{season:variant}))return true;
     if(!loaded(outside))return false;
     const a=outdoors.indexOf(key),b=indoors.indexOf(key),base=a>=0?a:b+12;
     if(a<0&&b<0)return false;
@@ -236,14 +237,23 @@
     if(!loaded(outside)||!loaded(land))return [];
     if(place==='home'||place==='cafe-room')return roomLayers(place,w);
     // The walked island draws only what the plan lists; the postcard views keep their own set dressing.
-    const layers=features.length?[]:(fronts[place]||[]).map(([key,x,y,width,height,depth])=>({
+    const view=!features.length&&window.KkulDew?.hasView(place);
+    const layers=features.length||view?[]:(fronts[place]||[]).map(([key,x,y,width,height,depth])=>({
       x,y,width,height,depth,paint(ctx){snowing=w.weather==='눈';sprite(ctx,key,x,y,width,height,seasonal(key,w));}
     }));
-    if(!features.length){
+    if(!features.length&&!view){
       if(!place.startsWith('house:'))layers.push(signpost(173,81,false),signpost(0,85,true));
     }
     if(place==='garden'){
       garden.forEach((flower,i)=>{
+        // The title is a close-up of this plot. The walkable board still uses its world coordinates.
+        if(view){
+          if(!w.quiet){
+            const x=86+i%2*17-Math.floor(i/2)*10,y=74+Math.floor(i/2)*11;
+            layers.push({x,y,width:15,height:15,depth:y+13,paint(ctx){window.KkulDew.sprouts(ctx,x,y,flower);}});
+          }
+          return;
+        }
         const x=108+i%2*26,y=70+Math.floor(i/2)*18;
         layers.push({x:x-1,y:y-7,width:26,height:18,depth:y+8,paint(ctx){flowerbed(ctx,x,y,flower);}});
       });
@@ -253,6 +263,7 @@
       if(f.key==='spot')continue;
       layers.push({...f,paint(ctx){
         snowing=w.weather==='눈';
+        if(window.KkulDew?.object(ctx,f,w,place))return;
         if(f.id==='teashop')teaFront(ctx,f,w);
         else if(f.key==='flowerBorder'||f.key==='herbBorder')border(ctx,f,w);
         else if(f.key==='trellis')climbingFrame(ctx,f,w);
@@ -276,6 +287,7 @@
   function paintIsland(ctx,place,world){
     // Land, water and roads come from the island plan, so every area joins its neighbours.
     KkulIsland.paint(ctx,place,meadowTones[world.season]||meadowTones.봄,{snow:world.weather==='눈',season:world.season});
+    window.KkulDew?.surface(ctx,place,world);
   }
   function cottage(ctx,f,world,doors){
     const look=houseLooks[f.variant]?f.variant:'';
@@ -360,8 +372,10 @@
     const {rect,oval}=KkuljamCompanions.pixelBrush(ctx);
     const colors={daisy:'#f9e5bc',poppy:'#d98a6d',violet:'#b29bb4'};
     oval('#6a785e55',x,y+5,24,5);
-    rect('#756557',x,y+1,23,6);rect('#9b785e',x+1,y,21,6);rect('#c3a17a',x,y+5,22,2);
-    rect('#ddbe94',x+1,y+5,9,1);rect('#977958',x+20,y+5,2,2);
+    if(!window.KkulDew?.accent(ctx,'living3',x,y-2,23,11)){
+      rect('#756557',x,y+1,23,6);rect('#9b785e',x+1,y,21,6);rect('#c3a17a',x,y+5,22,2);
+      rect('#ddbe94',x+1,y+5,9,1);rect('#977958',x+20,y+5,2,2);
+    }
     for(let j=0;j<3;j++){
       const a=x+4+j*7,b=y+(j%2===0?1:-1);
       rect('#7e6755',a,b+1,3,1);
@@ -423,6 +437,7 @@
         if((i+row)%3===0)p.rect('#c3a887',x+13,y+6,7,1);
       }
     }
+    window.KkulDew?.wood(ctx,0,49,192,63,false,.48);
     p.rect('#8e7962',0,0,3,46);p.rect('#8e7962',189,0,3,46);
     if(world.slot==='morning'||world.slot==='day'){
       ctx.save();ctx.globalAlpha=.11;roomPolygon(ctx,p,'#fff5c9',shop?[129,49,158,49,175,70,145,70]:[10,49,40,49,55,65,27,65]);ctx.restore();
@@ -434,9 +449,12 @@
     p.rect('#796751',16,52,77,15);p.rect('#95a496',18,53,73,11);
     for(const x of [20,45,69]){p.rect('#7c9083',x,55,20,8);p.rect('#a6b19e',x+1,55,18,1);p.rect('#8ea294',x+2,57,16,5);}
     p.rect('#86705a',16,65,77,2);p.rect('#624f43',13,50,82,4);p.rect('#b7926c',13,47,82,5);p.rect('#e4c89b',14,47,80,1);
+    const display=window.KkulDew?.accent(ctx,'living2',14,34,37,33);
     // A copper kettle and its enamel handle read against the two-tone service bar.
-    p.line('#675745',[23,42,24,36,30,35,34,38,34,42]);p.oval('#8c7257',21,40,17,9);p.oval('#b38f6a',22,40,15,7);
-    p.rect('#ddbb84',24,41,4,1);p.line('#8d7159',[34,43,39,40,41,40]);p.oval('#957552',25,38,8,3);p.rect('#705e4c',28,37,2,2);
+    if(!display){
+      p.line('#675745',[23,42,24,36,30,35,34,38,34,42]);p.oval('#8c7257',21,40,17,9);p.oval('#b38f6a',22,40,15,7);
+      p.rect('#ddbb84',24,41,4,1);p.line('#8d7159',[34,43,39,40,41,40]);p.oval('#957552',25,38,8,3);p.rect('#705e4c',28,37,2,2);
+    }
     p.oval('#dac49e',61,49,12,2);p.oval('#ebe1c7',62,44,7,5);p.rect('#947451',63,44,5,1);
     p.line('#ead9b7',[69,45,71,45,71,47,69,47]);p.rect('#99ab95',80,46,8,4);p.rect('#c4cdb1',81,47,7,1);
   }
@@ -451,7 +469,7 @@
       ...KkulIsland.roomChairs['cafe-room'].map(c=>seat(c.x,c.y))
     ];
   }
-  function interior(ctx,place,world,baking,quilt,lamp){
+  function interior(ctx,place,world,baking,quilt,lamp,orchard){
     const home=place==='home',id=place.slice(6);
     if(place==='cafe-room'){
       roomShell(ctx,true,world);
@@ -465,10 +483,12 @@
           p.rect('#e2d1b0',sx+2,shelf-3,3,1);p.rect('#8c7059',sx,shelf-h-1,6,1);
         }
       }
+      window.KkulDew?.accent(ctx,'hearth3',1,20,18,20);
       sprite(ctx,'window',124,2,48,32);sprite(ctx,'fern',172,23,17,18);
       p.rect('#806c53',124,34,63,2);p.rect('#d1ad85',124,33,63,1);
       p.rect('#7e7158',96,10,2,4);p.rect('#977b61',89,14,17,13);p.rect('#546d62',90,15,15,10);
       cupMark(p,93,17,'#f5e4b9');
+      window.KkulDew?.accent(ctx,'bedside2',37,4,39,29);
       // The inner end of the service counter stays open for the resident.
       sprite(ctx,'rug',121,74,66,16,'clay');threshold(ctx,true);
       return;
@@ -477,8 +497,9 @@
       threshold(ctx,false);
       return;
     }
-    if(home)roomShell(ctx,false,world);
+    if(home){roomShell(ctx,false,world);window.KkulOrchard?.skin(ctx,orchard);}
     sprite(ctx,'window',home?4:11,5,52,40);
+    if(home)window.KkulOrchard?.drapes(ctx,orchard);
     if(home){
       const p=KkuljamCompanions.pixelBrush(ctx);
       // A basin stands under the light; glazed tiles keep the splashback distinct from the stove.
@@ -534,14 +555,15 @@
     threshold(ctx,false);
     if(world.quiet){ctx.fillStyle='#f3ca7e';ctx.fillRect(home?21:28,16,3,2);}
   }
-  function paint(ctx,{world,place,garden=[],baking=false,quilt,lamp}){
+  function paint(ctx,{world,place,garden=[],baking=false,quilt,lamp,orchard}){
     const index=outdoor.indexOf(place),room=place==='home'||place==='cafe-room'||place.startsWith('house:');
+    if(!room&&window.KkulDew?.postcard(ctx,place,world))return true;
     if(!loaded(land)||!loaded(outside)||room&&!loaded(inside)||index<0&&!room)return false;
     const season=Math.max(0,seasons.indexOf(world.season));
     ctx.save();ctx.imageSmoothingEnabled=false;
     sky(ctx,world);
     ctx.drawImage(land,(room?7:index)*192,season*112,192,112,0,0,192,112);
-    if(room)interior(ctx,place,world,baking,quilt,lamp);
+    if(room)interior(ctx,place,world,baking,quilt,lamp,orchard);
     else {
       snowing=world.weather==='눈';
       for(const [key,x,y,w,h] of backs[place])sprite(ctx,key,x,y,w,h,seasonal(key,world));
@@ -591,5 +613,5 @@
     const details=document.createElement('details'),summary=document.createElement('summary'),items=document.createElement('div');
     details.className='vv-drawer';summary.textContent='마을 서랍';items.append(...extra);details.append(summary,items);tools.append(details);
   }
-  window.KkulVillageArt=Object.freeze({paint,paintIsland,props,furniture,dress,daylight,stamp:sprite,get revision(){return revision;}});
+  window.KkulVillageArt=Object.freeze({paint,paintIsland,props,furniture,dress,daylight,stamp:sprite,get revision(){return revision+(window.KkulDew?.revision||0);}});
 })();

@@ -163,7 +163,7 @@
           ring(floor, height, f.x + 4.5, f.y + f.height - 1, 13, 4.5);
           solids.push([f.x + 2, f.y + 5, 6, 5, '#ffd57e'], [f.x + 3, f.y + 6, 4, 3, '#fff2c4']);
         } else if (windowsOf[f.key]) {
-          for (const [fx, fy, fw, fh] of windowsOf[f.key]) {
+          for (const [fx, fy, fw, fh] of window.KkulDew?.windows(f) || windowsOf[f.key]) {
             const x = Math.round(f.x + f.width * fx), y = Math.round(f.y + f.height * fy);
             const w = Math.max(4, Math.round(f.width * fw)), h = Math.max(4, Math.round(f.height * fh));
             frame(warm, height, x, y, w, h, f.key === 'glasshouse' ? 7 : 8);

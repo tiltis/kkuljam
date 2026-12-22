@@ -231,6 +231,15 @@
   // assumed delivery, a promised future activity, a player message or a private keepsake.
   // A new discovery belongs to its setting. Its little inside joke can travel with the pair.
   const threads=[
+    {cast:['tori','sori'],places:['square','garden','cafe','forest'],beats:[
+      [['소리야, 이 근처에 도토리 못 봤어?','혹시… 한쪽이 납작한 거?','응! 내 모자랑 세트야.','어쩐지. 내 베개랑 닮았더라.'],['ponder','look','wave','hide']],
+      [['그 베개… 오늘만 더 빌려도 돼?','정말 거기다 머리 베고 잤어?','응. 내일은 반대쪽도 납작해질 거야.','그럼 바퀴로 쓰면 되겠다.'],['yawn','turn','breathe','laugh']]]},
+    {cast:['jadu','nabi'],places:['square','garden','cafe','house:nabi'],beats:[
+      [['나비야, 잘 안 부서지는 쿠키도 돼?','벽돌 정도면 돼?','발표 응원하러 가는데 주머니에서 으깨질까 봐.','아, 그럼 튼튼한 통을 구해야지!'],['ponder','laugh','look','wave']],
+      [['쿠키 통에 뭐라고 쓴 거야?','네 편 여기 있음.','그 밑에 작게 쓴 건?','쿠키도 여기 있음.'],['look','wave','ponder','laugh']]]},
+    {cast:['miyu','mugi'],places:['garden','homes','square','cafe'],beats:[
+      [['낮은 접시 남는 거 있어?','화분 받침?','응. 골목에 온 애가 물 마시기 편하게.','아, 그 고양이! 흰 걸로 골라 줄게.'],['turn','ponder','look','wave']],
+      [['그 애 이름도 지었어?','아니. 그냥 두부라고 불러.','그게 이름이잖아.','…쉿. 듣겠어.'],['look','turn','laugh','hide']]]},
     {cast:['mugi','dot'],places:['garden'],beats:[
       [['바질이 벌써 이만큼 컸나?','네 잎이야.','어쩐지… 고개 돌리면 따라오더라.','한 번 더 해 봐. 바질이 인사해.'],['ponder','look','laugh','wave']],
       [['아까 그 바질, 손도 흔들 줄 알아?','이렇게?','응. 잎 두 장이 같이 흔들리네.','이제 진짜 바질한테도 가르쳐 줘야지.'],['ponder','wave','laugh','look']]]},
@@ -250,6 +259,10 @@
       [['네 리본 옆에 무슨 꽃이 좋을까?','흰 꽃. 보라색이 더 또렷해져.','난 연분홍 생각했는데.','그건 네 꽃관에 제일 잘 어울려.'],['ponder','turn','look','breathe']],
       [['꽃 색 말인데, 연분홍도 하나 끼워 볼까.','네 리본에?','응. 너랑 하나쯤 겹쳐도 좋겠어.','그럼 내 꽃관에도 흰 꽃 하나.'],['turn','ponder','look','laugh']]]}
   ];
+  threads.find(arc=>arc.cast[0]==='bami').beats.push([
+    ['마지막 장, 왜 다시 펴?','난 둘이 다시 만났을 것 같아.','그런 말은 한 줄도 없는데…','마지막 그림 봐. 찻잔이 두 개야.'],
+    ['look','ponder','turn','breathe']
+  ]);
   const chapters=new Map();
   function story(a,b,world,place,hint={}){
     const arc=threads.find(s=>s.cast.includes(a)&&s.cast.includes(b));

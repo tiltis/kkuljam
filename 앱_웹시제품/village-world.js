@@ -25,7 +25,7 @@
     sori:['조개껍질 찻집','분홍 조개껍데기','길 가장자리 걷기','나긋한',[
       ['garden','돌담의 이끼 사이를 지나가요','아침엔 여기 이끼가 가장 부드러워.'],['cafe','찻잎을 골라 조개껍질 잔에 담아요','귀에 대 보니까 파도보다 찻잎 소리가 크네.'],['square','느티나무 아래에서 찻물을 식혀요','내 걸음으로 한 바퀴 돌면 차가 딱 식거든.']]],
     miyu:['달빛 거울방','향이 좋은 꽃','리본 고르기','도도한',[
-      ['garden','향이 좋은 꽃을 하나씩 맡아 보며 골라요','이건 예쁘기만 하고 향이 없어. 저쪽 하얀 게 나아. 맡아 볼래?'],['cafe','창가에 앉아 찻잔 손잡이를 반듯하게 돌려 놔요','손잡이가 비뚤면 차 맛이 덜해. 기분 탓이라도 그래.'],['lake','잔교 쪽 물가에 서서 물에 뜬 달을 봐요','여기가 제일 잘 보여. …뭐 해? 한 자리 비워 뒀잖아.']]],
+      ['garden','향이 좋은 꽃을 하나씩 맡아 보며 골라요','이건 예쁘기만 하고 향이 없어. 저쪽 하얀 게 나아. 맡아 볼래?'],['cafe','창가에서 차를 마셔요','난 여기 창가가 좋더라.'],['lake','잔교 쪽 물가에 서서 물에 뜬 달을 봐요','여기가 제일 잘 보여. …뭐 해? 한 자리 비워 뒀잖아.']]],
     jadu:['꽃관 공방','갓 핀 꽃','꽃관 엮기','든든한',[
       ['garden','꽃관에 꽂을 꽃을 하나씩 골라요','잠깐, 이쪽에 가시 있어. 내가 줄기 잡아 줄게.'],['square','벤치에 앉아 꽃관을 엮어요','이거 네 편이라는 표시야. 나랑 같은 색으로 하나 더 엮고 있어.'],['homes','골목 화분에 리본을 하나씩 묶어 줘요','화분도 리본 하나 매면 표정이 달라 보이지 않아?']]]
   };
@@ -1217,7 +1217,7 @@
       // Smoke belongs behind whatever stands in front of the house: lay those props back over the column.
       if(ctx&&props&&Number.isFinite(depth))for(const f of props){
         if(f.depth<=depth||!f.sprite||f.x>cx+10||f.x+f.width<cx-8||f.y>cy||f.y+f.height<cy-30)continue;
-        ctx.drawImage(f.sprite,f.x,f.y);
+        ctx.drawImage(f.sprite,f.x,f.y,f.width,f.height);
       }
     }
   }
@@ -1392,6 +1392,7 @@
     const height=lanes.includes(place)&&options.tileHeight===outdoorHeight?outdoorHeight:H;
     if(!surfaces.has(canvas)||options.ground&&surfaces.get(canvas).back!==options.ground)surfaces.set(canvas,{back:options.ground||surface(),scene:options.ground?canvas:surface(),key:null,props:[]});
     const cache=surfaces.get(canvas);
+    const preview=!options.ground&&canvas.id==='porchScene'&&window.KkulDew?.hasView(place);
     const inside=indoorVenue(place);
     const houseId=place.startsWith('house:')?place.slice(6):null;
     const g=seasons[world.season]||seasons['봄'];
@@ -1400,8 +1401,12 @@
     const baking=houseId==='nabi' && world.residents.some(r=>r.id==='nabi'&&r.place===place&&r.work==='cookie');
     const furnitureKey=placement&&Object.values(placement).map(f=>[f.x,f.y,f.dir,f.tone].join(',')).join('/');
     const key=[height,world.dayKey,world.slot,world.quiet,world.season,world.weather,world.life?.lightBand,world.event?.place,place,baking,options.gathered?.size||0,
-      options.furniture,furnitureKey,options.lamp,options.quilt,(place==='home'||place==='garden')?(options.craft?.placed||[]).filter(p=>(p.area||'home')===place).map(p=>p.id+','+p.x+','+p.y).join('/'):null,garden.join(','),window.KkulThings?.stamp(place,options)||'',window.KkulVillageArt?.revision||0].join('|');
+      options.furniture,furnitureKey,place==='home'?JSON.stringify(options.orchard):'',options.lamp,options.quilt,(place==='home'||place==='garden')?(options.craft?.placed||[]).filter(p=>(p.area||'home')===place).map(p=>p.id+','+p.x+','+p.y).join('/'):null,garden.join(','),window.KkulThings?.stamp(place,options)||'',window.KkulVillageArt?.revision||0].join('|');
     if(cache.key!==key){
+      if(!options.ground){
+        const size=preview?2:1;
+        if(cache.scene.width!==W*size){cache.scene.width=W*size;cache.scene.height=H*size;}
+      }
       const p=pen(cache.back.getContext('2d'));
       if(inside){
         room(p,world,houseId,place==='home'?options.furniture:null,place==='home'?options.lamp:null,placement);
@@ -1422,7 +1427,7 @@
       }
       const ground=cache.back.getContext('2d'),artist=window.KkulVillageArt;
       if(height>H)artist?.paintIsland(ground,place,world);
-      else artist?.paint?.(ground,{world,place,garden,placement,baking,quilt:options.quilt,lamp:options.lamp});
+      else artist?.paint?.(ground,{world,place,garden,placement,baking,orchard:options.orchard,quilt:options.quilt,lamp:options.lamp});
       if(height===H)window.KkulVillageCraft?.paint(ground,place,world,options);
       if(inside)window.KkulVillageLight?.fixtures(ground,place);
       const scenery=[...(artist?.props?.(place,world,garden,height>H?terrainFeatures(place):[])||[]),...(window.KkulVillageCraft?.props(place,world,options)||[]),...(window.KkulThings?.props(place,world,options)||[])];
@@ -1447,15 +1452,29 @@
       scenery.sort((a,b)=>a.depth-b.depth);
       // Night depth is baked into the ground under the props, once per scene (see village-light.js).
       if(height>H&&!inside)window.KkulVillageLight?.grade?.(ground,{place,props:scenery,height,world});
+      let detail=options.ground&&height>H?window.KkulDew?.detail(cache.back,place,world,scenery):null;
+      if(preview){
+        const poster=document.createElement('canvas');
+        poster.width=W*2;poster.height=H*2;
+        detail=poster.getContext('2d');detail.scale(2,2);
+        window.KkulDew.postcard(detail,place,world);
+        window.KkulVillageCraft?.paint(detail,place,world,options);
+        detail.imageSmoothingEnabled=false;
+      }
+      cache.crisp=detail?.canvas||null;
       cache.props=scenery.map(prop=>{
         const sprite=document.createElement('canvas');
-        sprite.width=prop.width;sprite.height=prop.height;
+        const roof=height>H&&!inside&&(prop.key==='cottage'||prop.key==='teashop');
+        const outlet=roof?window.KkulDew?.chimney(prop):undefined;
+        // Legacy chimney detection expects a 1x sprite when an atlas fails to load.
+        const density=detail&&prop.key&&(!roof||outlet!==undefined)?2:1;
+        sprite.width=prop.width*density;sprite.height=prop.height*density;
         // Houses are read back to find or add a chimney, so they ask for a CPU backing.
-        const brush=sprite.getContext('2d',prop.key==='cottage'||prop.key==='teashop'?{willReadFrequently:true}:undefined);brush.translate(-prop.x,-prop.y);prop.paint(brush);
-        // Island houses: smoke needs a chimney. Draw a small one on a roof that has none, into the sprite so the picture and the later redraws agree.
-        let chimney=null;
-        if(height>H&&!inside&&(prop.key==='cottage'||prop.key==='teashop'))chimney=houseChimney(sprite,prop,place,world.season);
-        cache.back.getContext('2d').drawImage(sprite,prop.x,prop.y);
+        const brush=sprite.getContext('2d',prop.key==='cottage'||prop.key==='teashop'?{willReadFrequently:true}:undefined);brush.scale(density,density);brush.translate(-prop.x,-prop.y);prop.paint(brush);
+        // New cottages have authored chimney positions, including chimney-free roofs.
+        const chimney=roof?(outlet===undefined?houseChimney(sprite,prop,place,world.season):outlet):null;
+        ground.drawImage(sprite,prop.x,prop.y,prop.width,prop.height);
+        detail?.drawImage(sprite,prop.x,prop.y,prop.width,prop.height);
         return {...prop,sprite,chimney};
       });
       cache.life=height>H&&!inside?lifeFor(place,cache.props):null;
@@ -1468,9 +1487,12 @@
       ctx.setTransform(canvas.width/W,0,0,canvas.height/height,0,0);ctx.imageSmoothingEnabled=false;
       ctx.clearRect(0,0,W,height);
       // The evening tint multiplies the picture, so the ground goes under it instead of beside it.
-      if(window.KkulVillageLight?.active(world))ctx.drawImage(cache.back,0,0);
+      if(window.KkulVillageLight?.active(world))ctx.drawImage(cache.crisp||cache.back,0,0,W,height);
     }
-    else ctx.drawImage(cache.back,0,0);
+    else if(preview){
+      ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(cache.crisp,0,0,W,H);
+    }else ctx.drawImage(cache.back,0,0);
     if(baking){
       for(let i=0;i<3;i++){
         const drift=(Math.floor(frame/3)+i)%4, x=61+i*7;
@@ -1485,6 +1507,10 @@
       grassSway(p,cache.life,tick0,world.season);
       const cold=season=>season==='겨울'||season==='가을';
       if(cold(world.season)||world.slot==='evening'||world.weather==='비'||world.weather==='눈')chimneySmoke(p,cache.life,tick0,ctx,cache.props);
+    }
+    if(height>H){
+      window.KkulOrchard?.drawBed(ctx,place,world,tick0,options);
+      if(options.orchard?.pal!=='drop')window.KkulDew?.water(ctx,place,world,tick0);
     }
     const {at,figures,group,shared}=staging(world,place,options);
     if(group&&action==='picnic'){
@@ -1517,13 +1543,13 @@
       if(window.MorningWalk && options.greetingActors && f.distanceScale<1){
         ctx.translate(px,py);ctx.scale(f.distanceScale,f.distanceScale);ctx.translate(-px,-py);
       }
-      p.oval(inside?'#846a5c55':'#65756550',px-12,py-3,25,5);
+      p.oval(inside?'#7e473260':'#6b41335c',px-12,py-3,25,5);
       let bob=!world.quiet&&!person.resting&&frame>0&&phase>23&&phase<33?1:0;
       if(alongside && ['sit','hug','picnic','loaf'].includes(action))bob=2;
       if(movingTogether)bob=frame%2;
       if(mine&&beat.name==='peek'&&joint?.focus)bob+=1;
       const lean=alongside&&action==='hug'?Math.round((at.x>x?2:-2)*(joint?.weight??1)):0;
-      const facePlayer=!joint&&alongside&&['tea','wave','listen','hug'].includes(action)||f.greeting==='wave';
+      const facePlayer=alongside&&action==='eat'||!joint&&alongside&&['tea','wave','listen','hug'].includes(action)||f.greeting==='wave';
       const atStation=(index)=>!alongside&&!f.greeting&&options.engaged?.id!==f.id&&f.station===gardenStations[index].station&&
         f.x===gardenStations[index].x&&f.y===gardenStations[index].y;
       const tending=atStation(0)&&life?.gesture==='watering';
@@ -1551,7 +1577,7 @@
       }
       if(alongside&&action==='water')expressive?.paint(ctx,{id:person.id,x:px,y:py,gesture:'watering',
         frame:tick+5,quiet:world.quiet||options.wanderSeconds===null,facing:x<joint.focus.x?'right':'left',world});
-      if(alongside&&action==='eat'){
+      if(alongside&&action==='eat'&&!joint?.tasting){
         const hand=x+(heading==='left'?-11:7),height=y-12-((frame+ids.indexOf(person.id))%5===3?4:0);
         window.KkulThings?.drawItem(ctx,options.giftType,hand,height-4);
         p.r('#e8cfad',hand+1,height+1,3,2);
@@ -1585,7 +1611,7 @@
     function paintPlayer(){
       const x=Math.round(playerAt.x),y=Math.round(playerAt.y);
       ctx.save();ctx.translate(Math.round((playerAt.x-x)*2)/2,Math.round((playerAt.y-y)*2)/2);
-      if(!playerOnBed)p.oval('#6c715c52',x-11,y-3,22,5);
+      if(!playerOnBed)p.oval('#6b41335a',x-11,y-3,22,5);
       // A resident who was asked to sit alone sits; the player who asked stays standing.
       const still=action==='idle'||(options.live&&action==='walk'&&!options.destination)||joint?.only==='peer';
       const moodPose=window.KkulVillageExpression?.pose(options.playerMood);
@@ -1609,7 +1635,7 @@
         p.oval('#8a7666',hand,height,4,3);p.oval('#efcfac',hand,height,3,2);
       }
       // What the hand holds stays in it while walking, sitting or talking; it is put aside for a cup, a hug or sleep.
-      if(options.held&&joint?.kind!=='gift'&&!lifting&&!playerOnBed&&!['tea','hug','fish','cook','ensemble','picnic','gift','sleep','wash','pajamas'].includes(action)){
+      if(options.held&&action!=='eat'&&joint?.kind!=='gift'&&!lifting&&!playerOnBed&&!['tea','hug','fish','cook','ensemble','picnic','gift','sleep','wash','pajamas'].includes(action)){
         const seated=joint&&joint.only!=='peer'&&joint.kind==='sit'&&joint.weight>.5;
         window.KkulThings?.drawHeld(ctx,options.held,x,y+(seated?5:0),playerFacing==='left'?-1:playerFacing==='right'?1:options.direction);
       }
@@ -1623,13 +1649,14 @@
       ctx.restore();
     }
     const actors=figures.map(f=>({y:f.y,paint:()=>paintNPC(f),figure:f}));
+    window.KkulOrchard?.tracks(ctx,place,options,world,tick0,actors);
     const hidden=new Set();
     for(const prop of cache.props){
       const overlaps=f=>f.y<=prop.depth&&f.y>prop.y&&f.y-32<prop.y+prop.height&&f.x+16>=prop.x&&f.x-16<=prop.x+prop.width;
       let covers=false;
       if(options.player!==false&&overlaps(playerAt)){covers=true;hidden.add(playerAt);}
       for(const f of figures)if(overlaps(f)){covers=true;hidden.add(f);}
-      if(covers)actors.push({y:prop.depth,paint:()=>ctx.drawImage(prop.sprite,prop.x,prop.y)});
+      if(covers)actors.push({y:prop.depth,paint:()=>ctx.drawImage(prop.sprite,prop.x,prop.y,prop.width,prop.height)});
     }
     if(options.player!==false)actors.push({y:playerAt.y,paint:paintPlayer,figure:playerAt});
     if(joint?.kind==='gift'&&joint.offer&&joint.peer){
@@ -1663,7 +1690,19 @@
           }
         }
       }
-      if(joint?.kind!=='gift')actionProps(p,action,x,propY,frame,options.giftType);
+      if(action==='eat'&&joint?.tasting&&joint.peer){
+        // A single plate between the two hands. Take turns lifting a bite.
+        const a=joint.player,b=joint.peer,cx=Math.round((a.x+b.x)/2),cy=Math.round(Math.max(a.y,b.y));
+        const t=!world.quiet&&options.wanderSeconds!==null?tick0%32:0;
+        const beat=t%16,wave=beat<9?Math.sin(Math.PI*beat/9):0,side=(a.x<b.x?-1:1)*(t<16?1:-1);
+        p.oval('#7c594a',cx-7,cy-4,14,5);p.oval('#fff3cf',cx-7,cy-5,14,5);
+        window.KkulOrchard?.sprite(ctx,joint.tasting,cx-7,cy-15,14);
+        if(wave>.15){
+          const dx=cx+side*Math.round(4+wave*5),dy=cy-8-Math.round(6*wave);
+          p.oval('#a56850',dx-2,dy-1,4,4);p.oval('#ffeecc',dx-2,dy-1,4,3);
+          p.r(joint.tasting==='milk'?'#ffe6cb':'#e54548',dx-1,dy-3,3,3);
+        }
+      }else if(joint?.kind!=='gift')actionProps(p,action,x,propY,frame,options.giftType);
       if(action==='read'&&beat?.name==='turn'){
         // one page lifts from the right, stands for a moment and comes down on the left
         const t=(Date.now()-beat.at)/260,bx=x,by=propY-5;
@@ -1742,5 +1781,5 @@
     }catch(_){return 0;}
   }
   settleSaved();
-  window.KkulWorld={quietAt,settleSaved,seats:KkulIsland.seats,snapshot,draw,invalidate:canvas=>surfaces.delete(canvas),layout,staging,walkPoint,walkStep,walkRoute,clear,portal,places,furniturePlan,pieceNames,fabrics,terrainFeatures,outdoorHeight,width:W,height:H};
+  window.KkulWorld={sceneryFor:canvas=>surfaces.get(canvas)?.crisp,quietAt,settleSaved,seats:KkulIsland.seats,snapshot,draw,invalidate:canvas=>surfaces.delete(canvas),layout,staging,walkPoint,walkStep,walkRoute,clear,portal,places,furniturePlan,pieceNames,fabrics,terrainFeatures,outdoorHeight,width:W,height:H};
 }());

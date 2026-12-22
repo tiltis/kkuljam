@@ -1213,16 +1213,13 @@
     plan(a,[],'');face(a,v.position);
     if(joined){const friend=people.get(oldMate);if(friend)face(friend,v.position);}
     const obj=nearestObject(a);
-    const interest=obj&&profiles[id].objects.some(o=>obj.craft===o||obj.id===o);
-    const peek=interest&&notice(id,obj,{quiet:sceneWorld.quiet});
     const visit=window.KkulVillage?.visitContext?.(id);
     const cup=visit?.recent?.filter(e=>e.kind==='drink'&&e.makerId===id).at(-1);
-    const served=cup?(a.lastCupHeard===cup.visit?'으응?':'방금 따른 거라 잔이 좀 뜨거워. 손잡이 이쪽이야.'):'';
+    const served=cup&&a.lastCupHeard!==cup.visit?'방금 따른 거라 뜨거워. 조심해.':'';
     if(cup)a.lastCupHeard=cup.visit;
-    // The first line fits what the resident is doing or what stands beside the player (neighbor-talk.opening).
-    if(!opening&&!served&&!joined&&!sceneWorld.quiet){try{opening=window.KkulNeighborTalk?.opening?.(id,{place:a.place,object:obj,visit})||'';}catch(_){opening='';}}
-    const first=heard||opening|| (sceneWorld.quiet?'응. 옆에 있어.':
-      served||peek?.text||a.person.line||profiles[id].answer);
+    // Joining an ongoing exchange or a visit keeps its real cue.
+    const first=heard||opening||(sceneWorld.quiet?'응, 여기 있어.':
+      served||window.KkulNeighborTalk?.opening?.(id)||'안녕!');
     const previous=interruptedTalks.get(id)||[];
     interruptedTalks.delete(id);
     const heardNow=joined?joined.lines.slice(0,joined.turn+1).map(l=>({from:'pal',id:l.id,text:l.text})):[{from:'pal',id,text:first}];
@@ -1304,7 +1301,7 @@
       f.sending=false;send.disabled=false;
       const words=typeof reply==='string'?reply:reply?.text;
       if(reply?.safety||reply?.policy)f.sensitive=true;
-      f.history.push({from:'me',text},{from:'pal',id,text:words||'',...(reply?.beat?{beat:reply.beat}:{})});if(f.history.length>80)f.history.splice(0,f.history.length-80);
+      f.history.push({from:'me',text},{from:'pal',id,text:words||'',...(reply?.beat?{beat:reply.beat}:{}),...(reply?.safety&&(reply.safetyKind==='body'||reply.safetyKind==='crisis'&&/119/.test(words||''))?{source:'safety',safetyKind:'body'}:{})});if(f.history.length>80)f.history.splice(0,f.history.length-80);
       // The first real exchange of a visit is what the keepsake drawer remembers; a safety answer is never kept.
       if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;try{config.onTalk?.(id);}catch(_){}}
       f.line=words??'잠깐만. 방금 한마디만 다시 해 줄래?';
