@@ -169,7 +169,7 @@ details .ev{margin-top:10px}
 <link rel="stylesheet" href="village-memory.css?v=1222f">
 <link rel="stylesheet" href="village-board.css?v=1222f">
 <link rel="stylesheet" href="village-social.css?v=1222f">
-<link rel="stylesheet" href="pixel.css?v=1222f">
+<link rel="stylesheet" href="pixel.css?v=pals22">
 <link rel="stylesheet" href="jadu-story.css?v=1222f">
 <link rel="stylesheet" href="resident-care.css?v=1222f">
 <link rel="stylesheet" href="village-bonds.css?v=1222f">
@@ -405,12 +405,13 @@ window.KkulText=(function(){
 <script src="avatar.js?v=1222f"></script>
 <script src="motion.js?v=1222f"></script>
 <script src="sleep.js?v=1222f"></script>
-<script src="collection.js?v=1222f"></script>
-<script src="village-bonds.js?v=1222f"></script>
+<script src="collection.js?v=pals22"></script>
+<script src="village-bonds.js?v=pals22"></script>
+<script src="village-friendship.js?v=pals22"></script>
 <script src="village-skills.js?v=1222f"></script>
 <script src="village-tiffs.js?v=1222f"></script>
 <script src="village-skies.js?v=1222f"></script>
-<script src="village-rhythm.js?v=1222f"></script>
+<script src="village-rhythm.js?v=pals22"></script>
 <script src="village-expression.js?v=1222f"></script>
 <script src="village-orchard.js?v=1222f"></script>
 <script src="village-craft.js?v=1222f"></script>
@@ -444,12 +445,12 @@ window.KkulText=(function(){
 <script src="dm-voice.js?v=1222f"></script>
 <script src="conversation.js?v=1222f"></script>
 <script src="resident-interests.js?v=1222f"></script>
-<script src="talk-turn.js?v=1222f"></script>
+<script src="talk-turn.js?v=pals22"></script>
 <script src="everyday-lines.js?v=1222f"></script>
 <script src="everyday-talk.js?v=1222f"></script>
-<script src="village-dialogue.js?v=1222f"></script>
+<script src="village-dialogue.js?v=pals22"></script>
 <script src="group-chat.js?v=1222f"></script>
-<script src="dm-store.js?v=1222f"></script>
+<script src="dm-store.js?v=pals22"></script>
 <script src="dm-camera.js?v=1222f"></script>
 <script src="dm-view.js?v=1222f"></script>
 <script src="village-board.js?v=1222f"></script>
@@ -1599,8 +1600,24 @@ function showDoorstep(world){
   });
   if(!request)area.replaceChildren();
   else if(area.firstChild?.dataset.knock!==request.dataset.knock)area.replaceChildren(request);
-  // the knock is answered in the room; the first screen only marks 내 방
-  document.getElementById('roomDot').hidden=!area.firstChild;
+  // A portrait beside the house. A knock is never an unread-message obligation.
+  var bell=document.getElementById('roomDot'), id=area.firstChild?.dataset.knock;
+  var home=document.getElementById('homeRoom');
+  if(id && bell.dataset.friend!==id){
+    var face=area.querySelector('canvas'), name=KkuljamCompanions.list.find(function(p){return p.id===id}).name;
+    bell.dataset.friend=id;
+    if(face){
+      var portrait=face.cloneNode(false);
+      portrait.getContext('2d').drawImage(face,0,0);
+      bell.replaceChildren(portrait);
+    }
+    home.setAttribute('aria-label','내 방, '+name+'의 방문 요청');
+  }else if(!id && bell.dataset.friend){
+    delete bell.dataset.friend;
+    bell.replaceChildren();
+    home.removeAttribute('aria-label');
+  }
+  bell.hidden=!id;
 }
 function roomMoment(){return KkulGathering.moment()}
 function openRoomDoors(){KkulCollection.openGuests()}
@@ -2002,6 +2019,7 @@ KkulCollection.mount({
   openCollection:function(){openOv('ovCollection')},closeCollection:function(){closeOv()},
   quiet:function(d){return KkulWorld.quietAt(d,worldOptions().bedtimeMinutes)},
   enterHome:enterHome,world:function(){return KkulWorld.snapshot(new Date(),worldOptions())},
+  pending:function(){return worldOptions().pending},
   getBond:function(id){return worldOptions().pending?0:KkulDMStore.bondFor(id)},
   onChange:function(){syncBedside();showDoorstep()}
 });

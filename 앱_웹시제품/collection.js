@@ -86,7 +86,7 @@
       if (!visit || !friendById.has(visit.id) || !Number.isFinite(visit.until) ||
           expireVisit(clean,visit,now) || visit.until-now > 26*3600000 || clean.visits.some(v=>v.id===visit.id)) continue;
       const foot = visit.foot;
-      clean.visits.push({id:visit.id,until:visit.until,...(foot && Number.isFinite(foot.x) && Number.isFinite(foot.y)
+      clean.visits.push({id:visit.id,until:visit.until,...(visit.knocked===true?{knocked:true}:{}),...(foot && Number.isFinite(foot.x) && Number.isFinite(foot.y)
         ? {foot:{x:Math.min(181,Math.max(12,foot.x)),y:Math.min(108,Math.max(47,foot.y))}} : {})});
       if (!clean.pals.includes(visit.id)) clean.pals.push(visit.id);
       if (clean.visits.length === guestLimit) break;
@@ -125,21 +125,18 @@
     return date.getTime();
   }
   function requestVisit(world){
-    if(!options?.getBond||guests().length||room.doNotKnockUntil>Date.now()||window.KkulRhythm?.intent?.mode==='quiet')return null;
+    if(!options?.getBond||options.pending?.()||guests().length||room.doNotKnockUntil>Date.now()||window.KkulRhythm?.intent?.mode==='quiet')return null;
     world=world||options.world?.();
     if(!world||world.quiet||world.gentle?.nearBed||world.gentle?.shortNight||world.hour<10||world.hour>=19)return null;
-    // Pick once per day from familiar neighbours. Someone serving a customer,
-    // sleeping or busy with a friend won't ask to come in.
-    const close=world.residents.filter(r=>friendById.has(r.id)&&options.getBond(r.id)>0);
-    if(!close.length)return null;
-    const pal=close[Math.abs(world.day||0)%close.length];
-    if(!pal||pal.partner||pal.work||pal.resting||pal.homeward||pal.place==='home'||
-      room.farewells[pal.id]>Date.now()||window.KkulSocial?.visitStatus?.(pal.id))return null;
-    return pal.id;
+    const free=world.residents.filter(r=>friendById.has(r.id)&&!r.partner&&!r.work&&!r.resting&&
+      !r.homeward&&r.place!=='home'&&!(room.farewells[r.id]>Date.now())&&!window.KkulSocial?.visitStatus?.(r.id));
+    if(window.KkulFriendship)return window.KkulFriendship.visitor(world,free);
+    const close=free.filter(r=>options.getBond(r.id)>0);
+    return close.length?close[Math.abs(world.day||0)%close.length].id:null;
   }
   function answerVisit(id,reply){
     if(!['yes','later','alone'].includes(reply)||requestVisit()!==id)return false;
-    if(reply==='yes')return inviteGuest(id);
+    if(reply==='yes')return inviteGuest(id,true);
     if(reply==='alone')window.KkulRhythm?.setIntent?.('혼자 쉴게');
     // "Later" leaves manual invitations open. Neither choice prompts again tonight.
     change(s=>{s.doNotKnockUntil=nextMorning();});
@@ -150,7 +147,7 @@
     if(!id)return null;
     const panel=group('방문 허락','kc-knock');
     panel.dataset.knock=id;
-    const line=node('p','',nameOf(id)+' · 오늘 네 방에 잠깐 놀러 가도 돼?');
+    const line=node('p','',nameOf(id)+' · '+(window.KkulFriendship?.knock(id)||'오늘 네 방에 잠깐 놀러 가도 돼?'));
     line.prepend(preview(id));
     panel.append(line);
     for(const [choice,label] of [['yes','놀러 와!'],['later','나중에 보자'],['alone','혼자 쉴래']]){
@@ -323,7 +320,7 @@
     chooseItem(id,drawerStatus);
     return true;
   }
-  function inviteGuest(id) {
+  function inviteGuest(id,knocked=false) {
     if (!friendById.has(id)) return false;
     let admitted = false;
     change(s => {
@@ -333,7 +330,7 @@
       if (s.visits.length>=guestLimit) return false;
       const now = new Date(), quiet = options?.quiet?.(now) ?? window.KkulWorld?.quietAt?.(now) ?? false;
       const minutes = (quiet ? 4 : 8) + [...friendById.keys()].indexOf(id) % 5;
-      s.visits.push({id,until:now.getTime()+minutes*60000});
+      s.visits.push({id,until:now.getTime()+minutes*60000,...(knocked===true?{knocked:true}:{})});
       s.doNotKnockUntil=nextMorning();
       delete s.farewells[id];
       if (!s.pals.includes(id)) s.pals.push(id);
@@ -394,6 +391,9 @@
   function guestLine(){
     const all=guests(),here=arrivedGuests(),left=all.length-here.length;
     if(!all.length)return '';
+    if(all.length===1&&room.visits.some(v=>v.id===all[0]&&v.knocked)&&window.KkulFriendship){
+      return nameOf(all[0])+(here.length?' · '+window.KkulFriendship.arrival(all[0]):' 오는 중!');
+    }
     if(!here.length)return all.length+'명 초대! 기다리는 중';
     if(left)return here.length+'명 도착! '+left+'명 오는 중';
     if(here.length===1)return friendById.get(here[0]).name+' 왔다!';

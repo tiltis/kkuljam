@@ -121,13 +121,15 @@
       if(!r||r.from==='me'||r.speaker==='나'||!r.text)continue;
       if(r.at&&Date.now()-r.at>20*60000)return false;
       if(untilDefer&&r.text===defer[id])return false;
-      if(r.text===farewells[id]||r.text===farewellAlt[id])return true;
+      if(r.beat?.act==='rest'||r.text===farewells[id]||r.text===farewellAlt[id])return true;
     }
     return false;
   }
   function polite(id,text,history){
     // A good night wish is answered in kind, not with a plain "잘 가".
     if(closing(text)){
+      const rest=window.KkulFriendship?.goodbye(id,text);
+      if(rest)return {text:rest,closing:true,gesture:'breathe',beat:{topic:'chat',act:'rest'}};
       const wish=afterFarewell(id,history)||/잘\s*자|굿밤|굿나잇|자러|잘게|잘래|잠들래|눈\s*감(?:을게|을래)/.test(text);
       const pair=wish?[farewellAlt[id]||'응, 잘 자.',farewells[id]||'응, 잘 가.']:[farewells[id]||'응, 잘 가.',farewellAlt[id]||'응, 잘 자.'];
       const said=(Array.isArray(history)?history:[]).slice(-6).filter(r=>r&&r.from!=='me'&&r.speaker!=='나').map(r=>r.text);
@@ -149,7 +151,7 @@
     if(wake)return wake;
     // Only a resting goodbye ("쉴게", "잘 자") and only a new request, plan or invitation.
     const rows=(Array.isArray(history)?history:[]).slice(-8);
-    const at=rows.findLastIndex(r=>r&&r.from!=='me'&&r.speaker!=='나'&&(r.text===farewells[id]||r.text===farewellAlt[id]));
+    const at=rows.findLastIndex(r=>r&&r.from!=='me'&&r.speaker!=='나'&&(r.beat?.act==='rest'||r.text===farewells[id]||r.text===farewellAlt[id]));
     const said=rows.slice(0,at).findLast(r=>r&&(r.from==='me'||r.speaker==='나'))?.text||'';
     if(!/쉴게|쉴래|잘게|잘\s*자|자러|굿밤|굿나잇|눈\s*감|이만\s*(?:쉴|잘|자)/.test(said))return null;
     if(!/내일|모레|다음|이따|나중|주말|아침|같이|함께|할래|갈래|하자|가자|볼래|할까|갈까|올래|만나|약속|놀자|산책|부탁/.test(String(text)))return null;
@@ -1264,6 +1266,13 @@
     if(!offer)return {text:voice[kind],grounded:true,sleepCue:kind};
     const face=ctx.channel==='field';
     const g=window.KkulKeepsakes?.gentle?.()||{};
+    // Keep the established Di-eong DM and its sticker, except when quiet was requested.
+    const keepSticker=id==='jadu'&&kind==='cant'&&!face&&window.KkulRhythm?.intent?.mode!=='quiet';
+    const rest=window.KkulFriendship?.bedside(id,kind,ctx.history||[]);
+    if(rest && !keepSticker){
+      const tool=!face&&!g.nearBed&&!g.shortNight&&window.KkulRhythm?.intent?.mode!=='quiet';
+      return {text:rest,grounded:true,sleepCue:kind,gesture:'breathe',...(tool?{tool:offer.tool}:{})};
+    }
     if(id==='jadu' && kind==='cant' && ctx.channel==='dm'){
       const said=ctx.history?.slice(-12).some(m=>m.from==='pal' && m.text===voice.cant);
       return {text:said?'말 안 해도 돼. 나 여기 있어.':voice.cant,grounded:true,sleepCue:kind,...(g.nearBed||g.shortNight?{}:{tool:offer.tool})};

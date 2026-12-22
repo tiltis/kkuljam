@@ -160,7 +160,7 @@
     const lines = greetings[id];
     if (!met(id)) return quiet ? (temper[id] === 'slow' ? '…안녕. 처음 보지?' : '어, 처음 보네. 안녕~') : lines[0];
     const s = stage(id);
-    if (quiet) return s >= 2 ? '왔구나. 잘 왔어.' : '아, 안녕.';
+    if (quiet || s >= 2 && W.KkulFriendship?.quiet()) return s >= 2 ? '왔구나. 잘 왔어.' : '아, 안녕.';
     let text = lines[Math.max(2, s + 1)];
     // Alternate with short everyday hellos. No name calls before the two have got to know each other.
     if (text === lastHello.get(id)) {
@@ -383,8 +383,15 @@
   };
   const memento = (id, how) => mementos[id]?.[how === 'give' ? 1 : 0] || '';
 
-  function reset() {lastHello.clear(); book = {v: 1, peers: {}}; try {localStorage.removeItem(key); return true;} catch (_) {return false;}}
-  W.KkulBonds = Object.freeze({met, notice, newArrival, opening, introduction, mark, stage, stageName, lean, pending, offers, badge, page, reset, stages, need, kinds, read, more, reading: isReading, telling, pagesOf, pageSize: PAGE, memento,
+  // One surprise per neighbour per day across both channels. No chat text in the ledger.
+  function takePlayfulTurn(id) {
+    if (!met(id) || stage(id) < 2) return false;
+    const p = peer(id), day = today();
+    if (p.played === day) return false;
+    p.played = day; save(); return true;
+  }
+  function reset() {W.KkulFriendship?.reset(); lastHello.clear(); book = {v: 1, peers: {}}; try {localStorage.removeItem(key); return true;} catch (_) {return false;}}
+  W.KkulBonds = Object.freeze({met, notice, takePlayfulTurn, newArrival, opening, introduction, mark, stage, stageName, lean, pending, offers, badge, page, reset, stages, need, kinds, read, more, reading: isReading, telling, pagesOf, pageSize: PAGE, memento,
     temper: id => temper[id], moment: (id, s) => moments[id]?.[s]?.slice() || null, known: id => known[id]?.slice() || null,
     points: id => Object.hasOwn(temper, id) ? peer(id).points : 0, ids: Object.keys(temper)});
 })();

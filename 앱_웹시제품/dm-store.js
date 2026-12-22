@@ -239,7 +239,7 @@
   function refresh() {
     const before = isSessionOnly();
     sync();
-    if (!residents.length || occupant || window.KkulKeepsakes?.quiet()) return false;
+    if (!residents.length || occupant || window.KkulRhythm?.intent?.mode==='quiet' || window.KkulKeepsakes?.quiet() || window.KkulFriendship?.quiet()) return false;
     // With the player's agreement, a hello waits near the usual bedtime and through the morning after a short night.
     const soft = window.KkulKeepsakes?.gentle?.() || {};
     if (soft.nearBed || soft.shortNight) return false;
@@ -266,7 +266,7 @@
     const earlier=memory && !own.some(({row})=>row.memoryId===memory.id);
     const followup=earlier?book.callback(memory,id):'';
     const first=!own.length && !scene && !followup && window.KkulBonds?.met?.(id)===false;
-    const opening=scene?.initial || followup || (first && window.KkulBonds.opening(id)) || (own.length && voice.attachment?.(id,context,'opening')) || voice.opening(id,context);
+    const opening=scene?.initial || followup || (first && window.KkulBonds.opening(id)) || window.KkulFriendship?.spontaneous(id,'dm') || (own.length && voice.attachment?.(id,context,'opening')) || voice.opening(id,context);
     const message=incoming(key,now,opening);
     if (!message) return false;
     const row = {pal:id, at:now, day, turn:context.turn, source, messages:[message]};

@@ -190,6 +190,7 @@
     return Date.now()+(end-d);
   }
   function setIntent(text){
+    if(typeof text==='string')window.KkulFriendship?.observe(text);
     const mode=restWish(text);
     if(!mode)return;
     intent={mode,until:mode==='quiet'?nightEnd():Date.now()+20*60000,since:Date.now()};
@@ -468,6 +469,10 @@
       if(!KkulSocial.greet(a.id,player,e.style==='beside'?'breathe':'wave')){dismiss();return false;}
       if(e.offer==='care'&&!e.showcase&&!window.KkulCare?.invite(world,e.id)){dismiss();return false;}
       e.phase='wait';e.here={...player};e.deadline=time+(e.offer==='care'||e.offer==='talk'&&e.mode!=='wave'?settings.approach.waitMs.talk:settings.approach.waitMs.wave);
+      if(e.offer==='talk'&&!e.stranger&&!e.showcase&&e.mode!=='follow'&&!e.memoryId){
+        const line=window.KkulFriendship?.spontaneous(e.id,'field',world);
+        if(line){e.line=line;e.deadline=time+settings.approach.waitMs.talk;rememberLine(e.id,line);}
+      }
       notice=makeNotice(e);
       if (e.stranger) window.KkulBonds?.notice?.(e.id);
       return true;
@@ -478,7 +483,7 @@
   function tick(world,place,position,elapsed,enabled,reduced,placement,collected){
     if(place!==lastScene)enter(world,place);
     const time=Date.now(),intentNow=activeIntent();
-    const welcome=enabled&&!world.quiet&&intentNow?.mode!=='quiet';
+    const welcome=enabled&&!world.quiet&&intentNow?.mode!=='quiet'&&!window.KkulFriendship?.resting;
     let redraw=encounter?advance(world,place,position,time,welcome,placement):false;
     if(time<settleAt||!window.KkulSocial)return redraw;
     const entrants=[];let dirty=false;
@@ -548,7 +553,7 @@
     const style=personalities[id]?.[0];
     if(!style)return null;
     const time=Number.isFinite(ctx.now)?ctx.now:Date.now(),intentNow=activeIntent();
-    if(ctx.quiet||ctx.playerBusy||intentNow?.mode==='quiet')return null;
+    if(ctx.quiet||ctx.playerBusy||intentNow?.mode==='quiet'||window.KkulFriendship?.resting)return null;
     const record=ledger.peers[id]||(ledger.peers[id]={});
     const key=ctx.encounter||[ctx.scene||'village',ctx.place||''].join('/'),asked=metAt.get(id);
     const same=!!asked&&asked.key===key&&time-asked.at<8000&&asked.decided;

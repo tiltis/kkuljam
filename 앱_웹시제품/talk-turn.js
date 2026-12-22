@@ -1626,6 +1626,10 @@
     const recent=pals(history,2).map(m=>m.text);
     const dm=ctx.channel==='dm';
     const lively=['nabi','dori','jadu','tori'].includes(id);
+    // Safety and the sleep cue have first refusal in both callers. Use the same rhythm for
+    // an in-person exchange and a DM, without moving private text between the two.
+    const personal=window.KkulFriendship?.reply(id,s,history||[],dm);
+    if(personal)return personal;
     const intro=window.KkulBonds?.introduction?.(id,rest,history,visit||!!count&&!rest);
     let line;
     if (intro) line=intro;
@@ -1997,7 +2001,7 @@
     const own = Array.isArray(list) ? list.filter(l => typeof l === 'string' && l.trim() && !saidLately(history, l, 8)) : [];
     return own.length ? tone(id === 'miyu' ? id : '', pickLine(own, id + key, history)) : fallback;
   }
-  function guard(id, raw, history) {
+  function guard(id, raw, history, route) {
     const t = String(raw || '').trim(), s = flat(t);
     if (!t || t.length > 60) return '';
     const own = lines => voiceLine(lines, id);
@@ -2026,7 +2030,7 @@
     // good and bad together is neither cheered at nor mourned
     if (/좋은\s*소식[^.!?]{0,8}나쁜\s*소식|나쁜\s*소식[^.!?]{0,8}좋은\s*소식/.test(t)) return guardTone(id, guardLines.news2);
     if (!/[?？]/.test(t) && goodNews.test(t) && /(?:는데|지만|은데|인데|고)\s*[^.!?]{0,16}(?:떨어졌|불합격|탈락|실패|졌|못\s*(?:붙|받|갔)|속상|아쉽|아쉬|걱정|마음이\s*무거)/.test(t)) return guardTone(id, guardLines.mixed);
-    if (/^(?:오랜만에\s*)?(?:나\s*)?(?:너\s*)?(?:진짜\s*|너무\s*)?보고\s*싶(?:었어|었다|었네|었음)[.!~\s]*$/.test(t) && !missPerson.test(t)) return everydayLine(id, 'missYou', guardTone(id, guardLines.miss), history);
+    if (route !== 'friendship' && /^(?:오랜만에\s*)?(?:나\s*)?(?:너\s*)?(?:진짜\s*|너무\s*)?보고\s*싶(?:었어|었다|었네|었음)[.!~\s]*$/.test(t) && !missPerson.test(t)) return everydayLine(id, 'missYou', guardTone(id, guardLines.miss), history);
     if (/(?:불편한|힘든|속상한|안\s*좋은|나쁜|이상한|곤란한)\s*일(?:이|도)?\s*(?:좀\s*)?(?:있었|생겼|있어|있다|있네)/.test(t) && !/[?？]/.test(t)) return voiceLine(softLine, id);
     if (/^(?:비|눈)\s*(?:오네|온다|와|내리네|내려|왔다)[.!~\s]*$/.test(t)) return /^눈/.test(t) ? everydayLine(id, 'snowRemark', guardTone(id, guardLines.snow), history) : everydayLine(id, 'rainRemark', guardTone(id, guardLines.rain), history);
     if (/^(?:오늘\s*)?(?:날씨|하늘|바람|햇살|공기)[가-힣\s]{0,8}(?:좋|맑|예쁘|흐리|춥|덥|시원|따뜻|선선|포근)[가-힣]*[.!~\s]*$/.test(t)) return guardTone(id, guardLines.weather);
@@ -2042,10 +2046,10 @@
       if (reply?.everyday && !reply.policy && !reply.safety) return reply;
       if (reply && raw && !reply.policy && !reply.safety && !reply.memoryId && !reply.action && !/죽고|자해|자살|극단|그만\s*살|살기\s*(?:싫|힘|지쳐)|살고\s*싶지|사라지고\s*싶|없어지고\s*싶|끝내고\s*싶|포기하고\s*싶/.test(raw)) {
         // fire, gas, emergencies, medicine, secrets and mixed news replace whatever generic answer the rules gave
-        const held = guard(id, raw, history);
+        const held = guard(id, raw, history, reply.route);
         if (held) return {text:held, beat:{topic:reply.beat?.topic || 'chat', act:'reflect', asked:''}};
       }
-      if (reply?.route==='greeting' || reply?.route==='interest' || reply?.route==='aside') return reply;
+      if (reply?.route==='greeting' || reply?.route==='interest' || reply?.route==='aside' || reply?.route==='friendship') return reply;
       // A visitor's plain question about the village, the neighbours or sleeping well is answered as asked, also over
       // a line that only says where the resident is standing. Policy, safety, tools, actions and goodbyes stay as they are.
       if (reply && raw && !ctx.night && !reply.policy && !reply.safety && !reply.memoryId && !reply.closing && !reply.tool && !reply.action && !reply.ending && !heavy.test(raw)) {

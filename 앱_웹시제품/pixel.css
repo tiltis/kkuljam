@@ -682,6 +682,9 @@ summary {border-bottom:0;color:var(--moss)}
 #nightShortcut #homeMenu #myResident span {overflow:visible;max-width:none}
 /* something waiting: a red dot at the corner of its plate */
 #nightShortcut #homeMenu :is(#dmDot,#roomDot):not([hidden]) {position:absolute;top:6px;right:8px;display:block;width:8px;height:8px;background:#c0563f;box-shadow:0 0 0 var(--px) #fffbee}
+#nightShortcut #homeMenu #homeRoom:has(#roomDot:not([hidden]))::before {transform:translateX(-12px)}
+#nightShortcut #homeMenu #homeRoom #roomDot:not([hidden]) {top:calc(50% - 19px);left:calc(50% + 2px);width:34px;height:34px;background:none;box-shadow:none}
+#nightShortcut #homeMenu #roomDot canvas {display:block;width:100%;height:100%;image-rendering:pixelated}
 #nightShortcut #homeMenu :is(button,a):focus-visible {outline:var(--px) solid #2f6b4b;outline-offset:var(--px)}
 @media (max-height:700px){
   #nightShortcut {padding-block:10px max(10px,env(safe-area-inset-bottom))}
