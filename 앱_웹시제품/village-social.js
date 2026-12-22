@@ -1195,6 +1195,9 @@
     field=null;
     if(lastView?.fieldPane){lastView.fieldPane.releaseViewport?.();lastView.fieldPane.remove();lastView.fieldPane=null;}
     if(lastView?.bubble){lastView.bubble.hidden=true;lastView.line.textContent='';lastView.by.textContent='';}
+    // An accepted greeting was dismissed when the form opened. Reconcile the controls
+    // after this draw, unless another conversation replaced it in the same turn.
+    queueMicrotask(()=>{if(!field)config.onConversationEnd?.();});
   }
   function closeWithFocus(){closeField();lastView?.canvas?.focus({preventScroll:true});}
   function nearestObject(a){

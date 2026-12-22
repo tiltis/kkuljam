@@ -3447,7 +3447,9 @@
     // Which ribbon a resident wears today comes from what the player gave them (village-things.js).
     window.KkuljamCompanions.wear?.(id=>{const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       return room?window.KkulThings?.worn?.(room,id,today)||'':'';});
-    window.KkulSocial?.configure({onTalk:id=>logVisit(id),onVisitorsChanged(){
+    window.KkulSocial?.configure({onTalk:id=>logVisit(id),onConversationEnd(){
+      if(active&&page==='scene'&&!joint&&!KkulRhythm.notice&&overlay.querySelector('[data-v="hello-offer"]'))renderScene(true);
+    },onVisitorsChanged(){
       cfg.guestsChanged?.();
       if(!active||place!=='home'||page!=='scene'||joint)return;
       const residents=here();if(!residents.some(r=>r.id===residentId))residentId=residents[0]?.id||'';
