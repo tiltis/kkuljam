@@ -158,35 +158,38 @@
   /* One thing to do together for each kind of weather. Either of the two neighbours can be asked, whoever is met
      first; it is done once a day. `keep` is what stays afterwards, the first time only. All but listening to the
      rain are done under the open sky, so a neighbour who is indoors is not asked. `recall` is what the one who was
-     there says on being shown the keepsake again. */
+     there says on being shown the keepsake again. Each is also one skill from the shelf of the player's room
+     (village-skills.js), done here in the open with a neighbour: `skill` is the page, and `tried` is what the scene
+     tells of it, the player doing the skill, short enough for one page of the dialogue box. `told` is the one line
+     kept with the memory of the day. */
   const doings = [
-    {id: 'snowman', weather: 'snow', hosts: ['tori', 'nunu'], label: '눈사람 같이 만들기', keep: 'sky-button', title: '눈 오는 날의 눈사람',
-      told: '눈사람 머리를 올려 줬어요.',
+    {id: 'snowman', weather: 'snow', hosts: ['tori', 'nunu'], label: '눈사람 같이 만들기', keep: 'sky-button', title: '눈 오는 날의 눈사람', skill: 'join',
+      told: '눈사람 머리를 올려 줬어요.', tried: '눈사람 머리를 올려 줬어요. 눈 굴리는 데만 푹 빠져 있었어요.',
       recall: {tori: '우리 눈사람 단추군. 세 번째 눈은 역시 필요 없었어.', nunu: '우리 눈사람 단추다아. 눈덩이 베개, 또 만들고 싶어.'},
       lines: {tori: '몸통은 내가 굴렸어. 너는 머리를 올려 줘. 모자는 내 걸 빌려줄게. …잠깐만이야.',
         nunu: '굴리다 졸려서 눈덩이가 베개가 됐어. 네가 머리를 올려 줄래? 나는 응원할게.'}},
-    {id: 'rainsong', weather: 'rain', hosts: ['sori', 'bami'], inside: true, label: '빗소리 같이 듣기', keep: 'sky-leaf', title: '비 오는 날의 빗소리',
-      told: '나란히 앉아 빗소리를 들었어요.',
+    {id: 'rainsong', weather: 'rain', hosts: ['sori', 'bami'], inside: true, label: '빗소리 같이 듣기', keep: 'sky-leaf', title: '비 오는 날의 빗소리', skill: 'listen',
+      told: '나란히 앉아 빗소리를 들었어요.', tried: '빗소리 하나에만 귀를 뒀어요. 딴생각이 들면 소리로 돌아왔어요.',
       recall: {sori: '그날 토란잎이네. 구멍으로 떨어지던 소리가 제일 맑았어.', bami: '…그날 토란잎이다. 구멍으로 같이 비 구경했지.'},
       lines: {sori: '찻잔마다 빗소리가 달라. 큰 잔은 낮고, 작은 잔은 높아. …여기 앉아. 한 곡 끝날 때까지만.',
         bami: '…빗소리, 같이 들을래? 말은 안 해도 돼. 처마 끝에서 떨어지는 게 제일 좋은 소리야.'}},
-    {id: 'lantern', weather: 'fog', hosts: ['bibi', 'miyu'], label: '등불 같이 걸기', keep: 'sky-lamp', title: '안개 낀 날의 등불',
-      told: '길목에 등불을 하나 걸었어요.',
+    {id: 'lantern', weather: 'fog', hosts: ['bibi', 'miyu'], label: '등불 같이 걸기', keep: 'sky-lamp', title: '안개 낀 날의 등불', skill: 'allow',
+      told: '길목에 등불을 하나 걸었어요.', tried: '등불을 걸었어요. 안개는 그대로 두고 보이는 데까지만 밝혔어요.',
       recall: {bibi: '그날 건 등이네. 수평, 아직 맞아.', miyu: '그날 등불이네. 끈은 내가 묶었으니까 안 풀려.'},
-      lines: {bibi: '안개 낀 날은 길목에 등을 걸어. 저쪽 끝을 잡아 줘. 수평 맞춰서. …됐어.',
-        miyu: '등불 끈은 이렇게 묶는 거야. 대충 묶으면 안개 속에서 떨어져. 하나는 네가 걸어 봐. …나쁘지 않네.'}},
-    {id: 'pinwheel', weather: 'wind', hosts: ['dori', 'nabi'], label: '바람개비 같이 돌리기', keep: 'sky-pinwheel', title: '바람 부는 날의 바람개비',
-      told: '바람개비가 팽그르르 돌았어요.',
-      recall: {dori: '우리 바람개비다! 아직도 배처럼 생겼어! 또 뛰자!', nabi: '그 바람개비네. 날개 하나 짧은 게 여전히 잘 돌지?'},
-      lines: {dori: '바람개비 접었어! 종이배 접던 종이로. 아, 그래서 좀 배처럼 생겼어. 같이 뛰자, 하나, 둘!',
-        nabi: '바람개비 접는 중. 날개 하나가 짧은데 그게 더 잘 돌아. 한번 불어 봐. 내 쪽 말고.'}},
-    {id: 'quilt', weather: 'clear', hosts: ['mugi', 'podo'], label: '이불 같이 널기', keep: 'sky-pillow', title: '맑은 날의 이불 널기',
-      told: '이불에서 볕 냄새가 나기 시작했어요.',
+      lines: {bibi: '안개는 못 걷어. 그래서 길목에 등을 걸어. 저쪽 끝을 잡아 줘. 수평 맞춰서. …됐어.',
+        miyu: '안개한테 화내 봤자야. 등불이나 걸자. 끈은 이렇게 묶는 거야. 하나는 네가 걸어 봐. …나쁘지 않네.'}},
+    {id: 'pinwheel', weather: 'wind', hosts: ['dori', 'nabi'], label: '바람개비 같이 돌리기', keep: 'sky-pinwheel', title: '바람 부는 날의 바람개비', skill: 'breathe',
+      told: '바람개비가 팽그르르 돌았어요.', tried: '크게 들이쉬고 길게 후 불었어요. 바람개비가 팽그르르 돌았어요.',
+      recall: {dori: '우리 바람개비다! 아직도 배처럼 생겼어! 또 불자!', nabi: '그 바람개비네. 날개 하나 짧은 게 여전히 잘 돌지?'},
+      lines: {dori: '바람개비 접었어! 종이배 접던 종이로. 아, 그래서 좀 배처럼 생겼어. 숨 크게 쉬고 길게 불어 봐!',
+        nabi: '바람개비 접는 중. 날개 하나가 짧은데 그게 더 잘 돌아. 길게 한번 불어 봐. 내 쪽 말고.'}},
+    {id: 'quilt', weather: 'clear', hosts: ['mugi', 'podo'], label: '이불 같이 널기', keep: 'sky-pillow', title: '맑은 날의 이불 널기', skill: 'soothe',
+      told: '이불에서 볕 냄새가 나기 시작했어요.', tried: '이불에서 볕 냄새가 났어요. 얼굴을 대고 천천히 맡아 봤어요.',
       recall: {mugi: '그날 넌 베개다! 아직 볕 냄새 나? 맡아 봐도 돼?', podo: '그날 베개네. 볕 두 시간이 알맞다는 건 맞는 말이었어.'},
       lines: {mugi: '볕 좋을 때 이불 널자! 그쪽 끝 잡아 줘. 어, 내 스카프가 같이 널렸네. 헤헤.',
         podo: '이불은 볕에 두 시간이 알맞아. 책에서 읽었어. 저쪽 귀퉁이를 잡아 줄래? …잘 맞췄네.'}},
-    {id: 'cloudshape', weather: 'cloud', hosts: ['dot', 'jadu'], label: '구름 모양 같이 찾기', keep: 'sky-card', title: '구름 낀 날의 구름 모양',
-      told: '둘이서 구름 하나에 모양을 정했어요.',
+    {id: 'cloudshape', weather: 'cloud', hosts: ['dot', 'jadu'], label: '구름 모양 같이 찾기', keep: 'sky-card', title: '구름 낀 날의 구름 모양', skill: 'describe',
+      told: '둘이서 구름 하나에 모양을 정했어요.', tried: '보이는 대로만 말해 봤어요. 맞고 틀린 건 없었어요.',
       recall: {dot: '그날 구름 카드네. 병으로 보면 아직도 물고기야.', jadu: '내가 그려 준 구름 카드네. 다음엔 꽃관 구름도 그려 줄게.'},
       lines: {dot: '저 구름, 병으로 보면 물고기야. 그냥 보면 빵이고. 너는 뭐로 보여?',
         jadu: '있잖아, 저 구름 꽃관 같지 않아? 카드에 그리는 중이야. 너도 하나 골라 봐. 그려 줄게.'}}
@@ -243,8 +246,10 @@
   const say = (id, spoken, told) => W.KkulBonds?.read ? W.KkulBonds.read(id, spoken, told) : '“' + spoken + '”' + (told ? ' ' + told : '');
 
   // whether this neighbour has today's thing waiting to be done together
+  // a neighbour the player has not met yet says hello first: the sky and the day's thing come after that
+  const stranger = id => W.KkulBonds?.met?.(id) === false;
   function waiting(id, world) {
-    if (!world?.dayKey || world.quiet || apart(id, world)) return false;
+    if (!world?.dayKey || world.quiet || apart(id, world) || stranger(id)) return false;
     const d = doingOf(world);
     return !!d && d.hosts.includes(id) && !doneToday(d, world) && fits(d, world.residents?.find(r => r.id === id)?.place);
   }
@@ -252,7 +257,7 @@
   /* What the neighbour in front of the player offers: the day's thing to do together if it is theirs and still to do,
      otherwise a word about the sky, once a day. `run` changes the record and returns the first page for the scene. */
   function offers(id, world, place) {
-    if (!world?.dayKey || world.quiet || !Object.hasOwn(talk, id) || W.KkulBonds?.reading?.(id) || apart(id, world)) return [];
+    if (!world?.dayKey || world.quiet || !Object.hasOwn(talk, id) || W.KkulBonds?.reading?.(id) || apart(id, world) || stranger(id)) return [];
     turn(world.dayKey);
     const d = doingOf(world);
     if (d && d.hosts.includes(id) && book.done !== d.id && fits(d, place)) return [{id: 'sky-doing', label: d.label, run() {
@@ -275,7 +280,9 @@
       }
       save();
       W.KkulBonds?.mark?.(id, 'season', world.dayKey);
-      return say(id, d.lines[id], d.told + got);
+      // what the player did is the skill itself; the first time, the scene says which page of the shelf it was
+      const page = W.KkulSkills?.learn?.(d.skill, id, world.dayKey) || '';
+      return say(id, d.lines[id], d.tried + (page ? ' ' + page : '') + got);
     }}];
     if (book.asked.includes(id)) return [];
     const k = topic(id, world);
@@ -316,6 +323,6 @@
   function reset() {book = {v: 1, heard: {}, day: '', asked: [], done: '', kept: [], who: {}}; try {localStorage.removeItem(key); return true;} catch (_) {return false;}}
   W.KkulSkies = Object.freeze({offers, waiting, today, note, heard, reset, recall, total: keys.length, keys: keys.slice(),
     line: (id, k) => talk[id]?.[k] || '', ids: Object.keys(talk),
-    doings: doings.map(d => ({id: d.id, weather: d.weather, hosts: d.hosts.slice(), label: d.label, keep: d.keep, title: d.title, told: d.told, inside: !!d.inside, lines: {...d.lines}, recall: {...d.recall}})),
+    doings: doings.map(d => ({id: d.id, weather: d.weather, hosts: d.hosts.slice(), label: d.label, keep: d.keep, title: d.title, told: d.told, tried: d.tried, skill: d.skill, inside: !!d.inside, lines: {...d.lines}, recall: {...d.recall}})),
     kept: () => book.kept.slice(), madeWith: k => book.who[k] || ''});
 })();

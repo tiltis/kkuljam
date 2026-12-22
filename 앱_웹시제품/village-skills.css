@@ -1,0 +1,17 @@
+/* pages of the skill books on the shelf of the room (village-skills.js) */
+#ovBooks .kb-how {margin:0}
+#ovBooks .kb-with {display:flex;align-items:center;gap:6px;margin:12px 0 0;color:var(--muted,#6e5f50);font:var(--font-note)}
+#ovBooks .kb-with.kb-did {color:var(--moss,#3f6b52)}
+#ovBooks .kb-with canvas {width:32px;height:32px;flex:none;image-rendering:pixelated}
+#ovBooks .kb-from {margin:10px 0 0}
+#ovBooks .kb-from p {margin:6px 0 0;color:var(--muted,#6e5f50);font:var(--font-note)}
+#ovBooks .kb-used {margin:12px 0 0}
+#ovBooks .kb-turn {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding-top:8px;border-top:var(--px,2px) solid var(--rule,#dccba3)}
+#ovBooks .kb-turn .quiet {margin:0}
+#ovBooks .kb-breath {margin:12px 0 0}
+#ovBooks .kb-breath .quiet {margin:6px 0 0}
+#ovBooks .kb-lung {display:flex;align-items:center;justify-content:center;height:calc(var(--px,2px)*24)}
+#ovBooks .kb-lung i {display:block;background:var(--spine,#7cb2dc);outline:var(--px,2px) solid var(--line,#44362e)}
+#ovBooks .kb-count {margin:6px 0;text-align:center;font:var(--font-action)}
+#ovBooks #booksHint {margin:10px 14px 0;text-align:center}
+@media (prefers-reduced-motion:reduce) {#ovBooks .kb-lung {display:none}}

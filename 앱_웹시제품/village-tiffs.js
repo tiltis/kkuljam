@@ -3,7 +3,10 @@
    the player, and never the player's fault. Left alone, the two make up by the next morning on their own; helping
    only changes how. Nothing is lost by not helping.
    Kept on the device: today's steps (who was listened to, who softened), a short list of past days, and for each
-   pair how many times the player helped and whether their keepsake was handed over. */
+   pair how many times the player helped and whether their keepsake was handed over.
+   Each step of the mending is one skill from the shelf of the player's room (village-skills.js): hearing one of them
+   out, finding that what each guessed of the other was not so, carrying a heart without a verdict, and the one who
+   goes over to say what they would like. */
 (() => {
   'use strict';
   const W = window, key = 'kkuljam.village.tiffs.v1';
@@ -210,10 +213,14 @@
   }
   // told a page at a time where the dialogue box is small (village-bonds.js); in one piece without it
   const say = (id, spoken, told) => W.KkulBonds?.read ? W.KkulBonds.read(id, spoken, told) : '“' + spoken + '”' + (told ? ' ' + told : '');
+  // the first time a skill is done here, the scene says which page of the shelf it was
+  const page = (skill, id, world, by) => {const line = W.KkulSkills?.learn?.(skill, id, world.dayKey, by) || ''; return line ? ' ' + line : '';};
   /* What can be done about it with the neighbour in front of the player: one button at most.
      `run` changes the record and returns the sentence for the scene. */
   function offers(id, world, place) {
     if (!world?.dayKey || world.quiet || !mates[id] || W.KkulBonds?.reading?.(id)) return [];
+    // a neighbour the player has not met yet says hello first: nobody tells a stranger about a falling-out
+    if (W.KkulBonds?.met?.(id) === false) return [];
     // the page is turned here, by the first look at a neighbour on a new day, not by every snapshot of the world
     const b = turn(world.dayKey);
     const t = open(world), other = mates[id], otherName = nameOf(other), name = nameOf(id);
@@ -227,16 +234,22 @@
       if (!st.heard.includes(id)) return [{id: 'tiff-ask', label: '무슨 일 있어?', run: step(b => {
         if (!b.heard.includes(id)) b.heard.push(id);
         W.KkulBonds?.mark?.(id, 'talk', world.dayKey);
-        return say(id, scene.tell[id], b.heard.includes(other) ? '두 사람 얘기를 다 들었어요. 이제 마음을 전해 줄 수 있어요.' : otherName + '의 얘기도 들어 볼 수 있어요.');
+        const both = b.heard.includes(other);
+        // what was done, then (the first time) which page of the shelf it was, and last what can be done next
+        return say(id, scene.tell[id], '끝까지 들었어요.' + (both ? ' 서로 짐작한 것과 실제 마음이 조금 달랐어요.' : '') +
+          page('hear', id, world) + (both ? page('facts', id, world) : '') +
+          (both ? ' 이제 마음을 전해 줄 수 있어요.' : ' ' + otherName + '의 얘기도 들어 볼 수 있어요.'));
       })}];
       if (!st.heard.includes(other)) return [];
       if (!st.soft) return [{id: 'tiff-carry', label: otherName + ' 마음 전하기', run: step(b => {
         b.soft = id;
-        return say(id, scene.soft[id], name + '의 얼굴이 조금 풀렸어요. ' + otherName + '에게도 전해 줄 수 있어요.');
+        return say(id, scene.soft[id], '옳고 그름은 빼고 마음만 전했어요. ' + name + '의 얼굴이 조금 풀렸어요.' +
+          page('validate', id, world) + ' ' + otherName + '에게도 전해 줄 수 있어요.');
       })}];
       if (st.soft !== id) return [{id: 'tiff-carry', label: otherName + ' 마음 전하기', run: step(b => {
         b.made = true;
-        return say(id, scene.mend[id], josa(name, '과', '와') + ' ' + josa(otherName, '이', '가') + ' 다시 얘기하기로 했어요.' + reward(scene, place, world));
+        return say(id, scene.mend[id], josa(name, '이', '가') + ' 바라는 걸 말하러 갔어요. 둘이 다시 얘기하기로 했어요.' +
+          page('ask', id, world, name) + reward(scene, place, world));
       })}];
       return [];
     }
