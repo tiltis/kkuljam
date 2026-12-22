@@ -144,26 +144,26 @@
   // a real seat or the grass to sit on, a trunk to lean on, a crouch over plants, a broom, a stone.
   function stationKind(words,weather,id,isSeat,season,turn=0){
     const seat=isSeat?{body:'seat'}:{};
-    if(weather==='비')return isSeat?{kind:'rest',gesture:'umbrella',body:'seat',text:'우산을 받쳐 들고 앉아 빗소리를 들어요'}
-      :{kind:'rest',gesture:'umbrella',text:'우산을 쓰고 처마 밑에서 비를 피해요'};
-    if(weather==='눈')return {kind:'rest',gesture:'cold',...seat,text:isSeat?'자리에 앉아 어깨에 앉은 눈을 털어요':'어깨에 앉은 눈을 털며 서 있어요'};
+    if(weather==='비')return isSeat?{kind:'rest',gesture:'umbrella',body:'seat',text:'앉아서 빗소리 듣고 있어요'}
+      :{kind:'rest',gesture:'umbrella',text:'잠깐 비 피하고 있어요'};
+    if(weather==='눈')return {kind:'rest',gesture:'cold',...seat,text:isSeat?'앉아서 옷에 묻은 눈을 털고 있어요':'어깨에 눈이 쌓여서 좀 털고 있어요'};
     // Miyu does not fish or shade her eyes at the sea: on the pier she watches the light on the water.
-    if(/잔교|부두/.test(words)&&id==='miyu')return {kind:'look',gesture:'breathe',...seat,look:'down',text:isSeat?'잔교 끝에 앉아 물에 비친 빛을 내려다봐요':'잔교 끝에 서서 물에 비친 빛을 내려다봐요'};
-    if(/잔교|부두/.test(words)&&['dori','bibi','tori'].includes(id))return {kind:'look',gesture:'fishing',...seat,text:isSeat?'부두 끝에 앉아 낚싯줄을 드리워요':'낚싯줄을 물에 드리우고 기다려요'};
+    if(/잔교|부두/.test(words)&&id==='miyu')return {kind:'look',gesture:'breathe',...seat,look:'down',text:isSeat?'앉아서 물이 반짝이는 걸 보고 있어요':'물이 반짝여서 보고 있어요'};
+    if(/잔교|부두/.test(words)&&['dori','bibi','tori'].includes(id))return {kind:'look',gesture:'fishing',...seat,text:isSeat?'부두 끝에 앉아 낚싯줄을 드리워요':'낚싯줄 던져 놓고 기다리고 있어요'};
     if(isSeat&&/책|시집|서가/.test(words))return {kind:'rest',gesture:'reading',body:'seat',text:'벤치에 앉아 책장을 넘겨요'};
-    if(isSeat&&/찻|차 /.test(words+' '))return {kind:'rest',gesture:'tea',body:'seat',text:'자리에 앉아 차를 홀짝여요'};
+    if(isSeat&&/찻|차 /.test(words+' '))return {kind:'rest',gesture:'tea',body:'seat',text:'앉아서 차 한 잔 마시고 있어요'};
     if(isSeat)return {kind:'rest',gesture:'nod',body:'seat',text:'벤치에 앉아 숨을 돌려요'};
     if(/잔디|풀밭|보자기|꽃자리/.test(words))return {kind:'rest',gesture:'nod',body:'ground',text:'풀밭에 앉아 쉬어요'};
     if(/그늘|볕|쉬/.test(words))return {kind:'rest',gesture:'nod',body:'ground',text:/볕/.test(words)?'볕 드는 자리에 앉아 쉬어요':'그늘에 앉아 쉬어요'};
-    if(/바다|부두|잔교/.test(words))return {kind:'look',gesture:'look',prop:'shade',text:'손을 이마에 얹고 바다 쪽을 바라봐요'};
+    if(/바다|부두|잔교/.test(words))return {kind:'look',gesture:'look',prop:'shade',text:'그냥 바다 보고 있어요'};
     if(/물|난간|다리|우물|부들|물길/.test(words))return {kind:'look',gesture:'look',body:'crouch',look:'down',prop:'ripple',text:'물가에 쪼그려 앉아 물속을 들여다봐요'};
     if(/텃밭|채소|모종/.test(words))return {kind:'look',gesture:'watering',body:'crouch',prop:'soil',text:'텃밭 고랑에 쪼그려 앉아 물을 줘요'};
-    if(/빨래|바람/.test(words))return {kind:'look',gesture:'wind',text:'바람 부는 쪽으로 얼굴을 돌려요'};
+    if(/빨래|바람/.test(words))return {kind:'look',gesture:'wind',text:'잠깐 바람 쐬고 있어요'};
     if(/열매|과일/.test(words))return {kind:'look',gesture:'look',look:'up',text:'나무 위의 열매를 올려다봐요'};
     if(/찻|차 /.test(words+' '))return {kind:'look',gesture:'tea',text:'찻잔을 두 손으로 감싸 쥐어요'};
-    if(/쿠키|반죽|수레/.test(words))return {kind:'look',gesture:'eat',text:'주머니에서 간식을 꺼내 조금씩 먹어요'};
+    if(/쿠키|반죽|수레/.test(words))return {kind:'look',gesture:'eat',text:'간식 좀 먹고 있어요'};
     if(/하늘|구름|별|망원경|수첩/.test(words)&&id==='dot')return {kind:'look',gesture:'photo',text:'빛이 드는 쪽을 골라 한 장 찍어요'};
-    if(/책|서가|시집|편지|우체통/.test(words))return {kind:'look',gesture:'reading',text:'서서 책장을 한 장 넘겨요'};
+    if(/책|서가|시집|편지|우체통/.test(words))return {kind:'look',gesture:'reading',text:'책 좀 읽고 있어요'};
     if(/꽃|화분|풀|향기|이끼|허브/.test(words))return {kind:'look',gesture:'ponder',body:'crouch',look:'down',text:'쪼그려 앉아 꽃과 풀을 들여다봐요'};
     if(/하늘|구름|별|망원경/.test(words))return {kind:'look',gesture:'stretching',look:'up',text:'하늘을 올려다보며 기지개를 켜요'};
     if(/길|골목|숲길|들길|모래|공터|광장/.test(words)){
@@ -173,7 +173,7 @@
       if(k===0)return {kind:'look',gesture:'sweep',prop:'broom',text:weather==='눈'?'비를 들고 길가의 눈가루를 쓸어요':season==='가을'?'비를 들고 길에 떨어진 잎을 쓸어 모아요':'비를 들고 길가를 쓸어요'};
       if(k===1)return {kind:'look',gesture:'carry',prop:'stone',text:'길 한가운데 돌멩이를 주워 길가로 옮겨요'};
     }
-    return {kind:'look',gesture:'breathe',text:'길가에 서서 숨을 고르며 주변을 봐요'};
+    return {kind:'look',gesture:'breathe',text:'잠깐 쉬면서 구경하고 있어요'};
   }
   // The work spot of the slot: the body and the hands follow what the resident is said to be doing.
   function activityPose(text,gesture){
