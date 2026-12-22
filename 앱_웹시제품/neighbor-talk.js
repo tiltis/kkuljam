@@ -1008,6 +1008,9 @@
         return {text:{hug:'이리 와.',photo:'좋아. 여기 서면 둘 다 나오겠다.'}[kind],action:kind};
       }
     }
+    // Resolve people, objects and playable invitations before borrowing the last topic.
+    const leisure=window.KkulInterests?.reply(id,text,history,{channel:'field'});
+    if(leisure)return leisure;
     const turns=window.KkulTurn;
     const told=!distress.test(text)&&turns?.answer(id,text,history,{channel:'field',place:ctx.place,visit:ctx.visit,object:ctx.object});
     const known=told||contextual(id,text,history)||situated(id,text,history,ctx)||tastes(id,text,history);

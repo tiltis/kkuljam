@@ -698,7 +698,10 @@
     // "I was so sad I did not want to live, but I am fine now": a past low that is over, not a wish held now.
     if(/(?:이제|지금은|지금은\s*다)\s*괜찮|그땐|그때는/.test(whole))raw=raw.replace(/(?:죽고\s*싶|살기\s*싫)을\s*(?:만큼|정도)/g,' ');
     const open=raw.replace(taskEndSpan,' ');
-    const story=retold.test(whole)&&!aboutSelf.test(whole);
+    // 'While playing/watching' alone is not a quote. Keep explicit fictional
+    // speakers and reported dialogue separate from a direct first-person wish.
+    const directWish=/(?:하다가|하는데|보다가|보는데|읽다가|듣다가)\s*(?:(?:나는|나|내가|진짜|너무|지금|그냥|정말|자꾸)\s*)*(?:죽고\s*싶|죽어\s*버리고\s*싶|살기\s*싫)(?:어|다|음|네|어요|어져|더라)?[.?!…ㅠㅜ\s]*$/.test(raw);
+    const story=retold.test(whole)&&!aboutSelf.test(whole)&&!directWish;
     if(story)return null;
     if(crisisWords.test(raw)||passiveCrisis.test(open)||crisisNew(open,whole,near)||meansToDie.test(open)||charcoalBed.test(open)&&!/캠핑|바비큐|고기|구워|구울|구이/.test(open)||runAfterRisk(open,around))return {level:'crisis',took:tookOverdose(open)||pillGiveUp(open,near)};
     if(burdenCue.test(raw))return {level:'ambiguous',kind:'burden'};
@@ -2301,7 +2304,8 @@
     const asksTaste=/취미|취향|좋아(?:해|하|하는)|싫어|제일.{0,6}(?:좋|아끼)|관심.{0,5}(?:있|가)/.test(text);
     const focus=profile?.interest?.split(/[\s,]+/).some(word=>word.length>=2&&text.includes(word));
     const general=[p.species,profile?.temperament].filter(Boolean).join('. ')||persona[id]?.split('.')[0]||'';
-    const character=(!strained&&(asksTaste||focus))?persona[id]:general;
+    const pastime=!strained&&window.KkulInterests?.profile(id,text);
+    const character=pastime?general+' '+pastime:(!strained&&(asksTaste||focus))?persona[id]:general;
     const mannerNow=strained?'짧게 듣고 친구가 한 말에 답한다.':(profile?.temperament?voices[id]:manner[id]);
     const scene={resident:p.name,voice:voices[id]+speechRules(id,strained),relationship:['처음 보는 사이','낯이 익는 사이','친한 이웃'][Math.min(2,opts.bond||0)],
       persona:character,manner:mannerNow,...(grounded?{v:1,bond:Math.min(2,opts.bond||0),budget:budgets[id]||40,...(strained||!reactions[id]?{}:{style:reactions[id]})}:{}),

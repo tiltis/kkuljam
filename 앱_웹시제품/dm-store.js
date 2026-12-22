@@ -337,7 +337,8 @@
         ||turns?.greetingReply?.(id,text,history,{channel:'dm'});
       if(!contextual){
         const topic=turns?.afterGreeting?.(id,text)||text;
-        contextual=window.KkulNeighborTalk?.itemReply?.(id,topic)||turns?.answer(id,topic,history,{channel:'dm'})
+        contextual=window.KkulNeighborTalk?.itemReply?.(id,topic)
+          ||window.KkulInterests?.reply(id,topic,history,{channel:'dm'})||turns?.answer(id,topic,history,{channel:'dm'})
           ||window.KkulNeighborTalk?.dm(id,topic,history,key+'/me',true);
       }
     }

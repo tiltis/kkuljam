@@ -1679,10 +1679,10 @@
     // news told about oneself: the resident reacts in character; a question is asked in at most one variant (none for Bami, Sori, Bibi)
     fail:{
       mugi:['어, 이런. 별일 아닌 줄 알았는데 속상했겠다.', '에고, 마음처럼 안 됐구나. 나 옆에 있을게.', '그랬구나. 어디서 꼬였어? 천천히 얘기해 봐.'],
-      bami:['…속상했겠다. 말하고 싶으면… 나 듣고 있어.', '…그랬구나. 접힌 데가 펴질 때까지 있을게.', '…많이 속상했겠다.'],
-      nabi:['아, 그건 아깝다. 오늘은 네 편임.', '그건 속상하지. 접수. 네 잘못 아닌 걸로 함.', '아깝다. 뭐가 제일 걸려?'],
+      bami:['…속상했겠다. 말하고 싶으면… 나 듣고 있어.', '…그랬구나. 잠깐 같이 있을까?', '…많이 속상했겠다.'],
+      nabi:['아, 그건 아깝다. 오늘은 네 편임.', '아… 그거 진짜 속상하지.', '아깝다. 뭐가 제일 걸려?'],
       dori:['에이, 아깝다. 그래도 끝까지 한 거잖아.', '아이고, 어떡해. 나 옆에 있을게.', '그건 뭐가 제일 어려웠어?'],
-      tori:['그건 판이 안 좋았던 거야. 네 탓만은 아니고.', '어이쿠, 그건 속상하다. 나도 모자 떨어뜨린 날 있어.', '그건 어디서 막혔어?'],
+      tori:['그건 판이 안 좋았던 거야. 네 탓만은 아니고.', '아, 그건 속상하지. 나도 아쉽다.', '그건 어디서 막혔어?'],
       nunu:['으응, 속상하겠다. 여기 누워. 얘기는 누워서 해도 돼.', '속상했겠다. 베개 반쪽 비워 놨어.', '아깝다. 오늘은 구름도 천천히 가.'],
       bibi:['…그건 열받네. 네 잘못 아니고.', '…아깝다. 옆에 있을게.', '…속상하겠다. 손이 안 따라 줬겠지.'],
       dot:['…아깝다. 어느 대목이 제일 걸려? 하나만 짚어 줘.', '…속상했겠다. 그 말만 들어도 알겠어.', '…아깝다. 눈에 안 띈 구석이 있었을지도 몰라.'],
@@ -2043,7 +2043,7 @@
         const held = guard(id, raw, history);
         if (held) return {text:held, beat:{topic:reply.beat?.topic || 'chat', act:'reflect', asked:''}};
       }
-      if (reply?.route==='greeting') return reply;
+      if (reply?.route==='greeting' || reply?.route==='interest' || reply?.route==='aside') return reply;
       // A visitor's plain question about the village, the neighbours or sleeping well is answered as asked, also over
       // a line that only says where the resident is standing. Policy, safety, tools, actions and goodbyes stay as they are.
       if (reply && raw && !ctx.night && !reply.policy && !reply.safety && !reply.memoryId && !reply.closing && !reply.tool && !reply.action && !reply.ending && !heavy.test(raw)) {
