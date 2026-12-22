@@ -265,7 +265,8 @@
     // what the resident would have been doing even if the player stayed away.
     const earlier=memory && !own.some(({row})=>row.memoryId===memory.id);
     const followup=earlier?book.callback(memory,id):'';
-    const opening=scene?.initial || followup || (own.length && voice.attachment?.(id,context,'opening')) || voice.opening(id,context);
+    const first=!own.length && !scene && !followup && window.KkulBonds?.met?.(id)===false;
+    const opening=scene?.initial || followup || (first && window.KkulBonds.opening(id)) || (own.length && voice.attachment?.(id,context,'opening')) || voice.opening(id,context);
     const message=incoming(key,now,opening);
     if (!message) return false;
     const row = {pal:id, at:now, day, turn:context.turn, source, messages:[message]};
@@ -337,7 +338,9 @@
         ||turns?.greetingReply?.(id,text,history,{channel:'dm'});
       if(!contextual){
         const topic=turns?.afterGreeting?.(id,text)||text;
-        contextual=window.KkulNeighborTalk?.itemReply?.(id,topic)
+        // one of two best friends who have fallen out today, asked what is wrong, says what it is about (village-tiffs.js)
+        const tiff=window.KkulTiffs?.asked?.(id,topic,null,history);
+        contextual=(tiff?{text:tiff,grounded:true}:null)||window.KkulNeighborTalk?.itemReply?.(id,topic)
           ||window.KkulInterests?.reply(id,topic,history,{channel:'dm'})||turns?.answer(id,topic,history,{channel:'dm'})
           ||window.KkulNeighborTalk?.dm(id,topic,history,key+'/me',true);
       }
@@ -412,6 +415,7 @@
     const generate=(riskCheck||askRisk) && (!policyAnswer || !!held) || modelTurn;
     if(generate)row.messages=[me];
     save(key, row);
+    window.KkulBonds?.mark(id,'dm');
     if(generate){
       const entryPolicy=chatSaved();
       // After a reload the model's room buffer is empty; the stored thread gives it the recent turns again.
@@ -530,5 +534,5 @@
     if(occupant && next!==occupant)window.KkulDialogue?.cancel('dm/'+occupant);
     occupant=next;
   }
-  window.KkulDMStore = {init, inbox, thread, bondFor:id=>bond(records(id),id), archivedThreads, markRead, send, react, refresh, reset, forgetMemory, isSessionOnly,setOccupant};
+  window.KkulDMStore = {init, inbox, thread, hasSpoken:id=>records(id).some(r=>r.key.startsWith('send/')), bondFor:id=>bond(records(id),id), archivedThreads, markRead, send, react, refresh, reset, forgetMemory, isSessionOnly,setOccupant};
 })();

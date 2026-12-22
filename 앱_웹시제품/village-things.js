@@ -37,7 +37,13 @@
     feather:{label:'바람 깃털',group:'wild'}, dewweb:{label:'이슬 거미줄',group:'wild'}, 'star-shard':{label:'별똥별 조각',group:'wild'},
     'moon-pebble':{label:'달빛 조약돌',group:'wild'}, 'sea-glass':{label:'초록 유리 조각',group:'wild'},
     honeycomb:{label:'벌집 조각',group:'food'}, 'honey-tea':{label:'꿀 박하차',group:'drink'}, pear:{label:'서양배',group:'food'}, 'sugar-cube':{label:'각설탕',group:'food'},
-    bookmark:{label:'단풍 책갈피',group:'mark'}, clothespin:{label:'빨래집게',group:'mark'}, stamp:{label:'낡은 우표',group:'mark'}
+    bookmark:{label:'단풍 책갈피',group:'mark'}, clothespin:{label:'빨래집게',group:'mark'}, stamp:{label:'낡은 우표',group:'mark'},
+    // Keepsakes are never found lying about: one for each kind of weather shared with a neighbour (village-skies.js),
+    // one for each pair of best friends helped to make up (village-tiffs.js).
+    'sky-button':{label:'눈사람 단추',group:'mark'}, 'sky-leaf':{label:'토란잎 우산',group:'mark'}, 'sky-lamp':{label:'꼬마 등불',group:'mark'},
+    'sky-pinwheel':{label:'종이 바람개비',group:'mark'}, 'sky-pillow':{label:'볕 먹은 베개',group:'mark'}, 'sky-card':{label:'구름 그림 카드',group:'mark'},
+    'tiff-knot':{label:'자주 리본 매듭',group:'mark'}, 'tiff-vial':{label:'이슬 받은 병',group:'mark'}, 'tiff-slip':{label:'마흔두 쪽 쪽지',group:'mark'},
+    'tiff-hat':{label:'모자챙 도장',group:'mark'}, 'tiff-stone':{label:'부두 받침돌',group:'mark'}, 'tiff-cloud':{label:'구름 이름표',group:'mark'}
   };
   const label = kind => W.KkulVillageCraft?.labels?.[kind] || kinds[kind]?.label || kind;
   const group = kind => kinds[kind]?.group || 'thing';
@@ -107,7 +113,9 @@
     ['가을 네 장', ['acorn','maple','pear','dragonfly'], '가을 네 장이 다 모였어요.'],
     ['겨울 네 장', ['snowflower','cocoa','frost-leaf','icicle'], '겨울 네 장이 다 모였어요.'],
     ['밤새 놓고 간 것들', ['moon-pebble','star-shard','dewweb','sea-glass'], '밤새 놓고 간 것들이 다 모였어요.'],
-    ['곤충 다섯', ['moth','beetle','ladybug','firefly','dragonfly'], '곤충 다섯이 다 모였어요.']
+    ['곤충 다섯', ['moth','beetle','ladybug','firefly','dragonfly'], '곤충 다섯이 다 모였어요.'],
+    ['하늘 여섯 장', ['sky-button','sky-leaf','sky-lamp','sky-pinwheel','sky-pillow','sky-card'], '하늘 여섯 장이 다 모였어요.'],
+    ['화해 여섯 번', ['tiff-knot','tiff-vial','tiff-slip','tiff-hat','tiff-stone','tiff-cloud'], '화해 여섯 번의 기념이 다 모였어요.']
   ];
   const thresholds = [5, 10, 20, 30, 40, 50, 60, 70];
   // What a first find prints, and what it pays. `before` is the found list from before the change; the change has
@@ -353,7 +361,20 @@
     'sea-glass':[['..ggg..', '.gwggg.', 'gggwggg', 'gwggggg', 'gggggdg', '.gggdg.', '..ggg..'], {g:'#7fbf9a', w:'#e4f6ec', d:'#4f8f6c'}],
     // A little cube seen from above and the front: a bright top, a pale face, a shaded side, and a soft outline so it
     // does not turn into a blank square on the pale paving of the terrace.
-    'sugar-cube':[['..ooooo', '.otttoo', 'oooooso', 'owwwoso', 'owwwoso', 'owwwoo.', 'ooooo..'], {o:'#a3957c', t:'#ffffff', w:'#f7f1e3', s:'#d5cab2'}]
+    'sugar-cube':[['..ooooo', '.otttoo', 'oooooso', 'owwwoso', 'owwwoso', 'owwwoo.', 'ooooo..'], {o:'#a3957c', t:'#ffffff', w:'#f7f1e3', s:'#d5cab2'}],
+    // keepsakes of a shared day and of a mended falling-out: seen in the hand and on a shelf
+    'sky-button':[['..ooo..', '.olllo.', 'olklkmo', 'olllmmo', 'olmmmmo', '.ommmo.', '..ooo..'], {o:'#2f3340', l:'#8e97ab', m:'#6b7489', k:'#2f3340'}],
+    'sky-leaf':[['.gg.gg.', 'ghggggm', 'gghgmgm', 'ggggmmm', '.ggmmm.', '..gmm..', '...t...'], {g:'#6ea562', h:'#c4e09a', m:'#4a8052', t:'#2f5a3c'}],
+    'sky-lamp':[['..bbb..', '.b...b.', '.bbbbb.', '.bywab.', '.byyab.', '.bbbbb.', '..bbb..'], {b:'#7a5a3a', y:'#ffe896', w:'#fff9e6', a:'#ebb44d'}],
+    'sky-pinwheel':[['.pp..s.', '..p.ss.', '...k...', '.yy.g..', '.y..gg.', '...d...', '...d...'], {p:'#f1929b', s:'#7cbac4', y:'#f2c94c', g:'#78a665', k:'#593f3e', d:'#8c5543'}],
+    'sky-pillow':[['.......', '.wwwww.', 'wwywyws', 'wwwwwws', 'wywywss', '.wssss.', '.......'], {w:'#fbf0d0', y:'#ebb44d', s:'#d8bf8a'}],
+    'sky-card':[['ccccccc', 'cbbbbbc', 'cbwwbbc', 'cwwwwbc', 'cbbbbbc', 'ccddccs', 'sssssss'], {c:'#fbf6e8', b:'#7cbac4', w:'#ffffff', d:'#8c5543', s:'#d9cdb4'}],
+    'tiff-knot':[['vv...vv', 'vvv.vvv', 'vdvyvdv', '.vyayv.', 'vdvyvdv', '.vd.dv.', '.d...d.'], {v:'#a488c8', d:'#5e4480', y:'#ffe896', a:'#ebb44d'}],
+    'tiff-vial':[['..cc...', '..cc...', '.gggg..', '.g..g..', 'gbbbbg.', 'gbwbbg.', '.gggg..'], {c:'#bd7852', g:'#a9d3de', w:'#ffffff', b:'#7cbac4'}],
+    'tiff-slip':[['.ppppp.', '.pkpkp.', '.pkkkp.', '.pppkp.', '.ppppp.', '.pdddp.', '.sssss.'], {p:'#fbf6e8', k:'#593f3e', d:'#b9a58a', s:'#d9cdb4'}],
+    'tiff-hat':[['..www..', '..wdw..', '..wdw..', '.wwwww.', '.wdddw.', 'rrrrrrr', '.r...r.'], {w:'#dcae70', d:'#8a5a36', r:'#593f3e'}],
+    'tiff-stone':[['...w...', '..www..', '.wwwww.', '.sssss.', 'sllllss', 'slllsss', '.sssss.'], {w:'#fff9e6', s:'#8a8880', l:'#c9c6b8'}],
+    'tiff-cloud':[['.ww.w..', 'wwwwww.', 'wwwwwww', '.sssss.', '...d...', '..ppp..', '..pkp..'], {w:'#ffffff', s:'#c9dbe6', d:'#8c5543', p:'#fbf6e8', k:'#8c5543'}]
   };
   function drawItem(ctx, kind, x, y) {
     if(W.KkulOrchard?.sprite(ctx,kind,x-1,y-1,10))return;
@@ -557,6 +578,14 @@
       resident==='bibi'?'물결이 그대로 남았네. 이거, 내가 아끼는 돌 옆에 둘게.':'돌에 물결이 있네. 손에 쥐니까 매끈해.',gesture:'happy'};
     if(how==='give'&&kind==='acorn'&&resident==='tori')return {text:'이만한 건 처음이야. 내 모자 옆에 딱 맞겠어.',gesture:'happy'};
     const i = HOW[how] ?? 0, name = label(kind);
+    // A keepsake of a day spent together was not found lying about: whoever was there remembers the day, and the
+    // others ask after it instead of asking whose it was.
+    if ((how === 'show' || how === 'give') && /^(sky|tiff)-/.test(kind)) {
+      const was = how === 'show' && (W.KkulSkies?.recall?.(resident, kind) || W.KkulTiffs?.recall?.(resident, kind));
+      if (was) return {text:was, gesture:'happy'};
+      const told = W.KkulBonds?.memento?.(resident, how);
+      if (told) return {text:told, gesture:how === 'give' ? 'happy' : 'ponder'};
+    }
     const own = treasured[kind]?.[resident];
     if (own) return {text:own[i], gesture:i === 1 ? 'happy' : 'ponder'};
     if (group(kind) === 'ribbon' && ribbonLines[resident]) return {text:ribbonLines[resident][i], gesture:i === 1 ? 'happy' : 'ponder'};

@@ -210,6 +210,8 @@
     if(post.type==='visit'||r.id==='handkerchief'){
       actions.append(button(pal.name+' 내 방에 초대하기','vm-primary','villageInvite',()=>{
         if(options.invite(pal.id))return;
+        const apart=window.KkulTiffs?.apartNote?.(pal.id,window.KkulCollection?.guests?.()||[]);
+        if(apart){body.querySelector('#villageStatus').textContent=apart;return;}
         body.querySelector('#villageStatus').textContent='세 자리가 다 찼어요. 한 친구를 배웅하면 초대할 수 있어요.';
         let seats=body.querySelector('#villageSeats');
         if(!seats){seats=button('방 자리 보기','vm-secondary','villageSeats',options.openGuests);actions.prepend(seats);}

@@ -8,7 +8,7 @@
 <script>
 // Previously shared deep links go straight to their destination.
 if(['mode','o','story','t','rec'].some(k=>new URLSearchParams(location.search).has(k))||location.hash)
-  location.replace('앱_웹시제품/index.html?v=talk22c'+(location.search?'&'+location.search.slice(1):'')+location.hash);
+  location.replace('앱_웹시제품/index.html?v=meet22'+(location.search?'&'+location.search.slice(1):'')+location.hash);
 </script>
 <link rel="stylesheet" href="앱_웹시제품/fonts/type.css">
 <style>
@@ -47,18 +47,18 @@ aside a:last-child{background:#e4dff2;border-color:#756080;box-shadow:inset 0 3p
 <img id="scene" alt="광장에서 기다리는 도리와 비비, 디엉" src="앱_웹시제품/arrival.png" width="192" height="112" style="height:auto">
 </header>
 <nav aria-label="마을 들어가기">
-<a id="play" href="앱_웹시제품/index.html?v=talk22c&amp;o=movein">내 마을에서 놀기</a>
-<a id="guest" href="앱_웹시제품/index.html?v=talk22c&amp;mode=guest&amp;o=village"><canvas width="24" height="24" aria-hidden="true"></canvas>저장 없이 놀러 가기</a>
+<a id="play" href="앱_웹시제품/index.html?v=meet22&amp;o=movein">내 마을에서 놀기</a>
+<a id="guest" href="앱_웹시제품/index.html?v=meet22&amp;mode=guest&amp;o=village"><canvas width="24" height="24" aria-hidden="true"></canvas>저장 없이 놀러 가기</a>
 <h2>포스터 속 이야기</h2>
 <aside>
-<a id="dawn" href="앱_웹시제품/index.html?v=talk22c&amp;mode=demo&amp;story=village&amp;t=morning&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>광장의 아침 인사</a>
-<a id="night" href="앱_웹시제품/index.html?v=talk22c&amp;mode=demo&amp;story=jadu&amp;t=evening&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>디엉의 밤 문자</a>
-<a id="care" href="앱_웹시제품/index.html?v=talk22c&amp;mode=demo&amp;story=care&amp;t=morning&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>어젯밤 돌아보기</a>
+<a id="dawn" href="앱_웹시제품/index.html?v=meet22&amp;mode=demo&amp;story=village&amp;t=morning&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>광장의 아침 인사</a>
+<a id="night" href="앱_웹시제품/index.html?v=meet22&amp;mode=demo&amp;story=jadu&amp;t=evening&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>디엉의 밤 문자</a>
+<a id="care" href="앱_웹시제품/index.html?v=meet22&amp;mode=demo&amp;story=care&amp;t=morning&amp;visit=once"><canvas width="32" height="32" aria-hidden="true"></canvas>어젯밤 돌아보기</a>
 </aside>
 </nav>
 </main>
 <script src="앱_웹시제품/companions.js"></script>
-<script src="앱_웹시제품/pocket-art.js?v=hi1222"></script>
+<script src="앱_웹시제품/pocket-art.js?v=meet22"></script>
 <script>
 const ctx=id=>document.querySelector('#'+id+' canvas').getContext('2d');
 KkulPocketArt.draw(ctx('guest'),'acorn');

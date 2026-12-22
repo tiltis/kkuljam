@@ -1,0 +1,27 @@
+/* the stage word beside a neighbour's name, and the neighbours' note book */
+#villageOv .kb-stage {
+  position:absolute;right:4px;bottom:calc(100% + 8px);display:inline-flex;align-items:center;gap:6px;margin:0;padding:4px 10px;
+  border:0 solid transparent;border-image:var(--f-tab);color:var(--muted,#6e5f50);
+  font:var(--font-detail,16px/1 'NeoDunggeunmoPro','Malgun Gothic',sans-serif);line-height:16px;white-space:nowrap;image-rendering:pixelated
+}
+#villageOv .kb-stage[data-stage="2"], #villageOv .kb-stage[data-stage="3"] {color:var(--moss,#3f6b52)}
+#villageOv .kb-new {display:inline-block;width:6px;height:6px;background:#c8503c;box-shadow:0 0 0 var(--px,2px) var(--paper,#f6edd6)}
+
+#villageOv .kb-lead {margin:6px 4px 12px;color:var(--muted,#6e5f50);font:var(--font-dialogue,16px/1.5 'NeoDunggeunmoPro','Malgun Gothic',sans-serif)}
+#villageOv .kb-today {margin:0 4px 12px;padding:8px 10px;border:var(--px,2px) solid var(--rule,#dccba3);background:var(--paper,#f6edd6);color:var(--ink,#4a3b30);font:var(--font-dialogue,16px/1.5 'NeoDunggeunmoPro','Malgun Gothic',sans-serif)}
+#villageOv .kb-book {display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#villageOv .kb-card {padding:10px 12px 12px;border:var(--px,2px) solid var(--rule,#dccba3);background:var(--paper,#f6edd6)}
+#villageOv .kb-card[data-stage="0"] .kb-face {filter:saturate(.55)}
+#villageOv .kb-head {display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:var(--px,2px) solid var(--rule,#dccba3)}
+#villageOv .kb-face {width:64px;height:64px;flex:0 0 64px;image-rendering:pixelated}
+#villageOv .kb-title {display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px;row-gap:6px;min-width:0}
+#villageOv .kb-name {color:var(--ink,#44362e);font:var(--font-display,32px/1 'NeoDunggeunmoPro','Malgun Gothic',sans-serif);font-size:32px;line-height:1}
+#villageOv .kb-word {color:var(--moss,#3f6b52);font-size:16px;line-height:1.2;white-space:nowrap}
+#villageOv .kb-card[data-stage="0"] .kb-word {color:var(--muted,#6e5f50)}
+#villageOv .kb-pips {grid-column:1/-1;display:flex;gap:4px}
+#villageOv .kb-pips i {width:12px;height:8px;border:var(--px,2px) solid var(--muted,#6e5f50);box-sizing:border-box}
+#villageOv .kb-pips i.on {background:var(--moss,#3f6b52);border-color:var(--moss,#3f6b52)}
+#villageOv .kb-facts {display:grid;grid-template-columns:7.5em 1fr;column-gap:10px;row-gap:5px;margin:0;font-size:16px;line-height:1.35}
+#villageOv .kb-facts dt {color:var(--muted,#6e5f50);white-space:nowrap}
+#villageOv .kb-facts dd {margin:0;color:var(--ink,#44362e);word-break:keep-all}
+#villageOv .kb-facts dd.kb-blank {color:var(--rule,#dccba3);letter-spacing:.04em}

@@ -1060,6 +1060,200 @@
           mmRPRmmmmmmmmmmmmms
           .sssssssssssssssss`);
 
+  // Keepsakes of a day's weather shared with a neighbour, and of a falling-out that was helped to mend.
+  ink('sky-button','2f3340 4a5163 6b7489 8e97ab c2c9d6',`
+          ....llllll....
+          ..llhhhlllmm..
+          .llhhllllllmm.
+          .lhhllllllmmm.
+          llhlllllllllmm
+          lhllKKllKKllmm
+          llllKKllKKlmmm
+          lllllllllllmms
+          llllllllllmmms
+          mllllllllmmmss
+          .mmllllmmmmss.
+          .mmmmmmmmmsss.
+          ..mmmmmmssss..
+          ....ssssss....`);
+  ink('sky-leaf','2f5a3c 4a8052 6ea562 95c276 c4e09a',`
+          ....lll...lll....
+          ..lllhhl.llhlll..
+          .llhhhllsllllhmm.
+          .lhhhlllslllllmm.
+          llhhllllsllllllmm
+          lhhlllslslslllmmm
+          lhllllsssssllmmmm
+          llllsllssllsllmms
+          lllllsslslssllmms
+          .llllllssslllmmms
+          .mlllllllslllmmss
+          ..mlllllslllmmss.
+          ...mmlllsllmmss..
+          ....mmmlsmmsss...
+          ......mmssss.....
+          ........T........
+          ........T........
+          .......TT........
+          ......TT.........`);
+  ink('sky-lamp','4a3a2c 7a5a3a a67c4e caa06a e8cf9a',`
+          .....mmmm.....
+          ....m....m....
+          ....m....m....
+          ...llllllll...
+          ..lhmmmmmmms..
+          ...lYYYYAAs...
+          ..lYWWYYYAAs..
+          ..lYWWYYYAAs..
+          ..lYWYYYYAAs..
+          ..lYYYYYAAAs..
+          ..lYYYYAAAOs..
+          ...lYYAAAOs...
+          ..lhmmmmmmms..
+          .llmmmmmmmsss.
+          .ssssssssssss.`);
+  ink('sky-pinwheel','5a4a44 8c5543 bd7852 e9ac77 f4d8a0',`
+          RPPPPPP.....U
+          .RPPPPP....US
+          ..RPPPP...USS
+          ...RPPP..USSS
+          ....RPP.USSSS
+          .....RPUSSSSS
+          YYYYYYKSSSSSS
+          YYYYYALG.....
+          YYYYA.LLG....
+          YYYA..LLLG...
+          YYA...LLLLG..
+          YA....LLLLLG.
+          A.....LLLLLLG
+          ......m......
+          ......m......
+          ......m......
+          ......m......
+          ......m......
+          ......s......
+          ......s......`);
+  ink('sky-pillow','9a7a4e d8bf8a f0deb0 fbf0d0 fffbea',`
+          ....hhhhhhhhhh....
+          .hhhhllllllllhhmm.
+          hhlllllllllllllmmm
+          hlllYlllllllYlllmm
+          hllYAYlllllYAYllms
+          hlllYlllllllYlllms
+          hlllllllYlllllllms
+          mllllllYAYllllmmms
+          mlllllllYllllmmmss
+          mmlllllllllmmmmsss
+          .mmmmmmmmmmmmssss.
+          ....ssssssssss....`);
+  ink('sky-card','7a6a58 d9cdb4 efe6d0 fbf6e8 ffffff',`
+          hhhhhhhhhhhhhhhh
+          hSSSSSSSSSSSSSSl
+          hSSSSSSWWWSSSSSl
+          hSSSSWWWWWWWSSSl
+          hSSWWWWWWWWWWWSl
+          hSSWWWWWWWWWWWSl
+          hSSSHHHHHHHHHSSl
+          hSSSSSSSSSSSSSSl
+          hSSSSSSSSSSSSSSl
+          hlllllllllllllll
+          hllDDDDDlDDDlllm
+          hlllllllllllllmm
+          mmmmmmmmmmmmmmms`);
+  ink('tiff-knot','3d2a52 5e4480 7f62a6 a488c8 cdb6e6',`
+          .lll........lll.
+          llhll......llhll
+          lhhlll....lllhml
+          lhllmll..llmllml
+          llllmmlYYlmmllms
+          mlllmmYAAYmmllms
+          mmllmmYAAYmmlmss
+          .mmmml.YY.lmmss.
+          ..mmm.llll.mss..
+          .....llmmll.....
+          ....llm..mll....
+          ....lm....ml....
+          ...lm......ms...
+          ...m........s...`);
+  ink('tiff-vial','4a6f80 7fb0c2 a9d3de d3ecf1 ffffff',`
+          ....BFFB....
+          ....BFFD....
+          ....DBBD....
+          ...hllllm...
+          ...hl..lm...
+          ..hll..llm..
+          .hll....llm.
+          .hl......lm.
+          hll......llm
+          hlSSSSSSSSlm
+          hlSHSSSSSSms
+          hlSHSSSSSUms
+          hlSSSSSSUUms
+          .mSSSSSUUms.
+          .mmUUUUUmss.
+          ..ssssssss..`);
+  ink('tiff-slip','7a6a58 d9cdb4 efe6d0 fbf6e8 ffffff',`
+          llllllllll..
+          lhhhhhhhhml.
+          lhhhhhhhhmml
+          lhhhhhhhhhhm
+          lhKhKhKKhhhm
+          lhKhKhhhKhhm
+          lhKKKhhKhhhm
+          lhhhKhKhhhhm
+          lhhhKhKKKhhm
+          lhhhhhhhhhhm
+          lhDDDDDDDhhm
+          lhhhhhhhhhhm
+          lhDDDDDhhhhm
+          lhhhhhhhhhhm
+          lmmmmmmmmmms`);
+  ink('tiff-hat','5a3a24 8a5a36 b98550 dcae70 f4d8a0',`
+          ....llll....
+          ...lhhllm...
+          ...lhlllm...
+          ...llllmm...
+          ....lmms....
+          ....lmms....
+          ....lmms....
+          ...llmmss...
+          ..lhllmmss..
+          .lhlllmmmss.
+          .lllllmmmms.
+          .mmmmmmmmss.
+          KKKKKKKKKKKK
+          .KKK....KKK.`);
+  ink('tiff-stone','5b5a55 8a8880 aaa79c c9c6b8 e6e3d6',`
+          ........W.......
+          .......WWW......
+          ......WWHWW.....
+          ....WWWWHWWWW...
+          ...WWWWWWWWWWW..
+          ....HWWWWWWWH...
+          .....HHHHHHH....
+          ..llllllllllll..
+          .llhhhhhlllllmm.
+          llhhhlllllllmmmm
+          lllllllllllmmmms
+          mllllllllmmmmmss
+          .mmmmmmmmmmmsss.
+          ..ssssssssssss..`);
+  ink('tiff-cloud','6f8aa0 d9cdb4 efe6d0 fbf6e8 ffffff',`
+          .......WWW........
+          .....WWWWWW.WWW...
+          ..WWWWWWWWWWWWWW..
+          .WWWWWWWWWWWWWWWW.
+          WWWWWWWWWWWWWWWWWH
+          WWWWWWWWWWWWWWWWHH
+          .HHHHHHHHHHHHHHHH.
+          ...........D......
+          ..........D.......
+          .......lllllll....
+          .......lhDDDhm....
+          .......lhhhhhm....
+          .......lhDDhhm....
+          .......mmmmmmm....`);
+
   function parcel(id) {
     const stamp = icons[id.slice(7)];
     if (!stamp) return null;

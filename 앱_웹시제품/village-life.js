@@ -180,7 +180,7 @@
       return {ok:true,label:spec.name+'에서 만나기로 했어요.',follow:{id:'meet@'+spec.key,label:spec.travelLabel},placeId:spec.place};
     }
     if(actionId==='invite-home'){
-      if(!window.KkulCollection?.inviteGuest?.(id))return {ok:false,label:'지금은 초대할 자리가 없어요.'};
+      if(!window.KkulCollection?.inviteGuest?.(id))return {ok:false,label:window.KkulTiffs?.apartNote?.(id,window.KkulCollection?.guests?.()||[])||'지금은 초대할 자리가 없어요.'};
       if(village.companion?.()===id)village.endWalk();
       village.show('home');
       return {ok:true,label:cast.get(id).name+'한테 초대장을 건넸어요.',placeId:'home'};

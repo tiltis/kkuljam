@@ -172,6 +172,7 @@ details .ev{margin-top:10px}
 <link rel="stylesheet" href="pixel.css?v=1218a">
 <link rel="stylesheet" href="jadu-story.css?v=1218a">
 <link rel="stylesheet" href="resident-care.css?v=1218a">
+<link rel="stylesheet" href="village-bonds.css?v=meet22">
 <link rel="stylesheet" href="morning.css?v=1218a">
 <link rel="stylesheet" href="pocket.css?v=1218a">
 </head>
@@ -403,12 +404,15 @@ window.KkulText=(function(){
 <script src="avatar.js?v=1218a"></script>
 <script src="motion.js?v=1218a"></script>
 <script src="sleep.js?v=1218a"></script>
-<script src="collection.js?v=1218a"></script>
-<script src="village-rhythm.js?v=hi1222"></script>
+<script src="collection.js?v=meet22"></script>
+<script src="village-bonds.js?v=meet22"></script>
+<script src="village-tiffs.js?v=meet22"></script>
+<script src="village-skies.js?v=meet22"></script>
+<script src="village-rhythm.js?v=meet22"></script>
 <script src="village-expression.js?v=1218a"></script>
 <script src="village-orchard.js?v=hi1222"></script>
 <script src="village-craft.js?v=hi1222"></script>
-<script src="village-things.js?v=hi1222"></script>
+<script src="village-things.js?v=meet22"></script>
 <script src="village-island.js?v=1218a"></script>
 <script src="village-grove.js?v=1218a"></script>
 <script src="art/dew-sheets.js?v=hi1222"></script>
@@ -419,36 +423,36 @@ window.KkulText=(function(){
 <script src="village-world.js?v=hi1222"></script>
 <script src="village-journey.js?v=hi1222"></script>
 <script src="village-memory.js?v=1218a"></script>
-<script src="village-life.js?v=1218a"></script>
+<script src="village-life.js?v=meet22"></script>
 <script src="village-joint.js?v=hi1222"></script>
 <script src="village-voices.js?v=talk22"></script>
 <script src="resident-day.js?v=1218a"></script>
-<script src="village-social.js?v=hi1222b"></script>
-<script src="neighbor-talk.js?v=talk22"></script>
-<script src="pocket-guide.js?v=hi1222"></script>
-<script src="pocket-art.js?v=hi1222"></script>
+<script src="village-social.js?v=meet22"></script>
+<script src="neighbor-talk.js?v=meet22"></script>
+<script src="pocket-guide.js?v=meet22"></script>
+<script src="pocket-art.js?v=meet22"></script>
 <script src="pocket.js?v=1218a"></script>
 <script src="sfx.js?v=1218a"></script>
 <script src="today.js?v=1218a"></script>
 <script src="health-link.js?v=1218a"></script>
-<script src="village-view.js?v=hi1222"></script>
+<script src="village-view.js?v=meet22"></script>
 <link rel="stylesheet" href="three-village/scene.css?v=1218a">
 <script src="three-village/client.js?v=1218a"></script>
-<script src="friends.js?v=1218a"></script>
+<script src="friends.js?v=meet22"></script>
 <script src="dm-voice.js?v=hi1222"></script>
 <script src="conversation.js?v=talk22"></script>
 <script src="resident-interests.js?v=talk22c"></script>
-<script src="talk-turn.js?v=talk22"></script>
+<script src="talk-turn.js?v=meet22"></script>
 <script src="everyday-lines.js?v=talk22"></script>
 <script src="everyday-talk.js?v=hi1222"></script>
 <script src="village-dialogue.js?v=talk22"></script>
 <script src="group-chat.js?v=1218a"></script>
-<script src="dm-store.js?v=talk22"></script>
+<script src="dm-store.js?v=meet22"></script>
 <script src="dm-camera.js?v=1218a"></script>
 <script src="dm-view.js?v=1218a"></script>
 <script src="village-board.js?v=1218a"></script>
 <script src="gathering.js?v=1218a"></script>
-<script src="morning.js?v=1218a"></script>
+<script src="morning.js?v=meet22"></script>
 <script src="night-data.js?v=1218a"></script>
 <script src="resident-care.js?v=1218a"></script>
 <script>
@@ -1688,8 +1692,16 @@ function fitPorch(){
   // the commands stretch into whatever is left, so their smallest size is what is kept free (pixel.css, #homeMenu)
   var menu=matchMedia('(max-height:700px)').matches?270:330;
   var want=Math.min(height*.5,width,height-menu);
-  var dot=Math.max(Math.ceil(width*ratio/192),Math.min(Math.floor(want*ratio/112),Math.floor(width*ratio/(192*.72))));
-  var w=192*dot/ratio,h=112*dot/ratio;
+  // the picture may be drawn finer than the 192 by 112 scene (a 384 wide view): the unit is its own drawn pixel
+  var cols=canvas.width||192,rows=canvas.height||112;
+  function unit(step){
+    var fill=Math.ceil(width*ratio/cols/step)*step,tall=Math.floor(want*ratio/rows/step)*step,wide=Math.floor(width*ratio/(cols*.72)/step)*step;
+    return Math.max(fill,Math.min(tall,wide));
+  }
+  var dot=unit(1);
+  // where a whole number would cut away more than three tenths, residents (two drawn pixels a dot) keep whole dots instead
+  if(cols*dot*.7>width*ratio)dot=unit(192/cols);
+  var w=cols*dot/ratio,h=rows*dot/ratio;
   entry.style.height=h+'px';
   canvas.style.width=w+'px';canvas.style.height=h+'px';
   canvas.style.marginLeft=Math.round((width-w)/2*ratio)/ratio+'px';
@@ -1796,6 +1808,9 @@ document.getElementById('wipe').addEventListener('click',function(){
   var lifeCleared=KkulWorldSocial.reset(),dialogueCleared=KkulDialogue.reset();
   if(window.KkulTurn)KkulTurn.reset();
   if(window.KkulDay)KkulDay.forget();
+  if(window.KkulBonds)KkulBonds.reset();
+  if(window.KkulTiffs)KkulTiffs.reset();
+  if(window.KkulSkies)KkulSkies.reset();
   if(window.KkulHealthAsk)KkulHealthAsk.reset();
   drawMyResident();
   var saved=save()&&playerCleared&&groupCleared&&boardCleared&&lifeCleared!==false&&dialogueCleared!==false&&worldCleared&&calendarCleared&&memoryCleared&&roomCleared&&mailCleared&&gatheringCleared&&dmCleared;

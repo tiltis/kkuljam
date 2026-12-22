@@ -921,6 +921,8 @@
     text=window.KkulTurn?.afterGreeting?.(id,text)||text;
     // A visitor's plain question (who are you, what is this place, who lives here) is not a question about the scene.
     const visit=window.KkulTurn?.visitor?.(id,text,history);if(visit)return {text:visit,grounded:true,route:'visitor'};
+    // One of two best friends who have fallen out today, asked what is wrong, says what it is about (village-tiffs.js).
+    const tiff=!distress.test(text)&&window.KkulTiffs?.asked?.(id,text,ctx.world,history);if(tiff)return {text:tiff,grounded:true,route:'tiff'};
     const referenceOnly=!!window.KkulThings?.parse?.(text)?.referenceOnly;
     if(!distress.test(text)){
       // A place or outing this village does not have is answered as it is, before any acceptance.

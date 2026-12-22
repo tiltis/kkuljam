@@ -730,6 +730,7 @@
     window.KkulSocial?.glance?.(id,position);
     const seen=T.reaction(id,r.kind,'show',r);
     shown={id,kind:r.kind,label:T.label(r.kind),at:Date.now()};
+    window.KkulBonds?.mark(id,'show');
     pop(id,{mark:'bang'});
     moodResident=id;moodReply='happy';moodAt=performance.now()+5000;
     window.KkulTurn?.note?.(id,'field','event',nameWith(T.label(r.kind),'을','를')+' 보여 줬잖아');
@@ -1430,7 +1431,7 @@
     const choice=fieldOptions(id,target)[kind];
     if(!choice||target&&choice.id!==target){settle('지금은 그 자리가 달라졌어요.');return;}
     if(kind==='invite'){
-      if(!KkulCollection.inviteGuest(id)){settle('지금은 초대할 수 없어요.');return;}
+      if(!KkulCollection.inviteGuest(id)){settle(window.KkulTiffs?.apartNote?.(id,KkulCollection.guests())||'지금은 초대할 수 없어요.');return;}
       if(trail?.id===id)endWalk();
       settle(pronouns.get(id).name+' 초대! 내 방으로 오는 중');return;
     }
@@ -1710,6 +1711,7 @@
           perform(session.kind,true,true);
           if(joint===session&&session.phase==='hold'&&!session.cheered&&session.people.length>1){
             session.cheered=true;window.KkulToday?.mark('together');window.KkulSfx?.play('done');
+            for(const guest of session.people.slice(1))window.KkulBonds?.mark(guest.id,'together');
             if(!world.quiet&&!reduced.matches&&['sit','tea','read','picnic','stars','listen','loaf','eat'].includes(session.kind))
               for(const guest of session.people.slice(1))pop(guest.id,{mark:'heart'});
           }
@@ -2071,7 +2073,7 @@
     if(joint&&!staged){finishJoint();return;}
     const p = selected(), n = p?.name, spot=p&&presentFigures().find(r=>r.id===p.id);
     if(next==='walk'&&p&&spot&&companion()!==p.id){
-      window.KkulToday?.mark('together');window.KkulSfx?.play('done');
+      window.KkulToday?.mark('together');window.KkulBonds?.mark(p.id,'together');window.KkulSfx?.play('done');
       releaseCompanion();
       parted=null;
       window.KkulSocial?.hold(p.id,place,spot);
@@ -2136,7 +2138,7 @@
         room=readRoom();
         const thing=T.give(room,recipient,world.dayKey,joint.itemId);
         if(!thing){finishJoint();return;}
-        saveRoom();joint.delivered=true;
+        saveRoom();joint.delivered=true;window.KkulBonds?.mark(recipient,'gift');
         pop(recipient,{mark:'heart'});
         const reply=T.reaction(recipient,item,'give',thing),title=bagNames[item]||T.label(item);
         window.KkulKeepsakes.add({resident:recipient,title,text:reply.text,kind:'gift',from:'me',place,source:'gift/'+joint.itemId+'/'+recipient});
@@ -2261,7 +2263,7 @@
         }else if(KkulCollection.inviteGuest(r.id)){
           if(trail?.id===r.id)endWalk();
         }
-        note='';
+        note=visiting?'':window.KkulTiffs?.apartNote?.(r.id,KkulCollection.guests())||'';
         renderScene();
       },'vv-soft');
       b.disabled=!visiting&&(invited.length>=3||phase==='leaving');
@@ -2292,7 +2294,7 @@
       scene.append(ground,c);bindLandscape(c);
     }
     const greeting=KkulRhythm.notice;
-    const residents = here(), greeter=!joint&&(action==='idle'||action==='walk'&&trail)&&greeting?.place===place?world.residents.find(r=>r.id===greeting.id):null;
+    const residents = here(), greeter=!joint&&(action==='idle'||action==='walk'&&trail)&&greeting?.place===place&&!window.KkulBonds?.telling()?world.residents.find(r=>r.id===greeting.id):null;
     const p = greeter||selected();
     const content = el('div','vv-mat');
     if(!world.quiet && window.KkulToday?.claim()){
@@ -2308,6 +2310,8 @@
       const live = window.KkulSocial?.state(p.id);
       const friend = residents.find(r => r.id === (live ? live.partner : p.partner));
       words.append(el('strong','vv-resident',!greeter&&friend && action==='idle' ? nameWith(p.name,'과','와') + ' ' + friend.name : p.name));
+      // how close the player and this neighbour are (village-bonds.js)
+      if(!greeter)window.KkulBonds?.badge(words,p.id,world);
     }
     if(!greeter)words.append(line(note || whoIsHere()));
     presence=p&&!greeter&&!note&&action==='idle'?{id:p.id,name:p.name,label:words.firstElementChild,line:words.lastElementChild,next:0}:null;
@@ -2401,6 +2405,19 @@
         else row.append(choice);
       }
     }
+    if(p&&!joint&&!greeter&&!picking){
+      // one step with this neighbour that closeness or a falling-out between two friends puts on offer (village-bonds.js, village-tiffs.js)
+      // two at most, and what matters more comes first: a falling-out, then a moment of getting closer, then the sky
+      for(const offer of [...(window.KkulTiffs?.offers(p.id,world,place)||[]),...(window.KkulBonds?.offers(p.id,world,place)||[]),...(window.KkulSkies?.offers(p.id,world,place)||[])].slice(0,2).reverse()){
+        const act=()=>{
+          if(!reach(p.id,act))return;
+          residentId=p.id;const said=offer.run();
+          if(!said){renderScene(true);return;}
+          world=getWorld();if(offer.id!=='bond-next')pop(p.id,{mark:{'tiff-ask':'bang','sky-talk':'note','sky-doing':'spark'}[offer.id]||'heart'});settle(said);
+        };
+        content.querySelector('.vv-choices').prepend(button(offer.id,offer.label,act,'vv-soft'));
+      }
+    }
     if(action==='picnic' && party.length>1 && cfg.openGroup)
       content.append(button('picnic-chat','돗자리 단톡 열기',()=>cfg.openGroup([...party])));
     if(['rain','ensemble'].includes(action) && tune)content.append(button('sound-off','소리 끄기',()=>{stopSound();renderScene();}));
@@ -2415,6 +2432,7 @@
     const tools = el('nav','vv-tools'); tools.setAttribute('aria-label','마을 물건');
     tools.append(button('express','몸짓으로 말하기',expressions));
     tools.append(button('calendar','마을 달력',calendar));
+    if(window.KkulBonds)tools.append(button('neighbours','이웃 수첩',neighbours));
     if (place==='garden') tools.append(button('garden','꽃밭 돌보기',garden));
     if (place==='home') tools.append(button('decor','방 꾸미기와 소리',decor));
     tools.append(button('album','추억 서랍',()=>album('album')));
@@ -2542,7 +2560,12 @@
       return;
     }
     if(helloOffer(g)==='talk'){
-      stopWalking();KkulSocial.openField(g.id,false,KkulRhythm.notice.line);return;
+      const peer=presentFigures().find(f=>f.id===g.id);
+      stopWalking();
+      if(!KkulSocial.openField(g.id,false,g.line)&&peer&&!joint){
+        visitSpot(peer,()=>{renderScene();KkulSocial.openField(g.id,false,g.line);});
+      }
+      return;
     }
     KkulRhythm.dismiss();
     if(g.offer!=='gift'){actWithResident(g.offer);return;}
@@ -2571,6 +2594,10 @@
       b.setAttribute('aria-pressed',String(id===playerMood));row.append(b);
     }
     panel.append(row,button('mood-clear','편한 얼굴로',()=>{playerMood='';moodResident='';note='';returnScene('express');}));
+  }
+  function neighbours(){
+    const panel=shelled(subpage('neighbours','이웃 수첩','neighbours'));
+    window.KkulBonds.page(panel,world);
   }
   function calendar(){
     const panel=subpage('calendar','마을 달력','calendar'),book=el('div','vv-activity-list');
@@ -2726,13 +2753,14 @@
     // Saved pickup ids are lowercase words joined by dashes; anything else would be dropped when the save is read back.
     const tidy=v=>String(v).toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-+|-+$/g,'');
     const source='find-'+(tidy(opts.source||'')||tidy(item)+'-at-'+tidy(where));
-    const ok=collectOnce(source,item);takePage();
+    // the guide's sentence for a first find goes back to whoever asked, to be shown with their own words
+    const ok=collectOnce(source,item),page=takePage();
     if(ok&&typeof opts.resident==='string'&&pronouns.has(opts.resident)&&window.KkulKeepsakes){
       const label=window.KkulVillageCraft?.labels?.[item]||'물건';
       try{window.KkulKeepsakes.add({kind:'moment',resident:opts.resident,from:'together',place:where,action:'pick',
         title:'주운 '+label,text:'함께 주운 물건이에요.',source:['pick',world.dayKey,opts.resident,where,source].join('/')});}catch(_){}
     }
-    return {ok,already:!ok};
+    return {ok,already:!ok,page:ok?page:''};
   }
   function pocket(){return [...(readRoom().bag||[])];}
   // What my room looks like, for the 3D home: the same quilt, lamp and fabric choices.

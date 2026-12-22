@@ -328,6 +328,8 @@
     let admitted = false;
     change(s => {
       if (s.visits.some(v=>v.id===id)) { admitted=true; return false; }
+      // two best friends who have fallen out today are not asked into the same room (village-tiffs.js)
+      if (window.KkulTiffs?.keptApart?.(id,s.visits.map(v=>v.id))) return false;
       if (s.visits.length>=guestLimit) return false;
       const now = new Date(), quiet = options?.quiet?.(now) ?? window.KkulWorld?.quietAt?.(now) ?? false;
       const minutes = (quiet ? 4 : 8) + [...friendById.keys()].indexOf(id) % 5;
@@ -421,7 +423,7 @@
         const arrived=arrivedGuests().includes(pal.id);
         if (here) endVisit(pal.id);
         else inviteGuest(pal.id);
-        const notice=here?(arrived?pal.name+', 잘 가!':'다음에 보자!'):guests().includes(pal.id)?pal.name+' “'+arriving[pal.id]+'”':'지금은 자리가 다 찼어.';
+        const notice=here?(arrived?pal.name+', 잘 가!':'다음에 보자!'):guests().includes(pal.id)?pal.name+' “'+arriving[pal.id]+'”':window.KkulTiffs?.apartNote?.(pal.id,guests())||'지금은 자리가 다 찼어.';
         announce(drawer.querySelector('#kcGuestReply'),notice);
       },'kc-invite-person');
       b.dataset[here?'dismiss':'invite']=pal.id;

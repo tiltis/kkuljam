@@ -266,7 +266,7 @@
   // A friend who is held by the player (a joint action, a walk) is not counted: the one left behind plans alone.
   function mateOf(a){
     const buddy=profiles[a.id].buddy,pal=a.person.partner||(buddy&&profiles[buddy]?.buddy===a.id?buddy:'');
-    if(!pal||people.get(pal)?.held)return '';
+    if(!pal||people.get(pal)?.held||window.KkulTiffs?.apart(a.id,pal,sceneWorld))return '';
     const place=a.home.place;
     return sceneWorld.residents.some(r=>r.id===pal&&r.place===place&&!r.work&&!r.resting&&(!r.partner||r.partner===a.id)&&!r.homeward)?pal:'';
   }
@@ -766,13 +766,13 @@
   function shoreBeat(turn,t,text=''){
     const [d,b,s]=beach.cast;
     const name=window.KkulAvatar?.get()?.name;
-    const greeting=name?'어, '+KkulThings.josa(name,'이다','다')+'! 안뇽!':'어, 왔다! 안뇽!';
+    const greeting=window.KkulBonds?.met?.(b.id)===false?'어… 안녕!':name?'어, '+KkulThings.josa(name,'이다','다')+'! 안뇽!':'어, 왔다! 안뇽!';
     const [speaker,words,wait,gesture]=({
       1:[d,'어제 잘 잤어?',2700,'ponder'],
       2:[b,'꿀잠 잤어~!',2650,'laugh'],
       3:[b,greeting,12000,'wave'],
       4:[null,text,2100],
-      5:[d,'잘자써?',12000,'wave'],
+      5:[d,window.KkulBonds?.met?.(d.id)===false?'난 도리야! 처음 보지?':'잘자써?',12000,'wave'],
       6:[null,text,2400],
       7:[s,'얘들아 머해~',3650,'wave'],
       8:[b,'소리야, 이쪽!',2300,'wave']
@@ -847,9 +847,13 @@
     v.answers?.remove();
     const answers=node('div','vs-shore-answers'),scene=beach;
     answers.dataset.turn=n;answers.setAttribute('role','group');answers.setAttribute('aria-label','한마디 건네기');
-    for(const [id,label] of n===3?[['hi','하이~'],['wave','안뇽!']]:[['ok','나쁘지 않아'],['good','푹 잤어~']]){
+    const peer=scene.cast[n===3?1:0].id;
+    const choices=n===3?[['hi','하이~'],['wave','안뇽!']]:
+      window.KkulBonds?.met?.(peer)===false?[['ok','응, 처음이야!'],['good','반가워~']]:[['ok','나쁘지 않아'],['good','푹 잤어~']];
+    for(const [id,label] of choices){
       const button=control('shore-'+id,label,()=>{
         if(scene!==beach||v!==lastView||beach.turn!==n||field||v.busy)return;
+        window.KkulBonds?.mark(peer,'talk');
         shoreBeat(n+1,now(),label);paintBubble();
       });
       button.classList.add('vv-soft');answers.append(button);
@@ -873,7 +877,8 @@
         const a=free[i],b=free[j],d=distance(a,b);
         const key=[a.id,b.id].sort().join('/');
         const companions=profiles[a.id].buddy===b.id&&profiles[b.id].buddy===a.id;
-        if(d<96&&(pairNext.get(key)||0)<=t)choices.push({a,b,score:d-(a.person.partner===b.id?48:companions?30:0),key});
+        // two who fell out today do not stop to chat until it is mended (village-tiffs.js)
+        if(d<96&&(pairNext.get(key)||0)<=t&&!window.KkulTiffs?.apart(a.id,b.id,sceneWorld))choices.push({a,b,score:d-(a.person.partner===b.id?48:companions?30:0),key});
       }
       choices.sort((l,r)=>l.score-r.score);
       if(!choices.length)continue;
@@ -1203,6 +1208,8 @@
     if(live&&Number.isFinite(live.x)&&!a.held){a.x=live.x;a.y=live.y;}
     if(distance(a,v.position)>76)return false;
     window.KkulToday?.mark('talk');
+    const hello=window.KkulRhythm?.notice;
+    if(!opening&&hello?.id===id&&hello.offer==='talk')opening=hello.line;
     window.KkulRhythm?.dismiss();
     closeField(true);const oldMate=a.partner,meet=oldMate&&meetings.get(a.place);
     const joined=fromMeeting&&meet?.since?meet:null;
@@ -1218,11 +1225,14 @@
     const served=cup&&a.lastCupHeard!==cup.visit?'방금 따른 거라 뜨거워. 조심해.':'';
     if(cup)a.lastCupHeard=cup.visit;
     // Joining an ongoing exchange or a visit keeps its real cue.
-    const first=heard||opening||(sceneWorld.quiet?'응, 여기 있어.':
-      served||window.KkulNeighborTalk?.opening?.(id)||'안녕!');
+    const bonds=window.KkulBonds;
+    const introductory=!heard&&!served&&!night&&(bonds?.met?.(id)===false||hello?.id===id&&hello.stranger);
+    const first=heard||opening||served||bonds?.opening?.(id,sceneWorld.quiet)||
+      (sceneWorld.quiet?'응, 여기 있어.':window.KkulNeighborTalk?.opening?.(id)||'안녕!');
+    if(!night)bonds?.notice?.(id);
     const previous=interruptedTalks.get(id)||[];
     interruptedTalks.delete(id);
-    const heardNow=joined?joined.lines.slice(0,joined.turn+1).map(l=>({from:'pal',id:l.id,text:l.text})):[{from:'pal',id,text:first}];
+    const heardNow=joined?joined.lines.slice(0,joined.turn+1).map(l=>({from:'pal',id:l.id,text:l.text})):[{from:'pal',id,text:first,...(introductory?{beat:{topic:'chat',act:'intro'}}:{})}];
     const history=[...previous,...heardNow].slice(-80);
     field={id,place:a.place,at:{x:v.position.x,y:v.position.y},beforeTalk,history,line:first,sending:false,object:obj,action:null,meeting:joined};
     const form=node('form','vs-field');form.setAttribute('aria-label',names.get(id)+' 현장 대화');
@@ -1243,7 +1253,7 @@
     }
     // A private aside is deliberately absent from both the field history
     // and the language model prompt. The village hears just a greeting.
-    if(!joined&&window.KkulCare?.available()){
+    if(!joined&&!introductory&&window.KkulCare?.available()){
       const current=field;
       const aside=()=>{
         if(field!==current||field.sending||field.sensitive||field.leaveAfter||field.action||input.value.trim())return;
@@ -1303,7 +1313,7 @@
       if(reply?.safety||reply?.policy)f.sensitive=true;
       f.history.push({from:'me',text},{from:'pal',id,text:words||'',...(reply?.beat?{beat:reply.beat}:{}),...(reply?.safety&&(reply.safetyKind==='body'||reply.safetyKind==='crisis'&&/119/.test(words||''))?{source:'safety',safetyKind:'body'}:{})});if(f.history.length>80)f.history.splice(0,f.history.length-80);
       // The first real exchange of a visit is what the keepsake drawer remembers; a safety answer is never kept.
-      if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;try{config.onTalk?.(id);}catch(_){}}
+      if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;window.KkulBonds?.mark(id,'talk');try{config.onTalk?.(id);}catch(_){}}
       f.line=words??'잠깐만. 방금 한마디만 다시 해 줄래?';
       if(reply?.gesture){a.overlayGesture=reply.gesture;a.overlayUntil=now()+2800;}
       if(reply?.emotion){a.overlayEmotion=reply.emotion;a.overlayEmotionUntil=now()+4200;}

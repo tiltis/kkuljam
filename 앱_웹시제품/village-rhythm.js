@@ -75,6 +75,8 @@
       p.life={emotion,gesture,greeting:v[0],offer:['bami','podo','sori','miyu'].includes(p.id)?'sit':['nabi','mugi','dot','jadu'].includes(p.id)?'gift':'walk',hello:v[3],familiar:v[4]};
     }
     world.life={hour,ambient,lightBand:Math.floor(hour*6),festivals,season,open:!world.quiet&&hour>=8&&hour<20};
+    // two best friends who fell out today keep apart and look it (village-tiffs.js)
+    window.KkulTiffs?.color(world);
     return world;
   }
   // Everything below is tunable at run time. KkulRhythm.configure(patch) merges a patch and keeps it.
@@ -334,18 +336,23 @@
   // One roll per encounter. Returns what the resident does and says, and records the cooldowns.
   function decide(id,style,ctx){
     const record=ledger.peers[id]||(ledger.peers[id]={}),time=ctx.now,intentNow=activeIntent();
-    const known=(record.count||0)>0;
+    const stranger=window.KkulBonds?.met?.(id)===false;
+    const close=!stranger&&(!window.KkulBonds?.stage||window.KkulBonds.stage(id)>=2);
+    const known=close&&(record.count||0)>0;
     const memory=knownMoment(id);
-    const bring=!ctx.noContent&&(memory?{kind:'memory',item:memory,line:memoryLine(memory,ctx.place)}:recentContent(id,ctx.place)||foundContent(id,ctx.collected));
+    const bring=!stranger&&!ctx.noContent&&(memory?{kind:'memory',item:memory,line:memoryLine(memory,ctx.place)}:recentContent(id,ctx.place)||foundContent(id,ctx.collected));
     const [pass,glance,wave]=chancesFor(id,style);
     // With the player's agreement, near the usual bedtime or the morning after a short night the village is
     // quieter: more passes, no walking over, longer gaps. It never changes what is said.
     const soft=!!(ctx.gentle?.nearBed||ctx.gentle?.shortNight),spread=ctx.gentle?.nearBed?2:soft?1.5:1;
-    const bias=(memory?.08:0)+(bring?.05:0)+(intentNow?.mode==='company'?.12:0)-(soft?.18:0);
+    // a neighbour still shy of the player looks or waves from where they are; one at ease comes over more (village-bonds.js)
+    const bias=(memory?.08:0)+(bring?.05:0)+(intentNow?.mode==='company'?.12:0)-(soft?.18:0)+(window.KkulBonds?.lean(id)||0);
     const roll=Math.random();
     let mode;
     if(ctx.partnered)mode=roll<pass-bias?'keep':'look';
     else mode=roll<pass-bias?'keep':roll<glance-bias?'look':roll<wave-bias||ctx.reduced||soft?'wave':'approach';
+    // One free neighbour can welcome a newcomer. No chasing a player who wants quiet.
+    if(ctx.welcome && stranger && !ctx.partnered && !soft)mode='wave';
     if(mode==='approach'){
       // Someone already beside the player has no distance to cross: they say what they have, or just wave.
       if(!ctx.canApproach||ctx.gap<settings.awareness.minApproach*.8)mode=bring?'follow':'wave';
@@ -365,12 +372,12 @@
     else if(mode==='wave'||mode==='call'||mode==='approach'){
       // At a first meeting or a passing wave, leave room for the player to just say hi.
       const quick=!known||mode==='wave'||mode==='call'||(record.count||0)%2===0;
-      line=(quick&&window.KkulTurn?.hello?.(id,'field',record.said))||pickLine(id,mode,{...snapshotContext(id,ctx),known});
+      line=stranger?window.KkulBonds.opening(id):(quick&&window.KkulTurn?.hello?.(id,'field',record.said))||pickLine(id,mode,{...snapshotContext(id,ctx),known});
       if(line)rememberLine(id,line);
-      if(mode==='call')line=[nameCall(),line.replace(/^(?:어이|어|아|앗)[,!]\s*/u,'')].join(' ');
+      if(close&&mode==='call')line=[nameCall(),line.replace(/^(?:어이|어|아|앗)[,!]\s*/u,'')].join(' ');
     }
     if(bring?.kind==='recent'&&mode==='follow')record.usedItem=bring.item.id;
-    return {mode,line,name:playerName(),bring,memoryId:mode==='follow'&&bring.kind==='memory'?memory.id:null};
+    return {mode,line,stranger,name:stranger?'':playerName(),bring,memoryId:mode==='follow'&&bring.kind==='memory'?memory.id:null};
   }
 
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -405,7 +412,7 @@
     const book=window.KkulKeepsakes;
     let line=e.line;
     if(e.memoryId&&!book?.sharedMoment(e.memoryId,e.id))line=e.fallbackLine||e.line;
-    return {token:e.token,id:e.id,name:names[e.id],place:e.place,offer:e.offer,line,mode:e.mode,showcase:!!e.showcase};
+    return {token:e.token,id:e.id,name:names[e.id],place:e.place,offer:e.offer,line,mode:e.mode,stranger:!!e.stranger,showcase:!!e.showcase};
   }
   // A requested greeting uses the resident's existing feet and walking controller.
   // It is the same encounter as a spontaneous one, except for the initial roll.
@@ -462,6 +469,7 @@
       if(e.offer==='care'&&!e.showcase&&!window.KkulCare?.invite(world,e.id)){dismiss();return false;}
       e.phase='wait';e.here={...player};e.deadline=time+(e.offer==='care'||e.offer==='talk'&&e.mode!=='wave'?settings.approach.waitMs.talk:settings.approach.waitMs.wave);
       notice=makeNotice(e);
+      if (e.stranger) window.KkulBonds?.notice?.(e.id);
       return true;
     }
     if(e.phase==='wait'&&distance(player,e.here)>20&&distance(player,a)>44){dismiss();return true;}
@@ -499,12 +507,14 @@
     // Someone who can still walk over is asked first; whoever already stands next to the player only waves.
     entrants.sort((x,y)=>x.gap-y.gap);
     const farther=entrants.filter(c=>c.gap>=settings.awareness.minApproach);
-    const candidate=farther.length?farther[Math.floor(Math.random()*farther.length)]:entrants[0];
+    const host=entrants.length && place==='square' && window.KkulBonds?.newArrival?.() &&
+      entrants.find(c=>!c.a.partner && c.gap<=70 && !window.KkulBonds.met(c.p.id));
+    const candidate=host||(farther.length?farther[Math.floor(Math.random()*farther.length)]:entrants[0]);
     if(candidate){
       const {p,a,record,gap}=candidate,style=p.life.greeting;
       ledger.peers[p.id]=record;
       Object.assign(record,{near:true,left:0});dirty=true;
-      const pick=decide(p.id,style,{now:time,place,gap,gentle:world.gentle,partnered:!!a.partner,canApproach:!a.partner,reduced,collected,
+      const pick=decide(p.id,style,{now:time,place,gap,welcome:!!host,gentle:world.gentle,partnered:!!a.partner,canApproach:!a.partner,reduced,collected,
         gesture:a.gesture,weather:world.weather,hour:world.hour,outdoors:!!window.KkulJourney?.outdoor(place)});
       if(pick.mode!=='keep'){
         if(a.partner)KkulSocial.glance?.(p.id,position);
@@ -514,10 +524,10 @@
           const [lookMin,lookMax]=settings.awareness.lookMs;
           const lookMs=pick.mode==='look'?1300:Math.round(Math.min(lookMax,lookMin*.55+gap*9)+Math.random()*150);
           encounter={token:++serial,id:p.id,place,style,mode:pick.mode,phase:'look',next:time+lookMs,deadline:time+16000,
-            speed:style==='bound'?27:16,memoryId:pick.memoryId,steps:0,offer:pick.mode==='wave'||offeredGift||pick.bring?'talk':p.life.offer,
+            speed:style==='bound'?27:16,memoryId:pick.memoryId,steps:0,stranger:pick.stranger,offer:pick.stranger||pick.mode==='wave'||offeredGift||pick.bring?'talk':p.life.offer,
             line:pick.line,fallbackLine:pickLine(p.id,'approach',{...snapshotContext(p.id,{place,weather:world.weather,hour:world.hour,gesture:a.gesture,outdoors:!!window.KkulJourney?.outdoor(place)})})};
           // Preview leaves today's single check-in unspent if the player walks away.
-          if(!['look','follow'].includes(pick.mode)&&encounter.offer==='talk'){
+          if(!pick.stranger&&!['look','follow'].includes(pick.mode)&&encounter.offer==='talk'){
             const line=window.KkulCare?.invite(world,p.id,true);
             if(line){
               const gentle=reduced||world.gentle?.nearBed||world.gentle?.shortNight;

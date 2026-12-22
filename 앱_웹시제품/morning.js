@@ -5,8 +5,8 @@
   if (!window.MorningWalk) return;
   const lines=[
     [['dori','어제 잘 잤어?',14,6],['bibi','꿀잠 잤어~!',176,15]],
-    [['bibi','어, 성현이다! 안뇽!',12,7],['player','하이~',215,8]],
-    [['dori','잘자써?',45,7],['player','나쁘지 않아',185,9]],
+    [['bibi','누구…?',12,7],['player','',144,8]],
+    [['dori','난 도리! 반가워!',20,7],['player','반가워~',205,9]],
     [['sori','얘들아 머해~',8,5]]
   ];
   // Positions on the village ground in the camera window. The two who approach
@@ -38,6 +38,7 @@
     const ids=['dori','bibi','player','sori'];
     const names=Object.fromEntries(KkuljamCompanions.list.map(n=>[n.id,n.name]));
     names.player=KkulAvatar.get().name;
+    lines[1][1][1]='안녕! 난 '+KkulThings.josa(names.player,'이야','야')+'.';
     const back=btn('이전',()=>go(index-1)), next=btn('다음',()=>go((index+1)%lines.length));
     next.id='morningNext';back.id='morningPrev';
     function go(i){
@@ -56,6 +57,7 @@
         box.style.setProperty('--speaker-offset',(feet[index][ids.indexOf(id)][0]-left)+'px');
         box.append(node('b','vs-speaker',names[id]),node('span','vs-line',text));return box;
       });
+      if(index===1||index===2)window.KkulBonds?.notice?.(index===1?'bibi':'dori');
       lineBox.replaceChildren(...items);
       next.textContent=index===3?'다시 보기':'다음';
       next.disabled=false;back.disabled=index===0;

@@ -1626,8 +1626,10 @@
     const recent=pals(history,2).map(m=>m.text);
     const dm=ctx.channel==='dm';
     const lively=['nabi','dori','jadu','tori'].includes(id);
+    const intro=window.KkulBonds?.introduction?.(id,rest,history,visit||!!count&&!rest);
     let line;
-    if (/^(?:굿모닝|좋은아침)(?:이야|입니다)?$/.test(rest)) {
+    if (intro) line=intro;
+    else if (/^(?:굿모닝|좋은아침)(?:이야|입니다)?$/.test(rest)) {
       line=lively?'굿모닝!':'좋은 아침~';
       if(recent.at(-1)===line)line=lively?'좋은 아침!':'굿모닝.';
     } else if (/^(?:오랜만|오랜만이야|오랜만이다|오랜만이네)$/.test(rest)) {
