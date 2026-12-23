@@ -1052,12 +1052,21 @@
     hint.box.remove();hint.mark.remove();hint=null;
     const c=overlay?.querySelector('#villageScene');if(c)delete c.dataset.reach;
   }
+  // A telling is heard out where the player stands: a neighbour passing by does not take the box, walking on does.
+  let heardAt=null,captionUntil=0;
+  function hearingOut(){
+    // the line under a print is not turned a page at a time: it is given the same moment
+    const n=residentId&&(window.KkulBonds?.hearing?.(residentId)||(photoInSession&&note&&performance.now()<captionUntil?-1:0))||0;
+    if(!n){heardAt=null;return false;}
+    if(heardAt?.n!==n)heardAt={n,x:position.x,y:position.y};
+    return Math.hypot(position.x-heardAt.x,position.y-heardAt.y)<8;
+  }
   function refreshHint(){
     const scene=overlay?.querySelector('.vv-figure'),c=scene?.querySelector('#villageScene');
     const busy=!c||!active||page!=='scene'||choice||joint||overlay.querySelector('.vs-field,.vv-drawer[open],.vv-invite[open]')||destination&&!steering;
     const spot=busy?null:reachTarget(hint?.spot.id);
     if(!spot){dropHint();return;}
-    if(spot.kind==='npc'&&spot.id!==residentId&&KkulRhythm.notice?.place!==place&&!T.held(room)&&world.residents.some(r=>r.id===spot.id)){
+    if(spot.kind==='npc'&&spot.id!==residentId&&KkulRhythm.notice?.place!==place&&!T.held(room)&&!hearingOut()&&world.residents.some(r=>r.id===spot.id)){
       residentId=spot.id;note='';renderScene(true);return;
     }
     const words=hintWords(spot),npc=spot.kind==='npc',key=spot.id+'/'+words;

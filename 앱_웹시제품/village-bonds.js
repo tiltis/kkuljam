@@ -265,10 +265,13 @@
   }
   // A telling left in the middle is dropped after a while, so it never waits for someone who walked away.
   const HOLD = 90000;
-  let reading = null;
+  // The page in the box is given a moment to be read before a neighbour passing by may take the box.
+  const LINGER = 12000;
+  let reading = null, heard = null, tellings = 0;
   function read(id, spoken, told) {
     const pages = pagesOf(spoken, told);
     reading = pages.length > 1 ? {id, pages: pages.slice(1), at: Date.now()} : null;
+    heard = pages.length ? {id, at: Date.now(), n: ++tellings} : null;
     return pages[0] || '';
   }
   const telling = () => {if (reading && Date.now() - reading.at > HOLD) reading = null; return !!reading;};
@@ -279,9 +282,12 @@
       if (!isReading(id)) return '';
       const page = reading.pages.shift();
       if (reading.pages.length) reading.at = Date.now(); else reading = null;
+      if (heard) heard.at = Date.now();
       return page || '';
     }}];
   }
+  // Which telling of this neighbour's is in the box now (0 for none): while pages are left, and a moment after the last one.
+  const hearing = id => !heard || heard.id !== id ? 0 : isReading(id) || Date.now() - heard.at < LINGER ? heard.n : 0;
 
   /* What the neighbour in front of the player offers because of how close they have become: one button at most.
      `run` changes the record and returns the sentence for the scene. */
@@ -390,8 +396,8 @@
     if (p.played === day) return false;
     p.played = day; save(); return true;
   }
-  function reset() {W.KkulFriendship?.reset(); lastHello.clear(); book = {v: 1, peers: {}}; try {localStorage.removeItem(key); return true;} catch (_) {return false;}}
-  W.KkulBonds = Object.freeze({met, notice, takePlayfulTurn, newArrival, opening, introduction, mark, stage, stageName, lean, pending, offers, badge, page, reset, stages, need, kinds, read, more, reading: isReading, telling, pagesOf, pageSize: PAGE, memento,
+  function reset() {W.KkulFriendship?.reset(); lastHello.clear(); reading = null; heard = null; book = {v: 1, peers: {}}; try {localStorage.removeItem(key); return true;} catch (_) {return false;}}
+  W.KkulBonds = Object.freeze({met, notice, takePlayfulTurn, newArrival, opening, introduction, mark, stage, stageName, lean, pending, offers, badge, page, reset, stages, need, kinds, read, more, reading: isReading, telling, hearing, pagesOf, pageSize: PAGE, memento,
     temper: id => temper[id], moment: (id, s) => moments[id]?.[s]?.slice() || null, known: id => known[id]?.slice() || null,
     points: id => Object.hasOwn(temper, id) ? peer(id).points : 0, ids: Object.keys(temper)});
 })();
