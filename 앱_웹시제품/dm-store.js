@@ -416,6 +416,8 @@
     if(generate)row.messages=[me];
     save(key, row);
     window.KkulBonds?.mark(id,'dm');
+    // the same two pages of the shelf, said in a message (village-skills.js): kept without a word here
+    if(input.kind==='text')try{window.KkulSkills?.said?.(id,text,{channel:'dm',care:!!policyAnswer});}catch(_){}
     if(generate){
       const entryPolicy=chatSaved();
       // After a reload the model's room buffer is empty; the stored thread gives it the recent turns again.

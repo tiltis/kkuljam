@@ -15,3 +15,5 @@
 #ovBooks .kb-count {margin:6px 0;text-align:center;font:var(--font-action)}
 #ovBooks #booksHint {margin:10px 14px 0;text-align:center}
 @media (prefers-reduced-motion:reduce) {#ovBooks .kb-lung {display:none}}
+/* what the scene says of a photo, under the print (village-view.js) */
+#villageOv .vv-print-strip .vv-print-note {grid-column:1/-1;margin:2px 0 0;color:var(--ink,#44362e);font:var(--font-dialogue)}

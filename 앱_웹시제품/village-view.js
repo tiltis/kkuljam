@@ -278,6 +278,9 @@
     stopWalking();engaged=null;party=[];action='idle';photoInSession='';mediaCaption='';
     world=getWorld();residentId=here().find(r=>r.id===id)?.id||here()[0]?.id||'';
     note=pronouns.get(id).name+'에게 가볍게 손을 흔들었어요.';
+    // a walk together is a page on the shelf (village-skills.js)
+    const walked=window.KkulSkills?.practice?.('walk',[id],world)||'';
+    if(walked)note=turnPages(note+' '+walked,id);
     renderScene();startClock();overlay.querySelector('#villageScene')?.focus({preventScroll:true});
   }
   function art(canvas, target = place, opts = {}) {
@@ -886,7 +889,7 @@
         room=readRoom();
         if(room.lamp==='off')room.lamp=room.lastLamp||'honey';
         else{room.lastLamp=room.lamp;room.lamp='off';}
-        saveRoom();note=room.lamp==='off'?'갓 아래 불빛이 잦아들었어요.':'방 안에 '+lampNames[room.lamp]+'이 돌아왔어요.';renderScene();return;
+        saveRoom();note=room.lamp==='off'?'갓 아래 불빛이 잦아들었어요.'+bedStep('lamp'):'방 안에 '+lampNames[room.lamp]+'이 돌아왔어요.';renderScene();return;
       }
       if(spot.action==='farm'){farm(spot);return;}
       if(spot.action==='shake'){beginPick(spot);return;}
@@ -1648,6 +1651,27 @@
     }
     engaged=null;touched='';
   }
+  // Narration longer than the box holds is turned a page at a time (계속 듣기), as a neighbour's own telling is.
+  function turnPages(told,id){
+    return told&&id&&id===residentId&&window.KkulBonds?.read?window.KkulBonds.read(id,'',told):told||'';
+  }
+  // What was just done together is also a page on the shelf (village-skills.js): the scene says so when it is over.
+  // When another thing follows at once (a photo straight from the seat) it is kept without a word, for the next time.
+  function practised(session,queued){
+    if(!session.cheered)return '';
+    const ids=session.people.slice(1).map(g=>g.id);
+    const told=window.KkulSkills?.practice?.(session.kind,ids,world,queued)||'';
+    if(queued||!told)return '';
+    // after a photo the print takes the place of the neighbour's box, and the words go under the print in one piece
+    if(session.kind==='photo'){captionUntil=performance.now()+12000;return told;}
+    if(!ids.includes(residentId)&&here().some(r=>r.id===ids[0]))residentId=ids[0];
+    return turnPages(told,residentId);
+  }
+  // One small thing on the way to bed in the player's own room (village-skills.js), added to what the scene says.
+  function bedStep(kind){
+    const told=place==='home'&&window.KkulSkills?.atHome?.(kind,world)||'';
+    return told?' '+told:'';
+  }
   function finishJoint(automatic=false){
     if(!joint)return false;
     if(joint.phase!=='leave'&&joint.phase!=='separate'){
@@ -1701,7 +1725,8 @@
         facing=session.player.facing;direction=facing==='left'?-1:facing==='right'?1:direction;
         if(moved)KkulJourney.track(place,position.x,position.y);
         if(event==='done'){
-          clearJoint();action=trail?'walk':'idle';note=session.after||'';party=[];
+          const queued=!!afterJoint;
+          clearJoint();action=trail?'walk':'idle';note=session.after||practised(session,queued);party=[];
           if(!session.keepPrint){mediaCaption='';photoInSession='';}
           renderScene(session.kind==='gift');startClock();return;
         }
@@ -2123,8 +2148,8 @@
           room:'열린 창 사이로 바람이 낮게 울려요.',leaves:'바람이 잎사귀 사이를 지나가요.'}[id];
         break;
       }
-      case 'pajamas': room.pajamas=true; saveRoom();note='보송한 잠옷으로 갈아입었어요.';break;
-      case 'wash': note='미지근한 물로 얼굴을 씻었어요.';break;
+      case 'pajamas': room.pajamas=true; saveRoom();note='보송한 잠옷으로 갈아입었어요.'+bedStep('pajamas');break;
+      case 'wash': note='미지근한 물로 얼굴을 씻었어요.'+bedStep('wash');break;
       case 'sleep': note='이불을 턱 밑까지 당겼어요.';break;
       case 'sit':
         if(place==='cafe-room'&&touched==='cafe-chair'){
@@ -2344,6 +2369,8 @@
         note=framePhoto(albumKey);photoInSession='';renderScene(true);
       },'vv-soft'));
       if(p)post.append(button('retake','다시 찍기',()=>actWithResident('photo'),'vv-soft'));
+      // the neighbour's box is put away while the print shows, so what the scene says sits under the print
+      if(note){const under=line(note);under.classList.add('vv-print-note');post.append(under);}
       content.append(post);
     }
     const owner = place.startsWith('house:') && world.residents.find(r => r.id === place.slice(6));
@@ -3117,7 +3144,7 @@
     const panel=subpage('bedtime','내 방의 밤','bedtime');
     const list=el('div','vv-activity-list');
     list.append(button('bed-lamp',room.lamp==='off'?'작은 불 켜기':'불 끄고 쉬기',()=>{
-      room.lamp=room.lamp==='off'?'honey':'off';saveRoom();page='scene';note=room.lamp==='off'?'창에 비친 달빛만 남겨 뒀어요.':'침대 옆 작은 불을 켰어요.';renderScene();startClock();
+      room.lamp=room.lamp==='off'?'honey':'off';saveRoom();page='scene';note=room.lamp==='off'?'창에 비친 달빛만 남겨 뒀어요.'+bedStep('lamp'):'침대 옆 작은 불을 켰어요.';renderScene();startClock();
     },'vv-list-button'));
     for(const [id,text] of [['pajamas','잠옷으로 갈아입기'],['wash','세수하기'],['sleep','이불 속에 눕기']])
       list.append(button(id,text,()=>id==='pajamas'?perform(id):homeFixture(id==='wash'?'sink':'bed'),'vv-list-button'));
@@ -3457,6 +3484,15 @@
     window.KkuljamCompanions.wear?.(id=>{const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       return room?window.KkulThings?.worn?.(room,id,today)||'':'';});
     window.KkulSocial?.configure({onTalk:id=>logVisit(id),onConversationEnd(){
+      // what was said in the talk was a page on the shelf (village-skills.js): the scene says so now that it is over
+      const said=active&&page==='scene'&&!joint&&action==='idle'?window.KkulSkills?.aside?.():null;
+      if(said?.hush){
+        // a worried answer was given in this talk: a line of the shelf left in the box, and the rest of its telling, is put away
+        if(note&&window.KkulSkills.wrote?.(note)){window.KkulBonds?.read?.('','','');note='';renderScene();return;}
+      }else if(said){
+        if(here().some(r=>r.id===said.id))residentId=said.id;
+        note=turnPages(said.text,said.id);renderScene();return;
+      }
       if(active&&page==='scene'&&!joint&&!KkulRhythm.notice&&overlay.querySelector('[data-v="hello-offer"]'))renderScene(true);
     },onVisitorsChanged(){
       cfg.guestsChanged?.();

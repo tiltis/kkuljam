@@ -1317,6 +1317,8 @@
       f.history.push({from:'me',text},{from:'pal',id,text:words||'',...(reply?.beat?{beat:reply.beat}:{}),...(reply?.safety&&(reply.safetyKind==='body'||reply.safetyKind==='crisis'&&/119/.test(words||''))?{source:'safety',safetyKind:'body'}:{})});if(f.history.length>80)f.history.splice(0,f.history.length-80);
       // The first real exchange of a visit is what the keepsake drawer remembers; a safety answer is never kept.
       if(words&&!reply?.policy&&!reply?.safety&&!f.kept){f.kept=true;window.KkulBonds?.mark(id,'talk');try{config.onTalk?.(id);}catch(_){}}
+      // a feeling given its name, or a goodnight in one line, is a page on the shelf (village-skills.js); never a line that was answered with worry
+      if(words)try{window.KkulSkills?.said?.(id,text,{channel:'field',care:!!(reply?.policy||reply?.safety||reply?.hold)});}catch(_){}
       f.line=words??'잠깐만. 방금 한마디만 다시 해 줄래?';
       if(reply?.gesture){a.overlayGesture=reply.gesture;a.overlayUntil=now()+2800;}
       if(reply?.emotion){a.overlayEmotion=reply.emotion;a.overlayEmotionUntil=now()+4200;}
